@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { NeuroAdapter } from "../src/adapter.js";
 import { DEFAULT_HOST, isLoopback, parseConfig } from "../src/config.js";
 import {
   actionMessage,
@@ -8,6 +9,8 @@ import {
   startupAck,
 } from "../src/protocol.js";
 import { goalName, sanitizeSchema } from "../src/sanitize.js";
+import { listenFailure } from "../src/server.js";
+import { Session } from "../src/session.js";
 import { SpeechRelay } from "../src/speech.js";
 
 const text = (value: unknown) => JSON.stringify(value);
@@ -158,5 +161,52 @@ describe("SpeechRelay", () => {
     expect(sent).toEqual([speechFinished(true, true, "interrupted")]);
     relay.close();
     vi.useRealTimers();
+  });
+});
+
+describe("nothing escapes to end the process", () => {
+  it("names the address and what to do when it cannot listen", () => {
+    const error = (code: string, message: string) => Object.assign(new Error(message), { code });
+    expect(
+      listenFailure(
+        "127.0.0.1",
+        8000,
+        error("EACCES", "listen EACCES: permission denied 127.0.0.1:8000"),
+      ),
+    ).toBe(
+      'cannot listen for games on 127.0.0.1:8000: listen EACCES: permission denied 127.0.0.1:8000 (the system does not allow it (on Windows, `netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ports); set another `port` or `host` in [extensions."miyoria.neuro"])',
+    );
+    expect(listenFailure("::1", 9, new Error("odd"))).toBe("cannot listen for games on ::1:9: odd");
+  });
+
+  it("a failure while updating the game's goals is logged, not an unhandled rejection", async () => {
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", record);
+    try {
+      const session = new Session({
+        config: parseConfig({}),
+        emit: () => {},
+        goalsChanged: () => adapter.goalsChanged(),
+      });
+      const errors: string[] = [];
+      const log = { debug() {}, info() {}, warn() {}, error: (m: string) => errors.push(m) };
+      const tasks = { register: vi.fn(async () => {}) };
+      const adapter = new NeuroAdapter({ session, ctx: { tasks, log }, retryMs: 10_000 });
+      vi.spyOn(session, "goalSpecs").mockImplementation(() => {
+        throw new Error("a schema that does not serialize");
+      });
+      adapter.markReady();
+      adapter.goalsChanged();
+      const deadline = Date.now() + 2000;
+      while (errors.length === 0 && Date.now() < deadline)
+        await new Promise((r) => setTimeout(r, 5));
+      expect(errors).toEqual(["updating the game's goals failed"]);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(unhandled).toEqual([]);
+      adapter.close();
+    } finally {
+      process.off("unhandledRejection", record);
+    }
   });
 });

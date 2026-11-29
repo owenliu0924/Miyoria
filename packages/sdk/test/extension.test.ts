@@ -1,5 +1,6 @@
+import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { type ExtensionContext, toolDecl } from "../src/extension.js";
+import { type ExtensionContext, exitOnFatal, toolDecl } from "../src/extension.js";
 import * as Events from "../src/events.js";
 import { ErrorCode, type Envelope, type Invocation, PROTOCOL_VERSION } from "../src/types.js";
 import { account, context, fakeHost, toolContext, waitFor } from "./helpers.js";
@@ -365,6 +366,56 @@ describe("extension runtime", () => {
     await expect(plain.host.request("task.steer", { steer })).rejects.toMatchObject({
       code: ErrorCode.MethodNotFound,
     });
+  });
+});
+
+describe("exitOnFatal", () => {
+  function fatalTarget() {
+    const emitter = new EventEmitter();
+    const written: string[] = [];
+    const target = Object.assign(emitter, { stderr: { write: (t: string) => written.push(t) } });
+    return { target, written };
+  }
+
+  it("an unhandled rejection is said to the host and on stderr, then the process exits with 1", async () => {
+    const h = fakeHost({ activate() {} });
+    await h.initialize();
+    const { target, written } = fatalTarget();
+    const exits: number[] = [];
+    exitOnFatal(h.runtime, target, (code) => exits.push(code), 10);
+    target.emit("unhandledRejection", new Error("listen EACCES 127.0.0.1:8000"));
+    // A second one while it is ending changes nothing.
+    target.emit("uncaughtException", new Error("later"));
+    await waitFor(() => exits.length > 0);
+    expect(exits).toEqual([1]);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatch(
+      /^miyoria extension crashed \(unhandled promise rejection\): Error: listen EACCES 127\.0\.0\.1:8000\n/u,
+    );
+    await waitFor(() => h.notifications.some((n) => n.method === "log"));
+    expect(h.notifications.find((n) => n.method === "log")?.params).toMatchObject({
+      level: "error",
+      message: "extension crashed (unhandled promise rejection): Error: listen EACCES 127.0.0.1:8000",
+      fields: { stack: expect.stringContaining("listen EACCES") },
+    });
+  });
+
+  it("an uncaught exception and a rejection with a value that is not an error say so too", async () => {
+    const h = fakeHost({ activate() {} });
+    await h.initialize();
+    const thrown = fatalTarget();
+    const exits: number[] = [];
+    exitOnFatal(h.runtime, thrown.target, (code) => exits.push(code), 0);
+    thrown.target.emit("uncaughtException", new TypeError("x is not a function"));
+    expect(thrown.written[0]).toMatch(/\(uncaught exception\): TypeError: x is not a function/u);
+    const value = fatalTarget();
+    exitOnFatal(h.runtime, value.target, (code) => exits.push(code), 0);
+    value.target.emit("unhandledRejection", { code: "busy" });
+    expect(value.written[0]).toBe(
+      'miyoria extension crashed (unhandled promise rejection): {"code":"busy"}\n',
+    );
+    await waitFor(() => exits.length === 2);
+    expect(exits).toEqual([1, 1]);
   });
 });
 

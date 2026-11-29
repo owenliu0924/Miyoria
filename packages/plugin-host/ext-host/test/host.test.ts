@@ -439,6 +439,41 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     expect(await call(h, "echo_say", { text: "again" })).toBe("echo: again from 42");
   });
 
+  it("a crash after the start says why: the error the process printed is the reason", async () => {
+    const h = await harness([join(FIXTURES, "test-ext")]);
+    await waitState(h, EXT, "running", 5000);
+    // An unhandled rejection: Node prints it to stderr and exits with code 1.
+    expect(await call(h, "crash_now", { how: "reject" })).toBe("bye");
+    const reason = (await waitState(h, EXT, "failed", 5000)) ?? "";
+    expect(reason).toContain("task `rpc` failed: extension `test.fixture` exited (exit code: 1)");
+    expect(reason).toContain("Error: boom after the start");
+  });
+
+  it("an entry that does not load fails the start once, with the import error", async () => {
+    // What a missing or stale build looks like: Node cannot load the entry and exits with code 1
+    // before `initialize`. The host used to say "exited (exit code: 1)" from its rpc task and
+    // "initialize failed: connection closed" from the start, neither with the reason.
+    const dir = mkdtempSync(join(tmpdir(), "miyoria-broken-"));
+    try {
+      const ext = join(dir, "broken");
+      mkdirSync(ext);
+      writeFileSync(
+        join(ext, "miyoria.extension.toml"),
+        'id = "test.broken"\nversion = "0.0.1"\nkind = ["events"]\nruntime = "node"\nentry = "index.mjs"\n[permissions]\nevents = []\n',
+      );
+      writeFileSync(join(ext, "index.mjs"), 'import "@miyoria/no-such-package";\n');
+      const h = await harness([dir]);
+      const reason = (await waitState(h, "ext.test.broken", "failed", 8000)) ?? "";
+      expect(reason).toMatch(
+        /^start failed: initialize failed: the extension exited \(exit code: 1\) before it answered: Error \[ERR_MODULE_NOT_FOUND\]: Cannot find package '@miyoria\/no-such-package'/u,
+      );
+      expect(reason).toContain("build it again");
+      await h.sup.stopAll();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("requests_time_out", async () => {
     const h = await harness([join(FIXTURES, "test-ext")]);
     await waitState(h, EXT, "running", 5000);

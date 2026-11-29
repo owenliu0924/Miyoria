@@ -39,7 +39,16 @@ export default defineExtension({
     });
 
     const server = new NeuroServer(config, session, ctx.log);
-    await server.start();
+    try {
+      await server.start();
+    } catch (error) {
+      // The start fails with the reason (it names the address); nothing of it is left running.
+      off();
+      speech.close();
+      session.close();
+      adapter.close();
+      throw error;
+    }
     ctx.onShutdown(async () => {
       off();
       speech.close();

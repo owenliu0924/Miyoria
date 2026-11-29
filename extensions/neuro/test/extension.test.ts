@@ -1,6 +1,7 @@
 // The whole extension through the SDK runtime against a fake host and a fake game that plays a
 // full Neuro Game SDK exchange over a real WebSocket.
 
+import { createServer } from "node:net";
 import { PassThrough } from "node:stream";
 import { type InitializeResult, RpcPeer, runExtension } from "@miyoria/sdk";
 import { afterEach, describe, expect, it } from "vitest";
@@ -82,6 +83,28 @@ describe("extension", () => {
     const { peer } = host();
     const result = await initialize(peer, { port: 0 });
     expect(result.contributions.executor ?? null).toBeNull();
+  });
+
+  it("a port that is taken fails the start with the address, and nothing is left running", async () => {
+    const taken = createServer();
+    await new Promise<void>((resolve) => taken.listen(0, "127.0.0.1", resolve));
+    const port = (taken.address() as { port: number }).port;
+    try {
+      const { peer, registers } = host();
+      const failed = await initialize(peer, { serve: true, port }).then(
+        () => null,
+        (error: unknown) => error as Error,
+      );
+      expect(failed?.message).toContain(`cannot listen for games on 127.0.0.1:${port}`);
+      expect(failed?.message).toContain("EADDRINUSE");
+      expect(failed?.message).toContain('[extensions."miyoria.neuro"]');
+      // The failure is the answer to `initialize`, not an exception that ends the process: the
+      // host decides what happens to it.
+      expect(registers).toEqual([]);
+      expect(peer.closed).toBe(false);
+    } finally {
+      await new Promise((resolve) => taken.close(resolve));
+    }
   });
 
   it("plays a whole exchange with a fake game", async () => {

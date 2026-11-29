@@ -512,6 +512,15 @@ export class ExtensionRuntime {
     this.peer.notify("log", fields ? { level, message, fields } : { level, message });
   }
 
+  /**
+   * The process is about to end because of `error` (`exitOnFatal`): the host hears why, as an
+   * error `log`, before the exit says only that it ended.
+   */
+  fatal(what: string, error: unknown): void {
+    const stack = error instanceof Error ? error.stack : undefined;
+    this.#log("error", `extension crashed (${what}): ${describeError(error)}`, stack ? { stack } : undefined);
+  }
+
   /** During activation registrations are batched into the `initialize` result. */
   async #contribute(batch: () => void, method: string, params: unknown): Promise<void> {
     if (this.#phase === "activating") {
@@ -704,9 +713,55 @@ export function runExtension(def: ExtensionDefinition, opts: RunOptions): Extens
 
 const STARTED = Symbol.for("miyoria.sdk.started");
 
+/** `Error: message` for an error, the value as text otherwise. */
+function describeError(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  try {
+    return typeof error === "string" ? error : String(JSON.stringify(error) ?? error);
+  } catch {
+    return String(error);
+  }
+}
+
+/** What `exitOnFatal` listens on and writes to (`process`; a stand-in in tests). */
+export interface FatalTarget {
+  on(event: "uncaughtException" | "unhandledRejection", listener: (error: unknown) => void): unknown;
+  readonly stderr: { write(text: string): unknown };
+}
+
+/**
+ * An error nobody caught (`uncaughtException`) or a rejected promise nobody handled
+ * (`unhandledRejection`) still ends the extension, as Node would, but not without a word: the
+ * reason goes to stderr (the host logs it, and names the last error line when it reports the
+ * exit) and to the host as an error `log`; then, after `graceMs` for those writes, `exit(1)`.
+ * `startStdio` installs it; an extension never needs to.
+ */
+export function exitOnFatal(
+  runtime: ExtensionRuntime,
+  target: FatalTarget = process,
+  exit: (code: number) => void = (code) => process.exit(code),
+  graceMs = 200,
+): void {
+  let dying = false;
+  const die = (what: string) => (error: unknown) => {
+    if (dying) return;
+    dying = true;
+    const stack = error instanceof Error && error.stack ? `\n${error.stack}` : "";
+    try {
+      target.stderr.write(`miyoria extension crashed (${what}): ${describeError(error)}${stack}\n`);
+      runtime.fatal(what, error);
+    } finally {
+      setTimeout(() => exit(1), graceMs);
+    }
+  };
+  target.on("uncaughtException", die("uncaught exception"));
+  target.on("unhandledRejection", die("unhandled promise rejection"));
+}
+
 /**
  * Runs an extension over stdin / stdout. stdout carries the protocol, so
- * `console.log` / `info` / `debug` are redirected to stderr (the host logs it).
+ * `console.log` / `info` / `debug` are redirected to stderr (the host logs it). An uncaught
+ * error or unhandled rejection ends the process with code 1 after saying why (`exitOnFatal`).
  */
 export function startStdio(def: ExtensionDefinition): ExtensionRuntime {
   const g = globalThis as Record<symbol, unknown>;
@@ -718,11 +773,13 @@ export function startStdio(def: ExtensionDefinition): ExtensionRuntime {
   console.log = toStderr;
   console.info = toStderr;
   console.debug = toStderr;
-  return runExtension(def, {
+  const runtime = runExtension(def, {
     input: process.stdin,
     output: process.stdout,
     exit: (code) => process.exit(code),
   });
+  exitOnFatal(runtime);
+  return runtime;
 }
 
 /**

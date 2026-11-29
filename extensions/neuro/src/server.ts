@@ -4,10 +4,32 @@
 // so a stray process cannot take a running game's place. A dead first connection (no pong for
 // two ping intervals) is dropped, which frees the slot for a game that restarted.
 
-import { WebSocket, WebSocketServer } from "ws";
+import { type RawData, WebSocket, WebSocketServer } from "ws";
 import { isLoopback, type NeuroConfig } from "./config.js";
 import { MAX_FRAME_BYTES, parseClientMessage, type ServerMessage } from "./protocol.js";
 import type { Link, Session } from "./session.js";
+
+/**
+ * Why the server could not listen, naming the address and what to do: a port in use, and on
+ * Windows one in a range the system reserved (Hyper-V / WinNAT take ranges at boot, and binding
+ * there fails with EACCES although nothing listens).
+ */
+export function listenFailure(host: string, port: number, error: Error): string {
+  const code = (error as NodeJS.ErrnoException).code;
+  const hint =
+    code === "EADDRINUSE"
+      ? "another program listens on it"
+      : code === "EACCES"
+        ? "the system does not allow it (on Windows, `netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ports)"
+        : code === "EADDRNOTAVAIL"
+          ? "this machine has no such address"
+          : null;
+  const what =
+    hint === null
+      ? ""
+      : ` (${hint}; set another \`port\` or \`host\` in [extensions."miyoria.neuro"])`;
+  return `cannot listen for games on ${host}:${port}: ${error.message}${what}`;
+}
 
 export interface ServerLog {
   info(message: string, fields?: Record<string, unknown>): void;
@@ -53,19 +75,29 @@ export class NeuroServer {
         port: this.#cfg.port,
         maxPayload: MAX_FRAME_BYTES,
       });
-      const failed = (error: Error) =>
-        reject(new Error(`cannot listen on ${this.#cfg.host}:${this.#cfg.port}: ${error.message}`));
+      const failed = (error: Error) => {
+        wss.close();
+        reject(new Error(listenFailure(this.#cfg.host, this.#cfg.port, error)));
+      };
       wss.once("error", failed);
       wss.once("listening", () => {
         wss.off("error", failed);
         wss.on("error", (error) => this.#log.error("server error", { error: String(error) }));
         this.#wss = wss;
+        this.#heartbeat = setInterval(() => this.#ping(), this.#cfg.ping_interval_ms);
+        this.#heartbeat.unref?.();
         this.#log.info("listening for games", { host: this.#cfg.host, port: this.port });
         resolve();
       });
-      wss.on("connection", (ws) => this.#accept(ws));
-      this.#heartbeat = setInterval(() => this.#ping(), this.#cfg.ping_interval_ms);
-      this.#heartbeat.unref?.();
+      wss.on("connection", (ws) => {
+        // A throw in an event handler would be an uncaught exception: the whole extension gone.
+        try {
+          this.#accept(ws);
+        } catch (error) {
+          this.#log.error("accepting a game failed", { error: String(error) });
+          ws.terminate();
+        }
+      });
     });
   }
 
@@ -90,7 +122,12 @@ export class NeuroServer {
       return;
     }
     this.#alive.set(ws, false);
-    ws.ping();
+    try {
+      ws.ping();
+    } catch (error) {
+      // `ping` throws on a socket that is not open yet; a timer must never throw.
+      this.#log.warn("pinging the game failed", { error: String(error) });
+    }
   }
 
   #accept(ws: WebSocket): void {
@@ -111,47 +148,64 @@ export class NeuroServer {
     this.#session.attach(link);
     let windowStart = Date.now();
     let inWindow = 0;
-    ws.on("message", (raw, isBinary) => {
+    const counted = () => {
       const now = Date.now();
       if (now - windowStart >= 1000) {
         windowStart = now;
         inWindow = 0;
       }
       inWindow += 1;
-      if (inWindow > MAX_MESSAGES_PER_SECOND) {
-        this.#log.warn("the game sends too fast: dropped");
-        ws.close(1008, "too many messages");
-        return;
-      }
-      const frame = parseClientMessage(raw, isBinary);
-      if (!frame.ok) {
-        // Silently ignored, as the spec says: no reply, no disconnect.
-        this.#log.info("a message was ignored", {
-          reason: frame.reason,
-          command: frame.command ?? null,
-        });
-        return;
-      }
-      const message = frame.message;
-      if (message.command === "startup" && !this.#gameAllowed(message.game)) {
-        this.#log.warn("a game that is not in `games` tried to start: dropped");
-        ws.close(1008, "game not allowed");
-        return;
-      }
+      return inWindow;
+    };
+    ws.on("message", (raw, isBinary) => {
+      // A throw in an event handler would be an uncaught exception: the whole extension gone.
       try {
-        this.#session.handle(link, message);
+        this.#message(ws, link, raw, isBinary, counted());
       } catch (error) {
-        this.#log.error("handling a message failed", {
-          command: message.command,
-          error: String(error),
-        });
+        this.#log.error("handling a message failed", { error: String(error) });
       }
     });
     ws.on("close", () => {
       if (this.#active === ws) this.#active = null;
-      this.#session.detach(link);
+      try {
+        this.#session.detach(link);
+      } catch (error) {
+        this.#log.error("closing the game's session failed", { error: String(error) });
+      }
     });
     ws.on("error", (error) => this.#log.warn("connection error", { error: String(error) }));
+  }
+
+  /** One frame from the game, the `inWindow`th of this second. */
+  #message(ws: WebSocket, link: Link, raw: RawData, isBinary: boolean, inWindow: number): void {
+    if (inWindow > MAX_MESSAGES_PER_SECOND) {
+      this.#log.warn("the game sends too fast: dropped");
+      ws.close(1008, "too many messages");
+      return;
+    }
+    const frame = parseClientMessage(raw, isBinary);
+    if (!frame.ok) {
+      // Silently ignored, as the spec says: no reply, no disconnect.
+      this.#log.info("a message was ignored", {
+        reason: frame.reason,
+        command: frame.command ?? null,
+      });
+      return;
+    }
+    const message = frame.message;
+    if (message.command === "startup" && !this.#gameAllowed(message.game)) {
+      this.#log.warn("a game that is not in `games` tried to start: dropped");
+      ws.close(1008, "game not allowed");
+      return;
+    }
+    try {
+      this.#session.handle(link, message);
+    } catch (error) {
+      this.#log.error("handling a message failed", {
+        command: message.command,
+        error: String(error),
+      });
+    }
   }
 
   #gameAllowed(game: string): boolean {

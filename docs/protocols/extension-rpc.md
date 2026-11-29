@@ -36,7 +36,7 @@ Content-Length: 51\r\n
 3. 宿主一次套用所有 contributions。**違反權限就啟動失敗**(例如沒有 `tools` 權限卻宣告工具);只是某個 registry 不存在(例如 agent 沒開)則跳過並記警告。
 4. 執行中:雙方任意互送 request / notification。擴充也可以在執行中動態註冊或取消註冊。
 5. 停止:宿主送 `shutdown`(notification),等 `shutdown_grace_ms`(預設 2 秒)讓擴充自己結束,逾時就強制結束行程。宿主會移除這個擴充註冊過的所有東西。
-6. 崩潰:行程非預期結束(或 stdout 關閉)時,module `ext.<id>` 標成 `Failed`,由 Supervisor 以指數退避自動重啟(1 → 2 → 4 … 秒,10 分鐘內超過 5 次就停在 `Failed`,要手動 restart)。
+6. 崩潰:行程非預期結束(或 stdout 關閉)時,module `ext.<id>` 標成 `Failed`,由 Supervisor 以指數退避自動重啟(1 → 2 → 4 … 秒,10 分鐘內超過 5 次就停在 `Failed`,要手動 restart)。原因裡會帶著行程最後寫到 stderr、看起來是錯誤的那一行(例如 `exited (exit code: 1): Error: boom`);在回 `initialize` 之前就結束的(entry 載入失敗,例如 build 不見或過期:`Error [ERR_MODULE_NOT_FOUND]`、`does not provide an export named`)只報一次,寫成 `initialize failed: the extension exited (exit code: 1) before it answered: <那一行>`,不再只有 `connection closed`。SDK 的 `startStdio` 會接住沒人處理的例外和 rejected promise:把原因寫到 stderr、送一則 `error` 等級的 `log`,約 200 毫秒後以代碼 1 結束(`exitOnFatal`)。
 7. 開發模式(`[modules.extensions] dev = true`):宿主每 `watch_poll_ms` 輪詢擴充檔案(manifest、config schema、entry 所在的目錄,略過 `node_modules`、`.git`),有變動且穩定一個輪詢週期後,就透過 Supervisor 重啟該擴充。
 
 每個擴充在 Supervisor 裡是獨立的 module `ext.<id>`(例如 `ext.miyoria.hello`),可以個別 `enable / disable / restart`。它們都 `requires` `extensions`(關掉宿主 = 關掉全部擴充),並 `optional` `agent`、`commands`(確保那些 registry 先存在)。

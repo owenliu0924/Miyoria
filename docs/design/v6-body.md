@@ -14,7 +14,7 @@
 |---|---|---|
 | 遊戲導演 | `packages/play/game`(`director.ts`) | 每隔 `decide_secs` 問一次 `game` 用途的模型要 `{goal, action, commentary}`。只有單元測試 |
 | 她自己的遊戲工具 | `packages/brain/self/src/profiles.ts` | 只有 `game_start`、`game_goal`、`game_stop`。每一步是導演決定的,不是她的主迴圈 |
-| Neuro SDK 橋接 | `extensions/neuro` | 回送位址的 WebSocket,一次一個遊戲。沒接過真遊戲;不在 `directed_games` 的預設值裡,所以 `game start neuro` 會被拒絕;`force` 不是觸發事件,強制選擇要等下一次排程;線上啟動時當過(原因沒查到) |
+| Neuro SDK 橋接 | `extensions/neuro` | 回送位址的 WebSocket,一次一個遊戲。沒接過真遊戲;不在 `directed_games` 的預設值裡,所以 `game start neuro` 會被拒絕;`force` 不是觸發事件,強制選擇要等下一次排程;線上啟動時當過(原因沒查到;第 0 批查到:entry 載入失敗,例如 build 過期,和沒人接住的 rejection 都會讓它以代碼 1 結束,現在原因會寫進模組狀態) |
 | Minecraft | `extensions/minecraft`(adapter 加 Fabric mod) | 2026-11-08 實玩一場:2 小時 13 分死 5 次,150 個目標只有約 8 個改變背包([minecraft-findings.md](minecraft-findings.md))。之後的修正只有單元測試 |
 | osu | `extensions/osu` | 只有工具,導演不管它 |
 | 派對遊戲 | `packages/play/party` | 海龜湯、猜歌,線上在跑,和上面的遊戲是兩條路 |
