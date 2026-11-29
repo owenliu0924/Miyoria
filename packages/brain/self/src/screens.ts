@@ -21,7 +21,12 @@
 // they are kept apart (`feel`) for the host to apply; a line that reads like one written without
 // its tags is left out too (`isFeelLine`). A step that is only a feel block is silent, as with
 // `<silence/>`, and its feel still counts.
+//
+// The last guard before a line leaves, written or said: a line that is nothing but tags the parser
+// did not know (`<某某/>`, `<x></x>`, `isOnlyTags`) is left out and kept for the log (`tagOnly`);
+// a step with nothing else is silent. A stray tag among words goes out as it is.
 
+import { isOnlyTags } from "@miyoria/types";
 import {
   ExpressionParser,
   FenceSplitter,
@@ -102,6 +107,8 @@ export class StepText {
   tagsStripped = 0;
   /** Lines (sentences, spoken) left out because they read like a feel block without its tags. */
   feelCut = 0;
+  /** Lines (sentences, spoken) left out because they were only tags, as she wrote them. */
+  readonly tagOnly: string[] = [];
 
   readonly #echo: PromptEcho | null;
 
@@ -123,10 +130,11 @@ export class StepText {
 
   /**
    * `<silence/>` came before any text (she chose not to speak, and the rest is ignored), or all
-   * she wrote was a feel block.
+   * she wrote was a feel block or lines of tags only.
    */
   get silence(): boolean {
-    return this.#silence || ((this.#feel.length > 0 || this.feelCut > 0) && !this.#kept);
+    const unsaid = this.#feel.length > 0 || this.feelCut > 0 || this.tagOnly.length > 0;
+    return this.#silence || (unsaid && !this.#kept);
   }
 
   /** The inside of each feel block of the step so far, in order. */
@@ -280,6 +288,10 @@ export class StepText {
   #sentence(raw: string): ScreenedLine[] {
     const text = raw.trim();
     if (!isSpeakable(text)) return [];
+    if (isOnlyTags(text)) {
+      this.tagOnly.push(text);
+      return [];
+    }
     if (isFeelLine(text)) {
       this.feelCut += 1;
       return [];
@@ -301,6 +313,10 @@ export class StepText {
   #line(raw: string): ScreenedLine[] {
     const text = raw.trim();
     if (text === "") return [];
+    if (isOnlyTags(text)) {
+      this.tagOnly.push(text);
+      return [];
+    }
     if (isFeelLine(text)) {
       this.feelCut += 1;
       return [];

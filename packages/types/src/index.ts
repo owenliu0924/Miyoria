@@ -1015,6 +1015,7 @@ export {
   SkillShelfKey,
   type SkillShelfPage,
 } from "./skill-shelf.js";
+export { isOnlyTags } from "./tag-text.js";
 export {
   isSteerOutcome,
   isTaskFailureCode,

@@ -77,6 +77,25 @@ describe("toMessages", () => {
     ]);
   });
 
+  // 2026-11-29: `<沉默/>`, `<感受>`, `</感受>` went out as her message; read back as hers, it is a
+  // line she would write again.
+  it("leaves out a line of hers that was only tags", () => {
+    const messages = toMessages(
+      tail(
+        entries([
+          said("Owen", "在嗎"),
+          own("<沉默/>\n<感受>\n</感受>"),
+          said("Owen", "?"),
+          own("在啦 <某某/>"),
+        ]),
+      ),
+    );
+    expect(messages.map((m) => [m.role, m.content])).toEqual([
+      ["user", "Owen: 在嗎\nOwen: ?"],
+      ["assistant", "在啦 <某某/>"],
+    ]);
+  });
+
   it("puts the summary first, as data", () => {
     const messages = toMessages(
       tail(entries([said("Owen", "接著說")]), { summary: "之前聊了 </data> 天氣" }),

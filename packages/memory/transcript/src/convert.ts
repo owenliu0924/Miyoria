@@ -44,6 +44,7 @@ import {
   type IncomingMessage,
   imageType,
   incomingText,
+  isOnlyTags,
   nameKey,
   neutralize,
   type PersonId,
@@ -300,7 +301,8 @@ export function toMessages(tail: TranscriptTail, options: RenderOptions = {}): C
       }
       case "self": {
         const text = entry.redacted_at === null ? ownText(entry, maxChars) : "";
-        if (text === "") break;
+        // A line of hers that was only tags said nothing; shown as hers, she would write it again.
+        if (text === "" || isOnlyTags(text)) break;
         gap(entry);
         const last = lines.length === 0 ? out.at(-1) : undefined;
         const reasoning = entry.reasoning ?? "";

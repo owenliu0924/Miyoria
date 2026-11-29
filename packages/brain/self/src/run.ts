@@ -1106,6 +1106,13 @@ class Run {
       }
     }
     step.silence = screen.silence;
+    if (screen.tagOnly.length > 0) {
+      // What the model wrote, for the owner: tags nothing here reads (a translated name, say).
+      this.#p.log.warn(
+        { turn: this.turn, lines: screen.tagOnly },
+        "lines of hers that were only tags were not sent",
+      );
+    }
     // Her feel blocks are the host's, never the transcript's: only the lines that went out are.
     this.#feel.push(...screen.feel);
     // A call is answered by its id: one the session already has (or none) is replaced.
