@@ -22,8 +22,100 @@
 // span (`…` closed on its own line), the text passes as it is, `<div>` and `<feel` included.
 // A fence is any ``` (as `FenceSplitter` reads it), so the two agree on where code is; a backtick
 // that closes nothing on its line (a kaomoji's) is text.
+//
+// A tag name the model translated (`<沉默/>`, `<感受>…</感受>`, `<情緒:開心>`) is the tag it names
+// (`TAG_ALIASES`).
 
 import { asciiLower, utf8Len } from "./util.js";
+
+/**
+ * Her tag names as a model writes them when it translates them into the language she writes in
+ * (2026-11-29: `<沉默/>` and `<感受>`, `</感受>` went out as a message, the names unknown here).
+ * Each name stands for the tag it translates wherever that tag is read, Traditional and Simplified
+ * alike, closing tags and mixed pairs (`<感受>…</feel>`) too. The one table: the parser, and
+ * whatever else reads her tags (`feelOfRepair`), take the names from here.
+ *
+ * Only a whole tag in its tag's own shape is taken (`<沉默/>`, `< 沉默 />`, `<感受>`, `</感受>`,
+ * `<情緒:開心>`, `<停頓 300/>`): a name in brackets that goes on (`<沉默的羔羊>`), or that the tag
+ * would not read (`<情緒>`), stays text. `<voice>` has none: its span takes the words after it.
+ */
+export const TAG_ALIASES = {
+  silence: ["沉默", "沈默", "靜默", "静默", "安靜", "安静"],
+  feel: ["感受", "感覺", "感觉"],
+  emo: ["情緒", "情绪", "表情"],
+  pause: ["停頓", "停顿"],
+} as const satisfies Record<string, readonly string[]>;
+
+type AliasedTag = keyof typeof TAG_ALIASES;
+
+/** Each alias and the tag it stands for. */
+const ALIAS_OF: ReadonlyMap<string, AliasedTag> = new Map(
+  (Object.entries(TAG_ALIASES) as [AliasedTag, readonly string[]][]).flatMap(([tag, names]) =>
+    names.map((name) => [name, tag] as const),
+  ),
+);
+const ALIAS_NAMES = [...ALIAS_OF.keys()].sort((a, b) => b.length - a.length);
+/** `<` (or `</`), a few spaces, an alias. */
+const ALIAS_HEAD = new RegExp(`^<(\\/?)[ \\t]{0,3}(${ALIAS_NAMES.join("|")})`, "u");
+/** Longest stretch after an alias (UTF-16 units) the parser waits for the `>` of its tag. */
+const MAX_ALIAS_BODY = 24;
+/** What may follow an alias in its tag: `/`, `>`, spaces, `:` of an emotion, a pause's number. */
+const ALIAS_NEXT = /^[\s/>:：=0-9]/u;
+const FEEL_NAMES: readonly string[] = TAG_ALIASES.feel;
+const FEEL_ALIASES = FEEL_NAMES.join("|");
+/** A feel block's opening tag under an alias, its name whole. */
+const FEEL_ALIAS_OPEN = new RegExp(`^<[ \\t]{0,3}(?:${FEEL_ALIASES})(?=[\\s/>])`, "u");
+/** Where a feel block may end: `</feel`, or `</` and an alias. */
+const FEEL_CLOSE_ANY = new RegExp(`<\\/(?:feel|[ \\t]{0,3}(?:${FEEL_ALIASES}))`, "gu");
+
+/** `s` (from a `<`) is all there is so far of `<`, `</`, spaces and (part of) an alias. */
+function aliasPrefix(s: string, names: readonly string[] = ALIAS_NAMES): boolean {
+  const m = /^<\/?[ \t]{0,3}/u.exec(s);
+  if (m === null) return false;
+  const rest = s.slice(m[0].length);
+  return rest === "" || names.some((name) => name.startsWith(rest));
+}
+
+/**
+ * The tag an alias at `start` stands for, as the canonical text that replaces `len` units of the
+ * input; `hold`: it may still become one; `null`: no alias tag here.
+ */
+function aliasTag(
+  input: string,
+  start: number,
+  eof: boolean,
+): { tag: string; len: number } | "hold" | null {
+  const m = ALIAS_HEAD.exec(input.slice(start, start + 8 + MAX_ALIAS_BODY));
+  if (m === null) return !eof && aliasPrefix(input.slice(start)) ? "hold" : null;
+  const [head, slash, name] = m as unknown as [string, string, string];
+  const tag = ALIAS_OF.get(name);
+  const from = start + head.length;
+  const next = input[from];
+  if (next === undefined) return eof ? null : "hold";
+  if (!ALIAS_NEXT.test(next)) return null;
+  // The opening of a feel block in any of the shapes `feelTag` reads (`>` forgotten too).
+  if (tag === "feel" && slash === "") {
+    return isSpace(next) || next === "/" || next === ">"
+      ? { tag: "<feel", len: head.length }
+      : null;
+  }
+  const close = input.indexOf(">", from);
+  const body = input.slice(from, close === -1 ? input.length : close);
+  if (/[<\n]/.test(body) || body.length > MAX_ALIAS_BODY) return null;
+  if (close === -1) return eof ? null : "hold";
+  const len = head.length + body.length + 1;
+  const bare = body.trim();
+  if (slash !== "") return tag === "feel" && bare === "" ? { tag: "</feel>", len } : null;
+  if (tag === "silence") return /^\/?$/.test(bare) ? { tag: "<silence/>", len } : null;
+  if (tag === "emo") {
+    const colon = /^\s*[:：]/u.exec(body);
+    if (colon === null) return null;
+    const inner = `emo:${body.slice(colon[0].length)}`;
+    return parseTag(inner)?.type === "emotion" ? { tag: `<${inner}>`, len } : null;
+  }
+  const inner = `pause ${bare}`.trimEnd();
+  return parseTag(inner)?.type === "pause" ? { tag: `<${inner}>`, len } : null;
+}
 
 /** Longest tag (bytes) the parser waits for before giving up and treating `<` as text. */
 const MAX_TAG_LEN = 48;
@@ -146,7 +238,7 @@ export class ExpressionParser {
       this.#held = "";
       return [];
     }
-    const input = this.#held;
+    let input = this.#held;
     this.#held = "";
     const out: Segment[] = [];
     let text = "";
@@ -157,7 +249,7 @@ export class ExpressionParser {
       }
     };
     let pos = 0;
-    const lower = asciiLower(input);
+    let lower = asciiLower(input);
     if (this.#feel !== null) {
       pos = this.#feelBody(input, lower, 0, eof, out);
       if (pos < 0) return out;
@@ -199,6 +291,17 @@ export class ExpressionParser {
         pos = end;
         if (span !== null) flush();
         continue;
+      }
+      // A translated tag name: from here on the input reads as the tag it stands for.
+      const alias = aliasTag(input, start, eof);
+      if (alias === "hold") {
+        flush();
+        this.#held = input.slice(start);
+        return out;
+      }
+      if (alias !== null) {
+        input = input.slice(0, start) + alias.tag + input.slice(start + alias.len);
+        lower = asciiLower(input);
       }
       const feel = feelTag(input, lower, start, eof);
       if (feel !== null) {
@@ -354,10 +457,14 @@ export class ExpressionParser {
   #feelBody(input: string, lower: string, from: number, eof: boolean, out: Segment[]): number {
     let p = from;
     for (;;) {
-      const close = lower.indexOf(FEEL_CLOSE, p);
-      if (close === -1) {
+      FEEL_CLOSE_ANY.lastIndex = p;
+      const found = FEEL_CLOSE_ANY.exec(lower);
+      if (found === null) {
         const lt = input.lastIndexOf("<");
-        const partial = lt >= p && FEEL_CLOSE.startsWith(lower.slice(lt));
+        const tail = lower.slice(lt);
+        const partial =
+          lt >= p &&
+          (FEEL_CLOSE.startsWith(tail) || (tail.startsWith("</") && aliasPrefix(tail, FEEL_NAMES)));
         this.#feel = (this.#feel ?? "") + input.slice(p, partial ? lt : input.length);
         if (partial && !eof) {
           this.#held = input.slice(lt);
@@ -366,7 +473,8 @@ export class ExpressionParser {
         if (eof) this.#endFeel(out);
         return -1;
       }
-      const after = close + FEEL_CLOSE.length;
+      const close = found.index;
+      const after = close + found[0].length;
       let i = after;
       while (i < input.length && (input[i] === " " || input[i] === "\t")) i++;
       if (i >= input.length && !eof) {
@@ -423,8 +531,8 @@ function afterThought(
   if (i >= input.length) return eof ? "reply" : "wait";
   const rest = lower.slice(i);
   // Her feel block ends her words, and her tool calls may still follow it: the end decides.
-  if (rest.startsWith(FEEL_OPEN)) return eof ? "reply" : "wait";
-  if (!eof && FEEL_OPEN.startsWith(rest)) return "wait";
+  if (rest.startsWith(FEEL_OPEN) || FEEL_ALIAS_OPEN.test(rest)) return eof ? "reply" : "wait";
+  if (!eof && (FEEL_OPEN.startsWith(rest) || aliasPrefix(rest, FEEL_NAMES))) return "wait";
   return "plan";
 }
 

@@ -99,6 +99,7 @@ export {
   MAX_PAUSE_MS,
   type ParserChecks,
   type Segment,
+  TAG_ALIASES,
 } from "./expression.js";
 export { type FileCandidate, fileParts, selectFiles } from "./files.js";
 export {

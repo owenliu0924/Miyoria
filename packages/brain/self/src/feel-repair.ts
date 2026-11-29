@@ -21,6 +21,7 @@ import {
   withLlmTag,
 } from "@miyoria/llm/llm";
 import { errorMessage } from "@miyoria/runtime/kernel";
+import { TAG_ALIASES } from "../../agent/src/index.js";
 import { isFeelLine } from "./feel.js";
 import { chargeOf, type Payer, type PersonQuota, stepCost } from "./quota.js";
 import { FEEL_REPAIR_NOTE } from "./rules.js";
@@ -68,7 +69,13 @@ export type FeelRepairOutcome =
   /** The call failed or timed out; nothing is applied. */
   | { status: "failed"; error: string };
 
-const BLOCK = /<\s*feel\s*>([\s\S]*?)(?:<\s*\/\s*feel\s*>|$)/giu;
+/** `feel`, or a name a model translates it to (`TAG_ALIASES`). */
+const FEEL_NAME = `(?:feel|${TAG_ALIASES.feel.join("|")})`;
+const BLOCK = new RegExp(
+  `<\\s*${FEEL_NAME}\\s*>([\\s\\S]*?)(?:<\\s*\\/\\s*${FEEL_NAME}\\s*>|$)`,
+  "giu",
+);
+const FEEL_TAG = new RegExp(`<\\/?\\s*${FEEL_NAME}`, "iu");
 
 /**
  * The inside of each feel block of `text`; with none, the lines that read like one written without
@@ -83,7 +90,7 @@ export function feelOfRepair(text: string): string[] {
   const lines = text
     .split(/\r?\n/u)
     .map((l) => l.trim())
-    .filter((l) => l !== "" && isFeelLine(l) && !/<\/?\s*feel/iu.test(l));
+    .filter((l) => l !== "" && isFeelLine(l) && !FEEL_TAG.test(l));
   return lines.length === 0 ? [] : [`${lines.join("\n")}\n`];
 }
 
