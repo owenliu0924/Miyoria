@@ -1,8 +1,12 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Config, ConfigError } from "@miyoria/runtime/kernel";
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_HOST_GAME_ADAPTERS,
+  ExtensionManifest,
   extensionSettings,
+  findExtensionDirs,
   grantedPermissions,
   hostConfigFromConfig,
   type Permissions,
@@ -28,6 +32,31 @@ describe("config", () => {
     expect(dirs[0]).toBe(join("/base", "a"));
     expect(runtimeCommand(host, "node")).toBe("node");
     expect(hostConfigFromConfig(Config.fromValue({})).dirs).toEqual(["extensions"]);
+    // The first-party game adapters, unless the owner says otherwise.
+    expect(host.host_game_adapters).toEqual([
+      "miyoria.minecraft",
+      "miyoria.neuro",
+      "miyoria.threads",
+    ]);
+    const none = Config.fromToml("[modules.extensions]\nhost_game_adapters = []");
+    expect(hostConfigFromConfig(none).host_game_adapters).toEqual([]);
+  });
+
+  it("the default host_game_adapters are exactly the game adapters in extensions/", () => {
+    const root = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "..",
+      "..",
+      "extensions",
+    );
+    const adapters = findExtensionDirs(root)
+      .map((dir) => ExtensionManifest.load(dir))
+      .filter((m) => m.kind.includes("game-adapter"))
+      .map((m) => m.id)
+      .sort();
+    expect(adapters).toEqual([...DEFAULT_HOST_GAME_ADAPTERS].sort());
   });
 
   it("settings_split_and_grants", () => {

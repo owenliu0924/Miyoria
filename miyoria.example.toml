@@ -405,12 +405,14 @@ dirs = ["extensions"]
 # Core 自己的金鑰和 token(LLM_*、DISCORD_*、MIYORIA_API_TOKEN…)manifest 拿不到,只有你在 secrets 列的才給。
 # 擴充的工具都經過閘門:預設中風險(有次數上限、會記錄),成員羈絆到 work_min_bond 就能叫,你一定能叫。
 # utc_offset_minutes = 480       # 擴充排程 daily = "HH:MM" 照哪個時區(寫在 [modules.extensions])
+# host_game_adapters = ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads"]   # 你同意跑在這台的遊戲轉接器(預設是自家的三個)。
+#   manifest 自己寫 kind = "game-adapter" 不算數:不在這裡的轉接器跟其他擴充一樣進沙箱,沒有沙箱就不啟動(log 寫原因)
 # 要多給一個擴充變數:
 # [extensions."miyoria.minecraft"]
 # env = { MIYORIA_MC_TOKEN = "${MC_TOKEN:-}" }   # 直接設定值
 # env_pass = ["MIYORIA_MC_*", "MIYORIA_MC_TOKEN"] # 取代 manifest 的 [env] pass
 # secrets = ["MC_API_KEY"]                       # 你同意交給它的 Core 環境變數(完整名字)
-# run_in = "host"                                # host 或 sandbox;不寫 = 遊戲轉接器和要 input 的在主機,其他的進沙箱(有沙箱時)
+# run_in = "host"                                # host 或 sandbox;不寫 = host_game_adapters 列的遊戲轉接器和要 input 的在主機,其他的進沙箱(有沙箱時)
 # tools."minecraft.say".risk = "high"            # 改某個工具的風險:low 直接做、medium 有次數上限、high 她先審核
 # 進沙箱的擴充:資料夾送到接插件的電腦(那台 host.toml [sandbox] plugins = true),程式在那裡跑,附的 MCP server 在同一個工作裡;
 # 它有密鑰(secrets 或你用完整名字給的 token)時只去 [modules.sandbox.transfer] trusted_hosts 列的電腦,沒有就在這台跑。

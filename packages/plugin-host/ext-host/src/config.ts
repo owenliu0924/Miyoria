@@ -5,7 +5,18 @@ import type { Config } from "@miyoria/runtime/kernel";
 import { ConfigError } from "@miyoria/runtime/kernel";
 import { isJsonObject, type JsonObject } from "@miyoria/types";
 import { z } from "zod";
-import type { Permissions } from "./manifest.js";
+import type { LaunchSpec } from "./launch.js";
+import { GAME_ADAPTER_KIND, type Permissions } from "./manifest.js";
+
+/**
+ * The first-party game adapters in `extensions/`: the default of `host_game_adapters`, so an
+ * install that never wrote the key runs them on this machine as before.
+ */
+export const DEFAULT_HOST_GAME_ADAPTERS: readonly string[] = [
+  "miyoria.minecraft",
+  "miyoria.neuro",
+  "miyoria.threads",
+];
 
 /**
  * `[modules.extensions]`.
@@ -14,9 +25,16 @@ import type { Permissions } from "./manifest.js";
  * [modules.extensions]
  * dirs = ["extensions"]
  * dev = true            # restart an extension when its files change
+ * host_game_adapters = ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads"]
  * ```
  */
 export const HostConfigSchema = z.object({
+  /**
+   * Game adapters (by extension id) the owner lets run on this machine when their own `run_in`
+   * does not say. A manifest's kind `game-adapter` is its author's word, not the owner's: one not
+   * listed goes into a sandbox like any other extension, and does not start when none takes it.
+   */
+  host_game_adapters: z.array(z.string()).default([...DEFAULT_HOST_GAME_ADAPTERS]),
   /** Directories searched for extensions, relative to the working directory. `ext install` copies into the first. */
   dirs: z.array(z.string()).default(["extensions"]),
   /** Watch extension files and restart on change. */
@@ -205,13 +223,45 @@ export function extensionSettings(config: Config, id: string): ExtensionSettings
 }
 
 /**
- * Where an extension runs when `run_in` does not say (docs/design/v6-sandbox.md §16 item 3): a
- * game adapter and anything granted `input` stay on this machine, because they work on its game
- * and its keyboard; everything else goes into a sandbox when the app has a launcher for that
- * (`ExtensionLauncherKey`), and runs here otherwise.
+ * Where an extension runs when `run_in` does not say (docs/design/v6-sandbox.md §16 item 3):
+ * anything granted `input` and a game adapter the owner allowed here (`hostAdapter`: its id is in
+ * `[modules.extensions] host_game_adapters`) stay on this machine, because they work on its
+ * keyboard and its game; everything else goes into a sandbox when the app has a launcher for that
+ * (`ExtensionLauncherKey`). Both of those were the owner's word: a manifest that only calls itself
+ * a game adapter is not.
  */
-export function defaultRunIn(kind: readonly string[], granted: Permissions): RunIn {
-  return kind.includes("game-adapter") || granted.input.length > 0 ? "host" : "sandbox";
+export function defaultRunIn(
+  kind: readonly string[],
+  granted: Permissions,
+  hostAdapter: boolean,
+): RunIn {
+  return (hostAdapter && kind.includes(GAME_ADAPTER_KIND)) || granted.input.length > 0
+    ? "host"
+    : "sandbox";
+}
+
+/**
+ * Where the launcher is asked to run an extension (and the servers it bundles): the owner's
+ * `run_in`, else `defaultRunIn`. A game adapter that was sent to a sandbox only because the owner
+ * did not allow it here gets `hostDenied`: no launcher runs it on this machine instead.
+ */
+export function runPlacement(
+  id: string,
+  kind: readonly string[],
+  granted: Permissions,
+  runIn: RunIn | null | undefined,
+  hostAdapter: boolean,
+): Pick<LaunchSpec, "runIn" | "runInChosen" | "hostDenied"> {
+  if (runIn !== undefined && runIn !== null) return { runIn, runInChosen: true };
+  const where = defaultRunIn(kind, granted, hostAdapter);
+  if (where === "sandbox" && kind.includes(GAME_ADAPTER_KIND)) {
+    return {
+      runIn: where,
+      runInChosen: false,
+      hostDenied: `it declares kind "${GAME_ADAPTER_KIND}", and a game adapter runs on this machine only when the owner allows it: add "${id}" to [modules.extensions] host_game_adapters (or set [extensions."${id}"] run_in = "host")`,
+    };
+  }
+  return { runIn: where, runInChosen: false };
 }
 
 /**

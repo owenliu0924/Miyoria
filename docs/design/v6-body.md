@@ -23,7 +23,7 @@
 
 等著的 PR:#30(Minecraft 自主遊玩,草稿)、#44 #45 #46(別人做的 mod 反射、adapter 生存、多模態導演,合計約一萬行,#46 有衝突)、#60(Wordle 加直播頁,約一萬五千行,有衝突)。
 
-一個安全洞:擴充只要在自己的 manifest 寫 `game-adapter`,`defaultRunIn()`(`packages/plugin-host/ext-host/src/config.ts`)就讓它跑在主機上、跳過沙盒,沒有檢查它是不是自家的。
+一個安全洞:擴充只要在自己的 manifest 寫 `game-adapter`,`defaultRunIn()`(`packages/plugin-host/ext-host/src/config.ts`)就讓它跑在主機上、跳過沙盒,沒有檢查它是不是自家的。(第 0 批補上:要列在 `[modules.extensions] host_game_adapters`,預設是自家的三個;不在清單的進沙箱,沒有沙箱就不啟動。)
 
 ## 2. 要達到什麼
 

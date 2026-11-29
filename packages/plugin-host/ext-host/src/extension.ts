@@ -58,9 +58,9 @@ import {
 } from "@miyoria/types";
 import { z } from "zod";
 import {
-  defaultRunIn,
   type HostConfig,
   type RunIn,
+  runPlacement,
   runtimeCommand,
   type ToolSetting,
 } from "./config.js";
@@ -128,6 +128,11 @@ export interface ExtensionSpec {
   env?: ExtensionEnv;
   /** `[extensions."<id>"] run_in`; missing: `defaultRunIn`. */
   runIn?: RunIn | null;
+  /**
+   * `[modules.extensions] host_game_adapters` lists it: as a game adapter it may run on this
+   * machine by default. Missing: it is not listed.
+   */
+  hostAdapter?: boolean;
   /** `[extensions."<id>"] secrets`: Core variables the owner hands it, by name. */
   secrets?: readonly string[];
   /** `[extensions."<id>"] tools`: the owner's word on its tools, by wire name. */
@@ -250,8 +255,13 @@ export class ExtensionModule implements Module {
         network: [...this.spec.granted.network],
         networkDeclared: m.permissions.network.length > 0,
         secrets,
-        runIn: this.spec.runIn ?? defaultRunIn(m.kind, this.spec.granted),
-        runInChosen: this.spec.runIn !== undefined && this.spec.runIn !== null,
+        ...runPlacement(
+          m.id,
+          m.kind,
+          this.spec.granted,
+          this.spec.runIn,
+          this.spec.hostAdapter ?? false,
+        ),
       },
       held: report.held,
       missing: wanted.filter((name) => !Object.hasOwn(secrets, name)),

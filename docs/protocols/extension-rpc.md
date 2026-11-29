@@ -406,7 +406,11 @@ SDK:`TaskRunner`(`@miyoria/sdk`)把一個 `TaskWorker { observe, run(spec, task)
 dirs = ["extensions"]     # 找擴充的目錄(相對於工作目錄);`ext install` 裝到第一個
 dev = false               # true = 檔案變動就重啟擴充
 watch_poll_ms = 1000
+# 你同意跑在這台的遊戲轉接器(擴充 id),預設是自家的三個
+host_game_adapters = ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads"]
 ```
+
+擴充跑在哪:`[extensions."<id>"] run_in` 寫了就照它;沒寫時,有 `input` 權限的、和列在 `host_game_adapters` 的遊戲轉接器在這台,其他的在有沙箱時進沙箱。manifest 自己寫 `kind = "game-adapter"` 不算 owner 同意:不在清單裡的轉接器跟其他擴充一樣進沙箱,沒有電腦接、或這個安裝沒有沙箱時**不啟動**(不會改在這台跑),啟動失敗的原因會寫出要設的鍵。
 
 宿主在每個 `dirs` 裡往下找最多三層含 `miyoria.extension.toml` 的目錄(略過 `node_modules`、`dist`、`.git`、隱藏目錄)。manifest 格式見 `docs/ARCHITECTURE.md` §9.2;`placement = "stage"` 的擴充會被略過(宿主記為 skipped,Stage 節點沒有擴充宿主,所以不會有人跑它),只有 `core` 和 `any` 會被載入。`[[mcp_servers]]` 宿主只解析,透過 `Arc<ExtensionCatalog>` 服務提供給 MCP 模組。
 

@@ -85,7 +85,8 @@ afterEach(async () => {
 async function harness(dirs: string[], extra = "", subscribe?: string): Promise<Harness> {
   const init = extra.includes("init_timeout_ms") ? "" : "init_timeout_ms = 5000\n";
   const config = Config.fromToml(
-    `[modules.extensions]\ndirs = [${dirs.map((d) => JSON.stringify(d)).join(", ")}]\n${init}call_timeout_ms = 400\nshutdown_grace_ms = 500\n${extra}`,
+    // The fixture game adapter runs here as the owner's own would (`host_game_adapters`).
+    `[modules.extensions]\ndirs = [${dirs.map((d) => JSON.stringify(d)).join(", ")}]\n${init}call_timeout_ms = 400\nshutdown_grace_ms = 500\nhost_game_adapters = ["test.game"]\n${extra}`,
   );
   const bus = new EventBus();
   const sub = subscribe === undefined ? null : bus.subscribe(subscribe);

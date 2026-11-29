@@ -329,6 +329,19 @@ describe("what goes into a job", () => {
     expect(dropped.map((d) => d.name).sort()).toEqual(["HTTP_PROXY", "lower_case"]);
   });
 
+  it("a value the service would refuse is left out with the right reason", () => {
+    const { env, dropped } = sandboxEnv(
+      { MADE_NUL: "a\0b", MADE_LINE: "a\nb", MADE_LONG: "x".repeat(5000), MADE_OK: "ok" },
+      {},
+    );
+    expect(env).toEqual({ MADE_OK: "ok" });
+    expect(Object.fromEntries(dropped.map((d) => [d.name, d.why]))).toEqual({
+      MADE_NUL: "value holds a NUL character",
+      MADE_LINE: "value holds a line break",
+      MADE_LONG: "value too long",
+    });
+  });
+
   it("keeps the protocol and the secrets when there are more variables than a job takes", () => {
     const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`MADE_V${i}`, "v"]));
     const { env, dropped } = sandboxEnv(
@@ -504,6 +517,35 @@ describe("the sandbox launcher", { timeout: 30_000 }, () => {
     ).rejects.toThrow(/credentials/u);
     // A computer that takes it: it goes there as before.
     const child = await launcher(new FakeClient()).launch(chosen, new AbortController().signal);
+    expect(child.where).toMatchObject({ kind: "sandbox", host: "friend-pc" });
+    child.kill();
+    await child.exited;
+  });
+
+  it("a game adapter the owner did not allow here never falls back to this machine", async () => {
+    const denied = echoSpec({
+      extension: "someone.game",
+      hostDenied: 'add "someone.game" to [modules.extensions] host_game_adapters',
+    });
+    const local = recordingLocal();
+    const key = /`someone\.game` does not start: .*host_game_adapters; no sandbox takes it/u;
+    // No computer takes plugins, no sandbox at all, a plan no computer may take: never here.
+    const busy = new FakeClient([{ host: "friend-pc", plugins: false }]);
+    await expect(
+      launcher(busy, { local }).launch(denied, new AbortController().signal),
+    ).rejects.toThrow(key);
+    await expect(
+      launcher(null, { local }).launch(denied, new AbortController().signal),
+    ).rejects.toThrow(/there is no sandbox/u);
+    await expect(
+      launcher(new FakeClient(), { local }).launch(
+        { ...denied, secrets: { MADE_KEY: "k" } },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow(/host_game_adapters; no sandbox takes it: it holds credentials/u);
+    expect(local.started).toEqual([]);
+    // A computer that takes it: it runs there like any other extension.
+    const child = await launcher(new FakeClient()).launch(denied, new AbortController().signal);
     expect(child.where).toMatchObject({ kind: "sandbox", host: "friend-pc" });
     child.kill();
     await child.exited;

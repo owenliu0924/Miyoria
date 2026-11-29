@@ -27,6 +27,7 @@ export {
   validate,
 } from "./cli.js";
 export {
+  DEFAULT_HOST_GAME_ADAPTERS,
   defaultRunIn,
   type ExtensionSettings,
   ExtensionsSectionSchema,
@@ -40,6 +41,7 @@ export {
   PermissionOverrideSchema,
   type RunIn,
   resolvedDirs,
+  runPlacement,
   runtimeCommand,
   type ToolSetting,
 } from "./config.js";
