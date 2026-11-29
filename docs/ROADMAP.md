@@ -13,8 +13,9 @@
 - [x] 階段 4 心(PR #63,2026-11-17):人物模型、`<feel>`、每晚反思、人物頁
 - [x] 階段 5 玩(PR #64、#67 起到 #93,2026-11-17 到 11-21,分批合併):每日卡、經濟的去處、每日任務、派對遊戲、直播彈幕、唱 K 第 1 步
 - [ ] 階段 5 剩下的:深海交易所([design/exchange.md](design/exchange.md));生圖卡等模型選定([design/v5-play.md](design/v5-play.md))
-- [ ] 階段 6 很多地方(Space / Room、每個 Space 的設定、檔案網域):還沒開始
-- [ ] 階段 7 身體(活動契約、Neuro SDK、表演者與渲染器分開、Minecraft):還沒開始;Minecraft 暫停,筆記在 [design/minecraft-findings.md](design/minecraft-findings.md)
+- [x] 階段 6 很多地方(PR #96 到 #99,2026-11-22):profile、Space / Room、每個 Space 的設定、檔案網域、伺服器推送
+- [x] 階段 7 能做事的 agent(PR #123,2026-11-27):工作區、沙盒、瀏覽器、擴充工具、排程([design/v6-agent.md](design/v6-agent.md));沙盒還沒有機器
+- [ ] 階段 8 身體(她玩遊戲):設計在 [design/v6-body.md](design/v6-body.md),還沒開始;Minecraft 暫停,筆記在 [design/minecraft-findings.md](design/minecraft-findings.md)
 
 ## 歷史:V5 之前的階段清單
 
