@@ -177,7 +177,13 @@ export class NeuroAdapter implements GameAdapter {
     if (this.#closed || this.#timer) return;
     this.#timer = setTimeout(() => {
       this.#timer = null;
-      void this.#flush();
+      // Nothing may escape a timer: an unhandled rejection would end the whole extension.
+      this.#flush().catch((error: unknown) => {
+        this.#flushing = false;
+        this.#dirty = true;
+        this.#ctx.log.error("updating the game's goals failed", { error: String(error) });
+        this.#schedule(Math.max(this.#retryMs, 1000));
+      });
     }, ms);
     this.#timer.unref?.();
   }
@@ -194,9 +200,6 @@ export class NeuroAdapter implements GameAdapter {
     const next = this.#newRunner();
     try {
       await this.#ctx.tasks.register(next, { name: GAME_NAME, goals, guide: GUIDE });
-      this.#sent = signature;
-      this.#runner = next;
-      previous.close();
     } catch (error) {
       next.close();
       this.#dirty = true;
@@ -204,7 +207,10 @@ export class NeuroAdapter implements GameAdapter {
       this.#flushing = false;
       return this.#schedule(Math.max(this.#retryMs, 1000));
     }
+    this.#sent = signature;
+    this.#runner = next;
     this.#flushing = false;
+    previous.close();
     if (this.#dirty) this.#schedule(0);
   }
 }

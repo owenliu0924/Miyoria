@@ -7,6 +7,8 @@ export {
   type ExtensionContext,
   type ExtensionDefinition,
   ExtensionRuntime,
+  exitOnFatal,
+  type FatalTarget,
   type LogFields,
   type Logger,
   type PromptContributor,

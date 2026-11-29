@@ -127,7 +127,7 @@ describe("launch spec", () => {
     );
   const host = { runtimes: {} } as never;
 
-  it("runs in a sandbox by default, a game adapter or input on this machine, run_in wins", () => {
+  it("runs in a sandbox by default, an allowed game adapter or input on this machine, run_in wins", () => {
     const granted = { events: [], tools: true, commands: false, network: ["a.example"], input: [] };
     const plain = new ExtensionModule({ manifest: manifest(""), dir: HERE, granted }, host);
     expect(plain.launchSpec({}).spec).toMatchObject({
@@ -136,16 +136,33 @@ describe("launch spec", () => {
       cwd: HERE,
       runtime: "node",
     });
+    expect(plain.launchSpec({}).spec.hostDenied).toBeUndefined();
     const game = manifest('kind = ["game-adapter"]\ngame = "made"');
+    // Only the owner's list brings a game adapter onto this machine.
     expect(
-      new ExtensionModule({ manifest: game, dir: HERE, granted }, host).launchSpec({}).spec,
-    ).toMatchObject({ runIn: "host" });
+      new ExtensionModule(
+        { manifest: game, dir: HERE, granted, hostAdapter: true },
+        host,
+      ).launchSpec({}).spec,
+    ).toMatchObject({ runIn: "host", runInChosen: false });
+    const self = new ExtensionModule({ manifest: game, dir: HERE, granted }, host).launchSpec(
+      {},
+    ).spec;
+    expect(self).toMatchObject({ runIn: "sandbox", runInChosen: false });
+    expect(self.hostDenied).toMatch(/\[modules\.extensions\] host_game_adapters/u);
     const input = { ...granted, input: ["keyboard"] };
     expect(
       new ExtensionModule({ manifest: manifest(""), dir: HERE, granted: input }, host).launchSpec(
         {},
       ).spec.runIn,
     ).toBe("host");
+    // `input` is the owner's grant: a game adapter with it stays here even when not listed.
+    const inputGame = new ExtensionModule(
+      { manifest: game, dir: HERE, granted: input },
+      host,
+    ).launchSpec({}).spec;
+    expect(inputGame).toMatchObject({ runIn: "host" });
+    expect(inputGame.hostDenied).toBeUndefined();
     const owner = new ExtensionModule(
       { manifest: manifest(""), dir: HERE, granted, runIn: "host" },
       host,
@@ -154,6 +171,77 @@ describe("launch spec", () => {
     // Only what the owner wrote counts as chosen (a launcher does not undo it).
     expect(owner.launchSpec({}).spec.runInChosen).toBe(true);
     expect(plain.launchSpec({}).spec.runInChosen).toBe(false);
+    // The owner's run_in wins over the list either way.
+    const pinned = (runIn: "host" | "sandbox", hostAdapter: boolean) =>
+      new ExtensionModule(
+        { manifest: game, dir: HERE, granted, runIn, hostAdapter },
+        host,
+      ).launchSpec({}).spec;
+    expect(pinned("host", false)).toMatchObject({ runIn: "host", runInChosen: true });
+    expect(pinned("host", false).hostDenied).toBeUndefined();
+    expect(pinned("sandbox", true)).toMatchObject({ runIn: "sandbox", runInChosen: true });
+  });
+
+  it("game adapters the owner allows here: the first-party ones by default, others by config", () => {
+    const dir = mkdtempSync(join(tmpdir(), "miyoria-adapters-"));
+    try {
+      for (const id of ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads", "someone.game"]) {
+        const sub = join(dir, id);
+        mkdirSync(sub);
+        writeFileSync(
+          join(sub, "miyoria.extension.toml"),
+          `id = "${id}"\nversion = "1"\nruntime = "node"\nentry = "i.js"\nkind = ["game-adapter"]\ngame = "${id.replace(/\W/gu, "")}"\n`,
+        );
+      }
+      const placed = (toml: string) =>
+        Object.fromEntries(
+          discover(
+            Config.fromToml(`[modules.extensions]\ndirs = [${JSON.stringify(dir)}]\n${toml}`),
+          )
+            .modules.filter((m) => m.module instanceof ExtensionModule)
+            .map((m) => {
+              const spec = (m.module as ExtensionModule).launchSpec({}).spec;
+              return [spec.extension, spec.hostDenied === undefined ? spec.runIn : "denied"];
+            }),
+        );
+      // The ids of extensions/ that declare game-adapter: the live install behaves as before.
+      expect(placed("")).toEqual({
+        "miyoria.minecraft": "host",
+        "miyoria.neuro": "host",
+        "miyoria.threads": "host",
+        "someone.game": "denied",
+      });
+      expect(placed('host_game_adapters = ["someone.game"]')).toEqual({
+        "miyoria.minecraft": "denied",
+        "miyoria.neuro": "denied",
+        "miyoria.threads": "denied",
+        "someone.game": "host",
+      });
+      expect(placed('[extensions."someone.game"]\nrun_in = "host"')).toMatchObject({
+        "someone.game": "host",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("this machine's launcher refuses a game adapter the owner did not allow here", async () => {
+    const spec: LaunchSpec = {
+      extension: "someone.game",
+      dir: HERE,
+      runtime: "binary",
+      program: process.execPath,
+      args: ["-e", ""],
+      cwd: HERE,
+      env: {},
+      network: [],
+      secrets: {},
+      runIn: "sandbox",
+      hostDenied: "not allowed: add it to [modules.extensions] host_game_adapters",
+    };
+    await expect(localLauncher().launch(spec, new AbortController().signal)).rejects.toThrow(
+      /`someone\.game` does not start: not allowed: .*host_game_adapters; this install has no sandbox/u,
+    );
   });
 
   it("hands over the owner's secrets apart from the environment and says what it held back", () => {

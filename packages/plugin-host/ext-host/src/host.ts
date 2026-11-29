@@ -239,6 +239,7 @@ export function discover(config: Config, baseDir: string = process.cwd()): Disco
           owner: settings.envPass !== null,
         },
         runIn: settings.runIn,
+        hostAdapter: host.host_game_adapters.includes(manifest.id),
         secrets: settings.secrets,
         tools: settings.tools,
       };

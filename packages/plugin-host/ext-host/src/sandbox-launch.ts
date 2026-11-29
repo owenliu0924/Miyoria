@@ -11,10 +11,12 @@
 //   plugins or members' work belongs to someone else, who can read a job's environment.
 // - Nothing that describes Core's computer goes in (its PATH, HOME, TEMP, user name...): the job
 //   has its own, and they only say how Core's machine is laid out.
-// - A game adapter and anything granted `input` stay here by default (`defaultRunIn`): they work
-//   on this machine's game and keyboard.
+// - Anything granted `input`, and a game adapter the owner listed in `[modules.extensions]
+//   host_game_adapters`, stay here by default (`defaultRunIn`): they work on this machine's
+//   keyboard and game. A game adapter not listed goes into a sandbox like anything else.
 // When no computer takes the job, the extension runs here (`fallback = "host"`, the default) or
-// does not start (`"fail"`), and the log says why. One the owner wrote `run_in = "sandbox"` for
+// does not start (`"fail"`), and the log says why. A game adapter the owner did not allow here
+// (`hostDenied`) never runs here instead: it does not start, and the reason names the key. One the owner wrote `run_in = "sandbox"` for
 // never runs here instead: its start fails with the reason. Neither does one whose own folder or
 // program is what failed (a link in the folder, a request every computer refuses, a program that
 // would not start in the job): that fails with the reason too, since running it here would only
@@ -34,6 +36,7 @@ import { BASE_ENV, looksLikeSecret } from "./env.js";
 import {
   type ChildLike,
   type ExtensionLauncher,
+  hostDeniedError,
   LaunchError,
   type LaunchSpec,
   localLauncher,
@@ -257,8 +260,10 @@ export function sandboxEnv(
     if (HOST_ONLY.has(upper)) continue;
     if (RESERVED_ENV.has(upper)) dropped.push({ name, why: "set by the sandbox" });
     else if (!ENV_NAME.test(name)) dropped.push({ name, why: "not a name the sandbox takes" });
-    else if (value.length > MAX_ENV_VALUE || value.includes("\0"))
-      dropped.push({ name, why: "value too long" });
+    else if (value.length > MAX_ENV_VALUE) dropped.push({ name, why: "value too long" });
+    // No process environment holds a NUL; the log said "too long" for it, which sent the owner
+    // looking at the wrong thing.
+    else if (value.includes("\0")) dropped.push({ name, why: "value holds a NUL character" });
     // `docker exec --env` takes no line break, so the service would refuse the whole program for
     // it. Left out and named in the log (the value never), the rest of the extension still starts.
     else if (/[\r\n]/u.test(value)) dropped.push({ name, why: "value holds a line break" });
@@ -611,6 +616,16 @@ class SandboxLauncherImpl implements SandboxLauncher {
     retry: boolean,
     quiet = false,
   ): Promise<ChildLike> {
+    // A game adapter the owner did not allow here: its manifest's word alone never brings it
+    // onto Core's machine, so without a sandbox it does not start.
+    const denied = hostDeniedError(spec, `no sandbox takes it: ${why}`);
+    if (denied !== null) {
+      log.warn(
+        { ext: spec.extension, reason: why, key: "[modules.extensions] host_game_adapters" },
+        "a game adapter the owner did not allow on this machine has no sandbox; it does not start",
+      );
+      throw denied;
+    }
     if ((this.#o.fallback ?? "host") === "fail") {
       throw new LaunchError(`\`${spec.extension}\` should run in a sandbox, but ${why}`);
     }

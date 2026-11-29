@@ -961,7 +961,7 @@ enabled = true
 
 1. **映像檔從哪來**。預設:每台電腦自己建(`miyoria sandbox build`,約 2 GB 下載,主人說好才建)。另一個做法:CI 建好推到一個 registry(例如 GitHub 的 ghcr.io),各台用 `docker pull`,更快、每台一樣、Dockerfile 改了遠端更新後也能拉新的;要 owner 的 registry 帳號和 CI 的推送權限。
 2. **成員的檔案會暫時放在接工作的那台電腦上**。那台的主人看得到工作資料夾裡的東西(成員的 `people/<資料夾>/`、瀏覽器的登入狀態),直到工作關掉。預設:只送到主人自己寫了 `members = true`、而且 owner 核准了 `sandbox` 的電腦;不另外告訴成員。另一個做法:成員的工作只送到 `[modules.sandbox] member_hosts` 列的電腦(例如只有 owner 自己的)。
-3. **插件的密鑰和放在哪跑**(第四批,先寫在這裡因為它決定 `plugins` 這個鍵):插件放進沙箱後,它需要的 API 金鑰也會送到那台電腦的容器裡。預設:插件在 `[extensions."<id>"] secrets = [...]` 列出、owner 在設定裡同意的才給,而且有密鑰的插件只在 Core 自己那台(或 `[modules.sandbox] trusted_hosts` 列的)跑;遊戲轉接器(`kind = "game-adapter"`)和要 `input` 權限的照舊在主機上跑,因為它們要碰到那台的遊戲。
+3. **插件的密鑰和放在哪跑**(第四批,先寫在這裡因為它決定 `plugins` 這個鍵):插件放進沙箱後,它需要的 API 金鑰也會送到那台電腦的容器裡。預設:插件在 `[extensions."<id>"] secrets = [...]` 列出、owner 在設定裡同意的才給,而且有密鑰的插件只在 Core 自己那台(或 `[modules.sandbox] trusted_hosts` 列的)跑;遊戲轉接器(`kind = "game-adapter"`)和要 `input` 權限的照舊在主機上跑,因為它們要碰到那台的遊戲。(2026-11-29,[v6-body.md](v6-body.md) §6 第 3 題:遊戲轉接器要 owner 在 `[modules.extensions] host_game_adapters` 列出才在主機上跑,預設是自家的 `miyoria.minecraft`、`miyoria.neuro`、`miyoria.threads`;manifest 自稱的不算,跟其他插件一樣進沙箱,沒有沙箱就不啟動。`input` 是 owner 給的權限,照舊。)
 
 ## 17. 不做的、留給之後的
 

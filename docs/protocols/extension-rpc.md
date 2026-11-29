@@ -36,7 +36,7 @@ Content-Length: 51\r\n
 3. 宿主一次套用所有 contributions。**違反權限就啟動失敗**(例如沒有 `tools` 權限卻宣告工具);只是某個 registry 不存在(例如 agent 沒開)則跳過並記警告。
 4. 執行中:雙方任意互送 request / notification。擴充也可以在執行中動態註冊或取消註冊。
 5. 停止:宿主送 `shutdown`(notification),等 `shutdown_grace_ms`(預設 2 秒)讓擴充自己結束,逾時就強制結束行程。宿主會移除這個擴充註冊過的所有東西。
-6. 崩潰:行程非預期結束(或 stdout 關閉)時,module `ext.<id>` 標成 `Failed`,由 Supervisor 以指數退避自動重啟(1 → 2 → 4 … 秒,10 分鐘內超過 5 次就停在 `Failed`,要手動 restart)。
+6. 崩潰:行程非預期結束(或 stdout 關閉)時,module `ext.<id>` 標成 `Failed`,由 Supervisor 以指數退避自動重啟(1 → 2 → 4 … 秒,10 分鐘內超過 5 次就停在 `Failed`,要手動 restart)。原因裡會帶著行程最後寫到 stderr、看起來是錯誤的那一行(例如 `exited (exit code: 1): Error: boom`);在回 `initialize` 之前就結束的(entry 載入失敗,例如 build 不見或過期:`Error [ERR_MODULE_NOT_FOUND]`、`does not provide an export named`)只報一次,寫成 `initialize failed: the extension exited (exit code: 1) before it answered: <那一行>`,不再只有 `connection closed`。SDK 的 `startStdio` 會接住沒人處理的例外和 rejected promise:把原因寫到 stderr、送一則 `error` 等級的 `log`,約 200 毫秒後以代碼 1 結束(`exitOnFatal`)。
 7. 開發模式(`[modules.extensions] dev = true`):宿主每 `watch_poll_ms` 輪詢擴充檔案(manifest、config schema、entry 所在的目錄,略過 `node_modules`、`.git`),有變動且穩定一個輪詢週期後,就透過 Supervisor 重啟該擴充。
 
 每個擴充在 Supervisor 裡是獨立的 module `ext.<id>`(例如 `ext.miyoria.hello`),可以個別 `enable / disable / restart`。它們都 `requires` `extensions`(關掉宿主 = 關掉全部擴充),並 `optional` `agent`、`commands`(確保那些 registry 先存在)。
@@ -406,7 +406,11 @@ SDK:`TaskRunner`(`@miyoria/sdk`)把一個 `TaskWorker { observe, run(spec, task)
 dirs = ["extensions"]     # 找擴充的目錄(相對於工作目錄);`ext install` 裝到第一個
 dev = false               # true = 檔案變動就重啟擴充
 watch_poll_ms = 1000
+# 你同意跑在這台的遊戲轉接器(擴充 id),預設是自家的三個
+host_game_adapters = ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads"]
 ```
+
+擴充跑在哪:`[extensions."<id>"] run_in` 寫了就照它;沒寫時,有 `input` 權限的、和列在 `host_game_adapters` 的遊戲轉接器在這台,其他的在有沙箱時進沙箱。manifest 自己寫 `kind = "game-adapter"` 不算 owner 同意:不在清單裡的轉接器跟其他擴充一樣進沙箱,沒有電腦接、或這個安裝沒有沙箱時**不啟動**(不會改在這台跑),啟動失敗的原因會寫出要設的鍵。
 
 宿主在每個 `dirs` 裡往下找最多三層含 `miyoria.extension.toml` 的目錄(略過 `node_modules`、`dist`、`.git`、隱藏目錄)。manifest 格式見 `docs/ARCHITECTURE.md` §9.2;`placement = "stage"` 的擴充會被略過(宿主記為 skipped,Stage 節點沒有擴充宿主,所以不會有人跑它),只有 `core` 和 `any` 會被載入。`[[mcp_servers]]` 宿主只解析,透過 `Arc<ExtensionCatalog>` 服務提供給 MCP 模組。
 

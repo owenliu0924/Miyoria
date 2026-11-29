@@ -210,7 +210,10 @@ async function onRequest(method, params) {
         case "slow.wait":
           return NEVER;
         case "crash.now":
-          setTimeout(() => process.exit(3), 10);
+          // `how = "reject"`: a promise nobody handles, which Node ends the process for (code 1).
+          if (args?.how === "reject") {
+            setTimeout(() => void Promise.reject(new Error("boom after the start")), 10);
+          } else setTimeout(() => process.exit(3), 10);
           return { content: "bye" };
         case "try.publish":
           try {

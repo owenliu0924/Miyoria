@@ -9,7 +9,7 @@
 
 import { getLogger } from "@miyoria/runtime/kernel";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import { defaultRunIn } from "../../ext-host/src/config.js";
+import { runPlacement } from "../../ext-host/src/config.js";
 import { extensionEnvReport, extensionSecrets } from "../../ext-host/src/env.js";
 import { specEnv } from "../../ext-host/src/extension.js";
 import type { CatalogMcpServer, ExtensionCatalog } from "../../ext-host/src/host.js";
@@ -58,7 +58,9 @@ export function bundledLaunchSpec(
     ),
     network: [...owner.granted.network],
     secrets: extensionSecrets(owner.secrets ?? [], source),
-    runIn: owner.runIn ?? defaultRunIn(m.kind, owner.granted),
+    // Where the extension runs, by the same rule (a game adapter the owner did not allow here
+    // never brings its servers here either).
+    ...runPlacement(m.id, m.kind, owner.granted, owner.runIn, owner.hostAdapter ?? false),
   };
 }
 

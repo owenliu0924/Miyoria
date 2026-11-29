@@ -58,9 +58,9 @@ import {
 } from "@miyoria/types";
 import { z } from "zod";
 import {
-  defaultRunIn,
   type HostConfig,
   type RunIn,
+  runPlacement,
   runtimeCommand,
   type ToolSetting,
 } from "./config.js";
@@ -128,6 +128,11 @@ export interface ExtensionSpec {
   env?: ExtensionEnv;
   /** `[extensions."<id>"] run_in`; missing: `defaultRunIn`. */
   runIn?: RunIn | null;
+  /**
+   * `[modules.extensions] host_game_adapters` lists it: as a game adapter it may run on this
+   * machine by default. Missing: it is not listed.
+   */
+  hostAdapter?: boolean;
   /** `[extensions."<id>"] secrets`: Core variables the owner hands it, by name. */
   secrets?: readonly string[];
   /** `[extensions."<id>"] tools`: the owner's word on its tools, by wire name. */
@@ -250,8 +255,13 @@ export class ExtensionModule implements Module {
         network: [...this.spec.granted.network],
         networkDeclared: m.permissions.network.length > 0,
         secrets,
-        runIn: this.spec.runIn ?? defaultRunIn(m.kind, this.spec.granted),
-        runInChosen: this.spec.runIn !== undefined && this.spec.runIn !== null,
+        ...runPlacement(
+          m.id,
+          m.kind,
+          this.spec.granted,
+          this.spec.runIn,
+          this.spec.hostAdapter ?? false,
+        ),
       },
       held: report.held,
       missing: wanted.filter((name) => !Object.hasOwn(secrets, name)),
@@ -295,7 +305,7 @@ export class ExtensionModule implements Module {
     const session = new Session(ctx, this.spec, this.#host, child);
     this.#session = session;
 
-    ctx.spawn("stderr", (signal) => forwardStderr(child, id, signal));
+    ctx.spawn("stderr", (signal) => session.forwardStderr(signal));
     ctx.spawn("rpc", async (signal) => {
       let protocolError: unknown = null;
       try {
@@ -303,6 +313,9 @@ export class ExtensionModule implements Module {
       } catch (error) {
         protocolError = error;
       }
+      // A process that ends while `start` still runs is reported by `start` (its handshake fails
+      // with the exit and the reason), not a second time here.
+      await session.started;
       if (signal.aborted || session.stopping) return;
       let status: string;
       const exited = await withTimeout(session.exited, 1000);
@@ -318,7 +331,9 @@ export class ExtensionModule implements Module {
           `extension \`${id}\` protocol error: ${errorMessage(protocolError)} (${status})`,
         );
       }
-      throw new ExtensionProcessError(`extension \`${id}\` exited (${status})`);
+      throw new ExtensionProcessError(
+        `extension \`${id}\` exited (${status})${await session.lastWords()}`,
+      );
     });
     ctx.spawn("events", () => session.forwardEvents());
 
@@ -331,6 +346,8 @@ export class ExtensionModule implements Module {
       this.#launch?.abort();
       this.#launch = null;
       throw error;
+    } finally {
+      session.markStarted();
     }
     ctx.spawn("schedules", (signal) => session.runSchedules(signal));
   }
@@ -353,6 +370,15 @@ export class ExtensionModule implements Module {
         this.#host.init_timeout_ms,
       );
     } catch (error) {
+      // The process ended before it answered (an entry that does not load, a crash while it
+      // activates): its exit and what it last printed say why, "connection closed" does not.
+      const exited = session.peer.isClosed ? await withTimeout(session.exited, 1000) : undefined;
+      if (exited) {
+        throw new ExtensionStartError(
+          `initialize failed: the extension exited (${formatExit(exited)}) before it answered${await session.lastWords()}`,
+          { cause: error },
+        );
+      }
       throw new ExtensionStartError(`initialize failed: ${errorMessage(error)}`, {
         cause: error,
       });
@@ -431,16 +457,45 @@ export function protocolMismatch(theirs: number): string {
   return `the extension speaks extension protocol ${theirs} and the host speaks ${PROTOCOL_VERSION}; ${older}`;
 }
 
-async function forwardStderr(child: ChildLike, id: string, signal: AbortSignal): Promise<void> {
-  const lines = createInterface({ input: child.stderr, crlfDelay: Number.POSITIVE_INFINITY });
-  const onAbort = () => lines.close();
-  signal.addEventListener("abort", onAbort, { once: true });
-  try {
-    for await (const line of lines) extLog.info({ ext: id }, line);
-  } catch {
-    // The stream broke; the rpc task reports the exit.
-  } finally {
-    signal.removeEventListener("abort", onAbort);
+/** A line of a stack trace, or Node's version footer: never the reason itself. */
+const NOT_A_REASON = /^(at\s|Node\.js v\d|[{}^]|code:)/u;
+/** A line that names an error (`Error: boom`, `Error [ERR_MODULE_NOT_FOUND]: ...`). */
+const ERROR_LINE = /(Error|Exception)\b|\b(error|fatal):/u;
+/** A reason that says its build is missing or out of date. */
+const NOT_BUILT =
+  /ERR_MODULE_NOT_FOUND|Cannot find (module|package)|does not provide an export named/u;
+
+/**
+ * The last lines a process wrote to stderr, to say why it ended: Node prints an error that kills
+ * it there (an import that fails, an unhandled rejection), and the SDK's last word goes there too.
+ */
+export class LastWords {
+  readonly #lines: string[] = [];
+
+  add(line: string): void {
+    const text = line.trim();
+    if (text === "") return;
+    this.#lines.push(text.length > 300 ? `${text.slice(0, 300)}…` : text);
+    if (this.#lines.length > 30) this.#lines.shift();
+  }
+
+  /** The last line that names an error, or `null`: a plain last line is not a reason. */
+  reason(): string | null {
+    for (let i = this.#lines.length - 1; i >= 0; i -= 1) {
+      const line = this.#lines[i] as string;
+      if (!NOT_A_REASON.test(line) && ERROR_LINE.test(line)) return line;
+    }
+    return null;
+  }
+
+  /** `": <reason>"` (with a hint when its build looks missing), or `""`. */
+  suffix(): string {
+    const why = this.reason();
+    if (why === null) return "";
+    const hint = NOT_BUILT.test(why)
+      ? " (its entry or a package it imports is missing or out of date: extensions run from their build, so build it again)"
+      : "";
+    return `: ${why}${hint}`;
   }
 }
 
@@ -484,6 +539,11 @@ class Session implements RpcHandler {
   readonly exited: Promise<ExitStatus>;
   hasExited = false;
   stopping = false;
+  /** Settles once `start` is done with this session, either way. */
+  readonly started: Promise<void>;
+  readonly markStarted: () => void;
+  readonly #stderr = new LastWords();
+  #stderrEnded: Promise<void> = Promise.resolve();
   #patterns: string[] = [];
   #filter = new TopicFilter([]);
   #tools = new Map<string, ToolReg>();
@@ -504,10 +564,48 @@ class Session implements RpcHandler {
       this.hasExited = true;
       return status;
     });
+    let markStarted = () => {};
+    this.started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    this.markStarted = markStarted;
   }
 
   get id(): string {
     return this.spec.manifest.id;
+  }
+
+  /** Its stderr, a line at a time, to the log (logger `miyoria_ext`); the last ones are kept. */
+  forwardStderr(signal: AbortSignal): Promise<void> {
+    const run = async () => {
+      const lines = createInterface({
+        input: this.child.stderr,
+        crlfDelay: Number.POSITIVE_INFINITY,
+      });
+      const onAbort = () => lines.close();
+      signal.addEventListener("abort", onAbort, { once: true });
+      try {
+        for await (const line of lines) {
+          this.#stderr.add(line);
+          extLog.info({ ext: this.id }, line);
+        }
+      } catch {
+        // The stream broke; the rpc task reports the exit.
+      } finally {
+        signal.removeEventListener("abort", onAbort);
+      }
+    };
+    this.#stderrEnded = run();
+    return this.#stderrEnded;
+  }
+
+  /**
+   * Why the process ended, from what it last wrote to stderr (`": <line>"`, or `""`): read once
+   * its stderr has ended, or after a moment when that does not come.
+   */
+  async lastWords(): Promise<string> {
+    await withTimeout(this.#stderrEnded, 500);
+    return this.#stderr.suffix();
   }
 
   async forwardEvents(): Promise<void> {

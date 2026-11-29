@@ -85,7 +85,8 @@ afterEach(async () => {
 async function harness(dirs: string[], extra = "", subscribe?: string): Promise<Harness> {
   const init = extra.includes("init_timeout_ms") ? "" : "init_timeout_ms = 5000\n";
   const config = Config.fromToml(
-    `[modules.extensions]\ndirs = [${dirs.map((d) => JSON.stringify(d)).join(", ")}]\n${init}call_timeout_ms = 400\nshutdown_grace_ms = 500\n${extra}`,
+    // The fixture game adapter runs here as the owner's own would (`host_game_adapters`).
+    `[modules.extensions]\ndirs = [${dirs.map((d) => JSON.stringify(d)).join(", ")}]\n${init}call_timeout_ms = 400\nshutdown_grace_ms = 500\nhost_game_adapters = ["test.game"]\n${extra}`,
   );
   const bus = new EventBus();
   const sub = subscribe === undefined ? null : bus.subscribe(subscribe);
@@ -436,6 +437,41 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     // Supervisor backoff (2 s for the first failure) brings it back.
     await waitState(h, EXT, "running", 8000);
     expect(await call(h, "echo_say", { text: "again" })).toBe("echo: again from 42");
+  });
+
+  it("a crash after the start says why: the error the process printed is the reason", async () => {
+    const h = await harness([join(FIXTURES, "test-ext")]);
+    await waitState(h, EXT, "running", 5000);
+    // An unhandled rejection: Node prints it to stderr and exits with code 1.
+    expect(await call(h, "crash_now", { how: "reject" })).toBe("bye");
+    const reason = (await waitState(h, EXT, "failed", 5000)) ?? "";
+    expect(reason).toContain("task `rpc` failed: extension `test.fixture` exited (exit code: 1)");
+    expect(reason).toContain("Error: boom after the start");
+  });
+
+  it("an entry that does not load fails the start once, with the import error", async () => {
+    // What a missing or stale build looks like: Node cannot load the entry and exits with code 1
+    // before `initialize`. The host used to say "exited (exit code: 1)" from its rpc task and
+    // "initialize failed: connection closed" from the start, neither with the reason.
+    const dir = mkdtempSync(join(tmpdir(), "miyoria-broken-"));
+    try {
+      const ext = join(dir, "broken");
+      mkdirSync(ext);
+      writeFileSync(
+        join(ext, "miyoria.extension.toml"),
+        'id = "test.broken"\nversion = "0.0.1"\nkind = ["events"]\nruntime = "node"\nentry = "index.mjs"\n[permissions]\nevents = []\n',
+      );
+      writeFileSync(join(ext, "index.mjs"), 'import "@miyoria/no-such-package";\n');
+      const h = await harness([dir]);
+      const reason = (await waitState(h, "ext.test.broken", "failed", 8000)) ?? "";
+      expect(reason).toMatch(
+        /^start failed: initialize failed: the extension exited \(exit code: 1\) before it answered: Error \[ERR_MODULE_NOT_FOUND\]: Cannot find package '@miyoria\/no-such-package'/u,
+      );
+      expect(reason).toContain("build it again");
+      await h.sup.stopAll();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("requests_time_out", async () => {
