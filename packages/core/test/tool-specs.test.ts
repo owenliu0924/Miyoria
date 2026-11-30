@@ -181,6 +181,7 @@ describe("the registry behind them", () => {
       "delegate_list",
       "delegate_read",
       "find_tools",
+      "gift_quote",
       "keep_note",
       "look",
       "message_dm",
