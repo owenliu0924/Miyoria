@@ -271,8 +271,9 @@ export function giftQuoteCapability(economy: EconomyService, chat: ChatGifts): C
     permission: null,
     limits: { per_day: 300, per_person_per_day: 30, cooldown_ms: 0 },
     tool: {
+      // Always offered: she does not look for a tool when someone says 「餵你白飯」, she just answers.
       name: "gift_quote",
-      meta: { effect: "spend", speed: "instant", group: "economy" },
+      meta: { effect: "spend", speed: "instant", group: "economy", core: true },
       description:
         `有人在對話裡說要送你、請你、餵你一樣東西(「送你一杯珍奶」「請你吃雞排」「餵你一碗白飯」)時呼叫,` +
         `不要假裝已經收到了。系統會貼一張報價卡(名字、價錢、確認/取消),只有那個人自己按確認才扣他的${cur};` +
