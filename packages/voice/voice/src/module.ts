@@ -39,7 +39,6 @@ import { Consent } from "./consent.js";
 import { E2eLatency, e2eJson } from "./e2e.js";
 import { SelfEchoGuard } from "./echo.js";
 import { Filler, FillerBank } from "./filler.js";
-import { Hearing, StreamHearingKey } from "./hearing.js";
 import { HerVoiceService } from "./her-voice.js";
 import { type VoiceLink, VoiceLinkKey } from "./link/link.js";
 import { VoiceLinkModule } from "./link/module.js";
@@ -266,7 +265,6 @@ export class VoiceModule implements Module {
 
     if (speech.hasAsr()) {
       const asrSlots = new Semaphore(Math.max(1, config.asr_concurrency));
-      ctx.provide(StreamHearingKey, new Hearing({ speech, consent, asrSlots, config }));
       listener = new Listener({
         ctx,
         link,

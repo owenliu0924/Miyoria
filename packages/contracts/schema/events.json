@@ -3873,7 +3873,6 @@
         "followup",
         "notice",
         "game",
-        "watch",
         "song",
         "world",
         "command",
@@ -9134,57 +9133,6 @@
         "turn",
         "text",
         "emotion"
-      ]
-    },
-    "EventsVoiceWatch": {
-      "type": "object",
-      "properties": {
-        "platform": {
-          "type": "string"
-        },
-        "guild": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "state": {
-          "$ref": "#/$defs/EventsWatchState"
-        },
-        "error": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "reason": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "run": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "platform",
-        "guild",
-        "user_id",
-        "state",
-        "error",
-        "reason"
-      ]
-    },
-    "EventsWatchState": {
-      "type": "string",
-      "enum": [
-        "starting",
-        "live",
-        "stopped",
-        "failed"
       ]
     },
     "StageLinkKaraokeAir": {

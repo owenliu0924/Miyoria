@@ -70,7 +70,6 @@ export function devConfig(
     "speech",
     "sing",
     "live",
-    "watch",
     "mcp",
     "game",
     "game.chat",

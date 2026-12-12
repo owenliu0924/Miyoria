@@ -51,16 +51,6 @@ const nodeExamples: VoiceLinkNodeMessageIn[] = [
   { type: "stream_close", stream: 5 },
   { type: "playback", play: 7, state: "failed", error: "x" },
   { type: "golive", guild: "1", state: "stopped", error: null, reason: "source ended" },
-  {
-    type: "watch",
-    guild: "1",
-    user_id: "3",
-    state: "failed",
-    error: "no stream",
-    reason: null,
-    run: 4,
-  },
-  { type: "watch_snapshot_failed", id: 9, error: "no frame yet" },
   { type: "error", message: "m" },
   { type: "ping" },
   { type: "pong" },
@@ -91,9 +81,6 @@ const coreExamples: VoiceLinkCoreMessageIn[] = [
     listen: true,
   },
   { type: "golive_stop", guild: "1" },
-  { type: "watch_start", guild: "1", user_id: "3", run: 4 },
-  { type: "watch_stop", guild: "1" },
-  { type: "watch_snapshot", id: 9, run: 4 },
   { type: "ping" },
   { type: "pong" },
 ];
@@ -143,27 +130,6 @@ describe("older and newer peers", () => {
       node: "",
       self_account: { platform: "discord", id: "42" },
       capabilities: [],
-    });
-  });
-
-  it("watch runs are optional both ways", () => {
-    expect(
-      VoiceLinkNodeMessageSchema.parse({ type: "watch", guild: "1", user_id: "3", state: "live" }),
-    ).toStrictEqual({
-      type: "watch",
-      guild: "1",
-      user_id: "3",
-      state: "live",
-      error: null,
-      reason: null,
-      run: null,
-    });
-    expect(
-      VoiceLinkCoreMessageSchema.parse({ type: "watch_start", guild: "1", user_id: "3" }),
-    ).toStrictEqual({ type: "watch_start", guild: "1", user_id: "3" });
-    expect(VoiceLinkCoreMessageSchema.parse({ type: "watch_snapshot", id: 9 })).toStrictEqual({
-      type: "watch_snapshot",
-      id: 9,
     });
   });
 
@@ -288,15 +254,8 @@ describe("constants and frames", () => {
       CAPTURE: 1,
       PLAYBACK: 2,
       LEVELS: 3,
-      SNAPSHOT: 4,
-      WATCH_AUDIO: 5,
     });
-    expect(VOICE_LINK_CAPABILITIES).toEqual(["play_duck", "play_pause", "watch"]);
-  });
-
-  it("has the frames of a watched stream: a snapshot by its request's id, and the stream's audio", () => {
-    expect(VOICE_LINK_FRAME.SNAPSHOT).toBe(0x04);
-    expect(VOICE_LINK_FRAME.WATCH_AUDIO).toBe(0x05);
+    expect(VOICE_LINK_CAPABILITIES).toEqual(["play_duck", "play_pause"]);
   });
 
   it("writes and reads the frame header, little endian, at the view's offset", () => {
