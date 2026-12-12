@@ -4,7 +4,7 @@
 import { openTestDb, type TestDb } from "@miyoria/store/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { karaokeSchema } from "../src/migrations.js";
-import { KaraokeStore, karaokeTables } from "../src/store.js";
+import { type KaraokeStore, karaokeTables } from "../src/store.js";
 
 let raw: TestDb;
 let store: KaraokeStore;
