@@ -28,31 +28,6 @@ export const stack: typeof en = {
     buildWhenNeeded: "需要時執行 `miyoria update --force`",
     notBuiltOrEmpty: "尚未建置，或上次建置失敗並留下空的輸出",
     runUpdate: "執行 `miyoria update`",
-    modJar: "mod jar（建置）",
-    notBuilt: "尚未建置",
-    runUpdateJdk: "執行 `miyoria update`（需要 JDK 21）",
-    jdkOnPath: "在 PATH 上",
-    jdkMissing: (onPath) =>
-      `找不到 JDK 21${onPath !== null ? `（PATH 上的 java 版本為 ${onPath}）` : ""}`,
-    jdkInstall: "安裝 Temurin 21：winget install EclipseAdoptium.Temurin.21.JDK",
-    jdkJavaHome:
-      "或將 JAVA_HOME 指向 JDK 21（`miyoria update` 會使用找到的 JDK 21，不會變更系統設定）",
-    jdkNeededLater: (missing) => `${missing}；下次修改 mod 時需要`,
-    protocolVersion: "mod 協定版本",
-    protocolMismatch: (source, doc) =>
-      `Protocol.java 為 ${source}，PROTOCOL.md 為 ${doc}；adapter 依文件實作`,
-    protocolFix: "兩邊須一併修改，完成後執行 `miyoria update`",
-    protocolOk: (version) => `協定 ${version}`,
-    installedMod: "遊戲中的 mod",
-    noMinecraftDir: "未設定 minecraft_dir，無法比對遊戲中的 mod jar",
-    minecraftDirExample:
-      '[extensions."miyoria.minecraft"] minecraft_dir = "<Prism 實例>\\.minecraft"',
-    noBridgeJar: (mods) => `${mods} 中沒有 miyoria-bridge jar`,
-    runUpdateCopy: "執行 `miyoria update`（複製前會先詢問）",
-    modSame: "與建置出的 jar 相同",
-    modDiffers: (files) =>
-      `${files} 不是目前建置的版本（找不到 adapter / task executor 的常見原因）`,
-    modReplace: "先關閉遊戲，再執行 `miyoria update`（複製前會備份舊的 jar）",
     tempFiles: "暫存檔",
     tempOk: (dir, size) => `${dir} 可以寫入、讀取、刪除 ${size} 的檔案`,
     tempFailed: (dir, code) => `${dir} 的大檔案操作失敗（${code}）：常見原因是防毒軟體鎖住暫存檔`,

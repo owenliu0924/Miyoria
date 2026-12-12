@@ -436,10 +436,8 @@ describe("update: which services are touched", () => {
 describe("update: the services part", () => {
   const updateDeps = (uv: Fake, platform?: NodeJS.Platform): update.UpdateDeps => ({
     run: async () => ({ code: 0, stdout: "", stderr: "", missing: false, timedOut: false }),
-    confirm: async () => true,
     env: { PATH: "/bin" },
     platform: process.platform,
-    now: () => new Date(2026, 10, 16, 12, 0, 0),
     services: deps(uv, platform),
   });
   const config = () => join(dir, "miyoria.toml");

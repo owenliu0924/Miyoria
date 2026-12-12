@@ -26,22 +26,6 @@ export const update: typeof en = {
   unusedSkipped: "未使用，略過",
   wouldBuild: (label, why, command) => `將建置 ${label}（${why}）：${command}`,
   notBuilt: "尚未建置",
-  wouldBuildMod: "將以 JDK 21 執行 gradlew build（mod 比原始碼舊，或尚未建置）",
-  modNoJdk: (missing) => `${missing}，mod 未重新建置`,
-  modJdkFix: "    修正：winget install EclipseAdoptium.Temurin.21.JDK，或將 JAVA_HOME 指向 JDK 21",
-  buildingMod: (home) => `正在建置 Minecraft mod（JDK ${home}）…`,
-  modBuildFailed: "mod 建置失敗",
-  modBuilt: "Minecraft mod  已建置",
-  modCurrent: "Minecraft mod  jar 與原始碼一致",
-  wouldCopyMod: (mods) => `將比對 ${mods} 中的 miyoria-bridge jar，不同時先備份再複製（需確認）`,
-  modSame: "遊戲中的 mod  與建置結果相同",
-  askCopy: (jar, mods) => `要將 ${jar} 複製到 ${mods} 嗎？`,
-  askReplace: (jar, mods, installed, backup) =>
-    `要以 ${jar} 取代 ${mods} 中的 ${installed} 嗎？舊檔會先備份到 ${backup}（請先關閉遊戲）`,
-  modNotConfirmed: "未更新遊戲中的 mod（未確認；自動化請加上 --yes）",
-  modUpdated: (backup) => `遊戲中的 mod  已更新${backup !== null ? `，舊檔備份於 ${backup}` : ""}`,
-  copyFailed: (code, busy) =>
-    `複製 mod 失敗（${code}）；${busy ? "若遊戲或啟動器仍在執行，請關閉後再重新執行" : "請檢查資料夾權限"}`,
   upgradeHint:
     "以 npm 安裝的版本：請以 `npm update -g miyoria`（pnpm：`pnpm update -g miyoria`）升級套件，再重新執行 `miyoria update`",
   noHostToml: "沒有 host.toml，略過服務的同步與重新啟動（`miyoria add <服務>` 會建立它）",

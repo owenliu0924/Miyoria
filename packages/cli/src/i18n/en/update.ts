@@ -37,28 +37,6 @@ export const update = {
     `Would build ${label} (${why}): ${command}`,
   notBuilt: "not built",
   // ---- Minecraft mod ----
-  wouldBuildMod:
-    "Would run gradlew build with JDK 21 (the mod is older than its sources, or not built)",
-  /** `missing`: `stack.checks.jdkMissing`. */
-  modNoJdk: (missing: string) => `${missing}; the mod was not rebuilt`,
-  modJdkFix: "    Fix: winget install EclipseAdoptium.Temurin.21.JDK, or set JAVA_HOME to a JDK 21",
-  buildingMod: (home: string) => `Building the Minecraft mod (JDK ${home})...`,
-  modBuildFailed: "Mod build failed",
-  modBuilt: "Minecraft mod  built",
-  modCurrent: "Minecraft mod  jar matches the sources",
-  wouldCopyMod: (mods: string) =>
-    `Would compare the miyoria-bridge jar in ${mods} and, if it differs, back it up and copy the new one (after confirmation)`,
-  modSame: "Installed mod  same as the build",
-  askCopy: (jar: string, mods: string) => `Copy ${jar} to ${mods}?`,
-  /** `installed`: `common.list`. */
-  askReplace: (jar: string, mods: string, installed: string, backup: string) =>
-    `Replace ${installed} in ${mods} with ${jar}? The old files are backed up to ${backup} first (close the game before continuing).`,
-  modNotConfirmed: "Installed mod not updated (not confirmed; add --yes for automation)",
-  modUpdated: (backup: string | null) =>
-    `Installed mod  updated${backup !== null ? `; old files backed up to ${backup}` : ""}`,
-  /** `busy`: the jar is locked (EBUSY, EPERM). */
-  copyFailed: (code: string, busy: boolean) =>
-    `Copying the mod failed (${code}). ${busy ? "If the game or launcher is still open, close it and run again" : "Check the folder permissions"}`,
   // ---- packaged install ----
   upgradeHint:
     "Installed from npm: upgrade the package with `npm update -g miyoria` (pnpm: `pnpm update -g miyoria`), then run `miyoria update` again",

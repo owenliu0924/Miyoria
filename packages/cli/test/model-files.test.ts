@@ -242,10 +242,8 @@ describe("a file the machine already keeps in the old place (adopt_from)", () =>
       { dryRun: true },
       {
         run: async () => NONE,
-        confirm: async () => true,
         env: { PATH: "" },
         platform: process.platform,
-        now: () => new Date(2026, 10, 18, 12, 0, 0),
         services: deps({}, net.fetchImpl),
       },
       null,
@@ -259,10 +257,8 @@ describe("a file the machine already keeps in the old place (adopt_from)", () =>
 describe("update", () => {
   const updateDeps = (services: servicesCmd.ServiceDeps): update.UpdateDeps => ({
     run: async () => NONE,
-    confirm: async () => true,
     env: { PATH: "" },
     platform: process.platform,
-    now: () => new Date(2026, 10, 18, 12, 0, 0),
     services,
   });
   const config = () => join(dir, "miyoria.toml");

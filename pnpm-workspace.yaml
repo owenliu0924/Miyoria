@@ -4,5 +4,4 @@ packages:
   - "apps/*"
   - "tools/*"
   - "extensions/*"
-  - "extensions/*/adapter"
   - "extensions/examples/*"

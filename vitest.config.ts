@@ -11,8 +11,6 @@ export default defineConfig({
       "tools/replay",
       "apps/overlay",
       "apps/voice-node",
-      "extensions/minecraft/adapter",
-      "extensions/osu",
     ],
   },
 });
