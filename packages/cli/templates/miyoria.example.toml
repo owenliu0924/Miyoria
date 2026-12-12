@@ -405,7 +405,7 @@ dirs = ["extensions"]
 # Core 自己的金鑰和 token(LLM_*、DISCORD_*、MIYORIA_API_TOKEN…)manifest 拿不到,只有你在 secrets 列的才給。
 # 擴充的工具都經過閘門:預設中風險(有次數上限、會記錄),成員羈絆到 work_min_bond 就能叫,你一定能叫。
 # utc_offset_minutes = 480       # 擴充排程 daily = "HH:MM" 照哪個時區(寫在 [modules.extensions])
-# host_game_adapters = ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads"]   # 你同意跑在這台的遊戲轉接器(預設是自家的三個)。
+# host_game_adapters = ["miyoria.minecraft", "miyoria.neuro"]   # 你同意跑在這台的遊戲轉接器(預設是自家的兩個)。
 #   manifest 自己寫 kind = "game-adapter" 不算數:不在這裡的轉接器跟其他擴充一樣進沙箱,沒有沙箱就不啟動(log 寫原因)
 # 要多給一個擴充變數:
 # [extensions."miyoria.minecraft"]
@@ -449,7 +449,7 @@ dirs = ["extensions"]
 # launch_wait_secs = 240
 # failure_guard_secs = 45
 # task_budget_secs = 240     # 一個目標(任務)的預算;遊戲沒建議時用這個,不超過 max_goal_secs
-# directed_games = ["minecraft"]   # 導演只玩有目標的遊戲(Threads 已關閉,不再由導演驅動)
+# directed_games = ["minecraft"]   # 導演只玩有目標的遊戲
 # narration_repeat_mins = 45 # 同一件事(game:craft:stone_pickaxe)說過之後多久內不再要求開口;
 #                            # 她還是知道這件事,只是不會因此開口。過了才算新的一次
 # hazard_repeat_secs = 120   # hazard_events 的同一件事:隔一陣子再遇到就算新的

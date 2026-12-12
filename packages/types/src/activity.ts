@@ -86,7 +86,7 @@ export type HerActivity =
   | { type: "idle"; since: Timestamp }
   | {
       type: Exclude<ActivityType, "idle">;
-      /** The song id, game id (`minecraft`) or site (`threads`); `null` for `chatting`. */
+      /** The song id, game id (`minecraft`) or the site she reads; `null` for `chatting`. */
       target: string | null;
       phase: ActivityPhase;
       /** The transition in flight, or the one that failed. */

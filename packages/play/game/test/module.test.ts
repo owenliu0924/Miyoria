@@ -1275,17 +1275,17 @@ describe("session end and gated tools", () => {
     await h.stop();
   });
 
-  it("only games with goals are directed; Threads stays out", async () => {
+  it("only games with goals are directed; others stay out", async () => {
     const llm = new MockProvider("mock").reply(decision("閒晃", null));
     const h = await Harness.create(llm);
-    const threads = new FakeExecutor(h.sup.bus.publisher("ext"), Date.now, {
-      owner: "game.threads",
-      name: "Threads",
+    const other = new FakeExecutor(h.sup.bus.publisher("ext"), Date.now, {
+      owner: "game.neuro",
+      name: "Neuro",
     });
-    h.executors.byOwner.set("game.threads", threads);
-    expect(await h.command("game start", { game: "threads" })).toContain("不是有目標的遊戲");
+    h.executors.byOwner.set("game.neuro", other);
+    expect(await h.command("game start", { game: "neuro" })).toContain("不是有目標的遊戲");
     expect(h.status()).toBeNull();
-    expect(threads.observeCalls).toBe(0);
+    expect(other.observeCalls).toBe(0);
     await h.stop();
   });
 

@@ -1003,7 +1003,6 @@ miyoria/
 │  ├─ minecraft/              # Minecraft:Fabric 橋接模組(Java)+ TS adapter
 │  ├─ neuro/                  # Neuro Game SDK 橋接
 │  ├─ osu/                    # osu! AI 玩家
-│  ├─ threads/                # Threads(已關閉)
 │  └─ examples/               # 範例擴充
 ├─ services/                  # hostd 管的外部程式的 service.toml:comfyui、obs、vtube-studio
 ├─ workers/                   # 第三方推論服務(Python):asr、tts、turn、sing、lyrics、mediamtx、voices
