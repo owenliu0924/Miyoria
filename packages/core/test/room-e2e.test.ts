@@ -123,7 +123,6 @@ function config(db: string, api: number, stub: string): string {
     "game",
     "game.chat",
     "market",
-    "exchange",
     "extensions",
     "eval",
     "web",

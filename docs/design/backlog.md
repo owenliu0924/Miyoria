@@ -22,6 +22,7 @@
 | 她的房間(`/her`)第一版沒做的 | 2026-11-28 第一版上線時 `enabled = false`,開要 owner 說。延後:**麥克風輸入**(語音輸入做了才放鍵,不放死的按鈕);逐 token 串流(要改 runner 的 `StepText`);「睡著了」和留話(系統沒有這個狀態);房間和 Discord 私訊接續(§9 問題 1);記憶的「在哪裡說的」(頻道名是新的對外資訊)。**知識筆記按情境分**:房間的對話筆記(`memory/learning` 的 `knowledge.ts`、`conversation.ts`)以情境為鍵,和 Discord 私訊各一份,這是 §2.4 的設計,要合併得另外做。**房間裡沒有禮物卡**:`economy/src/gift-chat.ts` 要付錢的人和 sink 同平台(Discord 付款人、`web` sink),所以房間裡送禮照常、不出卡 | [her-room.md](her-room.md) §1、§2.4、§7.4、§10 |
 | 看朋友的直播(`watch` 模組:`watch_start` / `watch_stop` / `watch_look`、`/voice watch`、`/me privacy watch`、語音節點收別人的 Go Live) | owner 2026-12-12 決定拿掉(沒人用),程式全部刪了;語音連線的 `watch` capability 和 `0x04` / `0x05` 訊框不要再拿來用。資料庫沒動:舊的 `voice.watch` 事件、來源是 `watch` 的 arbiter 事件、隱私紀錄裡的 `watch` 欄位、角色權限覆寫裡的 `watch.start` / `watch.stop` 都留著,沒有程式再讀。設計文件裡寫的是當時的樣子 | 這一列 |
 | 線上唱 K(會員頁一個人唱、房間、評分、編輯器、直播的唱 K 場景、唱歌 worker 的準備和讀音高) | owner 2026-12-12 決定拿掉,程式刪了;做了什麼、學到什麼、怎麼拿回來見 [archive/karaoke.md](../archive/karaoke.md)。留下的:`karaoke` 的 store plugin(舊資料表的 migration、資料頁、匯出、「忘記我」和合併)、`karaoke.scored` 事件的定義、帳本 `karaoke_*` 原因的名字;資料庫沒動。所以本文件裡關於卡拉 OK 的項目(「卡拉 OK 等模型的」、第 17、18 題、「卡拉 OK 第二次實測留下的」、「階段 6 的卡拉 OK 房和 home 留下的」前兩條)都不用做了;第 35 題和授權那兩條講的是翻唱也用的主唱分離模型,還算數 | 這一列 |
+| 深海交易所(用魚幣模擬買賣台股、美股和這裡獨家的股票,槓桿、富人榜、會員頁和 `/me market`) | owner 2026-12-12 決定拿掉,程式刪了;設計留在 [exchange.md](exchange.md)。`exchange` store plugin 的 migration 5(`close`)把每個人還在交易所裡的錢照成本退回(還開著的部位的本金和那部分的買進手續費、還沒成交的買單、還沒發出去的款項;帳本一行 `exchange_refund`),已經實現的賺賠不動,資料表和資料都沒刪。留下的:`exchange` 的 store plugin(舊資料表的 migration、資料頁、匯出和合併)、帳本 `exchange_*` 原因的名字;`[modules.exchange]` 和 `[character] exchange_name` 列在 `removed-config.ts` | 這一列 |
 
 ### 唱歌轉換還沒做的
 - **主唱分離的三模型平均**(2026-11-09 決定先不做,維持 becruily 單一模型):Gabox IS(`GaboxR67/MelBandRoformers` 的 `bsroformers/bs_karaoke_gabox_IS.ckpt`,動畫歌為主)+ becruily + anvuew 三個 BS-RoFormer 平均,MVSep 主唱 SDR 10.43(becruily 單獨 10.06–10.10),切主唱時間約 3 倍。更高分的(Play da Segunda 11.08、MVSep 124 bands 10.79、tf-frazer)都沒公開。
@@ -499,7 +500,6 @@
 
 - **還沒上線看過**:Cloudflare tunnel 對長連線的行為、經 tunnel 的每位址限制、Core 重啟時的重連;怎麼看寫在 §11.4 最後。
 - **管理的即時頁是「事件來了就重抓」**,不是把值推過來:每個變化多一次請求(每個最多一秒一次),`/api/events` 也不能從 `Last-Event-ID` 接著送,斷過就全部重抓。要改成值得把那幾條路由也寫成 `Watch`,加一條管理的推送串流(只在 `bind`)。
-- **交易所沒有「報價更新了」的事件**:推送每 10 秒自己重算一次,報價最晚還是差一輪(預設 60 秒)加 10 秒。要更快得讓交易所每一輪結束時發一個事件。
 - **完全不讀的讀者**(伺服器這邊):沒有新東西要送時,只剩 15 秒一個的 `ping` 和註解卡在 socket 的緩衝裡,要等 TCP 自己放棄;有新東西卡超過 30 秒才會被斷掉。頁面那一側的「連線死了卻沒關」已經由看門狗處理(§11.4)。
 - **直播頁自己的 `/api/public/live` 沒有看門狗**:它本來就只有推送、沒有輪詢可退,用瀏覽器的 `EventSource` 跟;tunnel 抓著死連線時那頁會停在最後的樣子,直到瀏覽器自己發現。要補得讓它也送一個看得到的心跳事件,頁面 45 秒沒聽到就重開。
 - **限制在記憶體裡**:每位址、每帳號、全部的串流數,重啟就歸零(和管理 token 的鎖定一樣)。

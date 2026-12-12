@@ -11,6 +11,7 @@ import {
   firstMigrationSql,
   migrated,
   pendingSql,
+  requiredOf,
 } from "../scripts/schema-sql.js";
 import { coreSchema, lintSchemas, migrate, orderSchemas } from "../src/index.js";
 
@@ -69,9 +70,7 @@ describe.each(Object.entries(DRIZZLE_PLUGINS))("the %s schema", (id, plugin) => 
   });
 
   it("passes the naming lint, and re-running is a no-op", () => {
-    const required = Object.values(DRIZZLE_PLUGINS)
-      .map((entry) => entry.schema)
-      .filter((s) => schema.requires?.includes(s.plugin));
+    const required = requiredOf(schema);
     expect(lintSchemas(orderSchemas([coreSchema, ...required, schema]))).toEqual([]);
     const { db } = migrated(schema);
     try {

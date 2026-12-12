@@ -37,8 +37,7 @@ export type SectionKey =
   | "album"
   | "predictions"
   | "bounties"
-  | "market"
-  | "exchange";
+  | "market";
 
 /**
  * One column of a row: its blocks top to bottom, and the classes it needs from `lg` (`span`: it
@@ -56,7 +55,7 @@ export type Row = { full: SectionKey } | { cols: Col[]; template?: string };
 /** The blocks of one column. */
 export const colSections = (col: Col): SectionKey[] => (Array.isArray(col) ? col : col.keys);
 
-export const MEMBER_TAB_IDS = ["overview", "gifts", "wallet", "cards", "play", "exchange"] as const;
+export const MEMBER_TAB_IDS = ["overview", "gifts", "wallet", "cards", "play"] as const;
 export type MemberTab = (typeof MEMBER_TAB_IDS)[number];
 
 export interface MemberTabDef {
@@ -119,13 +118,6 @@ export const MEMBER_TABS: readonly MemberTabDef[] = [
     perServer: true,
     empty: "現在沒有可以玩的",
     rows: [{ cols: [["predictions"], ["bounties"]] }, { full: "market" }],
-  },
-  {
-    id: "exchange",
-    label: "交易所",
-    perServer: true,
-    empty: `這個 Core 還沒有${WORLD.exchange_name}`,
-    rows: [{ full: "exchange" }],
   },
 ];
 

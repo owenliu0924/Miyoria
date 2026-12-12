@@ -973,7 +973,7 @@ miyoria/
 │  ├─ brain/                  # self(一次 run 的跑者)、selfhost(文字 / 語音 / 主動發話)、agent(輸入檢查、人設、嘴)、arbiter、activity、directive、report
 │  ├─ heart/                  # mind(目標、想法日誌、日常、提醒)、self(慾望、情緒、方針)、person(對每個人的數字與話)
 │  ├─ memory/                 # memory、facts(事件紀錄)、transcript、notes、learning(反思與學習)、world(感知)
-│  ├─ play/                   # game(遊戲導演)、queue、party、cards、market、exchange(karaoke 只剩舊資料表的 store plugin)
+│  ├─ play/                   # game(遊戲導演)、queue、party、cards、market(karaoke、exchange 只剩舊資料表的 store plugin)
 │  ├─ workspace/              # sandbox、skills、web、imagegen
 │  ├─ plugin-host/            # ext-host(擴充宿主、JSON-RPC、manifest)、mcp
 │  ├─ voice/                  # voice(voice link、VAD、斷句、barge-in)、speech(ASR / TTS 介面與供應者)

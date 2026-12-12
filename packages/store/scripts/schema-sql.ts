@@ -226,11 +226,21 @@ export async function pendingSql(raw: DatabaseSync, tables: object): Promise<str
 export function migrated(schema: PluginSchema): { raw: DatabaseSync; db: Db } {
   const raw = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
   const db = new Db(raw, systemClock);
-  const required = Object.values(DRIZZLE_PLUGINS)
-    .map((entry) => entry.schema)
-    .filter((s) => schema.requires?.includes(s.plugin));
-  migrate(db, [...required, schema]);
+  migrate(db, [...requiredOf(schema), schema]);
   return { raw, db };
+}
+
+/** The schemas `schema` requires, and the ones they require in turn. */
+export function requiredOf(schema: PluginSchema): PluginSchema[] {
+  const all = Object.values(DRIZZLE_PLUGINS).map((entry) => entry.schema);
+  const wanted = new Set<string>();
+  const next = [...(schema.requires ?? [])];
+  for (let id = next.pop(); id !== undefined; id = next.pop()) {
+    if (wanted.has(id)) continue;
+    wanted.add(id);
+    next.push(...(all.find((s) => s.plugin === id)?.requires ?? []));
+  }
+  return all.filter((s) => wanted.has(s.plugin));
 }
 
 async function main(plugin: string | undefined): Promise<void> {

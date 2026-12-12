@@ -27,7 +27,6 @@ export {
   uniqueFrameOf,
   WALLET_NODE,
 } from "./economy.js";
-export { EconomyExchangeWallet } from "./exchange-wallet.js";
 export {
   CHAT_GIFT_ROUTES,
   ChatGifts,

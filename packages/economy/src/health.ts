@@ -33,7 +33,8 @@ export const ISSUED_REASONS: readonly string[] = [
   // Karaoke rooms, while there were any (removed; old rows): a round's winner and its finishers.
   KARAOKE_REASONS.prize,
   KARAOKE_REASONS.finish,
-  // The exchange's real instruments: a sale mints the position's value back (the house pays).
+  // The deep-sea exchange while there was one (removed; old rows): a real sale minted the
+  // position's value back (the house paid).
   EXCHANGE_REASONS.mint,
 ];
 
@@ -65,8 +66,8 @@ export const RECOVERED_REASONS: readonly string[] = [
   DANMAKU_REASON,
   // Opening a karaoke room is burned; a room that sang no round through gives it back.
   KARAOKE_REASONS.room,
-  // The exchange's fees, tax and carry are burned (docs/design/exchange.md §3). What goes into
-  // its vault is neither issued nor recovered: it comes back out when people sell.
+  // The deep-sea exchange while there was one (removed; old rows; docs/design/exchange.md §3):
+  // its fees, tax and carry were burned. What went into its vault was neither issued nor recovered.
   EXCHANGE_REASONS.fee,
   // A real buy burns its coins into the position; a loss past the margin is burned too.
   EXCHANGE_REASONS.burn,

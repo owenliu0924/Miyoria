@@ -197,7 +197,7 @@ const MARKET_LABEL: Readonly<Record<string, string>> = {
   [MARKET_REASONS.auctionRelease]: "拍賣出價退回",
 };
 
-/** What the deep-sea exchange's rows say (docs/design/exchange.md). */
+/** What the rows of the deep-sea exchange there was say (removed 2026-12; old rows stay). */
 const EXCHANGE_LABEL: Readonly<Record<string, string>> = {
   [EXCHANGE_REASONS.in]: "交易所:買進",
   [EXCHANGE_REASONS.out]: "交易所:賣出或退回",
@@ -207,6 +207,7 @@ const EXCHANGE_LABEL: Readonly<Record<string, string>> = {
   [EXCHANGE_REASONS.burnBack]: "交易所:沒成交,退回",
   [EXCHANGE_REASONS.mint]: "交易所:賣出(真實行情)",
   [EXCHANGE_REASONS.loss]: "交易所:槓桿賠超過保證金的部分",
+  [EXCHANGE_REASONS.refund]: "交易所關閉,按買進成本退回",
 };
 
 /** What the rows of the karaoke rooms there were say (online karaoke is removed; old rows stay). */
@@ -833,6 +834,7 @@ export class EconomyService implements Economy {
       case EXCHANGE_REASONS.burnBack:
       case EXCHANGE_REASONS.mint:
       case EXCHANGE_REASONS.loss:
+      case EXCHANGE_REASONS.refund:
         return EXCHANGE_LABEL[r.reason] ?? r.reason;
       case KARAOKE_REASONS.room:
       case KARAOKE_REASONS.roomRefund:

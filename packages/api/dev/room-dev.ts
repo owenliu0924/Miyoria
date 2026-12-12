@@ -74,7 +74,6 @@ export function devConfig(
     "game",
     "game.chat",
     "market",
-    "exchange",
     "extensions",
     "eval",
     "report",

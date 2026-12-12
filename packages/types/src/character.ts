@@ -17,8 +17,6 @@ export interface Character {
   readonly other_names: readonly string[];
   /** How texts refer to her (`她`). */
   readonly pronoun: string;
-  /** The name of her stock exchange (`深海交易所`). */
-  readonly exchange_name: string;
   /**
    * What she is, in a word, where a text means her nature (`鯨魚`: the 「鯨魚的小毛病」 her card
    * words may have); `""`: nothing in particular.
@@ -32,7 +30,6 @@ export const DEFAULT_CHARACTER: Character = Object.freeze({
   short_name: "Miyo",
   other_names: Object.freeze(["米優", "みよ"]),
   pronoun: "她",
-  exchange_name: "深海交易所",
   creature: "鯨魚",
 });
 

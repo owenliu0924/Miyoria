@@ -6,7 +6,7 @@
 //   moderation, the owner's pins and blocks and the price cache come first; only a name never seen
 //   costs one small model call (`GiftPricerKey`), within a per-person and a global daily count. The
 //   model only estimates what a plain one costs in NT$ (and a kind), or refuses; the price is that
-//   estimate at the economy's one fixed rate (`twd_per_coin`, the exchange's too), rounded and held
+//   estimate at the economy's one fixed rate (`twd_per_coin`), rounded and held
 //   within `[min_coins, max_coins]`. An estimate kept in NT$ follows the rate when it changes.
 //   Without a usable answer the fallback price is used, not kept, and the quote says so. Nothing
 //   the member writes is read as a price.

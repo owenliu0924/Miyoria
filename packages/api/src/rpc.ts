@@ -62,7 +62,6 @@ import { directivesRpc } from "./directives.js";
 import { economyRpc, personQuestsRpc } from "./economy.js";
 import { ApiError, NO_SUCH_ENDPOINT } from "./errors.js";
 import { evalRpc } from "./eval/route.js";
-import { exchangeAdminRpc, exchangeRpc } from "./exchange-routes.js";
 import { cappedRequest, jsonRequest } from "./extract.js";
 import { factsRpc } from "./facts.js";
 import { filesAdminRpc, memberFilesRpc } from "./files/routes.js";
@@ -139,8 +138,6 @@ export const router = os.router({
   fortune: fortuneRpc,
   market: marketRpc,
   marketAdmin: marketAdminRpc,
-  exchange: exchangeRpc,
-  exchangeAdmin: exchangeAdminRpc,
   gifts: giftsRpc,
   giftsAdmin: giftsAdminRpc,
   giftsPublic: giftsPublicRpc,
@@ -195,7 +192,6 @@ const PUBLIC_SIDE = new Set([
   "agency",
   "fortune",
   "market",
-  "exchange",
   "gifts",
   "giftsPublic",
   "room",

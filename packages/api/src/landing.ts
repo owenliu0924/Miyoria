@@ -11,7 +11,7 @@
 // Both are open to anyone while the public side is on, like the pages they draw.
 //
 // `worldOf` is what the served HTML tells the panel (`<meta name="miyoria:world">`): the coins'
-// name, the exchange's name, the pronoun, the persona's name and the landing kind. It is `null`
+// name, the pronoun, the persona's name and the landing kind. It is `null`
 // when every one of them is the first character's, so the default install's page is unchanged.
 
 import { readFile } from "node:fs/promises";
@@ -34,7 +34,6 @@ import type { ApiState } from "./state.js";
 /** The words the panel reads from the page; every field set when the tag is there at all. */
 export interface PanelWorld {
   currency: string;
-  exchange_name: string;
   pronoun: string;
   persona: string;
   landing: LandingKind;
@@ -46,7 +45,6 @@ export const DEFAULT_PERSONA = "DeepSeek-chan";
 /** The first character's words: no tag is written for these. */
 export const DEFAULT_WORLD: Readonly<PanelWorld> = Object.freeze({
   currency: DEFAULT_CURRENCY,
-  exchange_name: DEFAULT_CHARACTER.exchange_name,
   pronoun: DEFAULT_CHARACTER.pronoun,
   persona: DEFAULT_PERSONA,
   landing: "builtin",
@@ -64,7 +62,6 @@ export function worldOf(state: ApiState): PanelWorld | null {
   const her = state.optional(CharacterKey) ?? DEFAULT_CHARACTER;
   const world: PanelWorld = {
     currency: state.optional(CurrencyKey) ?? DEFAULT_CURRENCY,
-    exchange_name: her.exchange_name,
     pronoun: her.pronoun,
     persona: state.optional(RunningProfileKey)?.persona || DEFAULT_PERSONA,
     landing: landingOf(state).kind,

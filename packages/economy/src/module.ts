@@ -14,7 +14,6 @@ import { StoreKey } from "@miyoria/store";
 import {
   CardWalletKey,
   Events,
-  ExchangeWalletKey,
   MarketWalletKey,
   ParticipationKey,
   PartyOutcomesKey,
@@ -28,7 +27,6 @@ import { EconomyCommands } from "./commands.js";
 import { EconomyConfigSchema } from "./config.js";
 import { Earnings } from "./earn.js";
 import { EconomyService } from "./economy.js";
-import { EconomyExchangeWallet } from "./exchange-wallet.js";
 import { ChatGifts, ChatGiftsKey } from "./gift-chat.js";
 import { giftTables } from "./gift-tables.js";
 import { answerGiftCapability, giftQuoteCapability } from "./gift-tools.js";
@@ -133,8 +131,6 @@ export class EconomyModule implements Module {
     ctx.provide(CardWalletKey, new EconomyCardWallet(economy));
     // The weekly market is paid through it (`@miyoria/play/market`).
     ctx.provide(MarketWalletKey, new EconomyMarketWallet(economy));
-    // The deep-sea exchange is paid through it (`@miyoria/play/exchange`).
-    ctx.provide(ExchangeWalletKey, new EconomyExchangeWallet(economy));
     ctx.provide(ParticipationKey, economy.v2.play);
     ctx.provide(Economy2Key, economy.v2);
     ctx.provide(PartyRewardsKey, economy.v2.party);
