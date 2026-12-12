@@ -37,11 +37,9 @@ def _worker_stages() -> set[str]:
         for pattern in (r'_set\(job, "(\w+)"', r'job\.stage = "(\w+)"', r'timed\("(\w+)"',
                         r'_gpu_stage\(\s*job, "(\w+)"', r'_place\(job, "(\w+)"'):
             found |= set(re.findall(pattern, src))
-    # A job starts in `queued`; the karaoke lyrics steps are `stage = f"lyrics_{step}"`.
+    # A job starts in `queued`.
     found.add("queued")
-    if 'f"lyrics_{step}"' in (SING / "server.py").read_text(encoding="utf-8"):
-        found |= {"lyrics_asr", "lyrics_align"}
-    found |= set(server.WEIGHTS) | set(server.KARAOKE_WEIGHTS)
+    found |= set(server.WEIGHTS)
     return found - NOT_PREPARING
 
 
@@ -60,15 +58,14 @@ def test_the_contract_lists_no_stage_the_worker_never_reports():
 
 
 def test_the_shares_add_up_and_name_real_stages():
-    for weights in (server.WEIGHTS, server.KARAOKE_WEIGHTS):
-        assert sum(weights.values()) == pytest.approx(1.0)
+    assert sum(server.WEIGHTS.values()) == pytest.approx(1.0)
     # The video wait is a stage with a share of its own, not a bar stuck at the end.
     assert server.WEIGHTS["video"] > 0
     assert "convert_backing" in server.WEIGHTS and "beats" in server.WEIGHTS
 
 
-def _job(karaoke: bool = False) -> SimpleNamespace:
-    return SimpleNamespace(is_karaoke=karaoke, progress=0.0, stage="queued")
+def _job() -> SimpleNamespace:
+    return SimpleNamespace(progress=0.0, stage="queued")
 
 
 def test_progress_only_moves_forward_across_stages_and_repeats():
@@ -93,14 +90,3 @@ def test_a_stage_with_no_share_keeps_the_progress_and_changes_the_label():
     before = job.progress
     server._set(job, "gpu_wait")
     assert (job.stage, job.progress) == ("gpu_wait", before)
-
-
-def test_the_karaoke_job_moves_forward_too():
-    job = _job(karaoke=True)
-    seen = []
-    for stage, within in [("resolve", 1), ("download", 1), ("separate", 1), ("lead", 1), ("reference", 1),
-                          ("encode", 1), ("lyrics", 1), ("lyrics_asr", 0.5), ("lyrics_asr", 0.1),
-                          ("lyrics_align", 1)]:
-        server._set(job, stage, within)
-        seen.append(job.progress)
-    assert seen == sorted(seen) and seen[-1] < 1.0

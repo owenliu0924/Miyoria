@@ -1,9 +1,7 @@
 """The song cache cleans up after itself: least recently used songs and their downloads go first.
 
-What counts as the cache (songs.py has the layout): every song dir under the data dir, every karaoke
-song under ``_karaoke`` (karaoke.py) and every download under ``_sources``. A karaoke song goes by
-the same rules as a song (it is called a song below) and holds on to its download the same way.
-Nothing else is ever removed: ``library/``, ``queries.json`` (only the
+What counts as the cache (songs.py has the layout): every song dir under the data dir and every
+download under ``_sources``. Nothing else is ever removed: ``library/``, ``queries.json`` (only the
 entries of a removed download), ``_ytdlp-cache``, ``_lyrics``, ``_gpu-profile.json`` and any dir
 that does not look like a song stay as they are.
 
@@ -55,10 +53,8 @@ USAGE_FILE = "_usage.json"
 TRASH_PREFIX = "_trash-"
 # Files that make a dir under the data dir a song (songs.SONG_FILES, and what a job leaves while it runs).
 SONG_MARKERS = ("meta.json", "play_mix.pcm", "mix.wav", "vocals.wav", "_converted.wav")
-KARAOKE_DIR = "_karaoke"  # karaoke.KARAOKE_DIR (not imported: karaoke.py is not needed to clean up)
-KARAOKE_FILES = ("karaoke.m4a", "reference.json")
 # Unit kind -> its table in _usage.json.
-TABLES = {"song": "songs", "source": "sources", "karaoke": "karaoke"}
+TABLES = {"song": "songs", "source": "sources"}
 # A song's own use is written at most this often (Core fetches two tracks per song at once).
 TOUCH_EVERY_S = 60.0
 
@@ -97,9 +93,9 @@ class CacheLimits:
 
 @dataclass
 class Unit:
-    """One song dir, karaoke song dir or download dir."""
+    """One song dir or one download dir."""
 
-    kind: str  # song | karaoke | source
+    kind: str  # song | source
     id: str
     path: Path
     last_used: float
@@ -115,10 +111,9 @@ class Protected:
 
     songs: set[str] = field(default_factory=set)
     sources: set[str] = field(default_factory=set)
-    karaoke: set[str] = field(default_factory=set)
 
     def has(self, u: "Unit") -> bool:
-        return u.id in {"song": self.songs, "source": self.sources, "karaoke": self.karaoke}[u.kind]
+        return u.id in {"song": self.songs, "source": self.sources}[u.kind]
 
 
 def _iso(t: float | None) -> str | None:
@@ -155,14 +150,6 @@ class Inventory:
                 continue
             out += self.size[ident]
         return out
-
-
-def _read_meta(d: Path) -> dict[str, Any]:
-    try:
-        raw = json.loads((d / "meta.json").read_text("utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return raw if isinstance(raw, dict) else {}
 
 
 def _files(d: Path) -> list[tuple[Any, int, int]]:
@@ -220,13 +207,13 @@ class Cache:
         except OSError as e:
             log.warning("cannot write %s: %s", USAGE_FILE, e)
 
-    def touch(self, song: str | None = None, source: str | None = None, karaoke: str | None = None) -> None:
+    def touch(self, song: str | None = None, source: str | None = None) -> None:
         """Records a use. Blocks while that song or download is being removed, so after it returns
         the song is either still there (and now protected) or already gone."""
         now = self.clock()
         with self._lock:
             changed = False
-            for kind, raw in (("songs", song), ("sources", source), ("karaoke", karaoke)):
+            for kind, raw in (("songs", song), ("sources", source)):
                 key = safe_id(raw, 96) if raw else None
                 if key and now - self._usage[kind].get(key, 0.0) >= TOUCH_EVERY_S:
                     self._usage[kind][key] = now
@@ -264,10 +251,6 @@ class Cache:
         src = self.root / "_sources"
         return sorted(d for d in src.iterdir() if d.is_dir()) if src.exists() else []
 
-    def _karaoke_dirs(self) -> list[Path]:
-        k = self.root / KARAOKE_DIR
-        return sorted(d for d in k.iterdir() if d.is_dir()) if k.exists() else []
-
     def inventory(self) -> Inventory:
         sources = self._source_dirs()
         keys = sorted((d.name for d in sources), key=len, reverse=True)
@@ -285,15 +268,6 @@ class Cache:
                 src = next((k for k in keys if d.name == k or d.name.startswith(k + "-")), None)
             u = Unit("song", d.name, d, self.last_used("song", d.name, d), source=src, title=meta.get("title"),
                      complete=bool(meta) and (d / "play_mix.pcm").exists())
-            found.append((u, _files(d)))
-        for d in self._karaoke_dirs():
-            meta = _read_meta(d)
-            src_info = meta.get("source")
-            src = safe_id(str(src_info["key"]), 96) if isinstance(src_info, dict) and src_info.get("key") else None
-            if not src:  # no meta yet: ``k-<source key>`` (karaoke.karaoke_id)
-                src = next((k for k in keys if d.name == f"k-{k}"), None)
-            u = Unit("karaoke", d.name, d, self.last_used("karaoke", d.name, d), source=src, title=meta.get("title"),
-                     complete=bool(meta) and all((d / f).exists() for f in KARAOKE_FILES))
             found.append((u, _files(d)))
         for d in sources:
             found.append((Unit("source", d.name, d, self.last_used("source", d.name, d)), _files(d)))
@@ -314,12 +288,10 @@ class Cache:
     def status(self, inv: Inventory | None = None) -> dict[str, Any]:
         inv = inv or self.inventory()
         songs = [u for u in inv.units if u.kind == "song"]
-        karaoke = [u for u in inv.units if u.kind == "karaoke"]
         sources = [u for u in inv.units if u.kind == "source"]
-        oldest = min((u.last_used for u in songs + karaoke), default=None)
+        oldest = min((u.last_used for u in songs), default=None)
         return {"bytes": inv.total(), "gb": round(inv.total() / GB, 2), "songs": len(songs),
-                "incomplete_songs": sum(1 for u in songs if not u.complete), "karaoke": len(karaoke),
-                "sources": len(sources),
+                "incomplete_songs": sum(1 for u in songs if not u.complete), "sources": len(sources),
                 "oldest_use": _iso(oldest), "limits": CacheLimits.from_env().public(),
                 "running": self._run.locked(), "last": self.last}
 
@@ -335,7 +307,7 @@ class Cache:
         """What goes, in order, and why (``age``, ``size``, ``unused``: a download no song needs)."""
         if not limits.on:
             return []
-        songs = sorted((u for u in inv.units if u.kind in ("song", "karaoke")), key=lambda u: u.last_used)
+        songs = sorted((u for u in inv.units if u.kind == "song"), key=lambda u: u.last_used)
         sources = {u.id: u for u in inv.units if u.kind == "source"}
         gone: set[tuple[str, str]] = set()
         out: list[tuple[Unit, str]] = []
@@ -430,7 +402,6 @@ class Cache:
                 "at": _iso(now), "dry_run": dry_run, "limits": limits.public(),
                 "before_bytes": before, "after_bytes": after, "freed_bytes": freed,
                 "removed_songs": sum(1 for r in removed if r["kind"] == "song"),
-                "removed_karaoke": sum(1 for r in removed if r["kind"] == "karaoke"),
                 "removed_sources": sum(1 for r in removed if r["kind"] == "source"),
                 "removed": removed, "errors": errors, "protected": protected,
                 "over_cap": limits.max_bytes > 0 and after > limits.max_bytes,
