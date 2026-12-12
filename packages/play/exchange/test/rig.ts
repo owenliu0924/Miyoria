@@ -26,6 +26,7 @@ import {
   type Traders,
 } from "../src/service.js";
 import { ExchangeStore } from "../src/store.js";
+import { economyLedgerSchema } from "./economy-ledger.js";
 
 /** Monday 2026-11-23 11:30 local (UTC+8): the first round is at 12:00. */
 export const T0 = Date.UTC(2026, 10, 23, 3, 30, 0);
@@ -235,7 +236,7 @@ export async function rig(
     existing?.raw ??
     openTestDb({
       identity: true,
-      plugins: [exchangeSchema],
+      plugins: [economyLedgerSchema, exchangeSchema],
       clock: { now: () => clock.at },
     });
   dbs.push(raw);

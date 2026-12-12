@@ -45,6 +45,8 @@ export const SPEND_REASON_LABEL: Record<string, string> = {
   auction_won: "拍賣得標",
   danmaku: "直播彈幕",
   danmaku_refund: "彈幕沒顯示,退回",
+  // the exchange, removed: what members still had in it, given back at cost
+  exchange_refund: "交易所關閉,按買進成本退回",
 };
 
 /** A ledger reason in words; an unknown one stays as it is. */

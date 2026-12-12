@@ -12,6 +12,7 @@ import { ExchangeKey, ExchangeModule } from "../src/module.js";
 import { signalMove, taipeiDay } from "../src/real/local.js";
 import { type CountSource, LocalSignalBook } from "../src/real/signals.js";
 import { exchangeTables } from "../src/store.js";
+import { economyLedgerTables } from "./economy-ledger.js";
 
 /** Monday 2026-11-23 12:30 Taipei. */
 const NOW = Date.UTC(2026, 10, 23, 4, 30);
@@ -36,7 +37,7 @@ const feeds: CountSource = {
 describe("module exchange, the local stocks' signals", () => {
   it("moves today's open by yesterday's feedings, shows the line and tells her the facts", async () => {
     const store = await SqliteStore.open(":memory:", {
-      plugins: [heartTables, exchangeTables],
+      plugins: [heartTables, economyLedgerTables, exchangeTables],
       clock,
     });
     cleanup.push(() => store.close());
@@ -83,7 +84,7 @@ describe("module exchange, the local stocks' signals", () => {
 
   it("looks for the sources at the first signal, not at start, and logs the missing ones once", async () => {
     const store = await SqliteStore.open(":memory:", {
-      plugins: [heartTables, exchangeTables],
+      plugins: [heartTables, economyLedgerTables, exchangeTables],
       clock,
     });
     cleanup.push(() => store.close());

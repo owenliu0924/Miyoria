@@ -410,13 +410,197 @@ const LOCAL_DAYS = `CREATE TABLE \`exchange_local_days\` (
 ) STRICT;
 `;
 
+// ---- version 5 (2026-12): the exchange is removed, and what members still had in it goes back ----
+
+/** Microseconds since the epoch, whole seconds (as the economy's retiring migrations write). */
+const NOW = "CAST(strftime('%s', 'now') AS INTEGER) * 1000000";
+/** The Taipei day number, as the house's lines count days. */
+const DAY = "CAST((CAST(strftime('%s', 'now') AS INTEGER) + 28800) / 86400 AS INTEGER)";
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+/** A new ULID per row: now in milliseconds, then 16 random hex digits (hex is Crockford too). */
+const NEW_ID = `(${Array.from(
+  { length: 10 },
+  (_, i) =>
+    `substr('${CROCKFORD}', ((CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) >> ${45 - 5 * i}) & 31) + 1, 1)`,
+).join(" || ")} || substr(hex(randomblob(8)), 1, 16))`;
+
+/**
+ * The ledger rows that paid for buys: `reason` is the stake's row (`exchange_burn` on the real
+ * side, `exchange_in` on the old local market), keyed `exchange:order:<order>:<reason>`; `fee` is
+ * what the same posting burned as `exchange_fee` (same wallet, its own key).
+ */
+const charges = (reason: string) => `(SELECT b.id AS charge, b.person_id AS person_id,
+    -b.delta AS stake, b.idem_key AS idem_key,
+    COALESCE((SELECT -f.delta FROM economy_ledger f WHERE f.person_id = b.person_id
+      AND f.idem_key = substr(b.idem_key, 1, length(b.idem_key) - ${reason.length}) || 'exchange_fee'), 0) AS fee
+  FROM economy_ledger b
+  WHERE b.reason = '${reason}' AND b.delta < 0 AND b.idem_key LIKE 'exchange:order:%')`;
+
+/** The fee of the part of a buy still held: the order's fee times the share of its cost left, rounded up. */
+const feeLeft =
+  "CASE WHEN o.exposure > 0 THEN MIN(c.fee, (c.fee * p.cost + o.exposure - 1) / o.exposure) ELSE c.fee END";
+
+/**
+ * Version 5 (2026-12, the exchange is removed): every member gets back, at cost, what they still
+ * had in it; nothing realized is undone, and no row is deleted.
+ *
+ * - An open position (real, or of the old local market): its stake still held (`margin`: a plain
+ *   buy's whole cost, a leveraged buy's own margin and never the borrowed part, less what a
+ *   partial sale already took) plus the buy's fee for that part (the order's fee times the cost
+ *   left over the cost bought, rounded up). The carry was never paid and is not counted.
+ * - A buy order not yet filled (open, or charging with its charge in the ledger): its margin and
+ *   fee, whole. One still charging whose charge never went through is void; nothing left.
+ * - What the old local market's vault still owed for liquidations, and every payout still in the
+ *   outbox (`exchange_postings`, pending: a sale, a liquidation's rest, an order given back): posted
+ *   now, as the exchange would have, with its own reasons and keys. A loss past the margin still
+ *   waiting to be taken from a wallet is not taken: it is written off (the house's line).
+ *
+ * Each give-back is one `exchange_refund` row (the economy reads it as a refund of its `ref`)
+ * against the ledger row that paid for the buy, keyed `refund:<that row>`, so it can never be paid
+ * twice, with its `economy.posted` event. The positions and orders given back are closed and
+ * cancelled (`why` = `closed`), the real ones with the house's `refund` line, so the book stays
+ * true and a second run finds nothing. On a database without any of this, nothing happens.
+ */
+const CLOSE = `INSERT INTO exchange_postings (key, person_id, entries, ref, covered, status, created_at)
+SELECT 'exchange:owed:' || json_extract(o.value, '$.id'), json_extract(o.value, '$.person'),
+  json_array(
+    json_object('reason', 'exchange_out', 'delta', json_extract(o.value, '$.gross'),
+      'key', 'exchange:owed:' || json_extract(o.value, '$.id') || ':exchange_out'),
+    json_object('reason', 'exchange_fee',
+      'delta', -(json_extract(o.value, '$.fee') + json_extract(o.value, '$.tax') + json_extract(o.value, '$.carry')),
+      'key', 'exchange:owed:' || json_extract(o.value, '$.id') || ':exchange_fee')),
+  json_extract(o.value, '$.id'), 0, 'pending', ${NOW}
+FROM exchange_state s, json_each(s.owed) o
+WHERE json_extract(o.value, '$.gross') > 0
+ON CONFLICT (key) DO NOTHING;
+
+UPDATE exchange_state SET owed = '[]', updated_at = ${NOW} WHERE owed != '[]';
+
+INSERT INTO economy_ledger (id, person_id, delta, reason, ref, idem_key, ts)
+SELECT ${NEW_ID}, p.person_id, CAST(json_extract(e.value, '$.delta') AS INTEGER),
+  json_extract(e.value, '$.reason'), p.ref, json_extract(e.value, '$.key'), ${NOW}
+FROM exchange_postings p, json_each(p.entries) e
+WHERE p.status = 'pending' AND p.covered = 0 AND json_extract(e.value, '$.delta') != 0
+  AND NOT EXISTS (SELECT 1 FROM economy_ledger x WHERE x.person_id = p.person_id
+    AND x.idem_key = json_extract(e.value, '$.key'))
+ORDER BY p.created_at, p.key, e.key;
+
+CREATE TEMP TABLE exchange_close_held (
+	charge text PRIMARY KEY,
+	person_id text NOT NULL,
+	amount integer NOT NULL,
+	book text NOT NULL,
+	code text NOT NULL,
+	order_id text NOT NULL,
+	position_id text
+);
+
+INSERT OR IGNORE INTO exchange_close_held (charge, person_id, amount, book, code, order_id, position_id)
+SELECT c.charge, c.person_id, p.margin + ${feeLeft}, 'real', p.code, o.id, p.id
+FROM exchange_real_positions p
+JOIN exchange_real_orders o ON o.id = (SELECT f.order_id FROM exchange_real_fills f
+  WHERE f.position_id = p.id AND f.side = 'buy' AND f.order_id IS NOT NULL ORDER BY f.created_at LIMIT 1)
+JOIN ${charges("exchange_burn")} c ON c.idem_key = 'exchange:order:' || o.id || ':exchange_burn'
+WHERE p.status = 'open';
+
+INSERT OR IGNORE INTO exchange_close_held (charge, person_id, amount, book, code, order_id, position_id)
+SELECT c.charge, c.person_id, c.stake + c.fee, 'real', o.code, o.id, NULL
+FROM exchange_real_orders o
+JOIN ${charges("exchange_burn")} c ON c.idem_key = 'exchange:order:' || o.id || ':exchange_burn'
+WHERE o.side = 'buy' AND o.status IN ('open', 'charging')
+  AND NOT EXISTS (SELECT 1 FROM exchange_postings x WHERE x.key = 'exchange:refund:' || o.id);
+
+INSERT OR IGNORE INTO exchange_close_held (charge, person_id, amount, book, code, order_id, position_id)
+SELECT c.charge, c.person_id, p.margin + ${feeLeft}, 'local', p.company, o.id, p.id
+FROM exchange_positions p
+JOIN exchange_orders o ON o.id = (SELECT f.order_id FROM exchange_fills f
+  WHERE f.position_id = p.id AND f.side = 'buy' AND f.order_id IS NOT NULL ORDER BY f.created_at LIMIT 1)
+JOIN ${charges("exchange_in")} c ON c.idem_key = 'exchange:order:' || o.id || ':exchange_in'
+WHERE p.status = 'open';
+
+INSERT OR IGNORE INTO exchange_close_held (charge, person_id, amount, book, code, order_id, position_id)
+SELECT c.charge, c.person_id, c.stake + c.fee, 'local', o.company, o.id, NULL
+FROM exchange_orders o
+JOIN ${charges("exchange_in")} c ON c.idem_key = 'exchange:order:' || o.id || ':exchange_in'
+WHERE o.side = 'buy' AND o.status IN ('open', 'charging')
+  AND NOT EXISTS (SELECT 1 FROM exchange_postings x WHERE x.key = 'exchange:refund:' || o.id);
+
+INSERT INTO economy_ledger (id, person_id, delta, reason, ref, idem_key, ts)
+SELECT substr(h.charge, 1, 10) || CASE substr(h.charge, 11, 1) WHEN '0' THEN '1' ELSE '0' END || substr(h.charge, 12),
+  h.person_id, h.amount, 'exchange_refund', h.charge, 'refund:' || h.charge, ${NOW}
+FROM exchange_close_held h
+WHERE h.amount > 0
+  AND NOT EXISTS (SELECT 1 FROM economy_ledger r
+    WHERE r.reason IN ('refund', 'refund_removed', 'exchange_refund') AND r.ref = h.charge)
+  AND NOT EXISTS (SELECT 1 FROM economy_ledger r
+    WHERE r.person_id = h.person_id AND r.idem_key = 'refund:' || h.charge)
+ORDER BY h.person_id, h.charge;
+
+INSERT INTO events (id, at, type, v, source, person_id, scope, tier, key, data)
+SELECT substr(l.id, 1, 10) || CASE substr(l.id, 11, 1) WHEN '2' THEN '3' ELSE '2' END || substr(l.id, 12),
+  l.ts, 'economy.posted', 1, 'economy',
+  CASE l.person_id WHEN 'self' THEN NULL ELSE l.person_id END, 'owner', 'keep',
+  'ledger:' || l.id,
+  json_object('entry_id', l.id, 'person_id', l.person_id, 'delta', l.delta, 'reason', l.reason,
+    'ref', l.ref, 'idem_key', l.idem_key, 'balance',
+    (SELECT SUM(b.delta) FROM economy_ledger b WHERE b.person_id = l.person_id AND b.seq <= l.seq))
+FROM economy_ledger l
+WHERE (l.reason = 'exchange_refund'
+    OR l.idem_key IN (SELECT json_extract(e.value, '$.key') FROM exchange_postings p, json_each(p.entries) e
+      WHERE p.status = 'pending' AND p.covered = 0))
+  AND NOT EXISTS (SELECT 1 FROM events x WHERE x.key = 'ledger:' || l.id)
+ORDER BY l.seq;
+
+UPDATE exchange_postings SET status = 'posted', posted_at = ${NOW}
+WHERE status = 'pending' AND (covered = 0 OR EXISTS (SELECT 1 FROM economy_ledger x
+  WHERE x.person_id = exchange_postings.person_id
+    AND x.idem_key = json_extract(exchange_postings.entries, '$[0].key')));
+
+INSERT INTO exchange_house_lines (day, kind, person_id, code, amount, ref, at)
+SELECT ${DAY}, 'writeoff', p.person_id, '-',
+  -(SELECT SUM(json_extract(e.value, '$.delta')) FROM json_each(p.entries) e), p.key, ${NOW}
+FROM exchange_postings p
+WHERE p.status = 'pending' AND p.key LIKE 'exchange:loss:%';
+
+UPDATE exchange_postings SET status = 'short', posted_at = ${NOW} WHERE status = 'pending';
+
+INSERT INTO exchange_house_lines (day, kind, person_id, code, amount, ref, at)
+SELECT ${DAY}, 'refund', h.person_id, h.code, h.amount, h.order_id, ${NOW}
+FROM exchange_close_held h
+WHERE h.book = 'real' AND h.amount > 0
+  AND EXISTS (SELECT 1 FROM economy_ledger r WHERE r.reason = 'exchange_refund' AND r.ref = h.charge);
+
+UPDATE exchange_real_positions SET status = 'closed', closed_at = ${NOW}
+WHERE status = 'open'
+  AND id IN (SELECT position_id FROM exchange_close_held WHERE book = 'real' AND position_id IS NOT NULL);
+
+UPDATE exchange_positions SET status = 'closed', closed_at = ${NOW}
+WHERE status = 'open'
+  AND id IN (SELECT position_id FROM exchange_close_held WHERE book = 'local' AND position_id IS NOT NULL);
+
+UPDATE exchange_real_orders SET why = 'closed', ended_at = ${NOW},
+  status = CASE WHEN status = 'charging' AND id NOT IN (SELECT order_id FROM exchange_close_held
+    WHERE book = 'real' AND position_id IS NULL) THEN 'void' ELSE 'cancelled' END
+WHERE status IN ('open', 'charging');
+
+UPDATE exchange_orders SET why = 'closed', ended_at = ${NOW},
+  status = CASE WHEN status = 'charging' AND id NOT IN (SELECT order_id FROM exchange_close_held
+    WHERE book = 'local' AND position_id IS NULL) THEN 'void' ELSE 'cancelled' END
+WHERE status IN ('open', 'charging');
+
+DROP TABLE exchange_close_held;
+`;
+
 /** The market's state, the book, the vault, the news, the accounts, the notices, her words; the real side. */
 export const exchangeSchema: PluginSchema = {
   plugin: "exchange",
+  // Version 5 gives back through the economy's ledger.
+  requires: ["economy"],
   migrations: [
     { version: 1, name: "init", sql: INIT },
     { version: 2, name: "real", sql: REAL },
     { version: 3, name: "names_and_closes", sql: NAMES_AND_CLOSES },
     { version: 4, name: "local_days", sql: LOCAL_DAYS },
+    { version: 5, name: "close", sql: CLOSE },
   ],
 };

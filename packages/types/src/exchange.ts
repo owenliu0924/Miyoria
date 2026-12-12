@@ -32,6 +32,11 @@ export const EXCHANGE_REASONS = {
   mint: "exchange_mint",
   /** A leveraged loss past its margin, taken from the wallet (cross margin). */
   loss: "exchange_loss",
+  /**
+   * The exchange was removed (2026-12): what a member still had in it given back at cost, one row
+   * per buy still held. A refund: its `ref` is the ledger row that paid for the buy.
+   */
+  refund: "exchange_refund",
 } as const;
 
 export type ExchangeReason = (typeof EXCHANGE_REASONS)[keyof typeof EXCHANGE_REASONS];

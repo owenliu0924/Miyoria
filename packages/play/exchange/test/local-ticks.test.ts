@@ -12,6 +12,7 @@ import { ExchangeConfigSchema, exchangeConfig } from "../src/config.js";
 import { exchangeSchema } from "../src/migrations.js";
 import { candlesFromPoints, type Timeframe } from "../src/real/candles.js";
 import { DAILY_LIMIT, HOURLY, type LocalState, nextPrice, taipeiDay } from "../src/real/local.js";
+import { economyLedgerSchema } from "./economy-ledger.js";
 import type { Rig } from "./rig.js";
 import { ALICE, DAY, HOUR, local, MIN, rig } from "./rig.js";
 
@@ -268,7 +269,11 @@ describe("an install from the hourly ticks", () => {
   it("migrates without touching its history and goes on from its last tick with no jump, measured from the same reference", async () => {
     const clock = { at: local(0, 15, 0) + 30_000 };
     const v3 = { ...exchangeSchema, migrations: exchangeSchema.migrations.slice(0, 3) };
-    const raw = openTestDb({ identity: true, plugins: [v3], clock: { now: () => clock.at } });
+    const raw = openTestDb({
+      identity: true,
+      plugins: [economyLedgerSchema, v3],
+      clock: { now: () => clock.at },
+    });
     // Its history: four days of hourly ticks to today's 15:00, and the quote kept with it.
     const old = await import("../src/store.js");
     const before = new old.ExchangeStore(raw.db);
@@ -287,7 +292,7 @@ describe("an install from the hourly ticks", () => {
     );
     const daily = candlesFromPoints(points, "daily", ZONE);
     // Version 4: a new table, nothing else touched.
-    migrate(raw.db, [exchangeSchema], { location: ":memory:" });
+    migrate(raw.db, [economyLedgerSchema, exchangeSchema], { location: ":memory:" });
     const r = await rig({ open: true }, undefined, {}, { raw, clock });
     expect(ticksOf(r, "RICE")).toEqual(points);
     expect(r.store.real.localDays("RICE", 0)).toEqual([]);

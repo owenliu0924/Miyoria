@@ -4,6 +4,7 @@
 // checks over a real store). The exchange itself is `packages/play/exchange/test`.
 
 import { contract, routeMeta } from "@miyoria/contracts/api";
+import { economySchema } from "@miyoria/economy";
 import {
   ExchangeKey,
   ExchangeService,
@@ -76,7 +77,8 @@ function exchange(open = true) {
   const clock = { at: T0 };
   const raw = openTestDb({
     identity: true,
-    plugins: [exchangeSchema],
+    config: true,
+    plugins: [economySchema, exchangeSchema],
     clock: { now: () => clock.at },
   });
   dbs.push(raw);

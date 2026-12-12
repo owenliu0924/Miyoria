@@ -14,6 +14,7 @@ import type { QuoteProvider, RawQuote } from "../src/real/provider.js";
 import type { YahooQuote } from "../src/real/yahoo.js";
 import { YahooStream } from "../src/real/yahoo-stream.js";
 import { exchangeTables } from "../src/store.js";
+import { economyLedgerTables } from "./economy-ledger.js";
 import { ALICE, type Rig, rig } from "./rig.js";
 import { FakeSocket, frame } from "./stream-fakes.js";
 
@@ -433,7 +434,10 @@ describe("the module", () => {
   it("starts the stream with the pass and stops it with the module", async () => {
     vi.useRealTimers();
     const clock = { now: () => OPEN_NY };
-    const store = await SqliteStore.open(":memory:", { plugins: [exchangeTables], clock });
+    const store = await SqliteStore.open(":memory:", {
+      plugins: [economyLedgerTables, exchangeTables],
+      clock,
+    });
     const stream = new YahooStream({
       config: { host: "streamer.example", unhealthy_ms: 30 * SEC },
       now: clock.now,

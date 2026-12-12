@@ -13,6 +13,7 @@ import { ExchangeKey, ExchangeModule } from "../src/module.js";
 import { checkLocalCodes } from "../src/real/codes.js";
 import type { InstrumentRecord } from "../src/real/store.js";
 import { exchangeTables } from "../src/store.js";
+import { economyLedgerTables } from "./economy-ledger.js";
 import { ALICE, local, OPEN, rig } from "./rig.js";
 
 const cleanup: (() => Promise<unknown>)[] = [];
@@ -201,7 +202,9 @@ describe("a local stock's code in the store", () => {
   });
 
   it("stops the module at start, with the reason", async () => {
-    const store = await SqliteStore.open(":memory:", { plugins: [heartTables, exchangeTables] });
+    const store = await SqliteStore.open(":memory:", {
+      plugins: [heartTables, economyLedgerTables, exchangeTables],
+    });
     cleanup.push(() => store.close());
     const tables = store.plugin(exchangeTables);
     const now = Date.UTC(2026, 10, 23, 4, 30);
