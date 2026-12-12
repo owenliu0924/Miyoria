@@ -10,7 +10,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiClient } from "@/api/http";
 import { createRpc } from "@/api/orpc";
 import { DanmakuForm } from "@/pages/public/live/DanmakuForm";
-import { RoomsEntry } from "@/pages/public/karaoke/RoomsEntry";
 import Landing from "@/pages/public/landing/Landing";
 import { QueueCard } from "@/pages/live/QueueCard";
 import { envelope } from "@/test/envelope";
@@ -151,14 +150,14 @@ describe("the push client", () => {
     stubFetch([stream]);
     const { push } = client();
     push.start();
-    push.want("rooms", "spaceB", ["member", "karaoke", "rooms", "spaceB"]);
+    push.want("songs", "spaceB", ["public", "songs", "spaceB"]);
     push.want("status", null, ["public", "status"]);
     await waitFor(() => expect(push.state).toBe("open"));
-    stream.send({ kind: "refused", topic: "rooms", param: "spaceB", status: 403, message: "你不在這個伺服器裡" });
+    stream.send({ kind: "refused", topic: "songs", param: "spaceB", status: 403, message: "你不在這個伺服器裡" });
     stream.send(value("status", { state: "idle" }));
     stream.send(READY, "r.1.h");
     await waitFor(() => expect(push.isLive("status")).toBe(true));
-    expect(push.isLive("rooms~spaceB")).toBe(false);
+    expect(push.isLive("songs~spaceB")).toBe(false);
     push.stop();
   });
 
@@ -296,29 +295,6 @@ describe("pages under push", () => {
     stream.send(value("danmaku", { ...DANMAKU_VIEW, live: true, why: null, sent_today: 3 }), "r.2.h");
     await waitFor(() => expect(screen.queryByText("她現在沒在直播")).toBeNull());
     expect(screen.getByText(/今天 3\/10/)).toBeInTheDocument();
-  });
-
-  it("the karaoke rooms' button follows her joining a voice channel", async () => {
-    const stream = new Stream();
-    const rooms = {
-      available: false,
-      reason: "她不在語音頻道",
-      terms: { currency: "點數", price: 10, prize: 5, finish: 1, rounds: 3, max_singers: 4 },
-      balance: 50,
-      mine: null,
-    };
-    stubFetch([stream], (path) => (path === "/api/member/karaoke/rooms" ? rooms : undefined));
-    renderPage(
-      <PushProvider audience="member">
-        <RoomsEntry onEnter={() => {}} />
-      </PushProvider>,
-    );
-    const card = await screen.findByRole("region", { name: "一起唱" });
-    await waitFor(() => expect(within(card).getByRole("button", { name: /開一間房/ })).toBeDisabled());
-    stream.send(value("rooms", rooms));
-    stream.send(READY, "r.1.h");
-    stream.send(value("rooms", { ...rooms, available: true, reason: null }), "r.2.h");
-    await waitFor(() => expect(within(card).getByRole("button", { name: /開一間房/ })).toBeEnabled());
   });
 
   it("the landing page's state and songs follow her", async () => {

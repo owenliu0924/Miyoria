@@ -13,7 +13,6 @@
 import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 import { ExchangeListSchema, ExchangeTickerSchema } from "./exchange.js";
-import { KaraokeRoomsSchema } from "./karaoke-rooms.js";
 import { PublicSongsSchema, PublicStatusSchema } from "./public.js";
 import { route } from "./route.js";
 import { DanmakuViewSchema } from "./wallet.js";
@@ -21,7 +20,7 @@ import { DanmakuViewSchema } from "./wallet.js";
 /** The topics a public stream may carry: what anyone may see. */
 export const PUBLIC_PUSH_TOPICS = ["status", "songs"] as const;
 /** The topics only a member stream carries: about the logged-in person. */
-export const MEMBER_PUSH_TOPICS = ["rooms", "danmaku", "exchange_list", "exchange_ticker"] as const;
+export const MEMBER_PUSH_TOPICS = ["danmaku", "exchange_list", "exchange_ticker"] as const;
 
 export const PushTopicSchema = z
   .enum([...PUBLIC_PUSH_TOPICS, ...MEMBER_PUSH_TOPICS])
@@ -57,7 +56,6 @@ export const PushEventSchema = z
   .union([
     value("status", PublicStatusSchema),
     value("songs", PublicSongsSchema),
-    value("rooms", KaraokeRoomsSchema),
     value("danmaku", DanmakuViewSchema),
     value("exchange_list", ExchangeListSchema),
     value("exchange_ticker", ExchangeTickerSchema),
@@ -95,7 +93,7 @@ export const push = {
     .input(z.object({ query: PushQuerySchema }))
     .output(eventIterator(PushEventSchema)),
   /**
-   * `GET /api/member/stream?topics=status,rooms~<space>,danmaku`: the public topics and the
+   * `GET /api/member/stream?topics=status,songs~<space>,danmaku`: the public topics and the
    * logged-in person's own, by session. Each topic is checked the way its polled route checks it
    * (a server they are not in is refused), again every half minute; the stream ends when the
    * session does.

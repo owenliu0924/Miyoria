@@ -204,6 +204,8 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
   ...["card_reroll", "card_rerolls_per_day", "card_pose", "card_poses_per_day"].map(
     (key) => `modules.economy.${key}`,
   ),
+  // Online karaoke on the member page and the stream (removed; docs/archive/karaoke.md).
+  "modules.karaoke",
 ];
 
 /** The removed paths `config` still holds, in the order of `REMOVED_CONFIG_KEYS`. */

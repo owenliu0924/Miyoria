@@ -6,7 +6,6 @@
 import type { PushEvent } from "@miyoria/contracts/api";
 import { EconomyKey } from "@miyoria/economy";
 import { ExchangeKey } from "@miyoria/play/exchange";
-import { KaraokeRoomsKey } from "@miyoria/play/karaoke";
 import { TopicFilter } from "@miyoria/runtime/kernel";
 import { SingerKey } from "@miyoria/sing";
 import { PeopleStoreKey } from "@miyoria/store";
@@ -226,7 +225,7 @@ describe("the push hub", () => {
     const gen = hub.open(
       request([
         {
-          sub: { topic: "rooms", param: "B" },
+          sub: { topic: "songs", param: "B" },
           watch: { refused: { status: 403, message: "你不在這個伺服器裡" } },
         },
         { sub: STATUS, watch: watch("status", () => ({ n: 1 })) },
@@ -236,7 +235,7 @@ describe("the push hub", () => {
     );
     expect((await gen.next()).value?.event).toEqual({
       kind: "refused",
-      topic: "rooms",
+      topic: "songs",
       param: "B",
       status: 403,
       message: "你不在這個伺服器裡",
@@ -456,7 +455,9 @@ describe("?topics=", () => {
   });
 
   it("refuses a member topic on the public stream, a bad parameter, too many", () => {
-    expect(() => parseTopics("rooms", "public")).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => parseTopics("danmaku", "public")).toThrow(
+      expect.objectContaining({ status: 400 }),
+    );
     expect(() => parseTopics("danmaku", "member")).not.toThrow();
     expect(() => parseTopics("songs~a/b", "public")).toThrow(
       expect.objectContaining({ status: 400 }),
@@ -473,7 +474,6 @@ describe("?topics=", () => {
 // ---- the streams through the app ----------------------------------------------------------------
 
 const TOKEN = "push-test-token";
-const TERMS = { currency: "點數", price: 10, prize: 5, finish: 1, rounds: 3, max_singers: 4 };
 const ALICE: AccountRef = { platform: "discord", id: "1" };
 const BOB: AccountRef = { platform: "discord", id: "2" };
 
@@ -546,7 +546,6 @@ interface World {
   sessions: Map<string, SessionRecord>;
   activity: { live: boolean };
   songs: Record<string, string[]>;
-  rooms: Record<string, boolean>;
   /** The exchange's last price of each code. */
   prices: Record<string, number>;
   views: string[];
@@ -583,7 +582,6 @@ function world(): World {
   const ctl = new AbortController();
   const activity = { live: false };
   const songs: Record<string, string[]> = { gA: ["Alpha"], gB: ["Bravo"] };
-  const rooms: Record<string, boolean> = { spaceA: false, spaceB: false };
   const prices: Record<string, number> = { "2330.TW": 1000 };
   const views: string[] = [];
   const spaces = [
@@ -630,18 +628,6 @@ function world(): World {
       },
     ],
     [PeopleStoreKey, { personByAccount: async (a: AccountRef) => ({ id: `p-${a.id}` }) }],
-    [
-      KaraokeRoomsKey,
-      {
-        overview: async (account: AccountRef, _admin: boolean, space: string) => ({
-          available: rooms[space] === true,
-          reason: rooms[space] === true ? null : "她不在這個伺服器的語音頻道",
-          terms: TERMS,
-          balance: account.id === "1" ? 50 : 7,
-          mine: null,
-        }),
-      },
-    ],
     [
       EconomyKey,
       {
@@ -727,7 +713,6 @@ function world(): World {
     sessions,
     activity,
     songs,
-    rooms,
     prices,
     views,
     stop: () => ctl.abort(),
@@ -915,75 +900,6 @@ describe("push streams through the app", () => {
       data: { upcoming: [{ title: "Alpha" }, { title: "Delta" }] },
     });
     await a.cancel();
-  });
-
-  it("checks a member's server the way the polled route does, and keeps each member's own", async () => {
-    const w = make();
-    const app = createApp(w.state, { responseCheck: "strict" });
-    // Alice is a member of A only: B is refused with the route's own 403.
-    const alice = new SseReader(
-      await app.request("/api/member/stream?topics=rooms~spaceA,rooms~spaceB,danmaku", {
-        headers: cookie("alice"),
-      }),
-    );
-    expect(alice.done).toBe(false);
-    const first = (await alice.untilReady()).map((m) => m.data);
-    expect(first).toEqual([
-      {
-        kind: "value",
-        topic: "rooms",
-        param: "spaceA",
-        data: expect.objectContaining({ available: false, balance: 50 }),
-      },
-      {
-        kind: "refused",
-        topic: "rooms",
-        param: "spaceB",
-        status: 403,
-        message: "你不在這個伺服器裡",
-      },
-      {
-        kind: "value",
-        topic: "danmaku",
-        param: null,
-        data: expect.objectContaining({ sent_today: 1 }),
-      },
-      { kind: "ready" },
-    ]);
-    const polled = await app.request("/api/member/karaoke/rooms?space=spaceB", {
-      headers: cookie("alice"),
-    });
-    expect(polled.status).toBe(403);
-
-    const bob = new SseReader(
-      await app.request("/api/member/stream?topics=rooms~spaceB", { headers: cookie("bob") }),
-    );
-    expect((await bob.untilReady())[0]?.data).toMatchObject({
-      topic: "rooms",
-      data: { balance: 7 },
-    });
-
-    // A room opens up in B: Bob hears of it, Alice does not.
-    w.rooms.spaceB = true;
-    w.bus.emit("activity.changed");
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await hubOf(w.state).flush();
-    expect((await bob.next())?.data).toMatchObject({
-      topic: "rooms",
-      param: "spaceB",
-      data: { available: true },
-    });
-    w.rooms.spaceA = true;
-    w.bus.emit("activity.changed");
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await hubOf(w.state).flush();
-    expect((await alice.next())?.data).toMatchObject({
-      topic: "rooms",
-      param: "spaceA",
-      data: { available: true },
-    });
-    await alice.cancel();
-    await bob.cancel();
   });
 
   it("refuses a member stream without a session, and a member topic on the public one", async () => {

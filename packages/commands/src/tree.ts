@@ -12,7 +12,7 @@
 //   /stream   start · stop · status · scene
 //   /me       i · profile · call · link · privacy · wallet · checkin · feed · give · board ·
 //             screen · danmaku · card · bounties · memory show|export|forget ·
-//             play quests|predictions|bet|titles|room|karaoke|gifts (regrouped for Discord, see `SLASH_REGROUP`)
+//             play quests|predictions|bet|titles|room|gifts (regrouped for Discord, see `SLASH_REGROUP`)
 //   /queue    add · list · upvote · manage ... · vote start|end · song request|list|skip|stop
 //   /game     start · stop · goal · status · party
 //   /channel  mode · activeness
@@ -69,7 +69,6 @@ export const SLASH_REGROUP: Readonly<Record<string, string>> = {
   "me bet": "me play bet",
   "me titles": "me play titles",
   "me room": "me play room",
-  "me karaoke": "me play karaoke",
   "me gifts": "me play gifts",
 };
 

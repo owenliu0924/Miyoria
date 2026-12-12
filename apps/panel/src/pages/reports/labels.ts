@@ -5,6 +5,7 @@ import type { Tone } from "@/components/status";
 export const AREA_LABEL: Record<string, string> = {
   voice: "語音",
   sing: "唱歌",
+  // Reports filed before online karaoke was removed.
   karaoke: "卡拉 OK",
   chat: "聊天",
   memory: "記憶",

@@ -207,11 +207,6 @@ export {
   VTS_WINDOW,
 } from "./obs-setup.js";
 export {
-  byteRange,
-  KARAOKE_BACKING_PATH,
-  KARAOKE_VIDEO_PATH,
-  karaokeBackingPath,
-  karaokeVideoPath,
   OverlayHub,
   overlayOriginAllowed,
   serveOverlay,
@@ -240,9 +235,6 @@ export {
   GIFT_EXPRESSION_MAX_S,
   GIFT_EXPRESSIONS,
   type GiftExpression,
-  type KaraokeStageLyrics,
-  type KaraokeStageScene,
-  type KaraokeStageVoice,
   type LevelFrame,
   parseCoreMessage,
   parseGazeTarget,

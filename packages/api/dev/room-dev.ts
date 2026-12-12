@@ -73,7 +73,6 @@ export function devConfig(
     "mcp",
     "game",
     "game.chat",
-    "karaoke",
     "market",
     "exchange",
     "extensions",

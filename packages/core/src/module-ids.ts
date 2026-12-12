@@ -38,7 +38,6 @@ export const MODULE_IDS: readonly string[] = [
   "cards",
   "market",
   "exchange",
-  "karaoke",
   "web",
   "http_tools",
   "sandbox",

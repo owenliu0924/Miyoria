@@ -409,8 +409,6 @@ const DANMAKU = {
   why: null,
 };
 
-const KARAOKE = { open: true, admin: false, preparing: false, songs: [], limits: { daily: 3, used: 0, max_minutes: 8 }, tolerance_cents: 50 };
-
 const DEFAULT_SPACES = [
   { id: "S-bay", name: "鯨魚灣" },
   { id: "S-isle", name: "月光島" },
@@ -507,8 +505,6 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
         return { body: FILES };
       case "/api/member/github":
         return { body: { available: true, linked: null } };
-      case "/api/member/karaoke":
-        return { body: KARAOKE };
       case "/api/member/market/auction":
         return { body: AUCTION };
       case "/api/member/market/lottery":

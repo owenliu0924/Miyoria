@@ -15,7 +15,6 @@ import {
   CardWalletKey,
   Events,
   ExchangeWalletKey,
-  KaraokeWalletKey,
   MarketWalletKey,
   ParticipationKey,
   PartyOutcomesKey,
@@ -34,7 +33,6 @@ import { ChatGifts, ChatGiftsKey } from "./gift-chat.js";
 import { giftTables } from "./gift-tables.js";
 import { answerGiftCapability, giftQuoteCapability } from "./gift-tools.js";
 import { FreeGiftsKey, GiftDesk } from "./gifts.js";
-import { EconomyKaraokeWallet } from "./karaoke-wallet.js";
 import { EconomyMarketWallet } from "./market-wallet.js";
 import { WATCHED_TOPICS } from "./prediction-watch.js";
 import { giveCapability, speakerCapabilities } from "./tools.js";
@@ -137,8 +135,6 @@ export class EconomyModule implements Module {
     ctx.provide(MarketWalletKey, new EconomyMarketWallet(economy));
     // The deep-sea exchange is paid through it (`@miyoria/play/exchange`).
     ctx.provide(ExchangeWalletKey, new EconomyExchangeWallet(economy));
-    // Karaoke rooms are paid through it (`@miyoria/play/karaoke`).
-    ctx.provide(KaraokeWalletKey, new EconomyKaraokeWallet(economy));
     ctx.provide(ParticipationKey, economy.v2.play);
     ctx.provide(Economy2Key, economy.v2);
     ctx.provide(PartyRewardsKey, economy.v2.party);

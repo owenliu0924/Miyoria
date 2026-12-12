@@ -17,7 +17,6 @@ import { withEventMeta } from "@orpc/server";
 import { os } from "../contract.js";
 import { ApiError } from "../errors.js";
 import { exchangeListWatch, exchangeTickerWatch } from "../exchange-routes.js";
-import { roomsWatch } from "../karaoke-routes.js";
 import { publicSongsWatch, publicStatusWatch } from "../public.js";
 import { memberStillIn } from "../recheck.js";
 import type { SessionRecord } from "../session.js";
@@ -72,16 +71,6 @@ export const TOPICS: Record<PushTopic, TopicDef> = {
     param: true,
     timing: { triggers: ["sing.*", "queue.*", "voice.playback"], everyMs: 5_000 },
     open: (state, _c, param) => publicSongsWatch(state, param),
-  },
-  /** Whether a karaoke room can be opened (`GET /api/member/karaoke/rooms?space=`). */
-  rooms: {
-    audience: "member",
-    param: true,
-    timing: {
-      triggers: ["activity.changed", "voice.joined", "voice.left", "karaoke.*", "economy.posted"],
-      everyMs: 5_000,
-    },
-    open: (state, c, param) => roomsWatch(state, c, param),
   },
   /** Whether and at what price a danmaku line can be sent (`GET /api/member/danmaku`). */
   danmaku: {

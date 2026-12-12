@@ -98,7 +98,7 @@ describe("the addresses", () => {
 
   it("knows its own page from the admin panel's", () => {
     for (const p of ["/me", "/me?github=taken", "/me/cards", "/me/play?x"]) expect(isOwnPath(p)).toBe(true);
-    for (const p of ["/", "/meow", "/system", "/karaoke"]) expect(isOwnPath(p)).toBe(false);
+    for (const p of ["/", "/meow", "/system", "/her"]) expect(isOwnPath(p)).toBe(false);
   });
 });
 
@@ -278,12 +278,11 @@ describe("page transitions", () => {
     expect(start).toHaveBeenCalledTimes(2);
   });
 
-  it("opens a card's page from a link in the page, and leaves singing and the Core's files to the browser", async () => {
+  it("opens a card's page from a link in the page, and leaves the Core's files to the browser", async () => {
     core();
     const { history } = renderAt("/me");
     await screen.findByRole("region", { name: "她眼中的你" });
 
-    await userEvent.click(link("/karaoke"));
     await userEvent.click(link("/api/member/session"));
     expect(history.location.pathname).toBe("/me");
     expect(start).not.toHaveBeenCalled();

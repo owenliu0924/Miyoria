@@ -38,7 +38,6 @@ import type { GithubLink, ReportRow, ReportTables } from "./store.js";
 export const REPORT_AREAS = [
   "voice",
   "sing",
-  "karaoke",
   "chat",
   "memory",
   "economy",
@@ -56,7 +55,6 @@ export type ReportArea = (typeof REPORT_AREAS)[number];
 export const AREA_NAMES: Readonly<Record<ReportArea, string>> = {
   voice: "語音",
   sing: "唱歌",
-  karaoke: "卡拉 OK",
   chat: "聊天",
   memory: "記憶",
   economy: "金幣",

@@ -12,16 +12,10 @@
 // The list comes in the registry's order, which for the `job` class is its dispatch order
 // (docs/design/v5-hostd.md §15): the worker that would have a new song back soonest first. A worker
 // may be listed without taking new work (`takesWork: false`: drained, excluded, her speech host):
-// it gets no new song, but the songs, jobs and karaoke files it holds are still fetched from it.
+// it gets no new song, but the songs and jobs it holds are still fetched from it.
 // Each new song is a unit the registry counts against its worker (`reserve`) until its job ends,
 // so two songs asked together go to two idle workers.
 
-import type {
-  WorkersKaraokeKeyReply,
-  WorkersKaraokeStreamAnswer,
-  WorkersKaraokeStreamRequest,
-  WorkersKaraokeVoicePitch,
-} from "@miyoria/contracts/workers";
 import {
   type GpuContext,
   type SingWorker,
@@ -53,8 +47,6 @@ export interface FailoverOptions {
    * it there until `done`. `null`: nothing is counted.
    */
   reserve?: (id: string, what?: string) => EndpointUnit | null;
-  /** Where a karaoke room's voice streams should run: the id of a listed worker, or `null`. */
-  openSession?: (room: string) => string | null;
 }
 
 /** One worker of the list. */
@@ -100,7 +92,6 @@ export class FailoverSingWorker implements SingWorker {
   readonly #failed: ((id: string, error: unknown) => void) | null;
   #refresh: (() => void) | null = null;
   readonly #reserve: FailoverOptions["reserve"] | null;
-  readonly #openSession: FailoverOptions["openSession"] | null;
   /** The registry's count of each job Core sent, until the job ends. */
   readonly #units = new Map<string, EndpointUnit>();
   /** When each of those jobs was first seen running (its run time is from there to its end). */
@@ -108,10 +99,6 @@ export class FailoverSingWorker implements SingWorker {
   /** Which worker took a job / has a song, as answers come in (lost on restart, then searched). */
   readonly #jobs = new Map<string, Endpoint>();
   readonly #songs = new Map<string, Endpoint>();
-  /** Which worker made a karaoke song (its own namespace on the worker: never in `songs()`). */
-  readonly #karaoke = new Map<string, Endpoint>();
-  /** The worker each karaoke room streams its singers' voices to. */
-  readonly #streams = new Map<string, Endpoint>();
   /** Jobs given up on (made again elsewhere, or cancelled while unreachable), to cancel later. */
   readonly #abandoned = new Map<string, Endpoint>();
 
@@ -120,7 +107,6 @@ export class FailoverSingWorker implements SingWorker {
     this.#now = options.now ?? Date.now;
     this.#failed = options.failed ?? null;
     this.#reserve = options.reserve ?? null;
-    this.#openSession = options.openSession ?? null;
     this.update(workers);
     this.#refresh = options.refresh ?? null;
   }
@@ -331,83 +317,6 @@ export class FailoverSingWorker implements SingWorker {
     return this.#forSong(song, (w) => w.download(song, file, dest, signal));
   }
 
-  /** From the worker that made it when known, else the first that has it. */
-  async karaokeFile(song: string, file: string, dest: string, signal?: AbortSignal): Promise<void> {
-    const owner = this.#karaoke.get(song);
-    const order =
-      owner === undefined ? this.#all : [owner, ...this.#all.filter((e) => e !== owner)];
-    const [ep] = await this.#find(order, (w) => w.karaokeFile(song, file, dest, signal));
-    this.#karaoke.set(song, ep);
-  }
-
-  /** On the worker that made it when known, else the first that has it. */
-  async karaokeKey(
-    song: string,
-    semitones: number,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeKeyReply> {
-    const owner = this.#karaoke.get(song);
-    const order =
-      owner === undefined ? this.#all : [owner, ...this.#all.filter((e) => e !== owner)];
-    const [ep, reply] = await this.#find(order, (w) => w.karaokeKey(song, semitones, signal));
-    this.#karaoke.set(song, ep);
-    return reply;
-  }
-
-  /**
-   * Any worker can read a recording: the first that answers, as for a new job. A timed-out one is
-   * not asked again elsewhere (it may be reading it: the recording is not sent twice).
-   */
-  async karaokeVoice(
-    bytes: Uint8Array,
-    type: string,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeVoicePitch> {
-    let last: unknown = null;
-    for (const ep of this.#fresh()) {
-      const unit = this.#reserve?.(ep.id, "karaoke voice") ?? null;
-      try {
-        const pitch = await this.#attempt(ep, (w) => w.karaokeVoice(bytes, type, signal));
-        // Counted while it runs; a recording's few seconds say nothing of a song's time.
-        unit?.done({ ok: false });
-        return pitch;
-      } catch (error) {
-        unit?.done({ ok: false });
-        if (!isUnreachable(error) || maybeReceived(error)) throw error;
-        last = error;
-      }
-    }
-    throw last ?? unreachable(this.#noWorker());
-  }
-
-  /**
-   * A karaoke room's live voice streams go to one worker for the whole room (their audio lives
-   * there): the first that answers the room's first batch. That worker away, the batch fails at
-   * once; the room is never moved to another (the streams would start over half way).
-   */
-  async karaokeStream(
-    request: WorkersKaraokeStreamRequest,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeStreamAnswer> {
-    const owner = this.#streams.get(request.room);
-    if (owner !== undefined) {
-      if (this.#resting(owner)) {
-        throw unreachable(`the song worker at ${owner.name} is unreachable (room ${request.room})`);
-      }
-      return this.#attempt(owner, (w) => w.karaokeStream(request, signal));
-    }
-    const fresh = this.#fresh();
-    // Where the registry says the room's session should run, else the first that takes work.
-    const placed = this.#openSession?.(request.room) ?? null;
-    const ep = fresh.find((e) => e.id === placed) ?? fresh[0];
-    if (ep === undefined) throw unreachable(this.#noWorker());
-    this.#streams.set(request.room, ep);
-    while (this.#streams.size > MAX_STREAM_ROOMS) {
-      this.#streams.delete(this.#streams.keys().next().value as string);
-    }
-    return this.#attempt(ep, (w) => w.karaokeStream(request, signal));
-  }
-
   /** Healthy while any worker is; otherwise why each one is not. */
   async health(signal?: AbortSignal): Promise<string | null> {
     const all = this.#list();
@@ -561,13 +470,10 @@ export class FailoverSingWorker implements SingWorker {
   #own(ep: Endpoint, job: WorkerJob): void {
     this.#jobs.set(job.id, ep);
     if (job.song_id !== null) this.#songs.set(job.song_id, ep);
-    if (job.karaoke) this.#karaoke.set(job.karaoke.id, ep);
   }
 }
 
 const NO_WORKER = "no song worker is known";
-/** Karaoke rooms whose stream worker is remembered (far more than ever sing at once). */
-const MAX_STREAM_ROOMS = 64;
 
 function isUnreachable(error: unknown): boolean {
   return error instanceof SingWorkerError && error.unreachable;

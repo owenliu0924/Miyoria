@@ -90,7 +90,6 @@ describe("appViewOf", () => {
     expect(appViewOf("/her?room-demo", DISCORD_ADMIN, false)).toBe("her");
     expect(appViewOf("/her", TOKEN_ADMIN, false)).toBe("admin");
     expect(appViewOf("/her", VISITOR, false)).toBe("front");
-    expect(appViewOf("/karaoke/room/ABCDEF", MEMBER, false)).toBe("karaoke");
     expect(appViewOf("/me/wallet", DISCORD_ADMIN, false)).toBe("own");
     expect(appViewOf("/me/wallet", MEMBER, false)).toBe("member");
     expect(appViewOf("/", MEMBER, false)).toBe("member");
@@ -113,12 +112,11 @@ describe("isAppPageChange", () => {
     expect(isAppPageChange("PUSH", at("/me", "own"), at("/", "admin"))).toBe(true);
   });
 
-  it("leaves a query change, a replace, the panel's own pages and singing's rooms instant", () => {
+  it("leaves a query change, a replace and the panel's own pages instant", () => {
     expect(isAppPageChange("PUSH", at("/me", "member"), at("/me?github=linked", "member"))).toBe(false);
     expect(isAppPageChange("REPLACE", at("/me/nope", "member"), at("/me", "member"))).toBe(false);
     expect(isAppPageChange("PUSH", at("/llm", "admin"), at("/system", "admin"))).toBe(false);
     expect(isAppPageChange("BACK", at("/live", "admin"), at("/me", "own"))).toBe(false);
-    expect(isAppPageChange("PUSH", at("/karaoke", "karaoke"), at("/karaoke/room/ABCDEF", "karaoke"))).toBe(false);
     expect(isAppPageChange("PUSH", at("/me", "checking"), at("/her", "checking"))).toBe(false);
   });
 });
@@ -132,10 +130,8 @@ describe("opensInApp", () => {
     expect(opensInApp(at("/me/cards", "own"), at("/card/MYR-ABC", "card"))).toBe(true);
   });
 
-  it("leaves singing, the panel, other files and the same address to the browser", () => {
+  it("leaves the panel, other files and the same address to the browser", () => {
     supportTransitions();
-    expect(opensInApp(at("/me", "member"), at("/karaoke", "karaoke"))).toBe(false);
-    expect(opensInApp(at("/karaoke", "karaoke"), at("/", "member"))).toBe(false);
     expect(opensInApp(at("/card/MYR-ABC", "card"), at("/", "admin"))).toBe(false);
     expect(opensInApp(at("/watch", "watch"), at("/", "front"))).toBe(false);
     expect(opensInApp(at("/me", "member"), at("/api/member/session", "member"))).toBe(false);

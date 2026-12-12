@@ -15,8 +15,6 @@ import {
   CurrencyKey,
   DEFAULT_CURRENCY,
   Events,
-  type KaraokeWorker,
-  KaraokeWorkerKey,
   type PromptContributors,
   PromptContributorsKey,
   SongClipsKey,
@@ -178,10 +176,6 @@ export class SingModule implements Module {
         if (client === undefined || source?.reserve === undefined) return null;
         return source.reserve(client.endpoint, what === undefined ? {} : { what });
       },
-      openSession: (room) => {
-        const endpoint = source?.openSession?.("sing", `karaoke:${room}`) ?? null;
-        return endpoint === null ? null : endpointId(endpoint);
-      },
     });
     const follow = () => {
       if (source === null) return;
@@ -275,8 +269,6 @@ export class SingModule implements Module {
     ctx.provide(SpeechPauseKey, singer);
     // The market's pass asks whether a charged ticket's song is still in the set list.
     ctx.provide(SongTicketsKey, { holds: (key) => singer.holdsTicket(key) });
-    // Karaoke prepares its songs on the same workers, through the same failover.
-    ctx.provide(KaraokeWorkerKey, karaokeWorker(worker));
     let clips: SingClips | null = null;
     if (cfg.clips) {
       clips = new SingClips({
@@ -390,36 +382,6 @@ export class SingModule implements Module {
     running.unroute?.();
     for (const unregister of running.capabilities) unregister();
   }
-}
-
-/**
- * The karaoke port over the song workers (docs/design/karaoke.md §3): a job with
- * `purpose: "karaoke"`, its state, and its files from the worker that made it; the pitch of a
- * singer's recording from any worker that answers.
- */
-export function karaokeWorker(worker: SingWorker): KaraokeWorker {
-  return {
-    prepare: (query, signal) =>
-      worker.submit(
-        {
-          ...(query.url === undefined ? {} : { url: query.url }),
-          ...(query.query === undefined ? {} : { query: query.query }),
-          ...(query.title === undefined ? {} : { title: query.title }),
-          ...(query.artist === undefined ? {} : { artist: query.artist }),
-          force: query.force ?? false,
-          purpose: "karaoke",
-          ...(query.lyrics === undefined ? {} : { karaoke_lyrics: query.lyrics }),
-          ...(query.video === undefined ? {} : { karaoke_video: query.video }),
-        },
-        signal,
-      ),
-    job: (id, signal) => worker.job(id, signal),
-    cancel: (id) => worker.cancel(id),
-    file: (song, name, dest, signal) => worker.karaokeFile(song, name, dest, signal),
-    key: (song, semitones, signal) => worker.karaokeKey(song, semitones, signal),
-    voice: (voice, signal) => worker.karaokeVoice(voice.bytes, voice.type, signal),
-    stream: (request, signal) => worker.karaokeStream(request, signal),
-  };
 }
 
 /**

@@ -45,7 +45,6 @@ import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
 import { ExchangeModule } from "@miyoria/play/exchange";
 import { GameChatModule, GameHandleKey, GameModule } from "@miyoria/play/game";
-import { KaraokeModule } from "@miyoria/play/karaoke";
 import { MarketModule } from "@miyoria/play/market";
 import { PartyModule } from "@miyoria/play/party";
 import { QueueModule } from "@miyoria/play/queue";
@@ -241,8 +240,6 @@ async function coreModules({
     // The deep-sea exchange: off until the owner turns `[modules.exchange] enabled` on. Its local
     // stocks count songs from ambient observations, which the facts module folds after this long.
     new ExchangeModule({ ambientDays: factsFoldDays(config) }),
-    // Karaoke on the member page: songs prepared on the song workers, scored again by Core.
-    new KaraokeModule({ baseDir }),
     new WebModule(),
     // One TOML file per outside API (tools/http/*.toml and extensions' http-tools/), behind the gate.
     new HttpToolsModule({

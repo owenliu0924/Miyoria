@@ -22,7 +22,7 @@ export const REPORT_TOOL = {
   happened: "實際發生了什麼",
   expected: "原本應該怎樣",
   steps: "怎麼會遇到(對方說了才填)",
-  area: "哪一塊:voice 語音、sing 唱歌、karaoke 卡拉 OK、chat 聊天、memory 記憶、economy 金幣、cards 卡片、market 市集、game 遊戲、stream 直播、panel 管理面板、member_page 成員頁面、other 其他",
+  area: "哪一塊:voice 語音、sing 唱歌、chat 聊天、memory 記憶、economy 金幣、cards 卡片、market 市集、game 遊戲、stream 直播、panel 管理面板、member_page 成員頁面、other 其他",
   ok: "記下來了,會交給維護的人看。",
   again: "這件事剛剛已經記下來了,會交給維護的人看。",
   duplicate: "(看起來跟一個已知的問題很像,維護的人會一起看。)",

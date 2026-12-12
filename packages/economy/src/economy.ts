@@ -209,7 +209,7 @@ const EXCHANGE_LABEL: Readonly<Record<string, string>> = {
   [EXCHANGE_REASONS.loss]: "交易所:槓桿賠超過保證金的部分",
 };
 
-/** What karaoke rooms' rows say (docs/design/karaoke.md 「做了什麼第四步」). */
+/** What the rows of the karaoke rooms there were say (online karaoke is removed; old rows stay). */
 const KARAOKE_LABEL: Readonly<Record<string, string>> = {
   [KARAOKE_REASONS.room]: "開唱 K 房間",
   [KARAOKE_REASONS.roomRefund]: "唱 K 房間退費",

@@ -463,7 +463,7 @@ does. Strategy and the direction contract live in `.impeccable/surfaces/src-page
 ## Her room
 
 A logged-in member alone with her at `/her` (`pages/public/room/`, loaded on demand; a Discord-
-logged-in admin too, as `/karaoke`). Design: `docs/design/her-room.md`; the owner approved the mock
+logged-in admin too). Design: `docs/design/her-room.md`; the owner approved the mock
 (`docs/design/mock/her-room.html`). Like the landing it is its own world, and some panel rules give
 way to the mock's:
 

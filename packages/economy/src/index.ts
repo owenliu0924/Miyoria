@@ -77,7 +77,6 @@ export {
   TAKEN_FOR_HER,
 } from "./gifts.js";
 export { TaskRefusal } from "./guard.js";
-export { EconomyKaraokeWallet } from "./karaoke-wallet.js";
 export { EconomyMarketWallet } from "./market-wallet.js";
 export { economySchema } from "./migrations.js";
 export { EconomyModule } from "./module.js";
