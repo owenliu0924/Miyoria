@@ -34,7 +34,7 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 | `beat` | `song`, `bpm`, `times_ms`, `offset_ms` | 她唱的歌的節拍:`times_ms` 是每一拍離歌開頭幾毫秒(排好序),`offset_ms` 是送出時歌已經唱了多久;Stage 每拍讓她點一下頭、身體換一邊擺(`[stage.motion] beat_nod_deg` / `beat_sway_deg`)。歌結束時送空的 `times_ms`;最後一拍過後兩秒也會自己停。沒有 `id`、不回覆 |
 | `notice` | `text` | overlay 的一行狀態(`""` 清掉)。她的語音因為要做歌暫停時是「準備歌曲中…」(來自 `speech.pause`)。新的 overlay 改用 `activity` 顯示這段時間,`notice` 留給舊版 Stage / overlay;新 overlay 只在沒有 `activity` 時才把它顯示在活動膠囊裡 |
 | `clip` | `reason`, `id?` | 存一段精華:Stage 叫 OBS 存 replay buffer(直播最後幾十秒,長度和資料夾在 OBS 設定),在檔案旁邊寫 `<檔名>.json`(`reason`、`at`)。成功時回 `status`,並另外送 `clip_saved`;OBS 沒存到(replay buffer 沒開)回 `error`。Core 在直播中、唱完歌 / 她情緒很強 / 聊天室突然很多訊息時送(`[modules."stage.link".highlights]`) |
-| `activity` | `kind`, `label`, `detail`, `progress`, `elapsed_ms`, `duration_ms`, `secondary?` | 她現在在做什麼(overlay 左下的活動膠囊,見下面「活動」)。`kind`:`thinking` / `synthesizing` / `tool` / `game` / `song_prepare` / `singing`,`null` = 隱藏(其他欄位為空);`secondary`(可省略,舊版不會送、也不會讀)是旁邊的小第二行 `{label, detail, progress}`:準備中的歌(`progress` 為 `null` 是在等,不畫條);`label` 是短的中文狀態(≤ 40);`detail` 是歌名(已跳脫、≤ 49 字)或 `null`;`progress` 0..1 或 `null`(不確定);唱歌時 `elapsed_ms`(送出時唱到哪)與 `duration_ms`(歌多長),進度由收到的一方自己的時鐘推進 |
+| `activity` | `kind`, `label`, `detail`, `progress`, `elapsed_ms`, `duration_ms`, `secondary?` | 她現在在做什麼(overlay 左下的活動膠囊,見下面「活動」)。`kind`:`thinking` / `synthesizing` / `tool` / `song_prepare` / `singing`,`null` = 隱藏(其他欄位為空);`secondary`(可省略,舊版不會送、也不會讀)是旁邊的小第二行 `{label, detail, progress}`:準備中的歌(`progress` 為 `null` 是在等,不畫條);`label` 是短的中文狀態(≤ 40);`detail` 是歌名(已跳脫、≤ 49 字)或 `null`;`progress` 0..1 或 `null`(不確定);唱歌時 `elapsed_ms`(送出時唱到哪)與 `duration_ms`(歌多長),進度由收到的一方自己的時鐘推進 |
 | `touch` | `x`, `y`(0..1,畫面左上為原點), `part`(`head` / `face` / `body` / `screen`) | 觀眾在網站摸了直播畫面(`live.touch`)。overlay 在 (x·寬, y·高) 畫手印和愛心(每秒最多送 8 個、不重送給新連線);頭 / 臉 / 身體讓她小小反應(`[stage.touch]`,`screen` 不反應),見 `miyoria.example.toml` 的 stage 區 |
 | `danmaku` | `id`, `name`(string / null), `text`, `max_on_screen`, `queue_max`, `max_wait_ms` | 一則付費彈幕(`economy.danmaku`,[v5-play.md](../design/v5-play.md) §11.6):從 overlay 右邊飄到左邊。`name` 是 `null` 表示不顯示名字;三個上限是 owner 的設定,每一則都帶。Stage 對每一則回一次 `danmaku_done`。只送給 hello 帶 `danmaku` 能力的 Stage;送不出去時 Core 自己當成 `no_overlay` |
 | `danmaku_clear` | | 把 overlay 上的彈幕全部拿掉;還在排隊的回 `danmaku_done`(`cleared`) |
@@ -47,8 +47,8 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 {"type":"emotion","name":"annoyed","intensity":1.0}
 {"type":"subtitle","turn":"01JD3W6Q8X0Z5K2M9C4B7N1R3T","text":"哼,才不是在等你呢。","final":false}
 {"type":"speaking","state":"started"}
-{"type":"scene","name":"Game","id":12}
-{"type":"scene","name":"Game","transition":"Fade","transition_ms":300,"id":15}
+{"type":"scene","name":"Sing","id":12}
+{"type":"scene","name":"Sing","transition":"Fade","transition_ms":300,"id":15}
 {"type":"stream","action":"start","id":13}
 {"type":"avatar_hotkey","name":"Wave","id":14}
 {"type":"gaze","target":"chat"}
@@ -68,9 +68,8 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 |---|---|---|---|
 | `singing` | 正在唱 | `sing.cue` `started` 到 `ended`;`ended` 沒來時,過了歌長(`duration_ms`,沒有就 15 分鐘)再加 30 秒就不再算 | `elapsed_ms` / `duration_ms`(`sing.cue` `started` 的 `duration_ms`;沒有就是不確定) |
 | `synthesizing` | 產生語音… | 她的一句話送去 TTS(`voice.synthesis`)、還沒開始播(`voice.playback` `started` / `failed`) | 不確定 |
-| `tool` | 查資料中(`web_*`)/ 回想中(記憶、技能)/ 處理點歌中(`sing_*`)/ 操作遊戲中(`game_*`、`party_*`)/ 使用工具中(其他) | `agent.tool.running` `started` 到 `ended`(只帶工具名,不帶參數;`say`、`react` 這類本身就是說話的工具不顯示) | 不確定 |
+| `tool` | 查資料中(`web_*`)/ 回想中(記憶、技能)/ 處理點歌中(`sing_*`)/ 操作派對遊戲中(`party_*`)/ 使用工具中(其他) | `agent.tool.running` `started` 到 `ended`(只帶工具名,不帶參數;`say`、`react` 這類本身就是說話的工具不顯示) | 不確定 |
 | `thinking` | 思考中… | 回合在跑(`agent.turn.started` 到 `completed`),還沒說出任何一句 | 不確定 |
-| `game` | 玩遊戲中(`detail` 是遊戲名) | `game.director.session` `started` 到 `stopped` | 不確定 |
 | `song_prepare` | 見下表 | `sing.prepare` 有歌在準備,**而且上面都沒有在做**;否則這首歌是 `secondary` | worker 的整體進度 |
 
 準備中的歌(`sing.prepare`)一次一首,進度只進不退、換歌從自己的進度重來;`stage` 的白話(`SONG_PREPARE_STAGES` 每個都有,一個測試會檢查 worker、契約和這張表沒有對不上):排隊中 `queued`、找歌中 `resolve`、下載中 `download`、等待中 `exclusive` / `gpu_wait`(以及 `exclusive` 是 `waiting` / `offloading` 時)、分離人聲 `separate`、分離主唱 `lead`、轉換歌聲 `convert`、轉換和聲 `convert_backing`、混音 `mix`、抓節拍 `beats`、找歌詞 `lyrics`、下載影片 `video`、拿歌中 `fetch`(`sing` 模組自己報的:worker 做好了,歌的音檔正在傳到 Core,傳完才算準備好)、連不上 `unreachable`(`sing` 模組在 worker 20 秒沒回應時自己報的);沒看過的階段叫「準備歌曲」。排隊、等待、拿歌中、連不上是不確定(沒有條)。`detail` 是歌名,還沒有時是「某某 點的歌」(`sing.prepare` 的 `by`,選填),再沒有就是「連結」。連不上超過 60 秒就把這一行收起來。作為 `secondary` 時 `label` 固定是「準備歌曲」(連不上時是「連不上」)。
@@ -97,8 +96,8 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 | `ping` / `pong` | | |
 
 ```json
-{"type":"status","vts":true,"obs":true,"scene":"Game","streaming":false,"scenes":["Talk","Game"],"hotkeys":["Wave","臉紅"],"overlay_url":"http://127.0.0.1:7884/overlay/"}
-{"type":"status","vts":true,"obs":true,"scene":"Game","streaming":true,"scenes":["Talk","Game"],"hotkeys":["Wave","臉紅"],"overlay_url":"http://127.0.0.1:7884/overlay/","id":13}
+{"type":"status","vts":true,"obs":true,"scene":"Talk","streaming":false,"scenes":["Talk","Sing"],"hotkeys":["Wave","臉紅"],"overlay_url":"http://127.0.0.1:7884/overlay/"}
+{"type":"status","vts":true,"obs":true,"scene":"Talk","streaming":true,"scenes":["Talk","Sing"],"hotkeys":["Wave","臉紅"],"overlay_url":"http://127.0.0.1:7884/overlay/","id":13}
 {"type":"error","message":"OBS is not connected","id":13}
 ```
 
@@ -121,7 +120,7 @@ golive_obs = true          # 跟在 voice node 的 Go Live 後面按 OBS 開始 
 golive_start_delay_ms = 3000   # 等 voice node 的 ffmpeg 綁好 RTMP listener 再按
 ```
 
-- 訂閱 `agent.emotion`、`agent.turn.completed`、`voice.playback`,依上面的規則轉送;另外用 `agent.turn.started`、`agent.tool.running`、`game.director.session`、`voice.synthesis`、`sing.prepare`、`sing.cue` 算出 `activity`。
+- 訂閱 `agent.emotion`、`agent.turn.completed`、`voice.playback`,依上面的規則轉送;另外用 `agent.turn.started`、`agent.tool.running`、`voice.synthesis`、`sing.prepare`、`sing.cue` 算出 `activity`。
 - 另外訂閱 `voice.golive`(`{guild, state, error?, reason?}`):`starting` 時在 `golive_start_delay_ms` 後叫 OBS 開始直播(最多重試 3 次),`stopped` / `failed` 時叫 OBS 停止。所以 Discord 的 `/golive start` 一個指令就能從推流到 OBS 全包;`golive_obs = false` 可以關掉,讓 OBS 自己控制。
 - 有 ActivityManager(module `activity`)時上面這段不跑:OBS 是開台(`ensure_live`)的第二個子步驟,`stage.stream` 過閘門、Go Live 真的 `live` 之後才按(`[modules.activity] obs`、`obs_start_delay_ms`、`obs_attempts`);直播機連著但 OBS 沒開就是「開台失敗:OBS 沒開」並把 Go Live 收回。Go Live 從別處開或自己斷掉時,它也會讓 OBS 跟著開 / 停。`[modules.activity] obs_hub = true`(OBS 推到 MediaMTX、voice node 用 `golive_listen = false` 去拉)時順序反過來:先開 OBS、串流起來後等 `obs_start_delay_ms` 再開 Go Live;關台、開台失敗收回、離開語音、Go Live 自己斷掉都不停 OBS(OBS 是網站的),只有 OBS 在播而沒有 Go Live 也不算她在直播。
 - 提供 `StageLink` 服務(`StageLinkKey`):`setScene`、`stream`、`hotkey`、`refreshStatus`、`gaze`、`status`、`subscribeStatus`。
@@ -134,31 +133,30 @@ golive_start_delay_ms = 3000   # 等 voice node 的 ffmpeg 綁好 RTMP listener 
 [modules."stage.link".scenes]
 director = true                 # 狀態一變就自動切場景
 classify = true                 # 第一次看到場景清單時用 LLM(classify_purpose,預設 fast)從名稱判斷用途
-roles = { chat = "聊天", game = "遊戲" }          # 擁有者指定,最優先(面板不能改)
+roles = { chat = "聊天", sing = "唱歌" }          # 擁有者指定,最優先(面板不能改)
 transition = { name = "Fade", duration_ms = 300 } # 每次切換的轉場(none = OBS 目前的)
-transitions = { game = { name = "Stinger" } }     # 個別用途的轉場
+transitions = { sing = { name = "Stinger" } }     # 個別用途的轉場
 debounce_ms = 1500              # 這麼近的狀態變化算一次
 min_switch_ms = 8000            # 兩次自動切換的最小間隔(開場、結尾除外)
 manual_hold_ms = 120000         # 別人手動切了之後,導演這麼久不插手
 starting_ms = 30000             # 開台後開場畫面停多久
 ending_ms = 6000                # 停播前結尾畫面停多久
-brb_after_ms = 300000           # 直播中、沒在玩遊戲時多久沒人講話 → 暫離(0 = 不切)
+brb_after_ms = 300000           # 直播中多久沒人講話 → 暫離(0 = 不切)
 brb_on_voice_leave = true       # 直播中她離開語音 → 暫離
 only_while_live = false         # true:只在直播中切
 ```
 
-- **用途(role)**:內建 `chat`(聊天)、`game`(遊戲)、`brb`(暫離)、`starting`(開場)、`ending`(結尾)、`sing`(唱歌);`roles` 裡可以加自己的(小寫英數與 `_`)。每個用途的場景依序取自:設定檔 `roles` → 面板(`PUT /api/stage/scenes`,存在 settings `_global` / `stage:scene_roles`)→ 自動分類。自動分類在節點第一次回報 `scenes`、以及場景清單改變時跑一次:`fast` 用途、JSON 模式,場景名稱放在不可信的資料區塊裡,答案只認清單裡一字不差(不分大小寫)的名稱;沒有 LLM、呼叫失敗或答案不是 JSON 時改用關鍵字(`chat` / `talk` / `雜談`、`game` / `遊戲`、`brb` / `afk` / `暫離`、`start` / `soon` / `開場`、`end` / `outro` / `下播`、`sing` / `song` / `karaoke` / `MV` / `唱歌` / `歌回`…)。服務 `SceneRolesKey`。
+- **用途(role)**:內建 `chat`(聊天)、`brb`(暫離)、`starting`(開場)、`ending`(結尾)、`sing`(唱歌);`roles` 裡可以加自己的(小寫英數與 `_`)。每個用途的場景依序取自:設定檔 `roles` → 面板(`PUT /api/stage/scenes`,存在 settings `_global` / `stage:scene_roles`)→ 自動分類。自動分類在節點第一次回報 `scenes`、以及場景清單改變時跑一次:`fast` 用途、JSON 模式,場景名稱放在不可信的資料區塊裡,答案只認清單裡一字不差(不分大小寫)的名稱;沒有 LLM、呼叫失敗或答案不是 JSON 時改用關鍵字(`chat` / `talk` / `雜談`、`brb` / `afk` / `暫離`、`start` / `soon` / `開場`、`end` / `outro` / `下播`、`sing` / `song` / `karaoke` / `MV` / `唱歌` / `歌回`…)。服務 `SceneRolesKey`。
 - **能力 `stage.scene`** 收 `{role}` 或 `{name}`(場景名稱;不是場景名稱但是用途名稱時當用途):用途會帶上它的轉場送 `scene`。她的工具 `stage_scene` 一樣可以給 `role`。
 - **導演**(principal `director`,每次切換都是 `stage.scene {role}` 過閘門,所以自主暫停時導演也停):
-  - 開台(Go Live `starting` / `live`,或 OBS 開始直播)→ `starting`,`starting_ms` 後 → `chat`(在玩遊戲就 `game`)。沒有場景的用途會跳過、換下一個符合的(沒有開場場景就直接聊天;正在玩遊戲就維持遊戲場景);
-  - `game.director.session` `started` → `game`,`stopped` → `chat`;
-  - 她開始唱歌(`sing.cue` `started`)→ `sing`(立刻,不等 debounce、`min_switch_ms`、`manual_hold_ms`),唱的時候不會切去暫離或遊戲;唱完(`ended`)→ 回到唱之前的場景(用 `stage.scene {name}`),唱的期間狀況變了(遊戲開始 / 結束、開台 / 下播)就改去現在該在的場景,有人手動切走了就不動。沒有 `sing` 場景時唱歌不切場景;
-  - 直播中、沒在玩遊戲:`brb_after_ms` 沒有任何人講話(她的語音、別人的語音、回合完成)或她離開了語音頻道 → `brb`,有人講話 / 回到語音 → 回來;
-  - 停播:Go Live `stopped` / `failed`,或 OBS 停止直播 → `ending`,並停在結尾畫面直到有新的變化(開台、開始 / 停止遊戲)。
+  - 開台(Go Live `starting` / `live`,或 OBS 開始直播)→ `starting`,`starting_ms` 後 → `chat`。沒有場景的用途會跳過、換下一個符合的(沒有開場場景就直接聊天);
+  - 她開始唱歌(`sing.cue` `started`)→ `sing`(立刻,不等 debounce、`min_switch_ms`、`manual_hold_ms`),唱的時候不會切去暫離;唱完(`ended`)→ 回到唱之前的場景(用 `stage.scene {name}`),唱的期間狀況變了(開台 / 下播)就改去現在該在的場景,有人手動切走了就不動。沒有 `sing` 場景時唱歌不切場景;
+  - 直播中:`brb_after_ms` 沒有任何人講話(她的語音、別人的語音、回合完成)或她離開了語音頻道 → `brb`,有人講話 / 回到語音 → 回來;
+  - 停播:Go Live `stopped` / `failed`,或 OBS 停止直播 → `ending`,並停在結尾畫面直到有新的變化(開台)。
   - 只對**變化**反應(開機時不會去「修正」目前的場景);`debounce_ms` 內的變化合併;兩次自動切換至少隔 `min_switch_ms`;別人(OBS 裡手動、指令、面板、她自己的 `stage_scene`)切了之後 `manual_hold_ms` 內不插手,期間有變化就等時間到再切。開場與結尾不受這些等待限制。
 - **結尾幕(`StreamCurtainKey`)**:`stream.stop`(Go Live)與 `stage.stream stop`(`/stream stop`、面板)在真的停播前先呼叫它:切到 `ending`、停留 `ending_ms` 再停;沒有結尾場景、沒在直播或切換被閘門擋下時馬上繼續。
 - 轉場只用在那一次切換(目標場景的轉場覆寫),OBS「目前的轉場」不會被改掉。
-- **場景是她狀態的函式**:有 ActivityManager 時,導演從它的 snapshot(`activity.changed`)讀她在不在語音、直播、玩遊戲、唱歌,`scene = f(presence, broadcast, activity, 她的覆寫)`(`stage.link` 也把這個規則提供成 `SceneRuleKey`,所以 `ActivitySnapshot.scene` 是同一個答案)。她(或指令、面板)用 `stage.scene` 切的場景是**有時間的覆寫**(`manual_hold_ms` 長),導演照著它、時間到再回到規則的場景,不會跟她搶;只有在 OBS 裡直接切的才算手動切換。導演和結尾幕的切換共用一把鎖,所以它自己的切換不會被當成手動切換。
+- **場景是她狀態的函式**:有 ActivityManager 時,導演從它的 snapshot(`activity.changed`)讀她在不在語音、直播、唱歌,`scene = f(presence, broadcast, activity, 她的覆寫)`(`stage.link` 也把這個規則提供成 `SceneRuleKey`,所以 `ActivitySnapshot.scene` 是同一個答案)。她(或指令、面板)用 `stage.scene` 切的場景是**有時間的覆寫**(`manual_hold_ms` 長),導演照著它、時間到再回到規則的場景,不會跟她搶;只有在 OBS 裡直接切的才算手動切換。導演和結尾幕的切換共用一把鎖,所以它自己的切換不會被當成手動切換。
 
 ### 唱歌時放影片(`song_video`,Stage 端)
 
@@ -235,7 +233,7 @@ Stage 的 HTTP 伺服器(`[stage] overlay_bind`,預設 `127.0.0.1:7884`):
 - `GET /overlay/ws`:WebSocket,Stage → overlay 單向推送 JSON。連上時先收到最新的 `status`、`emotion`、`subtitle`(有的話),之後即時推送:
 
 ```json
-{"type":"status","core":true,"vts":true,"obs":true,"scene":"Game","streaming":true}
+{"type":"status","core":true,"vts":true,"obs":true,"scene":"Talk","streaming":true}
 {"type":"emotion","name":"happy","intensity":1.0}
 {"type":"subtitle","turn":"01JD3W6Q8X0Z5K2M9C4B7N1R3T","text":"早安。","final":false}
 {"type":"speaking","state":"started"}

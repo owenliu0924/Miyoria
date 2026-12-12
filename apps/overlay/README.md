@@ -14,7 +14,7 @@
 | `{"type":"status","core","vts","obs","scene","streaming"}` | 狀態面板:直播中 / 場景名 / Core、VTS、OBS 連線點。 |
 | `{"type":"queue","items":[…]}` | 請求佇列(「接下來」)。`items` 可以是字串,或帶 `title`(也認 `text` / `name` / `song` / `request`…)與 `by`(也認 `user` / `requester`…)的物件;最多顯示 5 筆,多的寫「還有 N 項」。 |
 
-| `{"type":"activity","kind","label","detail","progress","elapsed_ms","duration_ms","secondary"?}` | 活動膠囊(見下面)。`kind`:`thinking`(思考中…)、`synthesizing`(產生語音…)、`tool`(查資料中 / 使用工具中…,只有類別、不帶參數)、`game`(玩遊戲中,`detail` 是遊戲名)、`song_prepare`(下載中 / 等待中 / 分離人聲 / 轉換歌聲 / 混音 / 找歌詞…,`detail` 是歌名,`progress` 是整首的進度,排隊和等待是 `null`)、`singing`(正在唱,`elapsed_ms` + `duration_ms` 由 overlay 自己的時鐘推進度);`kind: null` 隱藏。不認得的 `kind` 當成沒有進度的狀態顯示。`secondary`(可省略)`{label, detail, progress}`:她在做別的事時,背景準備中的歌,畫成膠囊旁邊一個小小的第二行(歌名 + 一條細的進度條,`progress: null` 是微光);沒有它的舊版訊息照常顯示。 |
+| `{"type":"activity","kind","label","detail","progress","elapsed_ms","duration_ms","secondary"?}` | 活動膠囊(見下面)。`kind`:`thinking`(思考中…)、`synthesizing`(產生語音…)、`tool`(查資料中 / 使用工具中…,只有類別、不帶參數)、`song_prepare`(下載中 / 等待中 / 分離人聲 / 轉換歌聲 / 混音 / 找歌詞…,`detail` 是歌名,`progress` 是整首的進度,排隊和等待是 `null`)、`singing`(正在唱,`elapsed_ms` + `duration_ms` 由 overlay 自己的時鐘推進度);`kind: null` 隱藏。不認得的 `kind` 當成沒有進度的狀態顯示。`secondary`(可省略)`{label, detail, progress}`:她在做別的事時,背景準備中的歌,畫成膠囊旁邊一個小小的第二行(歌名 + 一條細的進度條,`progress: null` 是微光);沒有它的舊版訊息照常顯示。 |
 | `{"type":"gift","text"}` | 禮物那一行(上方中間的小膠囊,例如「Owen 餵了她一碗白飯」)。Stage 把 60 秒內同一種禮物合併成一行(「Owen 和另外 3 人餵了她 5 碗白飯」),送出最新的一行,`text: ""` 表示淡出(最後一份禮物後約 8 秒)。 |
 | `{"type":"touch","x","y","part"}` | 觀眾在網站上摸了直播畫面(Core 的 `live.touch`,Stage 每秒最多轉 8 個)。`x`、`y` 是 0..1(左上為原點),`part` 是 `head` / `face` / `body` / `screen`。overlay 在畫面的 (x·寬, y·高) 畫一圈小小的波紋和一顆往上飄的愛心,約 1.3 秒淡出,同時最多 12 個(超過時最舊的立刻拿掉);`prefers-reduced-motion` 時不動、只淡入淡出。範圍外或型別不對的整則略過。`?demo=1` 會隨機在她的頭、臉、身體和空白處摸。她本人的反應由 Stage 驅動(`[stage.touch]`),不在 overlay。 |
 | `{"type":"danmaku","id","name","text","max_on_screen","queue_max","max_wait_ms"}` | 彈幕:觀眾付幾枚硬幣送出的一行字,從右邊進來橫越畫面(見下面「彈幕」)。`name` 是 `null` 表示名字隱藏。三個上限是實況主的設定,每一行都附上,以最新收到的為準。overlay 要回覆每一行的下場。 |
@@ -63,7 +63,7 @@ pnpm dlx miyoria stage obs-setup             # 建好場景和來源
 
 它建在 OBS 裡 Miyoria 自己的場景集合和設定檔(預設都叫 `Miyoria`,沒有就建立、有就切過去;你原本的不會被改),OBS 在推流、錄影、虛擬攝影機或重播緩衝開著時不切換。新的設定檔是空白的,從 OBS 推流的話串流金鑰和編碼器要在裡面重新設。`--here` 直接建在目前的場景集合、`--no-profile` 不換設定檔;細節見 [docs/OPERATIONS.md](../../docs/OPERATIONS.md)「Stage 與管理面板」。
 
-它照 `[stage.obs]` 連上 OBS,依 `[modules."stage.link".scenes] roles` 的 `sing` / `chat` / `game` 場景(沒設時是「唱歌」「聊天」,沒有 `game` 就不動遊戲場景)建好下面的版面,並把圓角遮罩寫到 `[stage] data_dir`。只會新增和更新 Miyoria 自己的來源;已經有的項目不會被搬動(要重新擺回預設位置用 `--relayout`),場景裡其他擷取 VTube Studio 的來源只會被隱藏、不會刪掉。版面依 OBS 的基礎解析度等比縮放。
+它照 `[stage.obs]` 連上 OBS,依 `[modules."stage.link".scenes] roles` 的 `sing` / `chat` 場景(沒設時是「唱歌」「聊天」)建好下面的版面,並把圓角遮罩寫到 `[stage] data_dir`。只會新增和更新 Miyoria 自己的來源;已經有的項目不會被搬動(要重新擺回預設位置用 `--relayout`),場景裡其他擷取 VTube Studio 的來源只會被隱藏、不會刪掉。版面依 OBS 的基礎解析度等比縮放。
 
 OBS 場景由下到上:
 

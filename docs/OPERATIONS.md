@@ -37,7 +37,6 @@
 | **Lyrics worker** | `workers/lyrics`(Python),hostd 啟動 | 跟 Core 同一台 | `8007`(只有翻唱 worker 在**沒有加入**的電腦時才用,見 [§4](#推論-worker)) |
 | **MediaMTX** | `workers/mediamtx`,hostd 啟動(只有 Windows);`mediamtx.exe` 要自己放,見 [§4](#mediamtx) | 直播機 | `1935` RTMP、`8888` LL-HLS、`9997` API(選用:`[modules.live.video]`) |
 | **ComfyUI** | 自己跑,給 `packages/workspace/imagegen` 用;hostd 不啟動它 | 有 GPU 的機器 | `8188`(`[modules.imagegen]` 的 `url`,沒有預設值,要寫才會用) |
-| **Neuro 擴充** | `extensions/neuro`(Core 的擴充行程) | 跟 Core 同一台 | `8000`(`serve = true` 才開,讓遊戲連進來) |
 | **fake worker** | `workers/fake`(沒有 GPU 測試用,手動跑) | 任何機器 | `8000`(`PORT` 可改) |
 | **Stage** | `miyoria up`(hostd 啟動)或 `miyoria stage`(前景);原生,不放 Docker | 直播機 | 主動連 Core 的 7882;本機 `7883` 嘴型音量(`/levels`)、`7884` overlay;另外連 VTube Studio 的 API(預設 `8001`,不是 Stage 開的埠) |
 
@@ -104,7 +103,7 @@ compose 裡的 Core 用 `core-data` volume 裡的 SQLite(`DATABASE_URL=sqlite:/d
 
 ### B'. Split + 語音在 server
 
-server 有 NVIDIA GPU 時,ASR / TTS(Linux 可用 vLLM-Omni)跟 Core 放同一台,直播機只跑 Stage 和 voice node,12 GB VRAM 留給遊戲和 OBS。步驟見 [deploy/speech/README.md](../deploy/speech/README.md)。Core 容器連同機器上的 worker 用 `host.docker.internal`(compose 已加 `extra_hosts`),或在根目錄 `.env` 設 `ASR_URL` / `TTS_URL`。
+server 有 NVIDIA GPU 時,ASR / TTS(Linux 可用 vLLM-Omni)跟 Core 放同一台,直播機只跑 Stage 和 voice node,12 GB VRAM 留給 OBS。步驟見 [deploy/speech/README.md](../deploy/speech/README.md)。Core 容器連同機器上的 worker 用 `host.docker.internal`(compose 已加 `extra_hosts`),或在根目錄 `.env` 設 `ASR_URL` / `TTS_URL`。
 
 只有 voice link 要跨機器:收音每位說話者約 256 kbps 上傳、TTS 約 384 kbps 下載。
 
@@ -288,7 +287,6 @@ Hugging Face 上的大模型(ASR、TTS)`add` 不下載:第一次啟動時服務�
 | 顯存 | `nvidia-smi` 的使用量,以及各服務估計值(常駐的加上做歌這類工作時的尖峰)是否超過「總量減 `[gpu] reserve_mb`」的 92% |
 | 狀態資料夾 | 能不能寫入 |
 | 建置 | SDK、擴充 `dist`、面板、overlay 比原始碼舊或是空的 |
-| Minecraft mod | jar 比原始碼舊、遊戲 `mods/` 裡的 jar 和建置出來的不同、`Protocol.java` 與 `PROTOCOL.md` 的協定版本不一致、找不到 JDK 21(PATH 上是 Java 8 也會說) |
 | 暫存檔 | 在暫存資料夾寫、讀、刪 2 MB 檔案(防毒鎖檔的症狀)、殘留的 `esbuild-*`、偵測到 Kaspersky 等會說明 |
 
 `--fix` 只做安全的修復:把缺的或過期的環境同步一次、下載缺的或不對的模型檔(先列出來問一次,`-y` 不問)。不裝系統程式、不改任何系統設定、不重啟服務。
@@ -477,7 +475,7 @@ OBS 推的 RTMP 由 MediaMTX 中轉給 voice node 和 Core 的 LL-HLS(只有 Win
 
 ### Stage 與管理面板
 
-Stage 要直接碰 VTube Studio / OBS / 遊戲,所以原生在直播機執行,不放 Docker:由 hostd 啟動(`miyoria add stage`、`miyoria up stage`,她直播時不會被重啟,見 [§4](#受保護的服務)),或前景跑一個 `miyoria stage`。它讀 `miyoria.toml` 的 `[stage]`(`core_url`、`token` = `STAGE_LINK_TOKEN`、`[stage.vts]`、`[stage.obs]`)。**已經加入 Core 的電腦**上,Core 的 stage link 位址和 token 由 hostd 給(環境變數 `STAGE_LINK_URL`、`STAGE_LINK_TOKEN`,優先於 `[stage]` 的 `core_url` 和 `token`);沒有加入的電腦照舊用 `[stage]`,也可以自己設這兩個環境變數。協定見 [stage-link.md](protocols/stage-link.md);overlay 見 [apps/overlay/README.md](../apps/overlay/README.md)。
+Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Docker:由 hostd 啟動(`miyoria add stage`、`miyoria up stage`,她直播時不會被重啟,見 [§4](#受保護的服務)),或前景跑一個 `miyoria stage`。它讀 `miyoria.toml` 的 `[stage]`(`core_url`、`token` = `STAGE_LINK_TOKEN`、`[stage.vts]`、`[stage.obs]`)。**已經加入 Core 的電腦**上,Core 的 stage link 位址和 token 由 hostd 給(環境變數 `STAGE_LINK_URL`、`STAGE_LINK_TOKEN`,優先於 `[stage]` 的 `core_url` 和 `token`);沒有加入的電腦照舊用 `[stage]`,也可以自己設這兩個環境變數。協定見 [stage-link.md](protocols/stage-link.md);overlay 見 [apps/overlay/README.md](../apps/overlay/README.md)。
 
 **OBS 的場景和來源**由 `miyoria stage obs-setup` 建(在直播機上跑,先 `--dry-run` 看會做什麼),而且建在 Miyoria 自己的**場景集合**和**設定檔**裡(預設都叫 `Miyoria`),你原本的場景集合和設定檔不會被改、也不會被刪:
 
@@ -623,12 +621,11 @@ miyoria doctor --deep
 
 1. `git pull --ff-only`(工作目錄有未提交的變更就略過;`--no-pull` 不做;不是 git 資料夾就略過)。
 2. `pnpm install`(只在 `pnpm-lock.yaml` 比上次安裝新時)。
-3. 只重建過期的:SDK、各擴充的 `dist`、面板、overlay、Minecraft mod。比的是原始碼和輸出的檔案時間;`--force` 全部重建,`--skip-mod` 跳過 mod。
+3. 只重建過期的:SDK、各擴充的 `dist`、面板、overlay。比的是原始碼和輸出的檔案時間;`--force` 全部重建。
 4. 面板與 overlay 一律用 `vite build --minify false --target esnext`(避開防毒鎖住 esbuild 暫存檔),輸出先到 `dist.next`,成功才換掉 `dist`;失敗時舊的 `dist` 原封不動。
-5. mod 用找到的 JDK 21 建置(只對這次 Gradle 設 `JAVA_HOME`,不改系統設定)。要覆蓋 `<minecraft_dir>/mods` 裡的 jar 時**先問**,舊檔備份到 `<minecraft_dir>/miyoria-backup/<時間>/`;自動化加 `--yes`,非互動又沒有 `--yes` 就不覆蓋。請先關掉遊戲。
-6. **Python 環境**:`host.toml` 啟用的每個 Python 服務,如果它的環境和現在的 `uv.lock`、extras、`service.toml` 不一致,就重新 `uv sync --frozen`(`host.toml` 用 `python = ...` 指定的環境不動)。
-7. **重啟**:跑著、而且環境剛同步過或自己的資料夾在這次 pull 有變的服務,**一次一個**重啟,每個都經過[保護](#受保護的服務):她在唱歌或直播時,Core、Voice node 和 Stage **不會被動**,`update` 印出「還在忙所以沒有重啟」和之後要執行的 `miyoria restart <服務>`(要先同步環境的,重新執行 `miyoria update`)。`--no-restart` 同步環境但不重啟任何服務。
-8. **模型檔**:`[[install.files]]` 缺的或不對的(例如 pull 進來的 `service.toml` 加了新檔案、換了版本),列出大小、授權和來源後問一次再下載(`--yes` 不問;沒有終端機又沒有 `--yes` 就印出清單、這一項算失敗)。還在忙沒有重啟的服務這次不下載。見 [自動下載的模型檔](#自動下載的模型檔)。
+5. **Python 環境**:`host.toml` 啟用的每個 Python 服務,如果它的環境和現在的 `uv.lock`、extras、`service.toml` 不一致,就重新 `uv sync --frozen`(`host.toml` 用 `python = ...` 指定的環境不動)。
+6. **重啟**:跑著、而且環境剛同步過或自己的資料夾在這次 pull 有變的服務,**一次一個**重啟,每個都經過[保護](#受保護的服務):她在唱歌或直播時,Core、Voice node 和 Stage **不會被動**,`update` 印出「還在忙所以沒有重啟」和之後要執行的 `miyoria restart <服務>`(要先同步環境的,重新執行 `miyoria update`)。`--no-restart` 同步環境但不重啟任何服務。
+7. **模型檔**:`[[install.files]]` 缺的或不對的(例如 pull 進來的 `service.toml` 加了新檔案、換了版本),列出大小、授權和來源後問一次再下載(`--yes` 不問;沒有終端機又沒有 `--yes` 就印出清單、這一項算失敗)。還在忙沒有重啟的服務這次不下載。見 [自動下載的模型檔](#自動下載的模型檔)。
 
 `--dry-run` 只列出會做的事。`doctor --deep` 會比對執行中的 Core 版本和這份 CLI,不同時提醒重啟。
 
@@ -810,9 +807,9 @@ Voice node 的層級用它的 `LOG_LEVEL`(`error|warn|info|debug`);`debug` 會�
 
 ### 她完全不回話,面板寫「已緊急停止」
 
-緊急停止開著(面板的按鈕、`/admin autonomy pause`、`/miyo` 的「緊急停止」、`POST /api/mind/pause` 都是同一件事,重啟後仍然有效)。按下去依序做:設定暫停、結束進行中的回合並丟掉排隊的話、打斷正在播的語音,再以 `panel` 身分停唱歌、關台、離開語音、停遊戲。每一步的結果都會回報,其中一步失敗不影響後面的步驟,再按一次會全部重做。
+緊急停止開著(面板的按鈕、`/admin autonomy pause`、`/miyo` 的「緊急停止」、`POST /api/mind/pause` 都是同一件事,重啟後仍然有效)。按下去依序做:設定暫停、結束進行中的回合並丟掉排隊的話、打斷正在播的語音,再以 `panel` 身分停唱歌、關台、離開語音。每一步的結果都會回報,其中一步失敗不影響後面的步驟,再按一次會全部重做。
 
-停止期間聽到的話會留在她的歷史裡,但不會回。解除(`/admin autonomy resume`、面板「解除停止」)後她會再開口,語音、直播和遊戲不會自動回來。每一步最多等 `[modules.actions] emergency_step_ms`。
+停止期間聽到的話會留在她的歷史裡,但不會回。解除(`/admin autonomy resume`、面板「解除停止」)後她會再開口,語音和直播不會自動回來。每一步最多等 `[modules.actions] emergency_step_ms`。
 
 ### 她說「Filtered.」
 
@@ -847,7 +844,7 @@ Voice node 的層級用它的 `LOG_LEVEL`(`error|warn|info|debug`);`debug` 會�
 | Voice node 結束,close code 4409 | 同一個 self 帳號被另一個 voice node 取代了,確認沒有重複啟動。 |
 | Voice node 一直重連 | `VOICE_LINK_URL` 不對,或 Core 的 7879 沒有發布出來(`docker compose ps`);跨機器時 Tailscale 沒連上。指數退避最長 30 秒。 |
 | 她進語音但沒反應 | 用 `MIYORIA_LOG_LEVEL=debug` 看 log(`module` 是 `voice`、`speech`):ASR 有沒有收到、`ASR_URL` 對不對、worker `/health` 是否回 200(hostd 啟動的 ASR 在 `8003`,要帶 token,所以先看 `miyoria status` 的健康欄和 `miyoria logs asr`;手動跑的 ASR 是 `8001`,`curl http://127.0.0.1:8001/health`)。 |
-| 語音延遲很高 | TTS 沒用真串流(看 worker `/health` 的 `streaming`);GPU 記憶體被遊戲吃光;跨網路的 voice link 延遲過大(改用 B')。 |
+| 語音延遲很高 | TTS 沒用真串流(看 worker `/health` 的 `streaming`);GPU 記憶體被別的程式吃光;跨網路的 voice link 延遲過大(改用 B')。 |
 | 還原後 Core 報 migration 錯誤 | 備份是比較新的版本做的,Core 比較舊:用同版或更新的 Core。 |
 | 想完全重來 | 原生:停掉 Core,刪掉 `data/`(SQLite)。Docker:`docker compose -f deploy/docker-compose.yml down -v` 會**刪掉 Core 資料 volume(資料庫在裡面)**。先備份(§7)。 |
 | 啟動時說 `No such built-in module: node:sqlite` 或 `pnpm dlx miyoria`(或 `npx miyoria`)拒絕安裝(engines) | Node 版本太舊:要 Node ≥ 24(`node -v`)。 |

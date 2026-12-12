@@ -170,19 +170,19 @@ git restore --source=2c398566 -- \
   tools/replay/test/incidents-2026-11-07.test.ts
 ```
 
-共用的檔裡的遊戲部分要手動搬(那些檔之後會繼續改,整個蓋回去會把別的改動弄掉);用 `git show 2c398566:<路徑>` 看當時的樣子,`git diff 2c398566 <拿掉的 commit> -- <路徑>` 看拿掉了哪幾段。拿掉的 commit 在這份之後,見 `git log -- packages/play/game`。
+共用的檔裡的遊戲部分要手動搬(那些檔之後會繼續改,整個蓋回去會把別的改動弄掉);用 `git show 2c398566:<路徑>` 看當時的樣子,`git show <拿掉的 commit> -- <路徑>` 看拿掉了哪幾段。拿掉的 commit 在分支 `cut-games` 上這份之後:擴充和 mod jar 工具(`refactor(extensions): remove the Minecraft, Neuro and osu! extensions …`)、導演和所有接線(`refactor(play): remove the game director …`)、文件;合併後的 hash 用 `git log --oneline -- packages/play/game extensions/minecraft` 找。
 
 | 地方 | 要搬的 |
 |---|---|
-| Core 接線 | `packages/core/src/modules.ts`(`GameModule`、`GameChatModule`、`WorldModule` 的 `game`)、`config-schema.ts`、`module-ids.ts`;`packages/play/package.json` 的 exports `./game` |
-| SDK | `packages/sdk/src/index.ts`、`extension.ts`(`registerAdapter`)、`events.ts` |
-| 擴充主機 | `packages/plugin-host/ext-host/src`:`manifest.ts`(`game-adapter`、`game`)、`config.ts`(`host_game_adapters`)、`host.ts`、`extension.ts`、`events.ts`(遊戲主題的保留)、`sandbox-launch.ts` |
-| 型別、契約 | `packages/types/src`:`attention.ts`、`activity.ts`(`GameResume`、`ActivityType` 的 `game`)、`task-executors.ts`、`bus-events.ts`、`bus-payloads.ts`、`arbiter.ts`、`live.ts`;`packages/contracts/events/src/play.ts`、`extension.ts`;之後重產 `packages/contracts/schema/*.json` |
-| 活動、Arbiter | `packages/brain/activity/src`(`manager.ts`、`facts.ts`、`steer.ts`、`texts.ts`)、`packages/brain/arbiter` 的遊戲來源和 `game.start` 的擋 |
-| 其他接收者 | 記憶的事實(`packages/memory/facts/src/bus.ts`)、經濟的預測綁遊戲目標(`packages/economy/src/prediction-watch.ts`)、Stage 的遊戲場景(`packages/stage/src/link`)、面板的 `GameCard.tsx` |
-| CLI | `packages/cli/src/stack/builds.ts`、`checks.ts`、`commands/update.ts`(建置和安裝 mod jar) |
-| 設定範例 | `miyoria.example.toml`、`packages/cli/templates/miyoria.example.toml` 的 `[modules.game]`、`[modules.game.chat]`、`[extensions."miyoria.*"]` |
-| 評測 | `tools/eval/fixtures/mc-*.json`、`tools/replay/test/fixtures/told-to-stop-playing.jsonl` 等 |
+| Core 接線 | `packages/core/src/modules.ts`(`GameModule`、`GameChatModule`、`WorldModule` 的 `game`、OBS 設定的 `game` 場景)、`config-schema.ts`、`module-ids.ts`、`removed-config.ts`(拿掉時加的那幾行要刪);`packages/play/package.json` 的 exports `./game` |
+| SDK | `packages/sdk/src/index.ts`、`extension.ts`(`ctx.game`、`registerAdapter`)、`events.ts` |
+| 擴充主機 | `packages/plugin-host/ext-host/src`:`manifest.ts`(kind `game-adapter`、`game` 欄位)、`config.ts`(`host_game_adapters`、`defaultRunIn`、`runPlacement`)、`launch.ts` / `sandbox-launch.ts`(`hostDenied`)、`host.ts`、`extension.ts`(`game_` 工具、`GatedToolsKey`、任務擁有者 `game.<id>`、`initialize` 的 `extension.game`)、`events.ts`(`game.<id>.*` 的保留);`packages/plugin-host/mcp/src/bundled.ts`;`packages/gate/actions/src/gated.ts`;`docs/protocols/extension-rpc.md` 的遊戲 adapter 一節 |
+| 型別、契約 | `packages/types/src`:`attention.ts`、`activity.ts`(`ActivityType` 的 `game`、`GameResume`、`ActivityRecovery`)、`task-executors.ts`、`bus-events.ts`、`bus-payloads.ts`、`arbiter.ts`、`impulse.ts`、`emergency.ts`、`live.ts`、`recent-past.ts`、`mind.ts`、`world.ts`;`packages/contracts/events/src` 的 `play.ts`、`extension.ts`、`activity.ts`(`activity.restore`)、`arbiter.ts`、`gate.ts`;`contracts/api/src` 的 `control.ts`(`/api/game/*`)、`body.ts`、`public.ts`、`room.ts`、`inner.ts`、`notebook.ts`、`mind.ts`;`contracts/ext/src/lifecycle.ts`;`contracts/stage-link`、`contracts/overlay` 的活動種類 `game`;之後重產 `packages/contracts/schema/*.json` |
+| 大腦 | `packages/brain/activity/src`(`manager.ts` 的開始、停止、重啟後接回、`facts.ts`、`steer.ts`、`texts.ts`、`config.ts`)、`brain/arbiter`(來源 `game`、停了之後擋 `game.start`、`game_hold_mins`)、`brain/self/src/profiles.ts`(她的 `game_start`、`game_goal`、`game_stop`)、`brain/agent`(自我狀態的「在玩」、`signals.ts`)、`brain/selfhost`、`gate/actions/src/emergency.ts`(緊急停止的 `game` 一步) |
+| 其他接收者 | 記憶的事實和重啟後的接回(`packages/memory/facts/src/bus.ts`、`recovery.ts`、`module.ts`)、`memory/world` 的「她在玩」、`heart/mind` 生活表的 `game` 列、`heart/self/src/rules.ts`(死掉、成就變成 `game_lost` / `game_won`)、`sing/src/singer.ts`(玩的時候點歌先等)、經濟的預測綁遊戲目標(`economy/src/prediction-watch.ts`、`predictions.ts`)、`commands/src/panels.ts`、`nodes.ts`(`/game start|stop|goal|status`、`game.status`、`game.suggest`;`auth/src/builtin.ts` 留著舊角色的升級)、`api/src`(`control.ts`、`public.ts`、`room/state.ts`)、`live`、`stage/src/link`(遊戲場景)和 `obs-setup.ts`、`apps/overlay`、面板(`GameCard.tsx`、`director-trace.tsx`、`live-state.tsx`、公開站的「她在玩」) |
+| CLI | `packages/cli/src/stack/builds.ts`、`checks.ts`、`commands/update.ts`(建置和安裝 mod jar、`--skip-mod`、找 JDK 21) |
+| 設定範例 | `miyoria.example.toml`、`packages/cli/templates/miyoria.example.toml` 的 `[modules.game]`、`[modules."game.chat"]`、`[extensions."miyoria.*"]`;`profiles/deepseek-chan/profile.toml` 的 `[llm.purposes] game` |
+| 評測 | `tools/eval`(`guard` 一類、`fixtures/mc-*.json`、`game_step`、live 的 `game_start` 題目)、`tools/replay/test/incidents-2026-11-07.test.ts` 和它的 fixtures |
 
 遊戲沒有自己的資料表:技能存在技能庫或設定存放,紀錄在 `log_events`(`source` `game.*`),這些資料都沒刪。
 

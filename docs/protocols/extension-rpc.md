@@ -49,13 +49,12 @@ Content-Length: 51\r\n
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{
   "protocol":2,
   "host":{"name":"miyoria","version":"0.1.0"},
-  "extension":{"id":"miyoria.hello","version":"0.1.0","dir":"C:\\Miyoria\\extensions\\examples\\hello","game":null},
+  "extension":{"id":"miyoria.hello","version":"0.1.0","dir":"C:\\Miyoria\\extensions\\examples\\hello"},
   "config":{"greeting":"哈囉"},
   "permissions":{"events":["agent.turn.completed"],"tools":true,"commands":true,"network":[],"input":[]}
 }}
 ```
 
-- `extension.game`:宣告為 game adapter 的擴充(見〈Game adapter〉)擁有的遊戲 id,例如 `"minecraft"`;其他擴充為 `null`。
 - `config`:`[extensions."<id>"]` 去掉 `enabled`、`permissions` 之後的內容。
 - `permissions`:宿主**實際授予**的權限(manifest 宣告 ∩ 設定檔覆寫),見〈權限〉。
 
@@ -156,7 +155,7 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 }}}
 ```
 
-- `type`:點分隔的事件型別,就是訂閱和權限用的 topic(`platform.message.created`、`voice.playback`、`game.minecraft.death`、`ext.<id>.…`)。
+- `type`:點分隔的事件型別,就是訂閱和權限用的 topic(`platform.message.created`、`voice.playback`、`ext.<id>.…`)。
 - `v`:`data` 的 schema 版本;`data` 就是這個型別在 `v` 的 payload,形狀查 `@miyoria/contracts/events` 的登錄表(TS 擴充用 SDK 的 `Events.<定義>` 就有型別)。不認得的型別或版本就忽略。
 - `parent`:造成這個事件的事件 `id`;`turn`:所屬的 agent 回合;`session`、`space_id`、`room_id`、`person_id`、`account_id`、`key`、`scope`:發佈者知道就會填。`source`:發佈的 module(`agent`、`ext.<id>`…)。
 - 不送比對到的訂閱 pattern:一個事件只送一次,擴充自己拿 `type` 去比對它的訂閱(SDK 就是這樣分給各個 handler)。
@@ -178,7 +177,7 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 ### `events.subscribe` / `events.unsubscribe`
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"events.subscribe","params":{"topics":["game.*","agent.turn.completed"]}}
+{"jsonrpc":"2.0","id":1,"method":"events.subscribe","params":{"topics":["stage.*","agent.turn.completed"]}}
 ```
 
 結果:`{"topics":[目前所有訂閱]}`。pattern 規則(比對事件的 `type`):`"*"` = 全部;`"a.b.*"` = `a.b.` 底下所有型別;其他要完全相同。實際送出的事件 = 訂閱 ∩ 權限 `events`,所以訂閱 `"*"` 也只會收到被授權的型別。
@@ -194,15 +193,14 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 
 發佈一個已登錄型別的事件,`source` 是 `ext.<id>`。除了 `type` 都可以省略:`data` 預設 `null`;`turn`(所屬回合)、`parent`(造成它的事件,通常是收到的 envelope 的 `id`)、`key`(注意力與去重的 key)預設 `null`。envelope 的其他欄位(`id`、`at`、地點和人的欄位、`scope`)由宿主決定,擴充不能指定。
 
-宿主拿 `type` 去查匯流排的登錄表(`BUS_EVENTS`,`@miyoria/contracts/events`),**保留的型別直接由登錄表推出**:登錄表裡只有兩個定義是給擴充用的開放命名空間,`ext.**`(`ExtensionEvent`,payload 任意 JSON)和 `game.*.*`(`GameAdapterEvent`,payload 是 `GameEvent`);其他每個定義(固定的型別或 family)都是內建事件。規則依序是:
+宿主拿 `type` 去查匯流排的登錄表(`BUS_EVENTS`,`@miyoria/contracts/events`),**保留的型別直接由登錄表推出**:登錄表裡只有一個定義是給擴充用的開放命名空間,`ext.**`(`ExtensionEvent`,payload 任意 JSON);其他每個定義(固定的型別或 family)都是內建事件。規則依序是:
 
 1. `type` 要是具體的 topic(點分隔、每段 `[a-z0-9_-]`),否則 `-32602`。
-2. 被任何內建定義涵蓋的型別**一律拒絕**(`-32001`),即使在自己的命名空間裡:例如 `platform.message.created`、`gate.decision`、`game.director.goal`,以及 `ext.<id>.task.done`、`game.<id>.task.*`(被任務事件的 family `**.task.*` 涵蓋;任務事件只能經 `task.event` 由宿主檢查後發佈)。
-   - 例外只有兩個,是設計給遊戲和擴充用的輸入:`self.nudge`(推她的慾望)和 `self.feel`(推她的情緒)。權限 `events` 裡有符合的 pattern(例如 `self.nudge`)才可以發,`data` 一樣要過 schema;每次的幅度由 self 模組限制。
-3. `game.<遊戲 id>.…`:只有宣告了這個遊戲的 game adapter 可以(不需要 `events` 權限,見〈Game adapter〉);別人即使有 `events = ["game.*"]` 也是 `-32001`。
-4. `ext.<id>.…`(自己的命名空間)永遠可以;其他型別要符合權限 `events` 的某個 pattern(例如 `ext.other.*` 讓它發佈到另一個擴充的命名空間,`source` 仍是自己),否則 `-32001`。
-5. **沒有人登錄的型別**(協定 1 的自訂 topic,例如 `custom.thing`)回 `-32602`:匯流排上的每個事件都要有登錄的 schema。擴充自己的事件放在 `ext.<id>.` 底下就有(`ext.**`),payload 任意 JSON。
-6. `data` 用該型別的 schema 檢查,不合就 `-32602`(訊息帶著 zod 的說明);通過後以 schema 讀出的值發佈(例如 `GameEvent` 多出來的欄位會被去掉)。
+2. 被任何內建定義涵蓋的型別**一律拒絕**(`-32001`),即使在自己的命名空間裡:例如 `platform.message.created`、`gate.decision`,以及 `ext.<id>.task.done`(被任務事件的 family `**.task.*` 涵蓋;任務事件只能經 `task.event` 由宿主檢查後發佈)。
+   - 例外只有兩個,是設計給擴充用的輸入:`self.nudge`(推她的慾望)和 `self.feel`(推她的情緒)。權限 `events` 裡有符合的 pattern(例如 `self.nudge`)才可以發,`data` 一樣要過 schema;每次的幅度由 self 模組限制。
+3. `ext.<id>.…`(自己的命名空間)永遠可以;其他型別要符合權限 `events` 的某個 pattern(例如 `ext.other.*` 讓它發佈到另一個擴充的命名空間,`source` 仍是自己),否則 `-32001`。
+4. **沒有人登錄的型別**(協定 1 的自訂 topic,例如 `custom.thing`)回 `-32602`:匯流排上的每個事件都要有登錄的 schema。擴充自己的事件放在 `ext.<id>.` 底下就有(`ext.**`),payload 任意 JSON。
+5. `data` 用該型別的 schema 檢查,不合就 `-32602`(訊息帶著 zod 的說明);通過後以 schema 讀出的值發佈(schema 沒有的欄位會被去掉)。
 
 ### `tools.register` / `tools.unregister`
 
@@ -216,7 +214,6 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 
 - 需要權限 `tools = true`,否則 `-32001`。
 - `name`:1–64 個 ASCII 英數、`_`、`-`、`.`。模型 API 不接受 `.`,所以宿主在 agent 的工具清單裡登記成 `weather_now`;`tools.call` 仍然用原名。
-- `game.` 開頭(登記名 `game_` 開頭)的工具只有宣告該遊戲的 game adapter 能註冊,而且只能在 `game.<自己的遊戲 id>.` 底下;否則 `-32001`。
 - 名稱已被其他模組(或其他擴充)用掉時回 `-32003`。同一個擴充重複註冊同名工具 = 取代。
 - `parameters` 省略時是空物件 schema;`permission` 是觸發者需要的權限節點(選填)。
 - `read_only`(選填,預設 `false`):這個工具只查不改(查詢、狀態)。模型同一步呼叫好幾個 `read_only` 工具時會同時跑,不再一個等一個。有副作用的工具不要設。SDK 寫法是 `readOnly: true`。
@@ -290,7 +287,7 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 ### `log`
 
 ```json
-{"jsonrpc":"2.0","method":"log","params":{"level":"info","message":"connected","fields":{"port":25565}}}
+{"jsonrpc":"2.0","method":"log","params":{"level":"info","message":"connected","fields":{"port":8080}}}
 ```
 
 `level`:`error`、`warn`、`info`(預設)、`debug`、`trace`。
@@ -300,66 +297,41 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 manifest 的 `[permissions]` 是**上限**;設定檔可以再縮小,不能放大:
 
 ```toml
-[extensions."miyoria.minecraft"]
+[extensions."miyoria.weather"]
 enabled = true                      # 預設 true;false = 註冊但不啟動,之後可以 enable
 host = "localhost"                  # 其他欄位都是擴充自己的 config
-[extensions."miyoria.minecraft".permissions]
-events = ["game.*"]                 # 有寫的欄位取交集
+[extensions."miyoria.weather".permissions]
+events = ["stage.*"]                # 有寫的欄位取交集
 tools = true
 input = ["keyboard"]                # 高風險:只有這裡也列出才會授予
 ```
 
 | 權限 | 宿主怎麼執行 |
 |---|---|
-| `events` | 決定送哪些事件、能發佈哪些型別(見上;自己的 `ext.<id>.…` 和自己遊戲的 `game.<id>.…` 不需要) |
+| `events` | 決定送哪些事件、能發佈哪些型別(見上;自己的 `ext.<id>.…` 不需要) |
 | `tools` | 沒有就不能註冊工具(`-32001`;在 `initialize` 裡宣告則啟動失敗) |
 | `commands` | 沒有就不能註冊指令 |
 | `network` | 只做標示並傳給擴充;`deno` runtime 會轉成 `--allow-net`。跨行程不是沙箱(`run_in = "sandbox"` 的擴充在沙箱的工作裡跑時,它是那個工作的網路白名單) |
 | `input` | 預設**不授予**,要在設定檔的 `permissions.input` 明確列出 |
 
-storage 和 schedule 不需要額外權限(都在擴充自己的命名空間)。prompt 片段、擴充附的 HTTP 工具和 MCP 伺服器跟著 `tools` 權限走;遊戲轉接器自己的 `game.<id>` prompt 不用。
+storage 和 schedule 不需要額外權限(都在擴充自己的命名空間)。prompt 片段、擴充附的 HTTP 工具和 MCP 伺服器跟著 `tools` 權限走。
 
-**環境變數**:擴充只拿到白名單(`PATH`、`TEMP`、`HOME`…)加上 manifest `[env] pass`(或 owner 的 `env_pass`)列的。萬用字元(`MIYORIA_MC_*`)不給名字像密鑰的變數(`_` 分開的字有 `KEY`、`TOKEN`、`SECRET`、`PASSWORD`、`AUTH`、`COOKIE`、`SESSION`…),要寫完整名字;Core 自己的金鑰(`LLM_*`、`DISCORD_*`、`OPENAI_*`、`MIYORIA_API_*`…)只有 owner 的 `env_pass` 或 `[extensions."<id>"] secrets` 給得到,manifest 寫了也不給。沒給的名字(不含值)寫進啟動的警告。manifest 的 `[env] secrets` 是擴充想要、要 owner 同意的密鑰,只顯示不給。
-
-## Game adapter
-
-遊戲 adapter(`docs/ARCHITECTURE.md` §12.3)擁有自己的遊戲命名空間 `game.<遊戲 id>.*`。在 manifest 宣告:
-
-```toml
-id = "miyoria.minecraft"
-kind = ["game-adapter", "tools"]
-game = "minecraft"          # 遊戲 id:1–32 個小寫英數、`-`、`_`(一個 topic 片段)
-```
-
-- `game` 必須搭配 kind `game-adapter`(否則 manifest 無效);只有 `game-adapter` 沒有 `game` 只會警告,但它不能發佈遊戲事件。
-- 同一個遊戲 id 只能有一個擴充;第二個在 discovery 時被略過。
-- 宿主在 `initialize` 的 `extension.game` 送出這個 id。
-- **事件**:adapter 可以發佈 `game.<id>.<type>`(例如 `game.minecraft.death`),不需要 `events` 權限;`game.<id>.task.*` 除外(任務事件)。別的擴充即使有 `events = ["game.*"]` 也只能**訂閱**、不能發佈 `game.*`。
-- **任務執行器**:adapter 是 `game.<id>` 的任務執行器(見〈任務執行器〉),慢迴路 `@miyoria/play/game` 只透過它 observe、開始 / 取消目標。SDK 的 `registerAdapter` 不再登記原始的 `game.<id>.observe` / `game.<id>.act` 工具;沒有自己執行器的 adapter,它的 `act` 會被包成一步就結束的任務。`game.` 底下的工具名稱仍只保留給該 adapter,而且**不會**出現在聊天回合的工具清單裡(宿主登記在只給能力用的 `GatedToolsKey`);她只能透過過閘門的能力(`game.start` / `game.stop` / `game.goal`,導演的 `game.act`)動到遊戲。
-- **prompt**:`prompt.register` 的 key 照常加上 `ext.<id>.` 前綴。
-
-SDK 的 `ctx.game.registerAdapter(adapter)` 負責這些對應;`describe().id` 必須等於 `ctx.game.id`(= `extension.game`),否則丟出錯誤、啟動失敗。`events.publish` 的 `data` 是 `GameEvent`(`GameAdapterEvent` 的 schema,宿主會檢查):
-
-```json
-{"type":"death","data":{"text":"死掉了(被殭屍打死)","last_damage_source":"mob"},"important":true}
-```
-
-`type` 是 topic 最後的部分;`important: true` 表示值得立刻實況評論;`data.text`(選填)是一句繁體中文描述,給實況提示用。
+**環境變數**:擴充只拿到白名單(`PATH`、`TEMP`、`HOME`…)加上 manifest `[env] pass`(或 owner 的 `env_pass`)列的。萬用字元(`MIYORIA_WX_*`)不給名字像密鑰的變數(`_` 分開的字有 `KEY`、`TOKEN`、`SECRET`、`PASSWORD`、`AUTH`、`COOKIE`、`SESSION`…),要寫完整名字;Core 自己的金鑰(`LLM_*`、`DISCORD_*`、`OPENAI_*`、`MIYORIA_API_*`…)只有 owner 的 `env_pass` 或 `[extensions."<id>"] secrets` 給得到,manifest 寫了也不給。沒給的名字(不含值)寫進啟動的警告。manifest 的 `[env] secrets` 是擴充想要、要 owner 同意的密鑰,只顯示不給。
 
 ## 任務執行器
 
-活動型擴充(遊戲、瀏覽器)實作任務契約(`docs/design/v2-architecture.md` §3.8;形狀是 `@miyoria/contracts/ext` 的 `ExtTaskSpec`、`ExtTaskEvent`、`ExtTaskSteer`、`ExtStructuredState`、`ExtExecutorDecl`,SDK 的型別從它們來):核心開始一個任務 `{id, goal, args, budget_s}`,擴充接受後一定以**剛好一個** `done` 或 `failed{code, detail}` 結束它。核心從不從事件名稱或結果文字猜完成。
+活動型擴充(例如瀏覽器)實作任務契約(`docs/design/v2-architecture.md` §3.8;形狀是 `@miyoria/contracts/ext` 的 `ExtTaskSpec`、`ExtTaskEvent`、`ExtTaskSteer`、`ExtStructuredState`、`ExtExecutorDecl`,SDK 的型別從它們來):核心開始一個任務 `{id, goal, args, budget_s}`,擴充接受後一定以**剛好一個** `done` 或 `failed{code, detail}` 結束它。核心從不從事件名稱或結果文字猜完成。
 
 - **註冊**(Ext → Host):`contributions.executor` 或執行中的 `tasks.register`(request),一個擴充一個:
   ```json
-  {"name":"Minecraft","goals":[{"name":"goto","description":"走到…","parameters":{"type":"object"},"budget_s":120}],"guide":"生存的進度…"}
+  {"name":"Browser","goals":[{"name":"open","description":"打開網頁…","parameters":{"type":"object"},"budget_s":120}],"guide":"一次開一個分頁…"}
   ```
-  owner(事件的 topic 前綴)由宿主決定:game adapter 是 `game.<id>`,其他擴充是 `ext.<id>`。宿主把它放進 `TaskExecutorsKey`(`get(owner)`);擴充停止時移除。
+  owner(事件的 topic 前綴)由宿主決定,是 `ext.<id>`。宿主把它放進 `TaskExecutorsKey`(`get(owner)`);擴充停止時移除。
 - **`task.start`**(Host → Ext,request):`{"task":{"id","goal","args","budget_s"}}` → `{}`。只表示**接受了**;結果以事件回報。連接受都不行(spec 不合法)才回錯誤,`error.data.code` 是失敗碼。呼叫端放棄等待(`$/cancelRequest`)時也會取消這個任務。
 - **`task.cancel`**(Host → Ext,request):`{"task":"<id>"}` → `{}`;之後該任務會以 `failed` / `cancelled` 結束。不認得或已結束的 id 忽略。
 - **`task.observe`**(Host → Ext,request):`{}` → `StructuredState` `{"at","state":{…},"task":<執行中的 id 或 null>,"summary"}`(結構化狀態,不是要再解析的文字)。
 - **`task.steer`**(Host → Ext,request,選用):`{"steer":{"id","task","patch":{…},"why","cause"}}` → `{}`。中途改方向、保留進度(`docs/design/v3-architecture.md` §10.6)。和 `task.start` 一樣只表示**受理**;結果以 `steered` 事件回報,patch 在下一個安全點才讀。只有註冊時宣告了 `"steer":true` 的擴充才會收到;SDK 在執行器有 `steer` 方法時自動宣告。受理不了才回錯誤(`error.data.code`)。
-- **`task.event`**(Ext → Host,notification):`{"event": TaskEvent}`,`TaskEvent` 是 `{"type":"started","task","goal","at"}`、`{"type":"progress","task","progress":0..1|null,"detail","at"}`、`{"type":"done","task","detail","data","at"}`、`{"type":"failed","task","code","detail","at"}`,或 `{"type":"steered","task","steer","outcome":"applied"|"rejected"|"too_late","detail","at"}`(不是結束,任務繼續跑)。宿主檢查後(核心讀事件用 `@miyoria/types` 的 `parseTaskEvent`:`progress` 夾進 0..1、缺的 `detail` 當成空字串、`at` 要是可解析的時間,這些規則 schema 寫不出來,所以 schema 只描述送出的形狀)發佈到匯流排 `<owner>.task.<type>`(例如 `game.minecraft.task.done`,payload 就是這個事件)。
+- **`task.event`**(Ext → Host,notification):`{"event": TaskEvent}`,`TaskEvent` 是 `{"type":"started","task","goal","at"}`、`{"type":"progress","task","progress":0..1|null,"detail","at"}`、`{"type":"done","task","detail","data","at"}`、`{"type":"failed","task","code","detail","at"}`,或 `{"type":"steered","task","steer","outcome":"applied"|"rejected"|"too_late","detail","at"}`(不是結束,任務繼續跑)。宿主檢查後(核心讀事件用 `@miyoria/types` 的 `parseTaskEvent`:`progress` 夾進 0..1、缺的 `detail` 當成空字串、`at` 要是可解析的時間,這些規則 schema 寫不出來,所以 schema 只描述送出的形狀)發佈到匯流排 `<owner>.task.<type>`(例如 `ext.miyoria.browser.task.done`,payload 就是這個事件)。
 
 **Steer 是選用的**:註冊內容的 `steer`(boolean,缺少就是 `false`),SDK 只在執行器有 `steer` 時才送。宿主只在宣告了 `steer` 時才給 `ProxyExecutor` 一個 `steer` 方法;沒宣告的看起來就和沒有 `steer` 的執行器一樣,核心回 `unsupported`(`fallback: cancel_then_start`),主線改走取消再開始,擴充也不會收到 `task.steer`。回應 steer 的 `steered` 事件即使任務已經結束(`too_late`)或宿主不認得它(`rejected`)也會送到匯流排,這是「已結束任務的事件一律丟掉」的唯一例外;沒有人問過的 `steered` 一律丟掉。
 
@@ -381,7 +353,7 @@ SDK:`TaskRunner`(`@miyoria/sdk`)把一個 `TaskWorker { observe, run(spec, task)
 
 逾時的 request 在呼叫端得到 `-32002`,之後才到的 response 會被忽略;連線本身不受影響。SDK 對宿主的 request 預設 10 秒逾時。
 
-**取消**:呼叫端不再等一個 request 時(逾時,或呼叫被中止:工具逾時、回合被取消、遊戲導演的步驟逾時),**宿主**送 notification `$/cancelRequest` `{"id": <那個 request 的 id>}`(跟 LSP 一樣)。擴充可以據此停止那件工作(SDK 會中止交給處理函式的 `AbortSignal`:工具的 `ctx.signal`、執行器的 `start(spec, signal)` / `observe(signal)`),讓過期的工作無害;不認得這個 notification 的擴充照舊忽略它。之後送回的 response 會被忽略(被 SDK 取消的處理函式回 `-32800`)。方向只有宿主到擴充:擴充等宿主的 request 逾時時不會送 `$/cancelRequest`,宿主收到它會當成沒有對象而忽略。
+**取消**:呼叫端不再等一個 request 時(逾時,或呼叫被中止:工具逾時、回合被取消、任務的步驟逾時),**宿主**送 notification `$/cancelRequest` `{"id": <那個 request 的 id>}`(跟 LSP 一樣)。擴充可以據此停止那件工作(SDK 會中止交給處理函式的 `AbortSignal`:工具的 `ctx.signal`、執行器的 `start(spec, signal)` / `observe(signal)`),讓過期的工作無害;不認得這個 notification 的擴充照舊忽略它。之後送回的 response 會被忽略(被 SDK 取消的處理函式回 `-32800`)。方向只有宿主到擴充:擴充等宿主的 request 逾時時不會送 `$/cancelRequest`,宿主收到它會當成沒有對象而忽略。
 
 ## 錯誤碼
 
@@ -406,15 +378,22 @@ SDK:`TaskRunner`(`@miyoria/sdk`)把一個 `TaskWorker { observe, run(spec, task)
 dirs = ["extensions"]     # 找擴充的目錄(相對於工作目錄);`ext install` 裝到第一個
 dev = false               # true = 檔案變動就重啟擴充
 watch_poll_ms = 1000
-# 你同意跑在這台的遊戲轉接器(擴充 id),預設是自家的兩個
-host_game_adapters = ["miyoria.minecraft", "miyoria.neuro"]
 ```
 
-擴充跑在哪:`[extensions."<id>"] run_in` 寫了就照它;沒寫時,有 `input` 權限的、和列在 `host_game_adapters` 的遊戲轉接器在這台,其他的在有沙箱時進沙箱。manifest 自己寫 `kind = "game-adapter"` 不算 owner 同意:不在清單裡的轉接器跟其他擴充一樣進沙箱,沒有電腦接、或這個安裝沒有沙箱時**不啟動**(不會改在這台跑),啟動失敗的原因會寫出要設的鍵。
+擴充跑在哪:`[extensions."<id>"] run_in` 寫了就照它;沒寫時,有 `input` 權限的在這台,其他的在有沙箱時進沙箱。
 
 宿主在每個 `dirs` 裡往下找最多三層含 `miyoria.extension.toml` 的目錄(略過 `node_modules`、`dist`、`.git`、隱藏目錄)。manifest 格式見 `docs/ARCHITECTURE.md` §9.2;`placement = "stage"` 的擴充會被略過(宿主記為 skipped,Stage 節點沒有擴充宿主,所以不會有人跑它),只有 `core` 和 `any` 會被載入。`[[mcp_servers]]` 宿主只解析,透過 `Arc<ExtensionCatalog>` 服務提供給 MCP 模組。
 
 ## 變更紀錄
+
+### 移除遊戲轉接器
+
+線上的版本仍是 2。
+
+- `initialize` 的 `extension` 不再帶 `game`。
+- manifest 的 kind `game-adapter` 和 `game` 欄位拿掉了:舊的 manifest 照樣載入,`game` 被忽略,`game-adapter` 只當成不認得的 kind 警告。
+- `game.*.*` 不再是擴充的開放命名空間,`game.` 開頭的工具名稱也不再保留;任務執行器的 owner 一律是 `ext.<id>`。
+- `[modules.extensions] host_game_adapters` 拿掉了(設定檔還寫著的話,啟動時警告並忽略);沒寫 `run_in` 時只有 `input` 權限決定留在這台。
 
 ### 協定 2 的增補(`@miyoria/sdk` 0.3.0)
 

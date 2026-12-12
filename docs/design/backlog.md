@@ -8,7 +8,7 @@
 |---|---|---|
 | 第二個平台(Telegram、QQ)和直播聊天室輸入 | owner 2026-11-14:暫緩,先把 Discord 做完善 | [v5-architecture.md](v5-architecture.md) §6 |
 | 生圖卡池開放([image-cards.md](image-cards.md):主題池、底片庫、覺醒、分解、SSR「和你」)和你畫我猜 | 生圖經 ComfyUI 的 API;模型等十二月的新模型再選。設計已寫完,和模型無關的部分階段 5 先做、旗標關著 | [v5-play.md](v5-play.md) §3 |
-| Minecraft 幾乎不能玩(任務迴圈、技能庫、狀態快照、食物動作、生存反射) | 調查做一半暫停,原因還沒對照程式碼確認 | [minecraft-findings.md](minecraft-findings.md) |
+| Minecraft 幾乎不能玩(任務迴圈、技能庫、狀態快照、食物動作、生存反射) | **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md));原本:調查做一半暫停,原因還沒對照程式碼確認 | [minecraft-findings.md](minecraft-findings.md) |
 | 自我修復、自我改進(失敗後換方法、改動要過評測才留下、在沙箱寫修正開 PR) | owner 說先不做;沙箱要先有 Docker | 本文件 §4 |
 | 大家線上唱 K(她當主持人的 KTV 房) | owner 2026-11-15 提的想法,還沒決定做不做。**做到的時候先問 owner 細節,不要照下面的草稿自己做**(owner 2026-11-16);以下只是當時的初步看法。不把舊的 `karaoke` 專案(SUMI,單人桌面練歌室,Tauri)整個搬進來;要拿的是三塊:參考音符的擷取(ROSVOT,加進唱歌 worker)、瀏覽器端的即時音高和評分、歌詞和音高導引的畫面。下載、分離伴奏、歌詞對時、點歌佇列、派對遊戲的框架這邊已經有。難的是延遲:伴奏要在唱的人自己的瀏覽器播、在本機評分,別人聽到的要是混好的一軌。最早放在階段 5(玩)或階段 7(活動契約),要先有階段 6 的公開站拆分。版權要先想清楚(把伴奏和歌詞送到每個人的瀏覽器) | 這一列 |
 | 直播上用魚幣付費的彈幕 | owner 2026-11-18 要做,排在卡拉 OK 之後;**已經做完上線**([v5-play.md](v5-play.md) §11.6)。他看過的其他直播互動(花魚幣指定表情或摸摸、帶你名字的螢幕特效、花魚幣投票)**現在不做**,以後要做先問 owner | 這一列 |
@@ -42,8 +42,8 @@
 >
 > 2026-11-21 清理:被 hostd 取代的項目拿掉了(對過程式:服務死了 hostd 會退避重啟,`packages/hostd/src/service.ts`;有 `down`、`restart`,`packages/cli/src/cli.ts`;worker 每條路由都驗 token,`workers/service_auth.py`;登記處收每台核准的電腦的服務,推論機不限一台,`packages/cluster/src/registry.ts`;`start`、`install` 指令和靠行程清單的 voice node 偵測都已經沒有;`miyoria add` 用 uv,`packages/cli/src/commands/services.ts`)。角色名稱和 `[stack]` 舊寫法併進下面「V5 階段 2 合併之後」的「刪除只為了搬遷留著的東西」。剩下仍成立的是下面幾項。
 
-- **Minecraft 擴充在 Core 那台開遊戲**:擴充(`extensions/minecraft`)用 Prism Launcher 開遊戲(`extensions/minecraft/adapter/src/launcher.ts`),開的是 Core 所在的電腦,不是直播機。要改成由直播機上的節點開遊戲。(Minecraft 暫停到階段 7。)
-- **`add` 不管 Docker、JDK、Minecraft mod**:Docker Desktop(檔案沙箱)要自己裝,`doctor` 只在沙箱啟用時檢查;mod jar 仍用 `miyoria update`。
+- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **Minecraft 擴充在 Core 那台開遊戲**:擴充(`extensions/minecraft`)用 Prism Launcher 開遊戲(`extensions/minecraft/adapter/src/launcher.ts`),開的是 Core 所在的電腦,不是直播機。要改成由直播機上的節點開遊戲。(Minecraft 暫停到階段 7。)
+- **`add` 不管 Docker**:Docker Desktop(檔案沙箱)要自己裝,`doctor` 只在沙箱啟用時檢查。(JDK 和 Minecraft mod 的部分 2026-12-12 跟著遊戲拿掉了,`miyoria update` 也不再建置、安裝 mod jar。)
 - **新手要自己放 TTS 的聲音參考音**:預設角色 `deepseek-chan` 的聲音檔 `workers/voices/deepseek-chan/ref.wav`(加 `ref.txt`)不在 repo 裡,tts 沒有它就不能用;sing 的 `reference` 預設也指到這個檔。要不要附一個授權乾淨的範例聲音、或讓 `init` 問聲音名稱:見「等 owner 決定」第 28 題。
 - **只在單元測試驗證過的**:
   - 跨電腦執行:目前只有朋友那台(翻唱)經控制連線的中繼真的用過(見「已知但還沒修」的長歌那一條);其他服務分到別台電腦沒有實際跑過;
@@ -84,7 +84,7 @@
    - B:只放一句短的。
    - C:不放。
    - 建議 A:當初只放短的是因為上限,這個理由已經不在了。
-3. **要不要重做「有人說不要玩就替她寫規則」的保險**:2026-11-10 加的那層在階段 3 跟著舊回合刪掉了,現在只靠她自己呼叫 `directive_add`,事故評測 `mc-owner-rule-never-written` 還是已知失敗(見「已知但還沒修」)。
+3. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **要不要重做「有人說不要玩就替她寫規則」的保險**:2026-11-10 加的那層在階段 3 跟著舊回合刪掉了,現在只靠她自己呼叫 `directive_add`,事故評測 `mc-owner-rule-never-written` 還是已知失敗(見「已知但還沒修」)。
    - A:在新跑者上重做(回合結束前替她補寫 deny,和以前一樣只認得幾個遊戲名)。
    - B:不重做,改提示詞和評測。
    - C:等階段 7 做 Minecraft 時一起看。
@@ -266,11 +266,11 @@
     - B:要改(告訴我哪裡)。
     - C:不做。
     - 建議 A:設計照 §4.6 寫的,示意圖是照它畫的;看了有不對的再選 B。
-39. **Minecraft 的志向清單、誰算主人、AltoClef**(Minecraft 暫停到階段 7):
+39. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **Minecraft 的志向清單、誰算主人、AltoClef**(Minecraft 暫停到階段 7):
     - A:階段 7 再定。
     - B:現在定。
     - 建議 A:暫停中,定了也用不到。
-40. **kcy3f0 的三個 Minecraft PR(#44、#45、#46)和草稿 PR #30(自主遊玩的 P0、P1)**:`v5` 合進 `main` 後會因為資料夾搬動衝突,要請對方 rebase;#30 動的是同一塊,到時先讀完再決定順序。
+40. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **kcy3f0 的三個 Minecraft PR(#44、#45、#46)和草稿 PR #30(自主遊玩的 P0、P1)**:`v5` 合進 `main` 後會因為資料夾搬動衝突,要請對方 rebase;#30 動的是同一塊,到時先讀完再決定順序。
     - A:現在請對方照新的結構 rebase。
     - B:維持等到階段 7(全部做完之後再看)。
     - 建議 B:owner 原本就說全部做完之後再看,Minecraft 也暫停到階段 7。
@@ -312,7 +312,7 @@
 - 語音視窗跑到 92.5 秒,超過 90 秒的上限。2026-11-11 查過:程式裡找不到叫「語音視窗」、上限 90 秒的東西(`speech_hold_max_ms` 是 90 秒,但每 250 ms 檢查一次,不會超過 2.5 秒),這一行也沒附記錄;下次看到時記下是哪一行記錄。
 - 網頁的直播卡「OBS 推流」只控制 OBS。
 - Discord 指令拿不到互動 ID,錢包操作防不了網路重送造成的重複扣款(面板有防)。2026-11-21 查:還是這樣,錢包指令每次用新的亂數鍵(`packages/economy/src/commands.ts`、`commands-v2.ts` 的 `discord:${newId()}`),`InvocationData` 沒有互動 ID(`packages/commands/src/spec.ts`)。
-- 事故評測還有 9 題標成已知失敗,修好、重新錄製後才會翻成通過:`pnpm eval`(2026-11-21 數過還是 9 題:`mc-owner-rule-never-written`、`mc-said-back-to-minecraft-no-action`、`repeat-death-quips`、`self-talk-death-spiral-26`、`self-talk-screen-switch-22`、`stage-stream-failure-unseen`、`tool-text-never-called-natively`、`tool-text-sing-request-headless-close`、`tool-text-sing-request-malformed-tag`)。
+- 事故評測還有 9 題標成已知失敗,修好、重新錄製後才會翻成通過:`pnpm eval`(2026-11-21 數過還是 9 題;2026-12-12 兩題 `mc-*` 跟著遊戲刪掉,剩 7 題:`repeat-death-quips`、`self-talk-death-spiral-26`、`self-talk-screen-switch-22`、`stage-stream-failure-unseen`、`tool-text-never-called-natively`、`tool-text-sing-request-headless-close`、`tool-text-sing-request-malformed-tag`)。
 - **經濟 §13 還沒驗證的**(2026-11-08):
   - 指定立繪和重抽在 V5 拿掉了(`card_pose`、`card_reroll` 在 `packages/core/src/removed-config.ts`),`/me card` 現在是再發一張(可加 `foil`)、圖鑑、機率、保底、願望單(`packages/commands/src/keepsakes.ts`);籤詩是 `/me checkin fortune:true`。
   - 面板新區塊(閃卡、籤詩、懸賞、轉帳、排行榜;目標已經拿掉)只跑了測試,還沒在瀏覽器裡實際看過;overlay 留言卡看過了。
@@ -337,7 +337,7 @@
 - **推理外洩的根因沒找到**:外洩的文字是模型直接寫在回覆欄位裡的。剩三種可能,現有紀錄分不出來;下次發生時該查什麼寫在 [v4-patches.md](v4-patches.md) §5。 2026-11-14 補:在現在的端點上,關掉思考的五個請求都乾淨(沒有推理欄位、推理 token 是 0),所以「該關的時候其實還開著」這個可能性變小;沒有重現外洩。
 - **事後修正還在**:18 處只收窄 2 處,4 處有開關。等上線後面板上的觸發次數接近零再關。
 - **本機向量檢索**:記憶紀錄和筆記本(每一行,2026-11-16,見 [v5-brain.md](v5-brain.md)「筆記的 embedding」)都接上了,背景補向量也做了;程式預設關,開的步驟在範例設定檔的「長期記憶」那段。線上 2026-11-17 起開著、跑 Harrier(見下面「V5 階段 3 合併之後」);門檻還沒用真實對話調過(見「embedding 上線後要調的」)。
-- **Minecraft**:打獵要動物剛好在準星上,Java 模組的 `nearby_entities` 要加座標才能直接瞄準(模組沒改);導演在工作車道上的行為沒進過遊戲。
+- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **Minecraft**:打獵要動物剛好在準星上,Java 模組的 `nearby_entities` 要加座標才能直接瞄準(模組沒改);導演在工作車道上的行為沒進過遊戲。
 - **沙箱網路白名單**:代理和設定做了,沒在真的 Docker 上跑過(`MIYORIA_LIVE_WORKSPACE_TESTS=1`)。
 - **面板的活動表是 API 裡的一份複本**(有測試防它走樣),`packages/heart/mind` 還沒有可讀的服務。
 - **網頁現場的角色是另外畫的**,不是她的樣子;她的 Live2D 能不能放上網頁要先確認授權。要決定的見「等 owner 決定」第 36 題。
@@ -347,7 +347,7 @@
 **等階段 1 做完再做(owner 決定)**
 
 - **landing 頁的細節打磨**,不是重新設計:owner 覺得現在的樣子不錯,但有些地方的細節可以更好。動手前先把整頁看過一遍,列出要改的細節給 owner 挑。要決定的見「等 owner 決定」第 14 題。
-- **kcy3f0 的三個 Minecraft PR(#44、#45、#46)**:全部做完之後再看怎麼處理。`v5` 合進 `main` 之後它們會因為資料夾搬動而衝突,要請對方 rebase。草稿 PR #30(自主遊玩的 P0、P1)到階段 7 重新套到新的結構上再接著做;它和那三個 PR 動的是同一塊,到時候先讀完再決定順序。要決定的見「等 owner 決定」第 40 題。
+- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **kcy3f0 的三個 Minecraft PR(#44、#45、#46)**:全部做完之後再看怎麼處理。`v5` 合進 `main` 之後它們會因為資料夾搬動而衝突,要請對方 rebase。草稿 PR #30(自主遊玩的 P0、P1)到階段 7 重新套到新的結構上再接著做;它和那三個 PR 動的是同一塊,到時候先讀完再決定順序。要決定的見「等 owner 決定」第 40 題。
 
 **上線前要做的**(階段 1 在 2026-11-15 合併並上線了;下面三項沒有紀錄顯示逐項做過)
 
@@ -429,8 +429,8 @@
 
 - **`PlaceAccessKey` 沒有人提供**:「別的地方」(`elsewhere`)和「剛才」(`just_now`)問它哪些地方她看得到,沒有人提供時每個地方都算看得到。要不要有真正的存取規則,還沒決定;有之前不要把它刪掉,讀它的地方是對的。要決定的見「等 owner 決定」第 42 題。
 - **`ImageGenKey` 沒有工具**:生圖服務有、鍵有人提供,但新跑者沒有生圖的工具,她叫不到。要等生圖開放(見上面「生圖卡池開放」)。
-- **遊戲導演還在縮減過的工作線上**:`[modules.agent.work]` 只剩 `enabled`、`daily_tokens`、`result_chars`、`did_lines`、`keep_ended`,只有遊戲導演一步一步做決定時用。要把它搬到小幫手(delegate)的跑者上,才能刪掉整條工作線和這一節設定。
-- **`GameControlKey`、`PartyTableKey` 只有測試在讀**:正式程式沒有人用,測試靠它們控制導演和派對。要刪就得先換測試的做法。
+- **遊戲導演還在縮減過的工作線上**(2026-12-12:導演跟著遊戲拿掉了,工作線現在沒有人用,`[modules.agent.work]` 還在,要不要整條刪掉另外決定):`[modules.agent.work]` 只剩 `enabled`、`daily_tokens`、`result_chars`、`did_lines`、`keep_ended`,只有遊戲導演一步一步做決定時用。要把它搬到小幫手(delegate)的跑者上,才能刪掉整條工作線和這一節設定。
+- **`GameControlKey`(2026-12-12 跟著遊戲拿掉了)、`PartyTableKey` 只有測試在讀**:正式程式沒有人用,測試靠它們控制導演和派對。要刪就得先換測試的做法。
 - **舊的 `KnowledgeStore` 在 `learning` 模組裡還會載入和寫回**:沒有資料庫時(測試用的空架子)它是整個知識庫,有資料庫時只有匯入工具會讀。要拿掉就得先決定沒有資料庫的情況怎麼辦。要決定的見「等 owner 決定」第 43 題。
 - **`agent.initiative` 事件沒有人發**:agent 和 facts 還訂閱它,事件的 schema 在 SDK 和面板的型別裡,SDK 的相容性測試也列著它。要拿掉是改公開的事件合約,另外決定。要決定的見「等 owner 決定」第 41 題。
 - **`[llm.reasoning]` 的 `chat_voice` 和 `work` 沒有作用**:語音這一輪和小幫手都在 profile 裡固定了推理等級,不看這兩個鍵。範例檔已經這樣註明,鍵本身留著。
