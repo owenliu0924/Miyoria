@@ -66,9 +66,6 @@ export {
   GameDirectorSkill,
   GateDecision,
   ImagegenJob,
-  KaraokeStage,
-  KaraokeStageLyrics,
-  KaraokeStageVoice,
   KnowledgeChanged,
   LiveTouch,
   LlmBudget,
@@ -126,6 +123,5 @@ export {
   VoiceSynthesis,
   VoiceUpcoming,
   VoiceUtteranceEvent,
-  VoiceWatch,
   WorldSalient,
 } from "@miyoria/contracts/events";

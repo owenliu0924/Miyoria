@@ -8,7 +8,6 @@ import { dataRoutes } from "./data.js";
 import { ApiError, NO_SUCH_ENDPOINT } from "./errors.js";
 import { filesPagePassRoute, filesPassRoute } from "./files/routes.js";
 import { githubLinkRoutes } from "./github-link.js";
-import { karaokeRoutes } from "./karaoke-routes.js";
 import { landingRoutes } from "./landing.js";
 import { liveRoutes } from "./live.js";
 import { memberRoutes } from "./member.js";
@@ -174,7 +173,6 @@ export function routes(state: ApiState, options: AppOptions = {}): Route[] {
     ...ogRoutes(state),
     ...landingRoutes(state),
     ...memberRoutes(state),
-    ...karaokeRoutes(state),
     ...roomRoutes(state),
     ...dataRoutes(state),
     ...liveRoutes(state),

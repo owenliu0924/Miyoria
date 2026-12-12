@@ -51,7 +51,6 @@ export {
 } from "./local-video.js";
 export {
   type GpuContextSink,
-  karaokeWorker,
   SingerKey,
   SingModule,
   type SingWorkerFactory,

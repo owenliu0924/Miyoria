@@ -187,7 +187,7 @@ describe("the worker", () => {
       ["delegate_read", "read", "work"],
       ["delegate_list", "read", "work"],
       ["schedule_list", "read", "schedule"],
-      ["watch_look", "read", "stream"],
+      ["stream_status", "read", "stream"],
       ["skill", "read", "skills"],
       // Plugin and MCP tools say nothing of what they do.
       ["ext_tool", "external", "extension"],

@@ -741,7 +741,6 @@ describe("the route table", () => {
         .sort(),
     ).toEqual([
       "DELETE /api/member/files/:id",
-      "DELETE /api/member/karaoke/rooms/:code/queue/:entry",
       "GET /api/member/board",
       "GET /api/member/bounties",
       "GET /api/member/card",
@@ -769,15 +768,6 @@ describe("the route table", () => {
       "GET /api/member/github",
       "GET /api/member/github/callback",
       "GET /api/member/github/link",
-      "GET /api/member/karaoke",
-      "GET /api/member/karaoke/edit/:song/backing",
-      "GET /api/member/karaoke/files/:session/:name",
-      "GET /api/member/karaoke/rooms",
-      "GET /api/member/karaoke/rooms/:code",
-      "GET /api/member/karaoke/rooms/:code/events",
-      "GET /api/member/karaoke/sessions/:id",
-      "GET /api/member/karaoke/songs/:id",
-      "GET /api/member/karaoke/songs/:id/edit",
       "GET /api/member/market/auction",
       "GET /api/member/market/bids",
       "GET /api/member/market/lottery",
@@ -814,24 +804,6 @@ describe("the route table", () => {
       "POST /api/member/gifts/quote",
       "POST /api/member/github/mention",
       "POST /api/member/github/unlink",
-      "POST /api/member/karaoke/rooms",
-      "POST /api/member/karaoke/rooms/:code/audio",
-      "POST /api/member/karaoke/rooms/:code/cheer",
-      "POST /api/member/karaoke/rooms/:code/clock",
-      "POST /api/member/karaoke/rooms/:code/close",
-      "POST /api/member/karaoke/rooms/:code/join",
-      "POST /api/member/karaoke/rooms/:code/leave",
-      "POST /api/member/karaoke/rooms/:code/pitch",
-      "POST /api/member/karaoke/rooms/:code/queue",
-      "POST /api/member/karaoke/rooms/:code/queue/:entry/move",
-      "POST /api/member/karaoke/rooms/:code/ready",
-      "POST /api/member/karaoke/rooms/:code/relay",
-      "POST /api/member/karaoke/rooms/:code/start",
-      "POST /api/member/karaoke/sessions/:id/result",
-      "POST /api/member/karaoke/sessions/:id/voice",
-      "POST /api/member/karaoke/songs",
-      "POST /api/member/karaoke/songs/:id/edit/restore",
-      "POST /api/member/karaoke/songs/:id/sessions",
       "POST /api/member/live/pat",
       "POST /api/member/market/bid",
       "POST /api/member/market/lottery",
@@ -841,14 +813,10 @@ describe("the route table", () => {
       "POST /api/member/transfer",
       "PUT /api/member/cards/titles/:series",
       "PUT /api/member/cards/wishlist",
-      "PUT /api/member/karaoke/songs/:id/edit",
     ]);
     expect(all.filter((r) => !r.public && !r.member).length).toBeGreaterThan(90);
     // No member route takes a parameter that could name a person: a card's serial names a card,
-    // and one that is not theirs is not found; a series names one of their own titles; a karaoke
-    // song is nobody's, and a karaoke session (and its files) that is not theirs is not found; a
-    // room's code names a room, which anyone with the code may join or watch; a queue entry is one
-    // of that room's, which only its adder, the opener or a panel admin may take out or move; an
+    // and one that is not theirs is not found; a series names one of their own titles; an
     // exchange ticker's code names a stock and a list's kind one of the fixed lists; a gift id
     // names a gift, and one that is not theirs is refused; a file id names one of the things she
     // made, and one that was not made for them is not found.
@@ -858,10 +826,6 @@ describe("the route table", () => {
         r.path
           .replace(":serial", "")
           .replace(":series", "")
-          .replace(/^\/api\/member\/karaoke\/(songs|sessions)\/:id/, "")
-          .replace(/^\/api\/member\/karaoke\/rooms\/:code(\/queue\/:entry)?/, "")
-          .replace(/^\/api\/member\/karaoke\/files\/:session\/:name$/, "")
-          .replace(/^\/api\/member\/karaoke\/edit\/:song\/backing$/, "")
           .replace(
             /^\/api\/member\/exchange\/(ticker\/:code|candles\/:code|list\/:kind|map\/:kind)$/,
             "",

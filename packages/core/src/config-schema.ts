@@ -60,7 +60,6 @@ import {
   GameConfigSchema,
   GameModule,
 } from "@miyoria/play/game";
-import { KaraokeConfigSchema, KaraokeModule } from "@miyoria/play/karaoke";
 import { MarketConfigSchema, MarketModule } from "@miyoria/play/market";
 import { PartyConfigSchema, PartyModule } from "@miyoria/play/party";
 import { QueueConfigSchema, QueueModule } from "@miyoria/play/queue";
@@ -97,7 +96,6 @@ import {
   VoiceLinkModule,
   VoiceModule,
 } from "@miyoria/voice/voice";
-import { WatchConfigSchema, WatchModule } from "@miyoria/watch";
 import { ImageGenConfigSchema, ImageGenModule } from "@miyoria/workspace/imagegen";
 import { SandboxConfigSchema, SandboxModule } from "@miyoria/workspace/sandbox";
 import { SkillsConfigSchema, SkillsModule } from "@miyoria/workspace/skills";
@@ -149,14 +147,12 @@ export const MODULE_CONFIG_SCHEMAS: ReadonlyMap<string, ConfigSchema | null> = n
   [GameModule.ID, GameConfigSchema],
   [GameChatModule.ID, GameChatConfigSchema],
   [SingModule.ID, SingConfigSchema],
-  [WatchModule.ID, WatchConfigSchema],
   [McpModule.ID, null],
   [StageLinkModule.ID, StageLinkConfigSchema],
   [EconomyModule.ID, EconomyConfigSchema],
   [CardsModule.ID, CardsConfigSchema],
   [MarketModule.ID, MarketConfigSchema],
   [ExchangeModule.ID, ExchangeConfigSchema],
-  [KaraokeModule.ID, KaraokeConfigSchema],
   [WebModule.ID, WebConfigSchema],
   [HttpToolsModule.ID, HttpToolsConfigSchema],
   [SandboxModule.ID, SandboxConfigSchema],

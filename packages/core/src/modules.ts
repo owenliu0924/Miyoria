@@ -4,7 +4,7 @@
 // Boot order (after `facts`, which every other module outlives, and `moderation`,
 // which is there before anything can say a word): llm, cluster, speech, voice.link, voice, scheduler, agent, commands,
 // auth, actions, directive, activity, heart, world, self, memory, arbiter, mind, knowledge, conversation,
-// reflect, queue, game, game.chat, sing, watch (opt-in), mcp,
+// reflect, queue, game, game.chat, sing, mcp,
 // stage.link, economy, cards, market, exchange, web, sandbox (opt-in), imagegen (opt-in), party, eval, report (opt-in), Discord bot, Admin API, terminal chat, then the
 // extension host and one `ext.<id>` per extension. `facts` also writes the raw record (chat lines,
 // her decisions, how each turn ended) from the bus.
@@ -45,7 +45,6 @@ import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
 import { ExchangeModule } from "@miyoria/play/exchange";
 import { GameChatModule, GameHandleKey, GameModule } from "@miyoria/play/game";
-import { KaraokeModule } from "@miyoria/play/karaoke";
 import { MarketModule } from "@miyoria/play/market";
 import { PartyModule } from "@miyoria/play/party";
 import { QueueModule } from "@miyoria/play/queue";
@@ -72,7 +71,6 @@ import { openStore as openStoreBackend, type Store } from "@miyoria/store";
 import { isJsonObject } from "@miyoria/types";
 import { SpeechConfigSchema, SpeechModule } from "@miyoria/voice/speech";
 import { VoiceLinkModule, VoiceModule } from "@miyoria/voice/voice";
-import { WatchModule } from "@miyoria/watch";
 import { ImageGenModule } from "@miyoria/workspace/imagegen";
 import { SANDBOX_CAPABILITY, SandboxModule } from "@miyoria/workspace/sandbox";
 import { SkillsModule } from "@miyoria/workspace/skills";
@@ -232,10 +230,6 @@ async function coreModules({
     new GameChatModule(),
     // Who listens goes to the song worker and, through the cluster, to the hosts' GPU arbiters.
     new SingModule(null, { baseDir, endpoints, context: clusterContext }),
-    new WatchModule({
-      persona: (services) =>
-        services.get(PersonaHandleKey)?.corePrompt() ?? profile.personaPrompt(),
-    }),
     McpModule.fromAppConfig(config),
     new StageLinkModule(),
     new EconomyModule(profileId),
@@ -246,8 +240,6 @@ async function coreModules({
     // The deep-sea exchange: off until the owner turns `[modules.exchange] enabled` on. Its local
     // stocks count songs from ambient observations, which the facts module folds after this long.
     new ExchangeModule({ ambientDays: factsFoldDays(config) }),
-    // Karaoke on the member page: songs prepared on the song workers, scored again by Core.
-    new KaraokeModule({ baseDir }),
     new WebModule(),
     // One TOML file per outside API (tools/http/*.toml and extensions' http-tools/), behind the gate.
     new HttpToolsModule({
@@ -389,7 +381,6 @@ export async function setupStageObs(
             sing: role("sing") ?? DEFAULT_SCENES.sing,
             chat: role("chat") ?? DEFAULT_SCENES.chat,
             game: role("game"),
-            threads: role("threads"),
           },
           relayout: options.relayout ?? false,
         },

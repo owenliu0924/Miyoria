@@ -17,7 +17,6 @@
 import type { AnyRouter, ParsedLocation } from "@tanstack/react-router";
 import { flushSync } from "react-dom";
 import { cardSerialIn } from "@/pages/public/CardVerify";
-import { isKaraokePath } from "@/pages/public/karaoke/path";
 import { isLivePath } from "@/pages/public/live/path";
 import { isOwnPath } from "@/pages/public/member-tabs";
 import { isRoomPath } from "@/pages/public/room/path";
@@ -45,31 +44,29 @@ export function isPageChange(from: string | undefined, to: string): boolean {
 }
 
 /**
- * A path `App` draws outside the admin panel (a card's check page, her live page, singing, her
- * room, an admin's own member page). Going there unmounts the router, so the router must not
+ * A path `App` draws outside the admin panel (a card's check page, her live page, her room, an
+ * admin's own member page). Going there unmounts the router, so the router must not
  * wait on a render inside a transition of its own: `startPageTransition` covers that switch.
  */
 export function isOutsideAdmin(pathname: string): boolean {
   return (
     cardSerialIn(pathname) !== null ||
     isLivePath(pathname) ||
-    isKaraokePath(pathname) ||
     isRoomPath(pathname) ||
     isOwnPath(pathname)
   );
 }
 
 /** What `App` shows for an address, in the order it checks (`Authenticated`). */
-export type AppView = "card" | "watch" | "checking" | "karaoke" | "her" | "own" | "member" | "front" | "token" | "admin";
+export type AppView = "card" | "watch" | "checking" | "her" | "own" | "member" | "front" | "token" | "admin";
 
 export function appViewOf(path: string, auth: AuthState, tokenLogin: boolean): AppView {
   if (cardSerialIn(path) !== null) return "card";
   if (isLivePath(path)) return "watch";
   if (auth.status === "checking") return "checking";
-  // Singing and her room are for someone logged in with Discord: a member, or an admin as one.
+  // Her room is for someone logged in with Discord: a member, or an admin as one.
   const discordAdmin = auth.status === "signed_in" && auth.session.method === "discord";
   const member = auth.status === "public" ? auth.member : null;
-  if (isKaraokePath(path) && (member !== null || discordAdmin)) return "karaoke";
   if (isRoomPath(path) && (member !== null || discordAdmin)) return "her";
   if (discordAdmin && isOwnPath(path)) return "own";
   if (auth.status === "public" && !tokenLogin) return member !== null ? "member" : "front";
@@ -86,8 +83,7 @@ export type HistoryAction = "PUSH" | "REPLACE" | "BACK" | "FORWARD" | "GO";
  * Whether `App` should fade this change of address itself. A replace (a redirect, a cleaned-up
  * address) and a change of query alone do not. The admin panel's own pages are the router's; the
  * one way out of it, to an admin's own page, is faded where it starts (`Shell`), since the router
- * would draw its not-found page before `App` switches. Moving inside singing (its rooms) is the
- * page's own business.
+ * would draw its not-found page before `App` switches.
  */
 export function isAppPageChange(
   action: HistoryAction,
@@ -99,7 +95,7 @@ export function isAppPageChange(
   return from.view !== to.view || TABBED.includes(from.view);
 }
 
-/** The pages a link may open without loading the page again; singing and the panel load anew. */
+/** The pages a link may open without loading the page again; the panel loads anew. */
 const LINKED: readonly AppView[] = ["member", "own", "her", "watch", "card"];
 
 /** Her pages, as opposed to anything else on the origin (`/api/…`, a picture, a file). */

@@ -172,9 +172,9 @@ export const GameConfigSchema = z.object({
    */
   end_events: z.array(z.string()).default(["disconnected"]),
   /**
-   * Games the director plays: the adapter's executor has goals (Minecraft). Others (Threads,
-   * which has no goals and stays disabled, v2 §3.8) are refused by `game start`; when they come
-   * back they get their own activity loop instead of the director.
+   * Games the director plays: the adapter's executor has goals (Minecraft). Others, which have
+   * no goals, are refused by `game start`; they would get their own activity loop instead of the
+   * director.
    */
   directed_games: z.array(z.string()).default(["minecraft"]),
   /**

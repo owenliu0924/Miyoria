@@ -1,8 +1,8 @@
 # [routing] of the sing worker (docs/design/v5-hostd.md §15). Kept beside service.toml rather than in
 # it: an older hostd rejects an unknown table in service.toml and would disable the worker.
 #
-# job: every cover (and every karaoke song) is a unit of its own; Core sends each to the host that
-# would have it back soonest. One at a time per worker; its /health says busy and queued.
+# job: every cover is a unit of its own; Core sends each to the host that would have it back
+# soonest. One at a time per worker; its /health says busy and queued.
 class = "job"
 latency = "batch"
 concurrency = 1

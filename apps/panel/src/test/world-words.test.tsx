@@ -276,8 +276,8 @@ describe("a profile with other words", () => {
 describe("the panel's sources", () => {
   const root = join(__dirname, "..");
   // The first character's own landing page and art, the exchange's dev-only demo data (it stands
-  // in for the Core, with the first character's data), and the karaoke pages (not converted here).
-  const left = [/^pages[\\/]public[\\/]landing[\\/]Landing\.tsx$/, /^pages[\\/]public[\\/]exchange[\\/]demo\.tsx$/, /^pages[\\/]public[\\/]karaoke[\\/]/, /^lib[\\/]world\.ts$/, /\.test\.tsx?$/, /^test[\\/]/];
+  // in for the Core, with the first character's data).
+  const left = [/^pages[\\/]public[\\/]landing[\\/]Landing\.tsx$/, /^pages[\\/]public[\\/]exchange[\\/]demo\.tsx$/, /^lib[\\/]world\.ts$/, /\.test\.tsx?$/, /^test[\\/]/];
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => {
       const p = join(dir, f);

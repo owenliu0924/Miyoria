@@ -67,10 +67,6 @@ export const STAGE_LABELS: Readonly<Record<string, string>> = {
   beats: "抓節拍",
   lyrics: "找歌詞",
   video: "下載影片",
-  reference: "分析旋律",
-  encode: "製作伴奏",
-  lyrics_asr: "對歌詞",
-  lyrics_align: "對歌詞",
   fetch: "拿歌中",
   [UNREACHABLE_STAGE]: UNREACHABLE_LABEL,
 };

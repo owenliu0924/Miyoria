@@ -347,12 +347,6 @@ describe("obs-setup", () => {
     expect(obs.inputs.get(SOURCES.backdropSing)?.settings.url).toBe(
       "http://127.0.0.1:7884/overlay/?layer=backdrop&layout=sing",
     );
-    // The overlay pages' sound (the karaoke scene's backing and relayed voice) is in OBS's mix;
-    // the backdrops make none.
-    expect(obs.inputs.get(SOURCES.overlay)?.settings.reroute_audio).toBe(true);
-    expect(obs.inputs.get(SOURCES.overlaySing)?.settings.reroute_audio).toBe(true);
-    expect(obs.inputs.get(SOURCES.backdrop)?.settings.reroute_audio).toBe(false);
-    expect(obs.inputs.get(SOURCES.backdropSing)?.settings.reroute_audio).toBe(false);
     expect(obs.inputs.get(SOURCES.model)?.settings).toMatchObject({
       window: VTS_WINDOW,
       allow_transparency: true,
@@ -395,13 +389,12 @@ describe("obs-setup", () => {
       SOURCES.model,
       SOURCES.overlay,
     ]);
-    // The existing overlay kept its place but points at this Stage now, its sound in OBS's mix.
+    // The existing overlay kept its place but points at this Stage now.
     expect(obs.inputs.get(SOURCES.overlay)?.settings.url).toBe(OPTIONS.overlayUrl);
-    expect(obs.inputs.get(SOURCES.overlay)?.settings.reroute_audio).toBe(true);
     expect(steps).toContainEqual({
       op: "set_input",
       name: SOURCES.overlay,
-      settings: { url: OPTIONS.overlayUrl, reroute_audio: true },
+      settings: { url: OPTIONS.overlayUrl },
     });
     expect(steps.filter((s) => s.op === "hide").map((s) => s.source)).toEqual([
       "視窗擷取 3",
@@ -409,25 +402,6 @@ describe("obs-setup", () => {
     ]);
     expect(obs.inputs.has("Minecraft 遊戲")).toBe(true);
     expect(steps.some((s) => s.op === "create_input" && s.name === SOURCES.overlay)).toBe(false);
-  });
-
-  it("builds a Threads scene when the threads role has one", async () => {
-    const obs = new FakeObs();
-    await run(obs, { scenes: { ...OPTIONS.scenes, threads: "Threads" } });
-    expect(obs.order("Threads")).toEqual([
-      SOURCES.backdrop,
-      SOURCES.threads,
-      SOURCES.model,
-      SOURCES.overlay,
-    ]);
-    expect(obs.inputs.get(SOURCES.threads)).toMatchObject({
-      kind: "window_capture",
-      settings: { window: "Miyoria Threads:Chrome_WidgetWin_1:chrome.exe" },
-    });
-    // Without the role there is no such scene.
-    const none = new FakeObs();
-    await run(none);
-    expect(none.scenes.has("Threads")).toBe(false);
   });
 
   it("scales the layout to OBS's base resolution", async () => {

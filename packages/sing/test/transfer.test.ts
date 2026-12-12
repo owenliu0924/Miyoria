@@ -241,16 +241,4 @@ describe("song worker file transfers", () => {
     expect(worker.seen.at(-1)).toEqual({ range: null, ifRange: null });
     expect(hash(await readFile(dest))).toBe(hash(BODY));
   });
-
-  it("karaoke files are bounded by progress the same way", async () => {
-    worker.plan = { ...defaultPlan(), stallAt: 16_384 };
-    const error = await rejection(
-      client(300).karaokeFile("k1", "karaoke.m4a", join(dir, "k1", "karaoke.m4a")),
-    );
-    expect((error as SingWorkerError).message).toMatch(/karaoke k1\/karaoke\.m4a stopped arriving/);
-    worker.plan = { ...defaultPlan(), chunk: 8_192, gapMs: 40 };
-    const dest = join(dir, "k1", "karaoke.m4a");
-    await client(2_000).karaokeFile("k1", "karaoke.m4a", dest);
-    expect(hash(await readFile(dest))).toBe(hash(BODY));
-  });
 });

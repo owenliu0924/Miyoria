@@ -4,7 +4,7 @@
 // adds the worker's token and relays it over a host's control link when the worker is not
 // reachable directly.
 //
-// Files (a song's audio and video, a karaoke song's files) are bounded by progress, not by a total:
+// Files (a song's audio and video) are bounded by progress, not by a total:
 // the answer must come within the stall time, and then the bytes must keep coming (none for
 // `stallMs` and the transfer is given up), so a slow link that works finishes however long the
 // file is (2026-11-19: a 4-minute song's raw audio over a friend's home upload took longer than
@@ -27,13 +27,6 @@ import { dirname } from "node:path";
 import {
   type WORKERS_SING_PCM_TRACKS,
   WorkersHealthSchema,
-  type WorkersKaraokeKeyReply,
-  WorkersKaraokeKeyReplySchema,
-  type WorkersKaraokeStreamAnswer,
-  WorkersKaraokeStreamAnswerSchema,
-  type WorkersKaraokeStreamRequest,
-  type WorkersKaraokeVoicePitch,
-  WorkersKaraokeVoicePitchSchema,
   type WorkersSingGpuContext,
   WorkersSingGpuStatusSchema,
   type WorkersSingJob,
@@ -133,28 +126,6 @@ export interface SingWorker {
    * machine. A transfer that broke leaves `<dest>.part`, which the next call resumes when it can.
    */
   download(song: string, file: string, dest: string, signal?: AbortSignal): Promise<void>;
-  /** Saves one of a karaoke song's files (`GET /karaoke/{id}/files/{name}`) to `dest`. */
-  karaokeFile(song: string, file: string, dest: string, signal?: AbortSignal): Promise<void>;
-  /** Has a karaoke song's backing made in another key (`POST /karaoke/{id}/keys`). */
-  karaokeKey(
-    song: string,
-    semitones: number,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeKeyReply>;
-  /**
-   * The pitch of a singer's recording (`POST /karaoke/voice`, the raw recording as the body): any
-   * worker can read it; it deletes the recording before it answers.
-   */
-  karaokeVoice(
-    bytes: Uint8Array,
-    type: string,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeVoicePitch>;
-  /** One batch of a karaoke room's live voice streams (`POST /karaoke/stream`). */
-  karaokeStream(
-    request: WorkersKaraokeStreamRequest,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeStreamAnswer>;
   /** `null` when healthy, else why not. */
   health(signal?: AbortSignal): Promise<string | null>;
 }
@@ -413,73 +384,6 @@ export class HttpSingWorker implements SingWorker {
       dest,
       signal,
     );
-  }
-
-  karaokeFile(song: string, file: string, dest: string, signal?: AbortSignal): Promise<void> {
-    return this.#save(
-      `/karaoke/${encodeURIComponent(song)}/files/${encodeURIComponent(file)}`,
-      `karaoke ${song}/${file}`,
-      dest,
-      signal,
-    );
-  }
-
-  async karaokeKey(
-    song: string,
-    semitones: number,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeKeyReply> {
-    // Rubber Band on a whole song takes a while on the worker's CPU.
-    const res = await this.#call(
-      `/karaoke/${encodeURIComponent(song)}/keys`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ semitones }),
-      },
-      Math.max(this.#timeoutMs * 20, 180_000),
-      signal,
-    );
-    const parsed = WorkersKaraokeKeyReplySchema.safeParse(await res.json());
-    if (!parsed.success) throw new SingWorkerError("song worker sent a malformed key answer");
-    return parsed.data;
-  }
-
-  async karaokeVoice(
-    bytes: Uint8Array,
-    type: string,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeVoicePitch> {
-    // Reading the pitch of a song-long recording takes seconds on the card, more on the CPU.
-    const res = await this.#call(
-      "/karaoke/voice",
-      { method: "POST", headers: { "content-type": type }, body: bytes as Uint8Array<ArrayBuffer> },
-      Math.max(this.#timeoutMs * 20, 180_000),
-      signal,
-    );
-    const parsed = WorkersKaraokeVoicePitchSchema.safeParse(await res.json());
-    if (!parsed.success) throw new SingWorkerError("song worker sent a malformed pitch");
-    return parsed.data;
-  }
-
-  async karaokeStream(
-    request: WorkersKaraokeStreamRequest,
-    signal?: AbortSignal,
-  ): Promise<WorkersKaraokeStreamAnswer> {
-    // The caller bounds it (a batch every half second): a slow answer is dropped by its signal.
-    const res = await this.#call(
-      "/karaoke/stream",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(request),
-      },
-      this.#timeoutMs,
-      signal,
-    );
-    const parsed = WorkersKaraokeStreamAnswerSchema.safeParse(await res.json());
-    if (!parsed.success) throw new SingWorkerError("song worker sent a malformed stream answer");
-    return parsed.data;
   }
 
   /**

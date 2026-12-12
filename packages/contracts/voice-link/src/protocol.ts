@@ -25,17 +25,13 @@ export const VOICE_LINK_CLOSE = {
  * lip-sync levels follow for a play started with `levels`, sent before the `PLAYBACK` frame of
  * the same length it goes with.
  *
- * A watched stream (the `watch` capability) has two more, node → Core. `SNAPSHOT`:
- * `[tag][id: u32 LE][JPEG]`, the picture a `watch_snapshot` with that `id` asked for.
- * `WATCH_AUDIO`: `[tag][id: u32 LE][PCM s16le mono 16 kHz]`, the stream's sound; `id` is 0, one
- * stream is watched at a time.
+ * `0x04` and `0x05` were the frames of a watched stream (the removed `watch` capability): not
+ * to be reused.
  */
 export const VOICE_LINK_FRAME = {
   CAPTURE: 0x01,
   PLAYBACK: 0x02,
   LEVELS: 0x03,
-  SNAPSHOT: 0x04,
-  WATCH_AUDIO: 0x05,
 } as const;
 
 /** Bytes before the PCM of a binary frame: the tag and the id. */
@@ -61,11 +57,9 @@ export const VOICE_LINK_LIMITS = {
 /**
  * Optional features a node announces in `hello.capabilities`. Core sends a feature's messages only
  * to a node that announced it; names it does not know are ignored on both sides.
- * `play_duck`: `play_duck`. `play_pause`: `play_pause` and `play_resume`. `watch`: `watch_start`,
- * `watch_stop` and `watch_snapshot`, answered with `watch`, `watch_snapshot_failed` and the
- * `SNAPSHOT` and `WATCH_AUDIO` frames.
+ * `play_duck`: `play_duck`. `play_pause`: `play_pause` and `play_resume`.
  */
-export const VOICE_LINK_CAPABILITIES = ["play_duck", "play_pause", "watch"] as const;
+export const VOICE_LINK_CAPABILITIES = ["play_duck", "play_pause"] as const;
 
 /**
  * Writes the header of a binary frame into its first `VOICE_LINK_FRAME_HEADER_BYTES` bytes.

@@ -70,7 +70,6 @@ import { fortuneRpc } from "./fortune-routes.js";
 import { giftsAdminRpc, giftsPublicRpc, giftsRpc } from "./gift-routes.js";
 import { githubLinkRpc } from "./github-link.js";
 import { selfRpc, worldRpc } from "./inner.js";
-import { karaokeAdminRpc, karaokeRefusals, karaokeRoomsRpc, karaokeRpc } from "./karaoke-routes.js";
 import { digestRpc, knowledgeRpc, reflectionRpc } from "./learning.js";
 import { lifeRpc } from "./life.js";
 import { livePatRpc } from "./live.js";
@@ -145,9 +144,6 @@ export const router = os.router({
   gifts: giftsRpc,
   giftsAdmin: giftsAdminRpc,
   giftsPublic: giftsPublicRpc,
-  karaoke: karaokeRpc,
-  karaokeAdmin: karaokeAdminRpc,
-  karaokeRooms: karaokeRoomsRpc,
   room: roomRpc,
   reports: reportsRpc,
   githubLink: githubLinkRpc,
@@ -189,7 +185,7 @@ export function defaultResponseCheck(env: NodeJS.ProcessEnv = process.env): Resp
   return FROM_SOURCE ? "strict" : "production";
 }
 
-/** The groups of the public side (`[modules.api.public]`): the public views and the member pages (the cards, the wallet, fortune, the market, karaoke and its rooms are member pages too). */
+/** The groups of the public side (`[modules.api.public]`): the public views and the member pages (the cards, the wallet, fortune, the market are member pages too). */
 const PUBLIC_SIDE = new Set([
   "public",
   "push",
@@ -202,8 +198,6 @@ const PUBLIC_SIDE = new Set([
   "exchange",
   "gifts",
   "giftsPublic",
-  "karaoke",
-  "karaokeRooms",
   "room",
   "githubLink",
   "memberFiles",
@@ -445,8 +439,6 @@ export function tableRoutes(state: ApiState, table: AnyRouter, options: RpcOptio
     const input = def.inputSchema;
     const body = input instanceof z.ZodObject && "body" in input.shape;
     const stream = eventRouteSchemas(def.outputSchema) !== undefined;
-    // Karaoke's own warn log of a refused result (the rate limit and the input check included).
-    const refused = karaokeRefusals(path);
     routes.push({
       method: (def.route.method ?? "POST") as Method,
       path: honoPath(def.route.path ?? ""),
@@ -454,17 +446,6 @@ export function tableRoutes(state: ApiState, table: AnyRouter, options: RpcOptio
       member: meta.audience === "member",
       group: tableGroup(path, meta),
       handler: async (c) => {
-        if (refused !== null) {
-          try {
-            if (meta.permission !== null)
-              requirePermission(state, c, meta.permission, meta.refusal);
-            if (meta.limited) limitMember(state, c);
-            return await serve(handler, state, c, body, meta.maxBody);
-          } catch (error) {
-            refused(c, error);
-            throw error;
-          }
-        }
         if (meta.permission !== null) requirePermission(state, c, meta.permission, meta.refusal);
         if (meta.limited) limitMember(state, c);
         if (!stream) return serve(handler, state, c, body, meta.maxBody);

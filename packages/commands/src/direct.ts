@@ -31,7 +31,7 @@ export interface ReplySink {
   ): Promise<MessageRef>;
   /**
    * Replaces a card sent with `sendCard` (its first message) with `reply`, never pinging anyone:
-   * a notice that changes once posted, like a karaoke room's that ends.
+   * a notice that changes once posted.
    */
   editCard?(message: MessageRef, reply: CommandReply, signal?: AbortSignal): Promise<void>;
 }

@@ -616,10 +616,10 @@ function mePages(policyUrl: string | null, her: Character, coin: string): PanelP
       ],
     },
     {
-      // The economy's second generation (quests, titles, predictions, her room). Commands come from the economy module; without it the page is hidden. 唱 K is the karaoke module's.
+      // The economy's second generation (quests, titles, predictions, her room). Commands come from the economy module; without it the page is hidden.
       id: "play",
       label: "一起玩",
-      description: "每日任務、稱號、預測、她的房間、唱 K",
+      description: "每日任務、稱號、預測、她的房間",
       refresh: true,
       status: [{ path: "me quests", label: "今天的任務" }],
       actions: [
@@ -648,7 +648,6 @@ function mePages(policyUrl: string | null, her: Character, coin: string): PanelP
             fields: [field("item", "要出錢的東西（名字或代號）"), field("amount", `出多少${coin}`)],
           },
         },
-        { id: "karaoke", label: "唱 K", path: "me karaoke" },
       ],
     },
     {

@@ -50,8 +50,8 @@
 // An auction lot that closed is one `market.lot_closed`, a lottery week drawn or refunded one
 // `market.lottery_drawn` (`MARKET_EVENTS`): money records, for the owner, kept.
 //
-// A karaoke singing that Core scored is one `karaoke.scored` (`KARAOKE_EVENTS`), appended with its
-// result: in the singer's DM scope, kept a year like the cards.
+// A karaoke singing that Core scored was one `karaoke.scored` (`KARAOKE_EVENTS`): in the singer's DM
+// scope, kept a year like the cards. Online karaoke is gone; the definition stays for the old ones.
 //
 // A definition named `<prefix>.*` is a family: it gives its scope and tier to every type under
 // `<prefix>.` that has no definition of its own (`audit.module.disable` takes `audit.*`'s).

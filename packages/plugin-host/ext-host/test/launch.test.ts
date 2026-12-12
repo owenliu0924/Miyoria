@@ -185,7 +185,7 @@ describe("launch spec", () => {
   it("game adapters the owner allows here: the first-party ones by default, others by config", () => {
     const dir = mkdtempSync(join(tmpdir(), "miyoria-adapters-"));
     try {
-      for (const id of ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads", "someone.game"]) {
+      for (const id of ["miyoria.minecraft", "miyoria.neuro", "someone.game"]) {
         const sub = join(dir, id);
         mkdirSync(sub);
         writeFileSync(
@@ -208,13 +208,11 @@ describe("launch spec", () => {
       expect(placed("")).toEqual({
         "miyoria.minecraft": "host",
         "miyoria.neuro": "host",
-        "miyoria.threads": "host",
         "someone.game": "denied",
       });
       expect(placed('host_game_adapters = ["someone.game"]')).toEqual({
         "miyoria.minecraft": "denied",
         "miyoria.neuro": "denied",
-        "miyoria.threads": "denied",
         "someone.game": "host",
       });
       expect(placed('[extensions."someone.game"]\nrun_in = "host"')).toMatchObject({

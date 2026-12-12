@@ -33,11 +33,7 @@ describe("config", () => {
     expect(runtimeCommand(host, "node")).toBe("node");
     expect(hostConfigFromConfig(Config.fromValue({})).dirs).toEqual(["extensions"]);
     // The first-party game adapters, unless the owner says otherwise.
-    expect(host.host_game_adapters).toEqual([
-      "miyoria.minecraft",
-      "miyoria.neuro",
-      "miyoria.threads",
-    ]);
+    expect(host.host_game_adapters).toEqual(["miyoria.minecraft", "miyoria.neuro"]);
     const none = Config.fromToml("[modules.extensions]\nhost_game_adapters = []");
     expect(hostConfigFromConfig(none).host_game_adapters).toEqual([]);
   });

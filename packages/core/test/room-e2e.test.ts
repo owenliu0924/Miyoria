@@ -122,7 +122,6 @@ function config(db: string, api: number, stub: string): string {
     "mcp",
     "game",
     "game.chat",
-    "karaoke",
     "market",
     "exchange",
     "extensions",

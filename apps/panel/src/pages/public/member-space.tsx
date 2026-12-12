@@ -11,8 +11,8 @@
 //
 // The member area shares one choice (`MemberSpaceProvider`): every block reads the same server, and
 // the choice is drawn once, at the top of a tab that has something per server (`MemberSpaceBar`).
-// Inside it a block's own `SpacePicker` draws nothing. Elsewhere (the karaoke page) a block keeps
-// its own choice and its own picker, as before.
+// Inside it a block's own `SpacePicker` draws nothing. Elsewhere a block keeps its own choice and
+// its own picker, as before.
 
 import { useQuery } from "@tanstack/react-query";
 import { Server } from "lucide-react";

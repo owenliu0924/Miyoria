@@ -50,7 +50,6 @@ export {
   NODE_TOGGLE,
   NODE_VIEW,
   PATHS as COMMAND_PATHS,
-  PRIVACY_ROUTES,
 } from "./commands.js";
 export {
   type ActionsConfig,
@@ -93,9 +92,6 @@ export {
   PRIVACY_PROFILE,
   Privacy,
   type PrivacyChoices,
-  PrivacyChoicesKey,
-  type PrivacyChoicesService,
-  type PrivacyListener,
   privacyKey,
 } from "./privacy.js";
 export { effectiveLimits, type Limits, RateLimiter, tightened } from "./rate.js";

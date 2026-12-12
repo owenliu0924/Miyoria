@@ -12,11 +12,7 @@ import { GAME_ADAPTER_KIND, type Permissions } from "./manifest.js";
  * The first-party game adapters in `extensions/`: the default of `host_game_adapters`, so an
  * install that never wrote the key runs them on this machine as before.
  */
-export const DEFAULT_HOST_GAME_ADAPTERS: readonly string[] = [
-  "miyoria.minecraft",
-  "miyoria.neuro",
-  "miyoria.threads",
-];
+export const DEFAULT_HOST_GAME_ADAPTERS: readonly string[] = ["miyoria.minecraft", "miyoria.neuro"];
 
 /**
  * `[modules.extensions]`.
@@ -25,7 +21,7 @@ export const DEFAULT_HOST_GAME_ADAPTERS: readonly string[] = [
  * [modules.extensions]
  * dirs = ["extensions"]
  * dev = true            # restart an extension when its files change
- * host_game_adapters = ["miyoria.minecraft", "miyoria.neuro", "miyoria.threads"]
+ * host_game_adapters = ["miyoria.minecraft", "miyoria.neuro"]
  * ```
  */
 export const HostConfigSchema = z.object({

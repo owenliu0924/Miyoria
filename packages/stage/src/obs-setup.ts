@@ -5,8 +5,7 @@
 // What it builds (sizes at 1920x1080, scaled to OBS's base resolution):
 //
 // * browser sources for the overlay's backdrop (`?layer=backdrop`, `&layout=sing`) and the overlay
-//   itself (plain and `?layout=sing`), the overlay's sound in OBS's mix (`reroute_audio`: its
-//   karaoke scene plays the round's backing and the relayed singer's voice);
+//   itself (plain and `?layout=sing`);
 // * `VTube Studio 透明`: a game capture of VTube Studio with transparency (VTube Studio itself
 //   must use a transparent background, which no API can set);
 // * the song video media source inside the frame scene `◇ 影片框`, rounded by an image mask
@@ -47,15 +46,6 @@ export const SING = {
 /** Her model in the corner of the game scene. */
 export const GAME_MODEL = { x: 1320, y: 732, width: 576, height: 324 } as const;
 
-/** The Threads scene: her browser window on the left, her model standing at the right. */
-export const THREADS = {
-  window: { x: 120, y: 40, width: 760, height: 1000 },
-  model: { x: 600, y: 200, width: 1600, height: 900 },
-} as const;
-
-/** The Threads extension's browser window (an app window titled `Miyoria Threads`). */
-export const THREADS_WINDOW = "Miyoria Threads:Chrome_WidgetWin_1:chrome.exe";
-
 /** The frame the layout is designed at. */
 const DESIGN_WIDTH = 1920;
 
@@ -66,7 +56,6 @@ export const SOURCES = {
   overlaySing: "Miyoria Overlay · 唱歌",
   model: "VTube Studio 透明",
   frame: "◇ 影片框",
-  threads: "Miyoria Threads 視窗",
 } as const;
 
 /** The image mask filter that rounds the song video. */
@@ -85,8 +74,8 @@ export interface ObsSetupOptions {
   videoSource: string;
   /** Where the mask image goes (absolute). */
   maskPath: string;
-  /** Scene of each role (`[modules."stage.link".scenes] roles`); `game` and `threads` may be absent. */
-  scenes: { sing: string; chat: string; game: string | null; threads?: string | null };
+  /** Scene of each role (`[modules."stage.link".scenes] roles`); `game` may be absent. */
+  scenes: { sing: string; chat: string; game: string | null };
   /** Place the items again even when they exist. */
   relayout: boolean;
 }
@@ -371,32 +360,24 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
     steps.push({ op: "create_scene", scene });
   };
 
-  /**
-   * A browser source of the overlay page. `audio`: the page's sound is an OBS audio source
-   * ("Control audio via OBS"), in the mix the stream and Go Live carry; else it would play on the
-   * PC's output device and reach the stream only through a desktop audio capture, if there is one.
-   */
-  const browser = (query: string, audio = false) => ({
+  const browser = (query: string) => ({
     url: pageUrl(options.overlayUrl, query),
     width: W,
     height: H,
     shutdown: false,
     restart_when_active: false,
-    reroute_audio: audio,
+    reroute_audio: false,
     css: "",
   });
 
-  // The overlay pages show the karaoke scene, which plays the round's backing and the relayed
-  // singer's voice (docs/design/karaoke.md 「做了什麼第五步」): their sound goes into OBS's mix. Only
-  // the source in the scene on air is heard there. The backdrop layers make no sound.
   const want: Record<string, { kind: string; settings: Record<string, unknown> }> = {
     [SOURCES.backdrop]: { kind: "browser_source", settings: browser("?layer=backdrop") },
     [SOURCES.backdropSing]: {
       kind: "browser_source",
       settings: browser("?layer=backdrop&layout=sing"),
     },
-    [SOURCES.overlay]: { kind: "browser_source", settings: browser("", true) },
-    [SOURCES.overlaySing]: { kind: "browser_source", settings: browser("?layout=sing", true) },
+    [SOURCES.overlay]: { kind: "browser_source", settings: browser("") },
+    [SOURCES.overlaySing]: { kind: "browser_source", settings: browser("?layout=sing") },
     [SOURCES.model]: {
       kind: "game_capture",
       settings: {
@@ -405,17 +386,6 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
         priority: 2,
         allow_transparency: true,
         capture_cursor: false,
-      },
-    },
-    [SOURCES.threads]: {
-      kind: "window_capture",
-      // Matched by its title first; only the page, not the window frame.
-      settings: {
-        window: THREADS_WINDOW,
-        priority: 1,
-        method: 2,
-        client_area: true,
-        cursor: false,
       },
     },
     [options.videoSource]: {
@@ -435,8 +405,8 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
   const keep: Record<string, string[]> = {
     [SOURCES.backdrop]: ["url"],
     [SOURCES.backdropSing]: ["url"],
-    [SOURCES.overlay]: ["url", "reroute_audio"],
-    [SOURCES.overlaySing]: ["url", "reroute_audio"],
+    [SOURCES.overlay]: ["url"],
+    [SOURCES.overlaySing]: ["url"],
     [SOURCES.model]: ["allow_transparency"],
   };
   for (const [name, fields] of Object.entries(keep)) {
@@ -584,22 +554,6 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
       ],
     );
     hideOtherVts(game);
-  }
-
-  // ---- threads: backdrop, her browser window, her model, the overlay
-  const threads = options.scenes.threads ?? null;
-  if (threads !== null) {
-    ensureScene(threads);
-    layout(
-      threads,
-      [{ source: SOURCES.backdrop, transform: full }],
-      [
-        { source: SOURCES.threads, transform: fitInto(THREADS.window) },
-        { source: SOURCES.model, transform: fitInto(THREADS.model) },
-        { source: SOURCES.overlay, transform: full },
-      ],
-    );
-    hideOtherVts(threads);
   }
   return steps;
 }

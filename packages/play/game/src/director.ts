@@ -816,7 +816,7 @@ export class Director {
     return `遊戲還在開,開好後就做:${goal}。`;
   }
 
-  /** Refuses games the director does not play (no goals: Threads, v2 §3.8). */
+  /** Refuses games the director does not play (no goals). */
   #directed(game: string): void {
     if (!this.#cfg.directed_games.includes(game)) {
       throw new GameError(

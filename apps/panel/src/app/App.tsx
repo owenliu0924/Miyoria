@@ -47,9 +47,6 @@ import {
 } from "./session";
 
 
-/** Singing on the member's own (`/karaoke`): its screens and its audio, loaded when opened. */
-const KaraokePage = lazy(() => import("@/pages/public/karaoke/KaraokePage"));
-
 /** Her room (`/her`): a member alone with her, loaded when opened. */
 const loadRoom = () => import("@/pages/public/room/RoomPage");
 const LazyRoom = lazy(loadRoom);
@@ -338,21 +335,8 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
     return <div className="min-h-svh" aria-busy="true" aria-label="確認登入狀態中" />;
   }
 
-  // Singing, for someone logged in with Discord: a member, or an admin as a member. Anyone else
+  // Her room, for someone logged in with Discord: a member, or an admin as a member. Anyone else
   // gets what `/` would show.
-  if (view === "karaoke") {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
-          <PushProvider audience="member">
-            <KaraokePage member={member ?? undefined} home={discordAdmin ? OWN_PAGE : "/"} />
-          </PushProvider>
-        </Suspense>
-      </QueryClientProvider>
-    );
-  }
-
-  // Her room, for the same people as singing; anyone else gets what `/` would show.
   if (view === "her") {
     return (
       <QueryClientProvider client={queryClient}>

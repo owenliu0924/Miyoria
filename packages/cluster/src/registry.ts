@@ -739,7 +739,7 @@ export class EndpointRegistry {
   }
 
   /**
-   * Starts a session of `capability` under `key` (a karaoke room, a call): the endpoint nearest
+   * Starts a session of `capability` under `key` (a call): the endpoint nearest
    * Core among those that take new work (for `realtime`, the same machine, then the lowest round
    * trip; otherwise `order` first), and it stays there (`session`) until it ends or its endpoint
    * goes; another endpoint is only for the next session.

@@ -131,6 +131,8 @@ export const STORE_PLUGINS: readonly StorePlugin<unknown>[] = [
   giftTables,
   heartTables,
   initiativeTables,
+  // Online karaoke is gone; its tables stay, so a database that has them still opens and
+  // migrates, and people's rows in them are still exported, merged and forgotten.
   karaokeTables,
   marketTables,
   memoryTables,

@@ -383,20 +383,10 @@ export {
   LegacySnapshotSchema,
 } from "./identity.js";
 export {
-  KARAOKE_BUS_EVENTS,
   KARAOKE_EVENTS,
   KaraokeScored,
   type KaraokeScoredData,
   KaraokeScoredSchema,
-  KaraokeStage,
-  type KaraokeStageData,
-  KaraokeStageLyrics,
-  type KaraokeStageLyricsData,
-  KaraokeStageLyricsSchema,
-  KaraokeStageSchema,
-  KaraokeStageVoice,
-  type KaraokeStageVoiceData,
-  KaraokeStageVoiceSchema,
 } from "./karaoke.js";
 export {
   LlmBudget,
@@ -636,10 +626,6 @@ export {
   VoiceUpcoming,
   type VoiceUpcomingData,
   VoiceUpcomingSchema,
-  VoiceWatch,
-  type VoiceWatchData,
-  VoiceWatchSchema,
-  WatchStateSchema,
 } from "./voice.js";
 export {
   ImagegenJob,

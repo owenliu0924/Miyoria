@@ -30,7 +30,7 @@ export const ISSUED_REASONS: readonly string[] = [
   "quest",
   "play",
   "achievement",
-  // Karaoke rooms (docs/design/karaoke.md 「做了什麼第四步」): a round's winner and its finishers.
+  // Karaoke rooms, while there were any (removed; old rows): a round's winner and its finishers.
   KARAOKE_REASONS.prize,
   KARAOKE_REASONS.finish,
   // The exchange's real instruments: a sale mints the position's value back (the house pays).

@@ -46,7 +46,7 @@ export const SingConfigSchema = z
     /** HTTP timeout of one worker call (files are bounded by `fetch_stall_secs` instead). */
     timeout_secs: z.number().positive().default(10),
     /**
-     * A file from the worker (a song's audio or video, a karaoke song's files) is given up when no
+     * A file from the worker (a song's audio or video) is given up when no
      * byte of it came for this long, however long the whole file takes on a slow link.
      */
     fetch_stall_secs: z.number().positive().default(30),

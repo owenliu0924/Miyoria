@@ -259,22 +259,6 @@ class FakeWorker implements SingWorker {
     this.downloaded.push({ song, file, dest });
   }
 
-  async karaokeFile(song: string): Promise<void> {
-    throw new SingWorkerError(`no karaoke ${song}`, { status: 404 });
-  }
-
-  async karaokeKey(song: string): Promise<never> {
-    throw new SingWorkerError(`no karaoke ${song}`, { status: 404 });
-  }
-
-  async karaokeVoice(): Promise<never> {
-    throw new SingWorkerError("no voice", { status: 503 });
-  }
-
-  async karaokeStream(): Promise<never> {
-    throw new SingWorkerError("not found", { status: 404 });
-  }
-
   async health(): Promise<string | null> {
     return this.off ? "song worker unreachable" : null;
   }

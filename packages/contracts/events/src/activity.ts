@@ -86,7 +86,7 @@ export const HerActivitySchema = z
     z.object({ type: z.literal("idle"), since: TimestampSchema }),
     z.object({
       type: BusyActivityTypeSchema,
-      /** The song, the game (`minecraft`) or the site (`threads`); `null` for `chatting`. */
+      /** The song, the game (`minecraft`) or the site she reads; `null` for `chatting`. */
       target: z.string().nullable(),
       phase: ActivityPhaseSchema,
       /** The transition in flight, or the one that failed. */

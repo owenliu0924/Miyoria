@@ -71,12 +71,10 @@ export {
   type FillerDeps,
   trim,
 } from "./filler.js";
-export { Hearing, type HearingDeps, type StreamHearing, StreamHearingKey } from "./hearing.js";
 export {
   type GoLiveState,
   type GoLiveStatus,
   VoiceLinkError,
-  type WatchStatus,
 } from "./link/conn.js";
 export {
   type AudioEvent,
@@ -90,7 +88,6 @@ export {
   VoiceLinkKey,
   type VoiceLinkOptions,
   voiceContext,
-  WATCH_TOPIC,
 } from "./link/link.js";
 export { VOICE_LINK_PATH, VoiceLinkModule } from "./link/module.js";
 export {
