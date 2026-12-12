@@ -486,7 +486,7 @@ Stage 要直接碰 VTube Studio / OBS / 遊戲,所以原生在直播機執行,�
 - **之後再跑**:切到已經有的 `Miyoria` 設定檔和場景集合,只補上缺的東西;已經有的設定檔不會再被改(你在裡面調的 FPS、編碼器都留著)。要它重新設 1920x1080 和重播緩衝:`--profile-settings`。
 - **OBS 在推流、錄影、虛擬攝影機或重播緩衝開著時**,要切換場景集合或設定檔(或改設定檔)就拒絕並說要先停哪幾個:切換會打斷輸出。已經在 `Miyoria` 上、不用切換時照常補齊。
 - 選項:`--collection <名稱>` / `--profile <名稱>` 換名稱(預設取 `[stage.obs] collection` / `profile`,沒設是 `Miyoria`);`--here` 直接建在 OBS 目前的場景集合裡(以前的做法);`--no-profile` 不換設定檔;`--relayout` 把已經有的項目擺回預設位置。
-- **overlay 的聲音**:overlay 的兩個瀏覽器來源(`…/overlay/`、`…/overlay/?layout=sing`)勾「透過 OBS 控制音訊」(`reroute_audio`),已經有的再跑一次也會改成勾選:唱 K 房間的伴奏和播出的歌聲是 overlay 這一頁放的,要進 OBS 的混音,Go Live(`GOLIVE_AUDIO=true`)才帶得到。OBS 預設不監聽這個來源,直播機的喇叭聽不到;她的 TTS 不在 OBS 的混音裡,在語音頻道。見 [design/karaoke.md](design/karaoke.md)「做了什麼第五步」。
+- **overlay 的聲音**:overlay 這一頁沒有聲音,新建的兩個瀏覽器來源不勾「透過 OBS 控制音訊」(`reroute_audio`);以前的版本勾過的,`obs-setup` 不會去改它。
 - OBS 換場景集合時會先送 `CurrentSceneCollectionChanging`,這段時間送別的請求會失敗,所以它等 `CurrentSceneCollectionChanged`(設定檔是 `CurrentProfileChanged`)才繼續,30 秒沒等到就停下來、不再送任何東西;等 OBS 換好(有對話框先關掉)再跑一次就好。
 
 **執行時**:`[stage.obs] collection` 有設、OBS 卻在別的場景集合上時(Stage 連上 OBS 時和開始直播時檢查),Stage 不在 OBS 建任何東西(包括自動建的字幕文字來源),也不幫你切換;log 記一次警告,狀態裡的 `obs_warning` 寫「OBS 不在「Miyoria」這份場景集合上(現在是「…」)」,面板「直播」和 `/stream status` 會顯示。`profile` 不一樣時只記一行 info(精華要的重播緩衝在設定檔裡)。
@@ -531,17 +531,7 @@ Stage 要直接碰 VTube Studio / OBS / 遊戲,所以原生在直播機執行,�
 - **管理**:面板 `/system/economy` 的「直播彈幕」一組能改開關、價格、字數、冷卻、每天幾則、畫面上幾則、顯示名字、多久告訴她一次;經濟的卡片有「今天彈幕」(顯示過的則數和收的魚幣)和「清空彈幕」(畫面上的拿掉,排隊中的退回)。不讓某個人發:`/admin person tag user:<他> tag:no_danmaku`(拿掉標籤就恢復),他會看到「你現在不能發彈幕」。她關台時排隊中的會自動清掉並退回。
 - **日誌**:`danmaku: cannot settle a line`、`danmaku: a refund was not posted`(下一輪再試)、`danmaku: sweep failed`、`danmaku: cannot write her note`。
 
-**唱 K(第一步,一個人)**(`[modules.karaoke]`,`packages/play/karaoke`,設計見 [design/karaoke.md](design/karaoke.md) 的「做了什麼(第一步)」):會員在 `/karaoke` 貼連結或打歌名,唱歌 worker 做伴唱軌和參考旋律,會員在自己的瀏覽器唱,唱完 Core 重算分數,她在講評頻道講一句。沒有房間、沒有直播畫面、沒有魚幣。
-
-- **要什麼**:`sing` 模組在跑、至少一台唱歌 worker(和翻唱同一批,同一套 failover;worker 要是這個分支的,看得懂 `purpose: "karaoke"`);會員頁要開(`[modules.api.public] enabled`)。沒有 worker 時只能唱已經準備好的歌,會員頁會說。worker 不用新的模型,只用翻唱已經有的分離、主唱、RMVPE 和歌詞查詢。
-- **設定**:`open`(會員能不能點歌和唱)、`max_song_secs`(480)、`daily_songs`(每人每天準備幾首新歌,10;已經準備好的不算)、`tolerance_cents`(50)、`comment`(她講評)、`comment_channel`(`"discord:<伺服器 id>:<頻道 id>"`,沒設就只讓她知道、不開口)、`cache_dir`(`data/karaoke`)。面板的 `/system/karaoke` 能改前六個。
-- **worker 那邊**:做出來的放在 worker 歌曲快取的 `_karaoke/k-<來源>/`(`karaoke.m4a`:伴奏加和聲,AAC 128 kbps 48 kHz 立體聲;`reference.json`;`meta.json`),不在 `GET /songs`(她翻唱過的歌)裡,跟著歌曲快取一起清。唱 K 的工作不會叫語音讓出顯卡:放不下就等,等太久就失敗。檔案從 `GET /karaoke/<id>/files/<名字>` 拿。
-- **Core 這邊**:準備好時把兩個檔案抓到 `cache_dir/<歌的 id>/`,一天沒人唱就刪,再唱時再從 worker 抓。瀏覽器拿檔案只能用 10 分鐘的簽名網址(綁這一次、這個檔、這個帳號,還要登入的 cookie),不能公開分享、沒有下載鍵;Core 重啟後舊的網址失效。音高軌(每秒 50 格、一格一個位元組)留 7 天;結果留著(「忘記我」一起刪)。
-- **API**:會員 `GET /api/member/karaoke`、`POST /api/member/karaoke/songs {text}`、`GET /api/member/karaoke/songs/{id}`、`POST /api/member/karaoke/songs/{id}/sessions`、`POST /api/member/karaoke/sessions/{id}/result`、`GET /api/member/karaoke/sessions/{id}`,檔案 `GET /api/member/karaoke/files/{session}/{name}?exp=&sig=`;owner `GET /api/karaoke/results`(最近的結果和「沒有驗證」的原因)。
-- **她講評**:唱完 Core 送她一則通知(來源 `game.karaoke`),裡面是系統的數字;設了 `comment_channel` 時她在那個頻道照平常的方式回一句(她平常的一個回合,沒有另外的模型呼叫),之後 3 分鐘內她在那個頻道的第一句當成講評顯示在會員的結果頁。一起唱過記成 `played_together`。
-- **作弊標記**:音高軌九成以上的格離原唱不到 15 cents(就是拿參考旋律做的軌)會被標成「沒有驗證」:分數照樣顯示,不算最好成績;她不會知道。原因在 `GET /api/karaoke/results`。
-- **試一下**:開發時 `pnpm --filter @miyoria/panel dev`,開 `http://localhost:5178/karaoke?karaoke-demo`:不用 Core、不用麥克風的示範(假的 API 和假的唱歌的人,只在開發伺服器)。
-- **日誌**:`karaoke: the worker did not take the song`、`karaoke: a song could not be prepared`(`detail` 是 worker 的原話)、`karaoke: the files are gone`、`karaoke: the pass failed`。
+**線上唱 K 已經拿掉**(會員頁一個人唱、房間、編輯器、直播的唱 K 場景、唱歌 worker 的 `/karaoke*`;做過什麼、怎麼拿回來見 [archive/karaoke.md](archive/karaoke.md))。設定檔裡還有 `[modules.karaoke]` 時照常啟動,只在啟動時警告一次「不再讀的設定」。資料庫裡的 `karaoke_*` 表和 `karaoke.scored` 事件留著不動:資料頁照樣看得到、匯出得到,「忘記我」和合併帳號也照樣處理;帳本裡 `karaoke_*` 的舊紀錄照樣有名字。Core 的 `data/karaoke`、唱歌 worker 歌曲快取的 `_karaoke/`、`_voice/` 和模型資料夾裡的 `karaoke/`(對齊和聽寫的模型,約 9 GB)沒有程式再用,要的話自己刪。
 
 面板的頁(側欄可收合,`Ctrl/⌘ + B`;`Ctrl/⌘ + K` 開搜尋,可跳到頁面、人、子系統):
 
