@@ -1,11 +1,10 @@
-// The money routes with two servers (phase 6): the sponsor board and the rich list of one server's
-// members or of everyone, predictions and bounties of a member's server, and the owner's look at
+// The money routes with two servers (phase 6): the sponsor board of one server's members or of
+// everyone, predictions and bounties of a member's server, and the owner's look at
 // one server's predictions or every server's. Identity's real `Places` on an in-memory store; the
-// economy and the exchange are fakes that answer by the members or servers they are handed, so
+// economy is a fake that answers by the members or servers it is handed, so
 // what is tested is which list a route asks for. Requests go to Hono in process.
 
 import { Economy2Key, EconomyKey } from "@miyoria/economy";
-import { ExchangeKey } from "@miyoria/play/exchange";
 import { PeopleStoreKey, SqliteStore } from "@miyoria/store";
 import { type AccountRef, type PersonId, PlacesKey } from "@miyoria/types";
 import type { AnyRouter } from "@orpc/server";
@@ -14,7 +13,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { agencyRpc } from "../src/agency.js";
 import { economyRpc } from "../src/economy.js";
 import { ApiError } from "../src/errors.js";
-import { exchangeRpc } from "../src/exchange-routes.js";
 import { walletPlayRpc } from "../src/play-routes.js";
 import { tableRoutes } from "../src/rpc.js";
 import { NOT_A_MEMBER, UNKNOWN_SPACE } from "../src/space-param.js";
@@ -84,23 +82,11 @@ async function setup() {
       );
     },
   };
-  const exchange = {
-    boards: async (_account: unknown, members?: ReadonlySet<string> | null) => ({
-      currency: "魚幣",
-      rich: [...names]
-        .filter(([p]) => !members || members.has(p))
-        .map(([, name], i) => ({ rank: i + 1, name, worth: 100 - i, holdings: null, me: false })),
-      volume: [],
-      me: null,
-      week_start: "2026-11-16",
-    }),
-  };
   const services = new Map<unknown, unknown>([
     [PlacesKey, store.places],
     [PeopleStoreKey, store.people],
     [EconomyKey, economy],
     [Economy2Key, v2],
-    [ExchangeKey, exchange],
   ]);
   const state = {
     publicSide: { config: { enabled: true }, admitMember: () => null, passes: () => true },
@@ -116,7 +102,6 @@ async function setup() {
   const table: AnyRouter = {
     wallet: { ...walletRpc, ...walletPlayRpc },
     agency: agencyRpc,
-    exchange: { boards: exchangeRpc.boards },
     economy: { predictions: economyRpc.predictions },
   };
   for (const r of tableRoutes(state as never, table, { responseCheck: "strict" })) {
@@ -141,7 +126,6 @@ async function setup() {
 }
 
 type Board = { space: { id: string; name: string } | null; entries: { name: string }[] };
-type Rich = { space: { id: string; name: string } | null; rich: { name: string }[] };
 const names = (rows: { name: string }[]) => rows.map((r) => r.name).sort();
 
 describe("the sponsor board on the member page", () => {
@@ -170,18 +154,6 @@ describe("the sponsor board on the member page", () => {
     const dave = await get<Board>("/api/member/board", "4");
     expect(dave.body.space).toBeNull();
     expect(names(dave.body.entries)).toEqual(["u1", "u2", "u5"]);
-  });
-});
-
-describe("the rich list on the member page", () => {
-  it("is ranked within one server, or among everyone", async () => {
-    const { B, get } = await setup();
-    const mine = await get<Rich>("/api/member/exchange/boards", "2");
-    expect(mine.body.space?.id).toBe(B);
-    expect(names(mine.body.rich)).toEqual(["u2", "u5"]);
-    expect(
-      names((await get<Rich>("/api/member/exchange/boards?scope=all", "2")).body.rich),
-    ).toEqual(["u1", "u2", "u5"]);
   });
 });
 

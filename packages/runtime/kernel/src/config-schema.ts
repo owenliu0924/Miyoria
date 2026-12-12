@@ -100,8 +100,6 @@ export const CharacterSectionSchema = z.object({
     .default([...DEFAULT_CHARACTER.other_names]),
   /** How texts refer to her. */
   pronoun: word(DEFAULT_CHARACTER.pronoun, 8),
-  /** The name of her stock exchange. */
-  exchange_name: word(DEFAULT_CHARACTER.exchange_name),
   /** What she is, in a word (`鯨魚`); `""`: nothing in particular. */
   creature: z.string().trim().max(16).default(DEFAULT_CHARACTER.creature),
 });

@@ -29,7 +29,6 @@ import { data } from "./data.js";
 import { directives } from "./directives.js";
 import { economy, peopleEconomy } from "./economy.js";
 import { evalRoutes } from "./eval.js";
-import { exchange, exchangeAdmin } from "./exchange.js";
 import { facts } from "./facts.js";
 import { filesAdmin, memberFiles } from "./files.js";
 import { fortune } from "./fortune.js";
@@ -389,47 +388,6 @@ export {
   type EvalNightlyState,
   EvalNightlyStateSchema,
 } from "./eval.js";
-export {
-  type ExchangeAccount,
-  ExchangeAccountSchema,
-  type ExchangeAdmin,
-  ExchangeAdminSchema,
-  ExchangeAdminSellRequestSchema,
-  type ExchangeBoards,
-  ExchangeBoardsSchema,
-  ExchangeCancelRequestSchema,
-  type ExchangeCandles,
-  ExchangeCandlesSchema,
-  type ExchangeColors,
-  ExchangeColorsRequestSchema,
-  ExchangeColorsSchema,
-  ExchangeLeverageRequestSchema,
-  type ExchangeLine,
-  ExchangeLineSchema,
-  type ExchangeList,
-  ExchangeListSchema,
-  ExchangeLookupRequestSchema,
-  type ExchangeMap,
-  ExchangeMapSchema,
-  type ExchangeMarket,
-  ExchangeMarketSchema,
-  ExchangeNameRequestSchema,
-  type ExchangeOrder,
-  type ExchangeOrderRequest,
-  ExchangeOrderRequestSchema,
-  ExchangeOrderSchema,
-  type ExchangePortfolio,
-  ExchangePortfolioSchema,
-  type ExchangeQuote,
-  ExchangeQuoteSchema,
-  ExchangeSettleRequestSchema,
-  ExchangeSplitRequestSchema,
-  type ExchangeTicker,
-  ExchangeTickerRequestSchema,
-  ExchangeTickerSchema,
-  ExchangeVisibilityRequestSchema,
-  ExchangeWatchRequestSchema,
-} from "./exchange.js";
 export {
   type CauseChain,
   CauseChainSchema,
@@ -1198,8 +1156,6 @@ export const contract = {
   fortune,
   market,
   marketAdmin,
-  exchange,
-  exchangeAdmin,
   gifts,
   giftsAdmin,
   giftsPublic,

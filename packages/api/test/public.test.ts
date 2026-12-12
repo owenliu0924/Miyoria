@@ -751,15 +751,6 @@ describe("the route table", () => {
       "GET /api/member/cards/pity",
       "GET /api/member/cards/wishlist",
       "GET /api/member/danmaku",
-      "GET /api/member/exchange",
-      "GET /api/member/exchange/account",
-      "GET /api/member/exchange/boards",
-      "GET /api/member/exchange/candles/:code",
-      "GET /api/member/exchange/list/:kind",
-      "GET /api/member/exchange/map/:kind",
-      "GET /api/member/exchange/portfolio",
-      "GET /api/member/exchange/suggest",
-      "GET /api/member/exchange/ticker/:code",
       "GET /api/member/export",
       "GET /api/member/files",
       "GET /api/member/fortune",
@@ -784,15 +775,6 @@ describe("the route table", () => {
       "POST /api/member/card",
       "POST /api/member/checkin",
       "POST /api/member/danmaku",
-      "POST /api/member/exchange/account",
-      "POST /api/member/exchange/cancel",
-      "POST /api/member/exchange/colors",
-      "POST /api/member/exchange/leverage",
-      "POST /api/member/exchange/lookup",
-      "POST /api/member/exchange/order",
-      "POST /api/member/exchange/quote",
-      "POST /api/member/exchange/visibility",
-      "POST /api/member/exchange/watch",
       "POST /api/member/feed",
       "POST /api/member/files/:id/download",
       "POST /api/member/files/:id/keep",
@@ -816,8 +798,7 @@ describe("the route table", () => {
     ]);
     expect(all.filter((r) => !r.public && !r.member).length).toBeGreaterThan(90);
     // No member route takes a parameter that could name a person: a card's serial names a card,
-    // and one that is not theirs is not found; a series names one of their own titles; an
-    // exchange ticker's code names a stock and a list's kind one of the fixed lists; a gift id
+    // and one that is not theirs is not found; a series names one of their own titles; a gift id
     // names a gift, and one that is not theirs is refused; a file id names one of the things she
     // made, and one that was not made for them is not found.
     const named = all.filter(
@@ -826,10 +807,6 @@ describe("the route table", () => {
         r.path
           .replace(":serial", "")
           .replace(":series", "")
-          .replace(
-            /^\/api\/member\/exchange\/(ticker\/:code|candles\/:code|list\/:kind|map\/:kind)$/,
-            "",
-          )
           .replace(/^\/api\/member\/gifts\/:id\/(confirm|cancel|picture)$/, "")
           .replace(/^\/api\/member\/files\/:id(\/(keep|visibility|download))?$/, "")
           .includes(":"),

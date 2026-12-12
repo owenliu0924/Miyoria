@@ -127,6 +127,8 @@ export const STORE_PLUGINS: readonly StorePlugin<unknown>[] = [
   clusterTables,
   directiveTables,
   economyTables,
+  // The deep-sea exchange is gone; its tables stay (its last migration gave members back what
+  // they still had in it), and people's rows in them are still exported and merged.
   exchangeTables,
   giftTables,
   heartTables,

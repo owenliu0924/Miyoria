@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/app/App";
 import { createAppRouter } from "@/app/router";
 import { WORLD } from "@/lib/world";
-import { answer as exchangeAnswer } from "./exchange/demo";
 import { DEMO_LIVE_HELLO, type DemoOptions, memberDemoAnswer } from "./member-demo/fixtures";
 import { isOwnPath, MEMBER_TABS, memberTabIn, memberTabPath, type SectionKey, tabSections } from "./member-tabs";
 import { SECTIONS } from "./PublicSite";
@@ -30,7 +29,6 @@ const BEFORE_TABS = [
   "你點的歌",
   "卡冊",
   "市集",
-  WORLD.exchange_name,
   "預測",
   "商店",
   "今日籤詩",
@@ -125,10 +123,6 @@ function core(o: DemoOptions = {}) {
     const url = new URL(String(input instanceof Request ? input.url : input), "http://panel.test");
     asked.push(`${url.pathname}${url.search}`);
     if (url.pathname === "/api/member/stream") return streamResponse(init?.signal ?? undefined);
-    if (url.pathname.startsWith("/api/member/exchange")) {
-      const res = exchangeAnswer(init?.method ?? "GET", url.pathname, url.searchParams);
-      if (res) return res;
-    }
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     const res = answer(init?.method ?? "GET", url, body) ?? { status: 404, body: { error: "no such endpoint" } };
     return new Response(JSON.stringify(res.body ?? null), {
@@ -308,7 +302,6 @@ describe("what loads", () => {
       "/api/member/predictions",
       "/api/member/bounties",
       "/api/member/market/auction",
-      "/api/member/exchange",
       "/api/member/board",
     ]) {
       expect(memberPaths(), other).not.toContain(other);
@@ -317,7 +310,6 @@ describe("what loads", () => {
     await userEvent.click(tab("總覽"));
     expect(await screen.findByRole("region", { name: "她眼中的你" })).toBeInTheDocument();
     await waitFor(() => expect(memberPaths()).toContain("/api/member/me"));
-    expect(memberPaths()).not.toContain("/api/member/exchange");
     expect(memberPaths()).not.toContain("/api/member/market/auction");
     await screen.findByText("鯨鯨喜歡在下雨天聽歌");
 
@@ -357,7 +349,7 @@ describe("the tab row", () => {
     await waitFor(() => expect(tab("互動")).toHaveAttribute("aria-selected", "true"));
     await waitFor(() => expect(history.location.pathname).toBe("/me/gifts"));
     await userEvent.keyboard("{End}");
-    await waitFor(() => expect(history.location.pathname).toBe("/me/exchange"));
+    await waitFor(() => expect(history.location.pathname).toBe("/me/play"));
     await userEvent.keyboard("{Home}");
     await waitFor(() => expect(history.location.pathname).toBe("/me"));
     expect(tab("總覽")).toHaveAttribute("aria-selected", "true");

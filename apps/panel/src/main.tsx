@@ -54,10 +54,6 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("room
   // Her room without a Core (`/her?room-demo`, `=singing`, `=paused`, `=quota`, `=offline`,
   // `=novoice`, `=closed`, `=stranger`, `=empty`): made-up data, dev server only.
   void import("./pages/public/room/demo").then((m) => m.installRoomDemo()).finally(start);
-} else if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("exchange-demo")) {
-  // 深海交易所 without a Core (`/?exchange-demo`, `=chart`, `=chart-us`, `=local`, `=map`, `=map-tw`,
-  // `=map-us`, `=owner`): made-up data, dev server only.
-  void import("./pages/public/exchange/demo").then((m) => m.startExchangeDemo(root));
 } else if (import.meta.env.DEV && memberDemoAsked()) {
   // The member area without Discord or a Core (`/me?member-demo`, any tab): made-up data, dev server
   // only; the tab stays in it across its own addresses until `?member-demo=off`.

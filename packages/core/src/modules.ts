@@ -5,7 +5,7 @@
 // which is there before anything can say a word): llm, cluster, speech, voice.link, voice, scheduler, agent, commands,
 // auth, actions, directive, activity, heart, world, self, memory, arbiter, mind, knowledge, conversation,
 // reflect, queue, game, game.chat, sing, mcp,
-// stage.link, economy, cards, market, exchange, web, sandbox (opt-in), imagegen (opt-in), party, eval, report (opt-in), Discord bot, Admin API, terminal chat, then the
+// stage.link, economy, cards, market, web, sandbox (opt-in), imagegen (opt-in), party, eval, report (opt-in), Discord bot, Admin API, terminal chat, then the
 // extension host and one `ext.<id>` per extension. `facts` also writes the raw record (chat lines,
 // her decisions, how each turn ended) from the bus.
 
@@ -38,12 +38,11 @@ import {
   OpenAiFactory,
   parseModelRef,
 } from "@miyoria/llm/llm";
-import { FactsConfigSchema, FactsModule } from "@miyoria/memory/facts";
+import { FactsModule } from "@miyoria/memory/facts";
 import { ConversationModule, KnowledgeModule, ReflectModule } from "@miyoria/memory/learning";
 import { EmbeddingConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
-import { ExchangeModule } from "@miyoria/play/exchange";
 import { GameChatModule, GameHandleKey, GameModule } from "@miyoria/play/game";
 import { MarketModule } from "@miyoria/play/market";
 import { PartyModule } from "@miyoria/play/party";
@@ -237,9 +236,6 @@ async function coreModules({
     new CardsModule(),
     // The weekly market: the song priority ticket, the weekly auction and the weekly lottery.
     new MarketModule(),
-    // The deep-sea exchange: off until the owner turns `[modules.exchange] enabled` on. Its local
-    // stocks count songs from ambient observations, which the facts module folds after this long.
-    new ExchangeModule({ ambientDays: factsFoldDays(config) }),
     new WebModule(),
     // One TOML file per outside API (tools/http/*.toml and extensions' http-tools/), behind the gate.
     new HttpToolsModule({
@@ -262,12 +258,6 @@ async function coreModules({
     // Problem reports members make through her, for GitHub issues (opt-in).
     new ReportModule(),
   ];
-}
-
-/** `[modules.facts] fold_after_days`: how long ambient observations stay whole on the event log. */
-function factsFoldDays(config: Config): number {
-  const parsed = FactsConfigSchema.safeParse(config.module(FactsModule.ID).config ?? {});
-  return parsed.success ? parsed.data.fold_after_days : FactsConfigSchema.parse({}).fold_after_days;
 }
 
 /**

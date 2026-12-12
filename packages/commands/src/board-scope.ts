@@ -1,7 +1,7 @@
 // Which list a board command shows (phase 6, docs/design/v5-places.md §2): a board exists for
-// everyone and narrowed to one server's members. `/me board` and `/me market rich` take the same
-// option, `範圍: 這個伺服器|全部`; in a server the default is that server's list, in a DM everyone's.
-// The coins behind either list are the one global wallet; only who is listed differs.
+// everyone and narrowed to one server's members. `/me board` takes the option
+// `範圍: 這個伺服器|全部`; in a server the default is that server's list, in a DM everyone's.
+// The coins behind the list are the one global wallet; only who is listed differs.
 
 import type { ContextKey, PersonId, Places } from "@miyoria/types";
 import { ArgKind, type ArgSpec, argSpec } from "./spec.js";

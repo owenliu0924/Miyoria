@@ -1,4 +1,4 @@
-// The words of her world (docs/design/v5-profiles.md): the coins' name, the exchange's name, the
+// The words of her world (docs/design/v5-profiles.md): the coins' name, the
 // pronoun texts use for her, the persona's name and which landing page the profile has. The Core
 // puts them into the page it serves as `<meta name="miyoria:world">` (JSON) only when one differs
 // from the first character's, so a page without the tag (the default install, the dev server,
@@ -11,8 +11,6 @@ export type LandingKind = "builtin" | "own" | "plain";
 export interface World {
   /** The coins' name (`[modules.economy] currency`). */
   currency: string;
-  /** The stock exchange's name (`[character] exchange_name`). */
-  exchange_name: string;
   /** How texts refer to her (`[character] pronoun`). */
   pronoun: string;
   /** The persona's display name (`profile.toml`), what the panel's sidebar calls her. */
@@ -23,7 +21,6 @@ export interface World {
 /** The first character's words: the defaults of every field. */
 export const DEFAULT_WORLD: Readonly<World> = Object.freeze({
   currency: "魚幣",
-  exchange_name: "深海交易所",
   pronoun: "她",
   persona: "DeepSeek-chan",
   landing: "builtin",
@@ -52,7 +49,6 @@ export function readWorld(doc: Document | undefined = globalThis.document): Worl
   const landing = LANDINGS.find((l) => l === tagged.landing);
   return {
     currency: word(tagged.currency, 16) ?? DEFAULT_WORLD.currency,
-    exchange_name: word(tagged.exchange_name, 32) ?? DEFAULT_WORLD.exchange_name,
     pronoun: word(tagged.pronoun, 8) ?? DEFAULT_WORLD.pronoun,
     persona: word(tagged.persona, 64) ?? DEFAULT_WORLD.persona,
     landing: landing ?? DEFAULT_WORLD.landing,

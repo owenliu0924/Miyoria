@@ -24,13 +24,13 @@ import {
   toTimestamp,
 } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
-import { discordProblems } from "../../play/exchange/test/discord-limits.js";
 import { EconomyCommands } from "../src/commands.js";
 import { CHAT_GIFT_ROUTES, ChatGifts, ChatGiftsKey } from "../src/gift-chat.js";
 import { giftTables } from "../src/gift-tables.js";
 import { giftQuoteCapability } from "../src/gift-tools.js";
 import { GiftPricerKey } from "../src/gift-words.js";
 import { FreeGiftsKey, GiftDesk } from "../src/gifts.js";
+import { discordProblems } from "./discord-limits.js";
 import { ALICE, BOB, balance, DAVE, ERIN, fund, rig, say, TEXT } from "./rig.js";
 
 const DM: ContextKey = { platform: "discord", scope: null, channel: "d1", kind: "dm" };

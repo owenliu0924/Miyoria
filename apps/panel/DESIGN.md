@@ -12,9 +12,7 @@ full with nothing left out.
 Tokens: `src/index.css` (`:root` variables + Tailwind v4 `@theme inline`). Appearance store:
 `src/app/appearance.ts`. Primitives: `src/components/ui/*` (shadcn, Radix per component). App
 components: `src/components/*`. Charts: `src/components/charts/*` (hand-drawn SVG, no chart
-library). Chart blocks over the Core's telemetry: `src/components/trends.tsx`. The one exception is
-深海交易所's candle chart (`src/pages/public/exchange/CandleChart.tsx`, TradingView Lightweight
-Charts, loaded only when a ticker is opened, its attribution logo kept as its licence asks).
+library). Chart blocks over the Core's telemetry: `src/components/trends.tsx`.
 
 The same app is also the public site (`src/pages/public/`), for people without panel access. See
 "Public site" below; everything here applies to it unless that section says otherwise.
@@ -105,20 +103,7 @@ Two accents, everything else neutral. Coloured controls are always solid.
 | Secondary line | `--secondary-line` | Mixed from secondary, `#a78bfa`-like | Meters, single-series charts |
 | Neutral | `--control`, `--control-hover`, `--hover` | White 10%, 17%, 7% | Row actions, the current nav item, every other control |
 | Lines | `--border`, `--line-strong` | White 11%, 20% | Hairlines |
-| Exception | `--stop` | `#d6373f` | The emergency stop. Nothing else is red, except market moves (below) |
-
-**The market's red and green (owner, 2026-11-21).** 深海交易所 uses a red and a green for market up
-and down only, and nowhere else: price moves, candles, volume bars, the moving averages' direction
-arrows and the heat maps' tiles, and (owner, 2026-11-23) the ticket's 買進 / 賣出, solid in up's
-and down's colour with dark ink (`#14090c`, about 6:1 and 9:1). `#ef5f5f` and `#3fc48a` for lines, text and candles; the tiles mix
-from a neutral `#3b3f4c` towards a deeper `#b8383d` / `#1d8a5a` (full at ±3%) so white text reads on
-them. Which is up is each member's own choice (2026-11-22: a `Segmented` above the market's table,
-each option its two colour squares and its words, 紅漲綠跌(台股) / 綠漲紅跌(國際)), else the
-exchange's `colors` setting (`tw`: red up, the default; `us`: green up); every view states it in a
-legend, and colour is never the only carrier: a move always has its arrow and sign (`▲ +1.2%`,
-`▼ −0.8%`); candle bodies are solid both ways, in the member's colours. The candle chart's averages are MA5 `--chart-3`, MA20
-`--chart-2`, MA60 `--chart-1` (the light neutral first, since MA5 lies on the candles). The values
-live once in `packages/card-face/src/market.ts`, shared by the panel and the pictures.
+| Exception | `--stop` | `#d6373f` | The emergency stop. Nothing else is red |
 
 | Theme | Primary | Secondary | Chart 1 | Chart 2 |
 |---|---|---|---|---|
@@ -336,7 +321,7 @@ token form stays at `#/login`, with no link to it from the page.
   fill, in twentieths), the tier with its stage, and 離「知心 III」還有一段 while there is a next
   step. The header says 關係 with the same tier. A Core without the ring keeps the six steps.
 - No ranking of people, anywhere.
-- Member area (`PublicSite.tsx`, `member-tabs.ts`): the logged-in page is six tabs, each its own
+- Member area (`PublicSite.tsx`, `member-tabs.ts`): the logged-in page is five tabs, each its own
   address, in the admin panel's frame tab row (`TabsList`, the underline in the primary, the same
   hover and focus) right under the header, with each tab a link (`/me`, `/me/gifts`, …).
   | Tab | Address | Holds |
@@ -346,20 +331,6 @@ token form stays at `#/login`, with no link to it from the page.
   | the coins' name | `/me/wallet` | 怎麼賺, 最近, 轉給朋友, 贊助排行榜 |
   | 卡片 | `/me/cards` | 她給你的卡 (in a 22 rem column from `lg`, the width it had in the old rail), 今日籤詩, 卡冊 |
   | 遊戲 | `/me/play` | 預測, 她的懸賞, 市集 |
-  | 交易所 | `/me/exchange` | The exchange block |
-  - A ticker's page leads with the price as a strip of facts, then their own position (shares, average
-    cost, worth, unrealised gain; each 2x position with its line; waiting orders with 取消), then the
-    candle chart. Buying and selling is one tap away: below `lg` a band stuck to the bottom of the
-    viewport (the module page's unsaved band) with 買進 / 賣出 opening a bottom sheet (a Radix
-    dialog: focus to the amount, Esc closes, focus back to the button); from `lg` the same ticket
-    is a sticky column beside the chart, split by a hairline. The ticket (`exchange/TradeForm.tsx`):
-    買進 / 賣出, 金額 / 股數, one large field with its unit, quick amounts, 1 倍 / 2 倍 where allowed,
-    the numbers in fixed rows (the local estimate at once, the Core's quote when it answers), one
-    button that says what it will do and stays disabled until the quote for exactly that order is
-    in; a refusal sits under the control it is about. After it goes through, the same place says
-    filled at what price or what it waits for, with 查看持股 and 再下一筆.
-  - 我的 is one strip of facts, then a row per holding (opens the ticker; 買 / 賣 beside it), the
-    waiting orders, and the latest fills folded away, at most `max-w-4xl` wide.
   - Every block is in exactly one tab (`SECTIONS` and `MEMBER_TABS`, checked by a test). A tab is a
     column of rows; a row is one block across, or columns from `lg` (two equal by default). On a
     phone the columns stack in their order, so what matters today (the check-in) comes early.
@@ -368,7 +339,7 @@ token form stays at `#/login`, with no link to it from the page.
   - On a phone the row is the same underlined row, scrolling sideways when the names do not fit,
     with the open tab kept in view. Arrow keys, Home and End move along it (Radix).
   - The server choice is one for the whole area (`MemberSpaceProvider`) and drawn once, at the top of
-    a tab that has something per server (互動, the coins, 遊戲, 交易所), as a `SpacePicker` with a
+    a tab that has something per server (互動, the coins, 遊戲), as a `SpacePicker` with a
     server icon; no block draws its own. Nothing with one server or none.
   - A tab whose blocks all leave themselves out shows one plain line instead (`.member-tab-empty`).
   - `/me/<anything else>` goes to `/me`. Dev server only: `/me?member-demo` shows the area over

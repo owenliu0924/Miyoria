@@ -5,7 +5,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
-  const world = { currency: "貝殼", exchange_name: "珊瑚交易所", pronoun: "他", persona: "Kuro", landing: "own" };
+  const world = { currency: "貝殼", pronoun: "他", persona: "Kuro", landing: "own" };
   document.head.insertAdjacentHTML(
     "beforeend",
     `<meta property="og:site_name" content="Kuro" /><meta name="miyoria:world" content="${JSON.stringify(world).replace(/"/g, "&quot;")}" />`,

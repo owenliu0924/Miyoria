@@ -197,7 +197,7 @@ export const BoardRequestSchema = z
 export type BoardRequest = z.input<typeof BoardRequestSchema>;
 
 /**
- * Which form of a board a member page asks for (the sponsor board, the exchange's rich list):
+ * Which form of a board a member page asks for (the sponsor board):
  * `space` (the default) is one server's members, the server `?space=` names or their own
  * (preferring the primary; someone who is a member nowhere gets everyone); `all` is everyone, as
  * on the public site. Coins and prices are global either way; only who is listed differs.

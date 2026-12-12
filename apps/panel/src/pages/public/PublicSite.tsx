@@ -13,10 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtInt } from "@/lib/format";
 import { SITE_NAME } from "@/lib/site-name";
 import { cn } from "@/lib/utils";
-import { WORLD } from "@/lib/world";
 import { CardSection } from "./CardSection";
 import { CardsArea } from "./cards/CardsArea";
-import { Exchange } from "./Exchange";
 import { Transfer } from "./Extras";
 import { GiftsCard, GiftsReceived } from "./Gifts";
 import { GitHubLinkCard } from "./GitHubLink";
@@ -281,7 +279,6 @@ export const SECTIONS: Record<SectionKey, { label: string; render: (member: Memb
   predictions: { label: "預測", render: () => <Predictions /> },
   bounties: { label: "她的懸賞", render: () => <BountiesSection /> },
   market: { label: "市集", render: () => <Market /> },
-  exchange: { label: WORLD.exchange_name, render: () => <Exchange /> },
 };
 
 function Section({ id, member }: { id: SectionKey; member: MemberSession }) {
@@ -359,8 +356,8 @@ function MemberTabs({ tab, onPick }: { tab: MemberTab; onPick: (t: MemberTab) =>
 
 /**
  * The page of someone logged in without panel access, in tabs (`member-tabs.ts`): the overview of
- * her and them, then giving and doing things with her, the coins, the cards, the games and the
- * exchange. Each tab is its own address under `/me`; only the open one is mounted. Nothing here
+ * her and them, then giving and doing things with her, the coins, the cards and the games.
+ * Each tab is its own address under `/me`; only the open one is mounted. Nothing here
  * talks to an admin route, and the admin shell, its navigation and its event stream are not
  * mounted.
  */

@@ -116,7 +116,6 @@ describe("ownIdentity and the character", () => {
       short_name: "Ku",
       other_names: ["庫"],
       pronoun: "她",
-      exchange_name: "黑市",
       creature: "貓",
     };
     expect(ownIdentity("黑貓", kuro)).toBe(
@@ -135,7 +134,6 @@ describe("ownIdentity and the character", () => {
       short_name: "Ku",
       other_names: [],
       pronoun: "她",
-      exchange_name: "黑市",
       creature: "貓",
     };
     const p = await Profile.load(PROFILES, "deepseek-chan", kuro);

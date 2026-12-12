@@ -60,7 +60,7 @@ function stateWith(services: [Keyed, unknown][], publicEnabled = true): ApiState
   );
 }
 
-const KURO = { ...DEFAULT_CHARACTER, name: "Kuro", pronoun: "他", exchange_name: "珊瑚交易所" };
+const KURO = { ...DEFAULT_CHARACTER, name: "Kuro", pronoun: "他" };
 
 function call(routes: Route[], path: string): Promise<Response> {
   for (const r of routes) {
@@ -108,7 +108,6 @@ describe("the words the served page carries", () => {
     const world = worldOf(state);
     expect(world).toEqual({
       currency: '貝"殼<',
-      exchange_name: "珊瑚交易所",
       pronoun: "他",
       persona: "Kuro",
       landing: "plain",

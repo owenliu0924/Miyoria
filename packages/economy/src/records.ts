@@ -107,8 +107,8 @@ export interface CoinLedgerStore extends LedgerStatsStore {
    * Appends `rows` (each with its own key, of one wallet or several) in one transaction: all of
    * them or none. The first row's key, in its wallet, decides a retry (`duplicate`, with that
    * row; `balance` is that wallet's); with `covered`, refused (`short`) when the rows of a wallet
-   * would take its balance below zero. The exchange books a sale and its burned fee this way, so
-   * the fee is a row of its own without a moment the two disagree; a transfer books both sides.
+   * would take its balance below zero. A transfer books both sides this way, so the two never
+   * disagree for a moment.
    */
   postAll?(rows: readonly CoinEntry[], rule?: { covered?: boolean }): Promise<CoinPost>;
   balance(profile: ProfileId, wallet: PersonId): Promise<number>;

@@ -8,13 +8,13 @@ describe("readWorld", () => {
   it("is the first character's words without a tag", () => {
     expect(readWorld(page(""))).toEqual(DEFAULT_WORLD);
     expect(readWorld(undefined)).toEqual(DEFAULT_WORLD);
-    expect(DEFAULT_WORLD).toEqual({ currency: "魚幣", exchange_name: "深海交易所", pronoun: "她", persona: "DeepSeek-chan", landing: "builtin" });
+    expect(DEFAULT_WORLD).toEqual({ currency: "魚幣", pronoun: "她", persona: "DeepSeek-chan", landing: "builtin" });
     // This test page has none either.
     expect(WORLD).toEqual(DEFAULT_WORLD);
   });
 
   it("reads every field the Core tagged the page with", () => {
-    const world = { currency: "貝殼", exchange_name: "珊瑚交易所", pronoun: "他", persona: "Kuro", landing: "own" };
+    const world = { currency: "貝殼", pronoun: "他", persona: "Kuro", landing: "own" };
     expect(readWorld(page(tag(JSON.stringify(world))))).toEqual(world);
   });
 

@@ -197,7 +197,7 @@ const MARKET_LABEL: Readonly<Record<string, string>> = {
   [MARKET_REASONS.auctionRelease]: "拍賣出價退回",
 };
 
-/** What the deep-sea exchange's rows say (docs/design/exchange.md). */
+/** What the rows of the deep-sea exchange there was say (removed 2026-12; old rows stay). */
 const EXCHANGE_LABEL: Readonly<Record<string, string>> = {
   [EXCHANGE_REASONS.in]: "交易所:買進",
   [EXCHANGE_REASONS.out]: "交易所:賣出或退回",
