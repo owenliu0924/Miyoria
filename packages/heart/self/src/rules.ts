@@ -1,7 +1,7 @@
 // Turns what happens into events for her emotions (the table itself is `events.ts`; the numbers
 // come from the dynamics in `emotions.ts`). Cheap triggers with explicit meaning: praise, a
 // song finished or cut off, someone she cares about coming back or being warm with others
-// while ignoring her, a death in a game, being talked over. What an interaction *meant* is hers to
+// while ignoring her, being talked over. What an interaction *meant* is hers to
 // say: the `feel` block of her own reply (docs/design/v5-heart.md §2.1), which arrives as an
 // appraisal (an emotion, a strength, who it is about), never as a level.
 //
@@ -142,7 +142,6 @@ export class EmotionRules {
     if (topic === "activity.done" || topic === "activity.failed") {
       return this.#task(topic === "activity.done", payload, now);
     }
-    if (topic.startsWith("game.")) return this.#game(topic, payload, now);
     return false;
   }
 
@@ -266,7 +265,7 @@ export class EmotionRules {
   }
 
   /**
-   * `self.feel` from games and extensions: `{"emotion": "pride", "amount": 0.3, "cause": "…",
+   * `self.feel` from extensions: `{"emotion": "pride", "amount": 0.3, "cause": "…",
    * "person": "…"}`, or `{"emotions": {"joy": 0.2, ...}, "cause": "…"}`, or toward someone with
    * `"toward"` (`missing` / `jealousy` / `gratitude` / `resentment`) and `"person"`. The amount
    * only picks a step (weak / medium / strong): the dynamics decide the number.
@@ -337,7 +336,7 @@ export class EmotionRules {
     return false;
   }
 
-  /** A task of hers (going live, a game goal) ended. */
+  /** A task of hers (going live, a song) ended. */
   #task(done: boolean, payload: JsonValue, now: number): boolean {
     if (!isJsonObject(payload)) return false;
     const task = str(payload.task) ?? "";
@@ -351,22 +350,6 @@ export class EmotionRules {
       ),
     );
     return true;
-  }
-
-  #game(topic: string, payload: JsonValue, now: number): boolean {
-    const obj = isJsonObject(payload) ? payload : null;
-    const kind = str(obj?.type) ?? topic.slice(topic.lastIndexOf(".") + 1);
-    if (kind === "death") {
-      this.d.affect.applyEvent(this.#event("game_lost", null, "遊戲裡死掉了", "game|death", now));
-      return true;
-    }
-    if (kind === "advancement") {
-      this.d.affect.applyEvent(
-        this.#event("game_won", null, "遊戲裡達成成就", "game|advancement", now),
-      );
-      return true;
-    }
-    return false;
   }
 
   /** Her 白飯 rationed (the LLM budget degraded or exhausted): hungry and sulky. */

@@ -16,7 +16,7 @@
 // .task.done|failed`, `activity.done|failed` of the job the call reported) wakes her as `result`.
 // What wakes her on her own (a due schedule, a salient world event, her inbox, someone she
 // misses, her morning) is her initiative's (`initiative.ts`): an inbox, code gates, then a wake.
-// What another module asks her to say (a game's narration, a song's announcement, a notice) comes
+// What another module asks her to say (a song's announcement, a notice, a pat) comes
 // through the Arbiter, whose host this is (`ImpulseHostKey`, `impulses.ts`).
 //
 // A run. One `SelfRunner` for the process, the text profile, the blocks of `HostPrompt` with the

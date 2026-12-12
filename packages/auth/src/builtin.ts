@@ -8,7 +8,7 @@
 // | owner | 100 | `*` | |
 // | admin | 80 | everything below plus `admin.*`, `module.*`, `memory.*`, `stream.*` | |
 // | moderator | 60 | trusted plus `voice.*`, `queue.*`, `game.*`, `stream.scene`, ... | `tools.mcp.*` |
-// | trusted | 40 | user plus `chat.*`, `tools.*`, `queue.priority`, `game.suggest`, `stream.clip` | `tools.mcp.*` |
+// | trusted | 40 | user plus `chat.*`, `tools.*`, `queue.priority`, `stream.clip` | `tools.mcp.*` |
 // | user | 20 | restricted plus `chat.talk`, `voice.join`, `queue.request`, `tools.web`, `tools.file`, views of settings, ... | |
 // | restricted | 10 | `help`, `me.*`, `memory.self.*`, `voice.consent` | |
 // | blocked | 0 | nothing | |
@@ -98,12 +98,30 @@ const V1_ADMIN = ["admin.*", "module.*", "memory.*", "stream.*"];
 const REMIND_TOOL = "tools.remind";
 
 /**
- * The role's current grants without `removed` (the nodes a later version added). `work.bond` is
- * the newest node, so no earlier version has it.
+ * Nodes every earlier version of a built-in role listed and the current one does not: her games'
+ * `game.status` (members and up) and `game.suggest` (trusted and up), dropped when the games were
+ * removed (2026-12, docs/archive/games.md).
+ */
+export function removedGameNodes(name: string): string[] {
+  if (name === USER) return ["game.status"];
+  if (name === TRUSTED || name === MODERATOR || name === ADMIN) {
+    return ["game.status", "game.suggest"];
+  }
+  return [];
+}
+
+/** A built-in role's grants just before the games were removed. */
+function beforeGames(name: string): string[] {
+  const role = builtinRoleGrants().find((r) => r.name === name);
+  return [...(role?.grants ?? []), ...removedGameNodes(name)];
+}
+
+/**
+ * The role's grants before the games were removed, without `removed` (the nodes a later version
+ * added). `work.bond` is the newest of those, so no earlier version has it.
  */
 function without(name: string, removed: readonly string[]): string[] {
-  const role = builtinRoleGrants().find((r) => r.name === name);
-  return (role?.grants ?? []).filter((n) => !removed.includes(n) && n !== WORK_BOND);
+  return beforeGames(name).filter((n) => !removed.includes(n) && n !== WORK_BOND);
 }
 
 /** A built-in role's grants before a bond could count as the work nodes. */
@@ -158,6 +176,7 @@ const LEGACY: Readonly<Record<string, readonly (readonly string[])[]>> = {
     beforeFiles("admin"),
     beforeRemind("admin"),
     beforeWork("admin"),
+    beforeGames("admin"),
   ],
   moderator: [
     [...V1_PRIVACY, ...V1_EVERYDAY, ...V1_TRUSTED, ...V1_MODERATOR],
@@ -167,6 +186,7 @@ const LEGACY: Readonly<Record<string, readonly (readonly string[])[]>> = {
     beforeFiles("moderator"),
     beforeRemind("moderator"),
     beforeWork("moderator"),
+    beforeGames("moderator"),
   ],
   trusted: [
     [...V1_PRIVACY, ...V1_EVERYDAY, ...V1_TRUSTED],
@@ -175,6 +195,7 @@ const LEGACY: Readonly<Record<string, readonly (readonly string[])[]>> = {
     beforeFiles("trusted"),
     beforeRemind("trusted"),
     beforeWork("trusted"),
+    beforeGames("trusted"),
   ],
   user: [
     [...V1_PRIVACY, ...V1_EVERYDAY],
@@ -182,6 +203,7 @@ const LEGACY: Readonly<Record<string, readonly (readonly string[])[]>> = {
     beforeFiles("user"),
     beforeRemind("user"),
     beforeWork("user"),
+    beforeGames("user"),
   ],
   restricted: [V1_PRIVACY],
 };

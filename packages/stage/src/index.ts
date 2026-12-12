@@ -103,7 +103,7 @@ export {
   StageLinkError,
   StageLinkKey,
 } from "./link/link.js";
-export { GAME_SESSION_TOPIC, STAGE_LINK_PATH, StageLinkModule } from "./link/module.js";
+export { STAGE_LINK_PATH, StageLinkModule } from "./link/module.js";
 export {
   away,
   factsOf,
@@ -186,7 +186,6 @@ export {
   applyObsSetup,
   awaitChange,
   describeStep,
-  GAME_MODEL,
   MASK_FILTER,
   MIYORIA,
   type ObsAdmin,

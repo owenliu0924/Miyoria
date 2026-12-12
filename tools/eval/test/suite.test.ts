@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   FIXTURE_DIR,
-  failureCode,
   formatScorecard,
   loadFixtures,
   ofType,
@@ -39,10 +38,7 @@ describe("incident fixtures", () => {
     for (const id of [
       "tool-text-sing-request-malformed-tag",
       "tool-text-sing-request-headless-close",
-      "mc-obtain-bread-loop",
-      "mc-obtain-cooked-beef-loop",
       "stage-stream-failure-unseen",
-      "mc-owner-rule-enforced",
       "self-talk-death-spiral-26",
       "repeat-death-quips",
       "repeat-question-one-wish",
@@ -76,39 +72,6 @@ describe("what the code under test does today", () => {
     if (!f) throw new Error(id);
     return f;
   };
-
-  it("the method guard holds obtain bread after two identical failures, and cooked_beef after one invalid", async () => {
-    const blockedOf = async (id: string) =>
-      ofType(await SUBJECTS.guard.run(byId(id), { attempt: 0, live: false }), "game_step").filter(
-        (s) => s.blocked,
-      );
-    const bread = await blockedOf("mc-obtain-bread-loop");
-    expect(bread.some((s) => s.action === "obtain" && s.target === "bread")).toBe(true);
-    // Only a method (action and item) is held: not every obtain, and never `explore` or `stop`.
-    expect(bread.every((s) => s.action === "obtain" || s.failed)).toBe(true);
-    expect(bread.some((s) => s.action === "explore" || s.action === "stop")).toBe(false);
-    const beef = await blockedOf("mc-obtain-cooked-beef-loop");
-    expect(beef.some((s) => s.action === "obtain" && s.target === "cooked_beef")).toBe(true);
-  });
-
-  it("reads the failure code back from the game's answer text", () => {
-    expect(failureCode("參數不對:no crafting recipe makes cooked_beef")).toBe("invalid");
-    expect(failureCode("材料不夠:還缺 小麥×3")).toBe("precondition");
-    expect(failureCode("took longer than 300 s")).toBe("timeout");
-    expect(failureCode(undefined)).toBe("failed");
-  });
-
-  it("the owner's rule, once written, denies every start she made on her own", async () => {
-    const fixture = byId("mc-owner-rule-enforced");
-    const own = (t: typeof fixture.trace) =>
-      ofType(t, "gate").filter(
-        (g) =>
-          g.capability === "game.start" && (g.principal === "self" || g.principal === "director"),
-      );
-    expect(own(fixture.trace).filter((g) => g.allowed)).toHaveLength(7);
-    const after = await SUBJECTS.rule.run(fixture, { attempt: 0, live: false });
-    expect(own(after).filter((g) => g.allowed)).toHaveLength(0);
-  });
 
   it("the parser drops a bare <sing_start> but lets a quoted or headless tool call through", async () => {
     const bare = await SUBJECTS.parser.run(byId("tool-text-sing-start-bare-tag"), {

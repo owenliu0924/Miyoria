@@ -102,10 +102,10 @@ export function registerCommands(
       args: [
         argSpec("text", "規則內容", ArgKind.string),
         argSpec("effect", "效果", ArgKind.choice(DIRECTIVE_EFFECTS)),
-        argSpec("capability", "動作,例如 game.start 或 game.*", ArgKind.string, {
+        argSpec("capability", "動作,例如 stream.start 或 stream.*", ArgKind.string, {
           required: false,
         }),
-        argSpec("activity", "事情,例如 minecraft", ArgKind.string, { required: false }),
+        argSpec("activity", "事情,例如一首歌名或一個網站", ArgKind.string, { required: false }),
         argSpec("minutes", "有效幾分鐘(主人可留空,就是直到解除)", ArgKind.integer, {
           required: false,
         }),

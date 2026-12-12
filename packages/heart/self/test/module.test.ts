@@ -48,7 +48,6 @@ class FakeWorld implements WorldState {
     golive: null,
     streaming: false,
     scene: null,
-    game: null,
   };
   snapshot(): WorldSnapshot {
     return {
@@ -158,11 +157,7 @@ describe("self module", () => {
 
   it("drifts with what she is doing", async () => {
     const h = await boot();
-    h.self.adjust({ play: 0.6 }, "test");
-    h.world.her = { ...h.world.her, game: "Minecraft" };
     h.clock.at += 3_600_000;
-    // 0.9 rises a little, playing takes 0.5 per hour.
-    expect(h.self.drives().play).toBeLessThan(0.5);
     // Rest moves toward 1 - energy = 0.2.
     expect(h.self.drives().rest).toBeLessThan(0.3);
   });

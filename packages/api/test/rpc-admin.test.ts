@@ -1,5 +1,5 @@
 // The admin groups of the route table (people, modules, decisions, LLM usage, channels, mind,
-// roles, extensions, MCP, the queue, the stage, voice, songs, game, data): each route says what the old route enforced (method, path, audience, permission node),
+// roles, extensions, MCP, the queue, the stage, voice, songs, data): each route says what the old route enforced (method, path, audience, permission node),
 // the shell treats it as an admin route, and the schemas of the shapes other packages own agree
 // with those packages' types.
 
@@ -360,9 +360,6 @@ const CASES: Case[] = [
   { name: "songs.request", method: "POST", path: "/api/songs" },
   { name: "songs.play", method: "POST", path: "/api/songs/play" },
   { name: "songs.stop", method: "POST", path: "/api/songs/stop" },
-  { name: "game.start", method: "POST", path: "/api/game/start" },
-  { name: "game.stop", method: "POST", path: "/api/game/stop" },
-  { name: "game.goal", method: "POST", path: "/api/game/goal" },
   { name: "cluster.hosts", method: "GET", path: "/api/cluster/hosts" },
   { name: "cluster.invite", method: "POST", path: "/api/cluster/invites" },
   { name: "cluster.create", method: "POST", path: "/api/cluster/hosts" },

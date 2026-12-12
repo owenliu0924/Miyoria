@@ -26,7 +26,7 @@ import type { SessionRecord } from "../src/session.js";
 import { type ApiEnv, ApiState } from "../src/state.js";
 
 const SNAPSHOT: LiveSnapshot = {
-  presence: { place: "idle", game: null },
+  presence: { place: "idle" },
   activity: null,
   speaking: false,
   emotion: { name: "neutral", intensity: 0 },

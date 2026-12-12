@@ -383,13 +383,13 @@ describe("snapshot and summary", () => {
     );
     w.voiceState(voice("1", "v1", { streaming: true }), T0, social);
     w.stageStatus({ connected: true, streaming: true, scene: "Gaming" });
-    const snap = w.snapshot(T0, social, "Minecraft");
+    const snap = w.snapshot(T0, social);
     expect(snap.people.map((p) => p.account.id)).toEqual(["1", "2", "3"]);
-    expect(snap.her).toMatchObject({ streaming: true, scene: "Gaming", game: "Minecraft" });
+    expect(snap.her).toMatchObject({ streaming: true, scene: "Gaming" });
 
     const text = w.summary(snap, { context: textCtx("c1") });
     expect(text).toContain("今天是星期一,晚上。");
-    expect(text).toContain("你:正在玩 Minecraft,直播中(場景:Gaming)。");
+    expect(text).toContain("你:直播中(場景:Gaming)。");
     expect(text).toContain("- 「room-v1」:user1(分享螢幕)");
     expect(text).toContain("- user1(在玩 Minecraft 1 小時 20 分)");
     expect(text).toContain(
@@ -418,7 +418,7 @@ describe("her status", () => {
     const w = engine();
     const at = new Date(T0).toISOString();
     const channel = { platform: "discord", scope: "g1", channel: "v1", kind: "voice" as const };
-    const her = w.her("Minecraft", {
+    const her = w.her({
       version: 3,
       at,
       presence: { type: "in", channel, since: at },
@@ -440,7 +440,6 @@ describe("her status", () => {
       golive: "live",
       streaming: true,
       scene: null,
-      game: null,
       singing: "夜に駆ける",
     });
     // Without the manager: what the world saw on the bus, never singing.

@@ -4,8 +4,7 @@
 // own supervisor module `ext.<id>` and talks JSON-RPC 2.0 over stdio with `Content-Length`
 // framing (`docs/protocols/extension-rpc.md`). The host proxies what an extension registers
 // into the shared registries: tools as gated capabilities into the `ActuatorRegistry`
-// (`ext.<id>.<wire>`, offered to the model under their old registry names; a game adapter's raw
-// `game_<id>_*` tools into the gated registry instead), commands into the
+// (`ext.<id>.<wire>`, offered to the model under their old registry names), commands into the
 // `CommandRegistry`, prompt contributors into `PromptContributors`, and forwards bus events it
 // is allowed to see. Its own alarms (`schedule.*`) fire as `schedule.fire`. Where the process
 // runs is the `ExtensionLauncher`'s choice (`ExtensionLauncherKey`; this machine without one).
@@ -27,7 +26,6 @@ export {
   validate,
 } from "./cli.js";
 export {
-  DEFAULT_HOST_GAME_ADAPTERS,
   defaultRunIn,
   type ExtensionSettings,
   ExtensionsSectionSchema,
@@ -71,7 +69,6 @@ export {
   type ExtensionSpec,
   ExtensionStartError,
   extensionModuleId,
-  gameToolAllowed,
   HOST_VERSION,
   protocolMismatch,
   specEnv,
@@ -104,7 +101,6 @@ export {
   type ConfigSection,
   type EnvSpec,
   ExtensionManifest,
-  GAME_ADAPTER_KIND,
   KNOWN_KINDS,
   MANIFEST_FILE,
   ManifestError,
@@ -117,7 +113,6 @@ export {
   type Runtime,
   runsOnCore,
   validEnvPattern,
-  validGameId,
   validId,
   validPattern,
   validTopic,

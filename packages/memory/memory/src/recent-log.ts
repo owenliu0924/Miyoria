@@ -60,7 +60,7 @@ export interface Happening {
   key: string;
   /** The state it reports (`started`, `ended`, `members`, ...), for merging. */
   state: string;
-  /** What it is about (song title, game, names). */
+  /** What it is about (song title, names). */
   what: string;
   context: ContextKey | null;
 }
@@ -126,16 +126,6 @@ function happening(
     if (summary.startsWith("唱完了:"))
       return { ...base, kind: "song", state: "ended", what: summary.slice(4) };
     return null;
-  }
-  if (source === "game.session") {
-    const started = /^正在玩 (.+)$/.exec(summary);
-    if (started) return { ...base, kind: "game", state: "started", what: started[1] ?? "" };
-    const ended = /^不玩 (.+) 了$/.exec(summary);
-    if (ended) return { ...base, kind: "game", state: "ended", what: ended[1] ?? "" };
-    return null;
-  }
-  if (source === "game.director" && summary.startsWith("完成目標:")) {
-    return { ...base, kind: "game", state: "goal", what: summary.slice(5) };
   }
   if (source === "voice.presence") {
     if (summary.startsWith("語音頻道裡有:")) {

@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
 const KIND: Record<string, string> = {
   chat: "聊天",
   song: "點歌",
-  game_goal: "遊戲目標",
   message: "訊息",
   voice: "語音",
   initiative: "主動",

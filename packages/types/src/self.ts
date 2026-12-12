@@ -175,7 +175,7 @@ export interface AgendaItem {
 
 /** Why an open agenda item is on hold. */
 export interface AgendaBlock {
-  /** The capability that failed (`game.start`). */
+  /** The capability that failed (`stream.start`). */
   capability: string;
   /** Why, in short (the action's error). */
   reason: string;

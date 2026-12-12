@@ -147,7 +147,6 @@
               "enum": [
                 "chatting",
                 "singing",
-                "game",
                 "browse"
               ]
             },
@@ -185,7 +184,6 @@
                   "enum": [
                     "chatting",
                     "singing",
-                    "game",
                     "browse"
                   ]
                 },
@@ -373,7 +371,6 @@
         "idle",
         "chatting",
         "singing",
-        "game",
         "browse"
       ]
     },
@@ -4972,7 +4969,6 @@
             "song",
             "stream",
             "voice",
-            "game",
             "resume"
           ]
         },
@@ -5570,64 +5566,6 @@
         "selected",
         "balance"
       ]
-    },
-    "ApiGameGoalRequest": {
-      "type": "object",
-      "properties": {
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        }
-      },
-      "required": [
-        "text"
-      ]
-    },
-    "ApiGameStartRequest": {
-      "type": "object",
-      "properties": {
-        "game": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "goal": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "stream": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "context": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ApiContextKeyIn"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      }
     },
     "ApiGiftAskResult": {
       "type": "object",
@@ -6506,7 +6444,6 @@
               "enum": [
                 "chatting",
                 "singing",
-                "game",
                 "browse"
               ]
             },
@@ -6723,12 +6660,6 @@
             "null"
           ]
         },
-        "game": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "singing": {
           "type": [
             "string",
@@ -6741,8 +6672,7 @@
         "voice_name",
         "golive",
         "streaming",
-        "scene",
-        "game"
+        "scene"
       ]
     },
     "ApiHunger": {
@@ -6762,7 +6692,6 @@
         "agenda",
         "followup",
         "notice",
-        "game",
         "song",
         "world",
         "command",
@@ -7087,7 +7016,6 @@
       "type": "string",
       "enum": [
         "song",
-        "game",
         "voice",
         "stream",
         "notice",
@@ -14067,7 +13995,6 @@
       "type": "string",
       "enum": [
         "singing",
-        "playing",
         "live",
         "in_voice",
         "idle",
@@ -14086,12 +14013,6 @@
         "in_voice": {
           "type": "boolean"
         },
-        "game": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "today": {
           "$ref": "#/$defs/ApiPublicToday"
         },
@@ -14106,7 +14027,6 @@
         "state",
         "live",
         "in_voice",
-        "game",
         "today",
         "days"
       ]
@@ -15441,7 +15361,6 @@
         "offline",
         "idle",
         "singing",
-        "playing",
         "live",
         "in_voice",
         "browsing",

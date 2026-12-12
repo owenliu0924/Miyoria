@@ -1,4 +1,4 @@
-// Continuous conversation compaction. Every context (text channel, DM, voice, game chat) keeps
+// Continuous conversation compaction. Every context (text channel, DM, voice) keeps
 // a state: her free-form notes plus a short recap. Every `fold_every_messages` new lines, or
 // after `fold_idle_secs` of pause, the oldest lines not yet folded in are folded into it with
 // one summarizer call: incremental (the previous state + only the new lines), persisted, capped.

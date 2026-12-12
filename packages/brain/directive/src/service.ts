@@ -88,8 +88,8 @@ const DAY_MS = 86_400_000;
 /** The capability that ends a song: the ActivityManager leaves songs to the singer. */
 const SONG_STOP = "sing.stop";
 
-/** Which capabilities are about each activity: a rule on `game.*` names the game she is playing. */
-const ACTIVITY_ROOTS: Readonly<Record<string, string>> = { game: "game", singing: "sing" };
+/** Which capabilities are about each activity: a rule on `sing.*` names the song she is singing. */
+const ACTIVITY_ROOTS: Readonly<Record<string, string>> = { singing: "sing" };
 
 /** The tools that change the rules: always on the list, or a rule could never be lifted. */
 export const RULE_TOOLS: ReadonlySet<string> = new Set(["directive_add", "directive_remove"]);
@@ -359,11 +359,6 @@ export class DirectiveService implements Directives {
     if (name !== null) {
       const root = name.split(".")[0] ?? name;
       subjects.push(normalizeTerm(root));
-      if (root === "game") {
-        // `game.goal` does not say which game: the one she is playing.
-        const activity = this.#services.get(ActivityManagerKey)?.snapshot().activity;
-        if (activity?.type === "game") subjectsOf(activity.target, subjects);
-      }
     }
     if (capability?.activity) {
       const requests = attempt(() => capability.activity?.(args, principal), guessing);
@@ -590,7 +585,7 @@ export class DirectiveService implements Directives {
       if (HEDGED.test(text)) return `「${text}」是要禁止,還是只是不要太常?`;
       const target = scope.capability ?? scope.activity ?? scope.person;
       if (target === undefined || target.trim() === "") {
-        return `「${text}」指的是哪個動作或哪個遊戲?`;
+        return `「${text}」指的是哪個動作或哪件事?`;
       }
     }
     if (scope.capability !== undefined && !this.#known(scope.capability)) {
@@ -695,8 +690,8 @@ export class DirectiveService implements Directives {
 
   /**
    * §9: a rule takes effect, so what it forbids stops if it is running. Only what the rule names:
-   * a rule about one channel, one person or everything leaves her game alone (the gate still
-   * refuses what comes next). Stopping is the rules at work, so it is nobody's request: the
+   * a rule about one channel, one person or everything leaves what she is doing alone (the gate
+   * still refuses what comes next). Stopping is the rules at work, so it is nobody's request: the
    * `panel` principal, like the emergency stop. Returns what to say about it.
    */
   async #enforce(directive: Directive): Promise<string | null> {

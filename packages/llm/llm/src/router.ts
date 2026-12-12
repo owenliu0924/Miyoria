@@ -152,7 +152,7 @@ export class RoutedStream implements AsyncIterable<StreamEvent> {
 }
 
 /**
- * Routes requests by purpose (`chat`, `fast`, `summarizer`, `game`, `vision`, ...) to a chain
+ * Routes requests by purpose (`chat`, `fast`, `summarizer`, `vision`, ...) to a chain
  * of models, falling back to the next model if one fails before producing any output.
  * Provided as the `LlmRouterKey` service by the `llm` module.
  */

@@ -31,7 +31,6 @@ function HerBadges() {
           直播中
         </StatusBadge>
       )}
-      {her.game && <StatusBadge tone="brand">玩 {her.game}</StatusBadge>}
       {her.singing && <StatusBadge tone="brand">唱 {her.singing}</StatusBadge>}
       {her.voice && <StatusBadge tone="success">在語音「{her.voice_name ?? her.voice.channel}」</StatusBadge>}
       <span className="text-[13px] text-muted-foreground tabular-nums">

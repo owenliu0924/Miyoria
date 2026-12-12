@@ -74,7 +74,7 @@ const WORLD: WorldSnapshot = {
     part_of_day: "晚上",
     utc_offset_minutes: 480,
   },
-  her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null, game: null },
+  her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null },
   people: [
     {
       account: { platform: "discord", id: "1" },

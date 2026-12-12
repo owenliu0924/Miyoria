@@ -11,7 +11,7 @@
 // "event": {"type", "data"}}`, written before the bus carried one envelope) is refused with an
 // error that says so; there is no reader for it.
 //
-// Only what she perceives is replayed (`isReplayInput`): messages, voice, presence, game and
+// Only what she perceives is replayed (`isReplayInput`): messages, voice, presence and
 // song events. What the replayed modules produce themselves (her turns, the Arbiter, the
 // ActivityManager, world's signals) is recomputed, never fed back in; a recorded log may still
 // carry it for reference.
@@ -72,7 +72,6 @@ const INPUT_TOPICS: readonly string[] = [
   "voice.utterance",
   "voice.golive",
   "stage.status",
-  "game.director.session",
   "sing.cue",
   "llm.budget",
 ];
@@ -93,7 +92,7 @@ export const REPLAYED_MODULES: readonly string[] = [
 
 /**
  * Topics that are input only when a module the replay does not run published them: impulses of
- * the singer, the game director or the memory's followups, and old-style initiative requests.
+ * the singer or the memory's followups, and old-style initiative requests.
  */
 const FOREIGN_TOPICS: readonly string[] = ["arbiter.impulse", "agent.initiative"];
 

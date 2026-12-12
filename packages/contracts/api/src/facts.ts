@@ -28,7 +28,7 @@ export const LogEventSchema = z
     id: z.string(),
     at: TimestampSchema,
     kind: LogEventKindSchema,
-    /** What wrote it: `voice.asr`, `game.minecraft`, `plan`, ... */
+    /** What wrote it: `voice.asr`, `stage`, `plan`, ... */
     source: z.string(),
     /** The line that caused this one (`null`: nothing in the log did). */
     cause: z.string().nullable(),

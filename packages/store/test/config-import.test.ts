@@ -171,7 +171,7 @@ default_mode = "quiet"
 channels = { "discord:111" = "mention-only", "discord:111:222" = "lively", "discord:111:voice:333" = "normal", "444" = "quiet", "discord:dm:555" = "off" }
 activeness = { "discord:111:222" = "high" }
 
-[modules."ext.miyoria.osu"]
+[modules."ext.miyoria.demo"]
 enabled = false
 `;
     const result = store.importConfig(toml);
@@ -222,7 +222,7 @@ enabled = false
       core: { profile: "deepseek-chan" },
       modules: {
         agent: { default_mode: "quiet", channels: { "444": "quiet", "discord:dm:555": "off" } },
-        "ext.miyoria.osu": { enabled: false },
+        "ext.miyoria.demo": { enabled: false },
       },
     });
     expect(
@@ -239,7 +239,7 @@ enabled = false
         .sort(([a, x], [b, y]) => (`${a} ${x}` < `${b} ${y}` ? -1 : 1))
         .map(([id, key, value]) => ["room", id, "agent", key, value, "import"]),
     ]);
-    expect(await store.moduleState.get("ext.miyoria.osu")).toBe(false);
+    expect(await store.moduleState.get("ext.miyoria.demo")).toBe(false);
     expect(changes(store, "settings.changed")).toHaveLength(4);
   });
 

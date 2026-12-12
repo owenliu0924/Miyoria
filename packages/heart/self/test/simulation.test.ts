@@ -1,6 +1,6 @@
 // The acceptance metric of stage 4 (docs/design/v2-architecture.md §4): "time with any emotion
 // above 0.8 is under 10%". A day of synthetic events, drawn from rates that follow a streamer's
-// day (quiet night, busy evening, songs, games, praise and the odd insult), through the same
+// day (quiet night, busy evening, songs, praise and the odd insult), through the same
 // paths the module uses: rule events, social events, appraisals and the drives.
 
 import {
@@ -94,11 +94,6 @@ function day(r: Rig, seed: number, hard = 1): DayResult {
       r.affect.applyEvent(ev("song_finished", now, { key: "song" }));
       if (random() < 0.4)
         r.affect.applyEvent(ev("song_applauded", now, { person, key: key("applause") }));
-    }
-    // A game in the evening.
-    if (localHour(m) >= 20 && localHour(m) < 23) {
-      if (poisson(2 * hard)) r.affect.applyEvent(ev("game_lost", now, { key: "death" }));
-      if (poisson(0.5)) r.affect.applyEvent(ev("game_won", now, { key: "advancement" }));
     }
     // Appraise after an interaction: up to three assessments of what it meant.
     if (poisson(rate * 2)) {

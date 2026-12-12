@@ -1,12 +1,12 @@
 // The task contract (docs/design/v2-architecture.md §3.8): how every activity-type extension
-// (games, the browser) and the ActivityManager (§3.2) report work that takes time.
+// and the ActivityManager (§3.2) report work that takes time.
 //
 // One task = one id from `started` to exactly one terminal event (`done` or `failed`). Nobody
 // guesses completion from event names, "失敗" prefixes or settle timers any more: the executor
 // that does the work says when it is over and why. A stale task (cancelled, superseded, timed
 // out) must be harmless: its late events are ignored by id.
 //
-// On the bus a task owner `<owner>` (e.g. `game.minecraft`, `activity`) publishes
+// On the bus a task owner `<owner>` (e.g. `ext.<id>`, `activity`) publishes
 // `<owner>.task.started|progress|done|failed|steered` events (`taskTopic`) whose payload is
 // the `TaskEvent` (internally tagged by `type`). `steered` is not a lifecycle end: it reports how
 // a change of direction (`TaskSteer`, docs/design/v3-architecture.md §10.6) went. `@miyoria/sdk` carries its own copy of these shapes
@@ -60,11 +60,11 @@ export const TASK_FAILURE_CODES = [
   "unreachable",
   /** A precondition is missing (not in voice, no OBS, not logged in, missing materials). */
   "precondition",
-  /** The executor's connection went away mid-task (game disconnected, node offline). */
+  /** The executor's connection went away mid-task (an extension disconnected, node offline). */
   "disconnected",
   /** The executor crashed or its process ended. */
   "crashed",
-  /** In a game: she died / lost while doing it. */
+  /** In a game: she died / lost while doing it (kept in the wire contract; nothing sends it now). */
   "died",
   /** The gate or a policy refused it. */
   "denied",
@@ -90,7 +90,7 @@ export function isTerminalTaskEvent(
   return event.type === "done" || event.type === "failed";
 }
 
-/** Bus topic of a task event: `<owner>.task.<type>` (`game.minecraft.task.done`). */
+/** Bus topic of a task event: `<owner>.task.<type>` (`ext.<id>.task.done`). */
 export function taskTopic(owner: string, type: TaskEventType): string {
   return `${owner}.task.${type}`;
 }

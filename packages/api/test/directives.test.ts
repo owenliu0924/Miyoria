@@ -97,10 +97,10 @@ async function sessionRoutes() {
   return { service, post, del };
 }
 
-const NO_MINECRAFT = {
-  text: "不要玩 Minecraft",
+const NO_LEMON = {
+  text: "不要唱 Lemon",
   effect: "deny",
-  scope: { activity: "minecraft" },
+  scope: { activity: "lemon" },
 };
 
 describe("/api/directives", () => {
@@ -112,7 +112,7 @@ describe("/api/directives", () => {
 
   it("the bearer token makes, lists and removes rules", async () => {
     const h = await harness();
-    const made = await h.call("POST", "/api/directives", NO_MINECRAFT);
+    const made = await h.call("POST", "/api/directives", NO_LEMON);
     expect(made.status).toBe(201);
     const { directive } = made.body as { directive: Directive };
     expect(directive).toMatchObject({ authority: "owner", expires: "until_revoked" });
@@ -143,12 +143,12 @@ describe("/api/directives", () => {
 
   it("a moderator's session has a moderator's rights", async () => {
     const { post, del, service } = await sessionRoutes();
-    const owner = await post.handler(session(OWNER, NO_MINECRAFT));
+    const owner = await post.handler(session(OWNER, NO_LEMON));
     const { directive } = (await owner.json()) as { directive: Directive };
 
-    const open = await post.handler(session(MOD, NO_MINECRAFT));
+    const open = await post.handler(session(MOD, NO_LEMON));
     expect((await open.json()) as object).toMatchObject({ status: "question" });
-    const timed = await post.handler(session(MOD, { ...NO_MINECRAFT, minutes: 30 }));
+    const timed = await post.handler(session(MOD, { ...NO_LEMON, minutes: 30 }));
     expect(timed.status).toBe(201);
     expect((await timed.json()) as object).toMatchObject({ directive: { authority: "moderator" } });
 
@@ -164,7 +164,7 @@ describe("/api/directives", () => {
   it("a session's body cannot say who it is", async () => {
     const { post, service } = await sessionRoutes();
     await post.handler(
-      session(VIEWER, { ...NO_MINECRAFT, authority: "owner", issuer: OWNER, by: "console" }),
+      session(VIEWER, { ...NO_LEMON, authority: "owner", issuer: OWNER, by: "console" }),
     );
     expect(await service.list()).toMatchObject([
       { authority: "viewer", effect: "prefer", issuer: VIEWER },

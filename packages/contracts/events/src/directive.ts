@@ -20,9 +20,9 @@ export const DirectiveAuthoritySchema = z
 /** What a rule applies to; every field narrows it. */
 export const DirectiveScopeSchema = z
   .object({
-    /** A capability or tool name, or a pattern (`game.*`, `*`). */
+    /** A capability or tool name, or a pattern (`stream.*`, `*`). */
     capability: z.string().optional(),
-    /** A word of what is being done (`minecraft`, `diamond`). */
+    /** A word of what is being done (`lemon`, a goal). */
     activity: z.string().optional(),
     context: ContextKeySchema.optional(),
     /** A person's handle. */

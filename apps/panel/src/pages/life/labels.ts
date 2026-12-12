@@ -6,6 +6,7 @@ export const ACTIVITY_LABEL: Record<LifeActivityId, string> = {
   diary: "寫日記",
   code: "寫程式",
   practice: "練歌",
+  // No row any more; the id stays for old entries.
   game: "玩遊戲",
   recap: "整理回憶",
   business: "經營",

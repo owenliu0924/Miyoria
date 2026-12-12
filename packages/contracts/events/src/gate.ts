@@ -100,7 +100,7 @@ export const ActionOutcomeSchema = z
 export type ActionOutcomeData = z.output<typeof ActionOutcomeSchema>;
 
 export const EmergencyStepNameSchema = z
-  .enum(["pause", "silence", "song", "stream", "voice", "game", "resume"])
+  .enum(["pause", "silence", "song", "stream", "voice", "resume"])
   .meta({ id: "EventsEmergencyStepName" });
 
 /** The emergency stop, or its lifting: `autonomy.emergency`. */
@@ -128,6 +128,7 @@ export const ModerationCategorySchema = z
   .meta({ id: "EventsModerationCategory" });
 
 export const OutputPathSchema = z
+  // `game_chat`: nothing sends it since the games were removed (2026-12); kept for the log's rows.
   .enum(["reply", "fallback", "translation", "tts", "aside", "game_chat", "other"])
   .meta({ id: "EventsOutputPath" });
 
@@ -153,6 +154,7 @@ export const ModerationBlockSchema = z
 export type ModerationBlockData = z.output<typeof ModerationBlockSchema>;
 
 export const InputSourceSchema = z
+  // `game_chat`: nothing sends it since the games were removed (2026-12); kept for the log's rows.
   .enum(["chat", "voice", "game_chat", "web", "tool", "other"])
   .meta({ id: "EventsInputSource" });
 

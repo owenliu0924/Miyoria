@@ -12,7 +12,7 @@ const rule = (id: string, text: string, over: Partial<DirectiveRecord> = {}): Di
   id,
   issuer: { platform: "discord", id: "1" },
   authority: "owner",
-  scope: { activity: "minecraft" },
+  scope: { activity: "practice" },
   effect: "deny",
   text,
   expires: "until_revoked",
@@ -23,7 +23,7 @@ const rule = (id: string, text: string, over: Partial<DirectiveRecord> = {}): Di
   ...over,
 });
 
-const MINECRAFT = rule("r1", "不要玩 Minecraft", { scope: { capability: "game.*", activity: "minecraft" } });
+const NO_PRACTICE = rule("r1", "不要練新歌", { scope: { capability: "practice.*", activity: "practice" } });
 const NIGHT = rule("r2", "深夜不主動開口", { authority: "moderator", effect: "avoid", scope: {}, expires: FUTURE });
 
 const at = (secs: number) => new Date(Date.now() - secs * 1000).toISOString();
@@ -43,35 +43,35 @@ const gate = (id: string, secs: number, capability: string, reason: string) =>
 
 describe("what a rule stopped", () => {
   const events = [
-    gate("g1", 10, "game.start", "主人定的規則:不要玩 Minecraft"),
-    gate("g2", 20, "game.start", "主人定的規則:不要玩 Minecraft"),
+    gate("g1", 10, "practice.start", "主人定的規則:不要練新歌"),
+    gate("g2", 20, "practice.start", "主人定的規則:不要練新歌"),
     { ...gate("g3", 30, "chat.dm", "對方未同意"), body: { capability: "chat.dm", allowed: false, stage: "prohibition", reason: "對方未同意" } },
-    ev("p1", 40, "directive", "directive", { op: "proposal_dropped", text: "提案作廢:去挖鑽石(主人定的規則:不要玩 Minecraft)", proposal: "x" }),
+    ev("p1", 40, "directive", "directive", { op: "proposal_dropped", text: "提案作廢:去練一首(主人定的規則:不要練新歌)", proposal: "x" }),
     ev("d1", 50, "directive", "directive", { op: "add", text: "新增規則", directive: null, by: "console" }),
   ];
 
   it("reads the gate results of the directive stage and the dropped proposals only", () => {
     const blocks = blocksOf(events);
     expect(blocks.map((b) => [b.id, b.via, b.capability, b.rule?.text ?? null])).toEqual([
-      ["g1", "action", "game.start", "不要玩 Minecraft"],
-      ["g2", "action", "game.start", "不要玩 Minecraft"],
-      ["p1", "proposal", null, "不要玩 Minecraft"],
+      ["g1", "action", "practice.start", "不要練新歌"],
+      ["g2", "action", "practice.start", "不要練新歌"],
+      ["p1", "proposal", null, "不要練新歌"],
     ]);
-    expect(blocks[2]?.what).toBe("去挖鑽石");
+    expect(blocks[2]?.what).toBe("去練一首");
   });
 
   it("matches a stop to a rule by its authority and words", () => {
-    const counts = blocksPerRule([MINECRAFT, NIGHT], blocksOf(events));
+    const counts = blocksPerRule([NO_PRACTICE, NIGHT], blocksOf(events));
     expect(counts.get("r1")).toBe(3);
     expect(counts.get("r2")).toBe(0);
   });
 
   it("knows when a rule is in force and how to say when it ends", () => {
     const now = Date.parse("2026-11-07T12:00:00.000Z");
-    expect(inForce(MINECRAFT, now)).toBe(true);
-    expect(inForce({ ...MINECRAFT, revoked_at: "2026-11-07T11:00:00.000Z" }, now)).toBe(false);
+    expect(inForce(NO_PRACTICE, now)).toBe(true);
+    expect(inForce({ ...NO_PRACTICE, revoked_at: "2026-11-07T11:00:00.000Z" }, now)).toBe(false);
     expect(inForce({ ...NIGHT, expires: "2026-11-07T11:59:00.000Z" }, now)).toBe(false);
-    expect(expiryLabel(MINECRAFT)).toBe("解除前有效");
+    expect(expiryLabel(NO_PRACTICE)).toBe("解除前有效");
   });
 });
 
@@ -87,9 +87,9 @@ describe("規則", () => {
       if (method === "GET" && url.pathname === "/api/facts/events") {
         return {
           body: [
-            gate("g1", 10, "game.start", "主人定的規則:不要玩 Minecraft"),
-            gate("g2", 20, "game.start", "主人定的規則:不要玩 Minecraft"),
-            ev("p1", 40, "directive", "directive", { op: "proposal_dropped", text: "提案作廢:去挖鑽石(主人定的規則:不要玩 Minecraft)", proposal: "x" }),
+            gate("g1", 10, "practice.start", "主人定的規則:不要練新歌"),
+            gate("g2", 20, "practice.start", "主人定的規則:不要練新歌"),
+            ev("p1", 40, "directive", "directive", { op: "proposal_dropped", text: "提案作廢:去練一首(主人定的規則:不要練新歌)", proposal: "x" }),
           ],
         };
       }
@@ -97,13 +97,13 @@ describe("規則", () => {
     });
 
   it("lists the rules with their authority, effect, scope, source, expiry and today's count, and the recent stops in the rail", async () => {
-    server({ rules: [MINECRAFT, NIGHT] });
+    server({ rules: [NO_PRACTICE, NIGHT] });
     renderRoute("/rules");
     const table = await screen.findByRole("table", { name: "生效中的規則" });
-    const first = within(table).getByText("不要玩 Minecraft").closest("tr") as HTMLElement;
+    const first = within(table).getByText("不要練新歌").closest("tr") as HTMLElement;
     expect(within(first).getByText("禁止")).toBeInTheDocument();
-    expect(within(first).getByText("game.*")).toBeInTheDocument();
-    expect(within(first).getByText("minecraft")).toBeInTheDocument();
+    expect(within(first).getByText("practice.*")).toBeInTheDocument();
+    expect(within(first).getByText("practice")).toBeInTheDocument();
     expect(within(first).getByText("解除前有效")).toBeInTheDocument();
     expect(within(first).getByText("3")).toBeInTheDocument();
     const second = within(table).getByText("深夜不主動開口").closest("tr") as HTMLElement;
@@ -113,27 +113,27 @@ describe("規則", () => {
     expect(within(second).queryByText("0")).toBeNull();
 
     const rail = screen.getByRole("complementary", { name: "操作" });
-    expect(await within(rail).findAllByText("game.start")).toHaveLength(2);
-    expect(within(rail).getByText("去挖鑽石")).toBeInTheDocument();
+    expect(await within(rail).findAllByText("practice.start")).toHaveLength(2);
+    expect(within(rail).getByText("去練一首")).toBeInTheDocument();
     expect(screen.getByText("今天擋下 3 次")).toBeInTheDocument();
   });
 
   it("removes a rule after confirming and posts the delete", async () => {
-    const state = { rules: [MINECRAFT, NIGHT] };
+    const state = { rules: [NO_PRACTICE, NIGHT] };
     const fetch = server(state, (method, path) => {
       if (method === "DELETE" && path === "/api/directives/r1") {
         state.rules = state.rules.filter((r) => r.id !== "r1");
-        return { body: { status: "removed", directive: MINECRAFT } };
+        return { body: { status: "removed", directive: NO_PRACTICE } };
       }
       return undefined;
     });
     const user = userEvent.setup();
     renderRoute("/rules");
-    await user.click(await screen.findByRole("button", { name: "解除「不要玩 Minecraft」" }));
+    await user.click(await screen.findByRole("button", { name: "解除「不要練新歌」" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "解除" }));
     await waitFor(() => expect(fetch.mock.calls.some(([u, i]) => i?.method === "DELETE" && String(u).endsWith("/api/directives/r1"))).toBe(true));
-    await waitFor(() => expect(screen.queryByText("不要玩 Minecraft")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("不要練新歌")).toBeNull());
   });
 
   it("keeps the form open with the Core's question and sends what was typed", async () => {
@@ -145,7 +145,7 @@ describe("規則", () => {
         asked++;
         return asked === 1
           ? { body: { status: "question", question: "「不要玩」指的是哪個動作或哪個遊戲?" } }
-          : { status: 201, body: { status: "added", directive: MINECRAFT, note: null } };
+          : { status: 201, body: { status: "added", directive: NO_PRACTICE, note: null } };
       }
       return undefined;
     });
@@ -158,14 +158,14 @@ describe("規則", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("指的是哪個動作或哪個遊戲");
     expect(sent[0]).toEqual({ text: "不要玩", effect: "deny", scope: {}, minutes: null });
 
-    await user.type(within(dialog).getByLabelText("活動"), "minecraft");
+    await user.type(within(dialog).getByLabelText("活動"), "practice");
     await user.click(within(dialog).getByRole("button", { name: "新增" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(sent[1]).toEqual({ text: "不要玩", effect: "deny", scope: { activity: "minecraft" }, minutes: null });
+    expect(sent[1]).toEqual({ text: "不要玩", effect: "deny", scope: { activity: "practice" }, minutes: null });
   });
 
   it("shows the ended rules with who ended them", async () => {
-    server({ rules: [MINECRAFT, rule("r9", "不要唱歌", { revoked_at: "2026-11-07T08:00:00.000Z", revoked_by: "discord:1" })] });
+    server({ rules: [NO_PRACTICE, rule("r9", "不要唱歌", { revoked_at: "2026-11-07T08:00:00.000Z", revoked_by: "discord:1" })] });
     const user = userEvent.setup();
     renderRoute("/rules");
     await screen.findByRole("table", { name: "生效中的規則" });
@@ -173,17 +173,17 @@ describe("規則", () => {
     const table = await screen.findByRole("table", { name: "已結束的規則" });
     expect(within(table).getByText("不要唱歌")).toBeInTheDocument();
     expect(within(table).getByText(/discord:1/)).toBeInTheDocument();
-    expect(within(table).queryByText("不要玩 Minecraft")).toBeNull();
+    expect(within(table).queryByText("不要練新歌")).toBeNull();
   });
 
   it("is in the sidebar's 她 group and in the command palette, and sits in 總覽's rail", async () => {
-    server({ rules: [MINECRAFT] });
+    server({ rules: [NO_PRACTICE] });
     const user = userEvent.setup();
     renderRoute("/");
     const sidebar = await screen.findByRole("complementary", { name: "主選單" });
     expect(within(sidebar).getByRole("link", { name: "規則" })).toHaveAttribute("href", "/rules");
     const rail = await screen.findByRole("list", { name: "生效中的規則" });
-    expect(within(rail).getByText("不要玩 Minecraft")).toBeInTheDocument();
+    expect(within(rail).getByText("不要練新歌")).toBeInTheDocument();
     await user.click(within(sidebar).getByRole("button", { name: "搜尋與跳轉" }));
     const palette = await screen.findByRole("dialog");
     expect(within(palette).getByText("規則")).toBeInTheDocument();

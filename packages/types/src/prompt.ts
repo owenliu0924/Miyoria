@@ -12,7 +12,7 @@ export interface Participant {
 
 /**
  * What the agent is about to answer, for modules that add per-turn context (memories,
- * relationships, mood, game state, ...).
+ * relationships, mood, ...).
  */
 export interface PromptRequest {
   profile: ProfileId;

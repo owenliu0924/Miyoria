@@ -36,7 +36,6 @@ export const update = {
   wouldBuild: (label: string, why: string, command: string) =>
     `Would build ${label} (${why}): ${command}`,
   notBuilt: "not built",
-  // ---- Minecraft mod ----
   // ---- packaged install ----
   upgradeHint:
     "Installed from npm: upgrade the package with `npm update -g miyoria` (pnpm: `pnpm update -g miyoria`), then run `miyoria update` again",

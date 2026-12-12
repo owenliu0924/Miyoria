@@ -214,11 +214,10 @@ describe("a DM seen from a channel", () => {
 });
 
 describe("just now", () => {
-  it("lists songs, games and voice across places, oldest first, in local time", async () => {
+  it("lists songs and voice across places, oldest first, in local time", async () => {
     const log = new FakeLog();
     log.happen("sing", "正在唱:夜に駆ける", at(14, 0), "song:yoru");
     log.happen("sing", "唱完了:yoru", at(14, 4), "song:yoru");
-    log.happen("game.session", "正在玩 Minecraft", at(14, 10), "game:session:mc");
     log.happen("voice.presence", "語音頻道裡有:Sora", at(14, 1), "voice:members:v", voice("v"));
     log.happen(
       "voice.presence",
@@ -227,14 +226,11 @@ describe("just now", () => {
       "voice:members:v",
       voice("v"),
     );
-    log.happen("game.director", "完成目標:做一把石鎬", at(14, 20), "game:goal:pick");
     const r = readers(log);
     const text = await r.timeline.render(where(guild("lobby"), at(14, 30)), 2000);
     expect(text.split("\n")).toEqual([
       "- 14:00 唱了〈夜に駆ける〉",
       "- 14:01 語音 語音裡有:Sora、Tomo",
-      "- 14:10 開始玩 Minecraft",
-      "- 14:20 遊戲裡完成目標:做一把石鎬",
     ]);
   });
 

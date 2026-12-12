@@ -300,17 +300,17 @@ describe("text", () => {
 
   it("drops_transcripts_that_only_repeat_the_asr_hint", () => {
     const prompt =
-      "Miyo、Miyoria、米優、DeepSeek、Minecraft、麥塊、Baritone、鑽石、苦力怕、Discord、直播 Brian0901、IMR、Aquatf";
+      "Miyo、Miyoria、米優、DeepSeek、點歌、歌單、夜に駆ける、アイドル、合唱、Discord、直播 小明、阿翔、小美";
     expect(
       echoesHint(
-        "米優、米優、DeepSeek、Minecraft、麥塊、Baritone、鑽石、苦力怕、Discord、直播 Brian0901、IMR、小黃",
+        "米優、米優、DeepSeek、點歌、歌單、夜に駆ける、アイドル、合唱、Discord、直播 小明、阿翔、小黃",
         prompt,
       ),
     ).toBe(true);
-    expect(echoesHint("Miyo,你覺得 Minecraft 好玩嗎?", prompt)).toBe(false);
+    expect(echoesHint("Miyo,你覺得 アイドル 好聽嗎?", prompt)).toBe(false);
     expect(echoesHint("米優、米優", prompt)).toBe(false);
-    expect(echoesHint("我們來玩 Minecraft 還是 Discord 聊天", prompt)).toBe(false);
-    expect(echoesHint("米優、DeepSeek、Minecraft", null)).toBe(false);
+    expect(echoesHint("我們來唱 アイドル 還是 Discord 聊天", prompt)).toBe(false);
+    expect(echoesHint("米優、DeepSeek、點歌", null)).toBe(false);
   });
 
   it("cleans_transcripts", () => {

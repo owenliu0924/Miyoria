@@ -54,12 +54,11 @@ describe("only the main line speaks", () => {
         "packages/api/src/room/voice.ts",
       ].sort(),
     );
-    // The panel's "say" and game chat have no other route: without the mouth they fail.
-    for (const file of ["packages/gate/actions/src/builtin.ts", "packages/play/game/src/chat.ts"]) {
-      const text = readFileSync(join(ROOT, file), "utf8");
-      expect(text, file).toContain("MouthKey)");
-      expect(text, file).toContain("the agent module is not running");
-    }
+    // The panel's "say" has no other route: without the mouth it fails.
+    const file = "packages/gate/actions/src/builtin.ts";
+    const text = readFileSync(join(ROOT, file), "utf8");
+    expect(text, file).toContain("MouthKey)");
+    expect(text, file).toContain("the agent module is not running");
   });
 
   it("the scheduler refuses what the main line does not own", () => {
@@ -97,11 +96,6 @@ describe("only the main line acts", () => {
         "packages/api/src/ops.ts",
         // An expression a person bought on the member page: `stage.expression`, as the panel.
         "packages/economy/src/economy.ts",
-        // The game executor: the steps of a session the main line started.
-        "packages/play/game/src/actions.ts",
-        "packages/play/game/src/chat.ts",
-        "packages/play/game/src/commands.ts",
-        "packages/play/game/src/director.ts",
         // A slash command asking for a party game: a person, not her.
         "packages/play/party/src/commands.ts",
         "packages/sing/src/commands.ts",
@@ -125,13 +119,10 @@ describe("only the main line acts", () => {
     expect(desk).not.toContain(".invoke(");
   });
 
-  it("the old self-starting paths are gone: the director's narration only asks the Arbiter", () => {
+  it("the old self-starting paths are gone", () => {
     const runtime = readFileSync(join(ROOT, "packages/brain/agent/src/runtime.ts"), "utf8");
     expect(runtime).not.toContain("legacyInitiative");
     expect(runtime).not.toContain("onImpulseEvent");
     expect(runtime).not.toContain("openInitiative");
-    const director = readFileSync(join(ROOT, "packages/play/game/src/director.ts"), "utf8");
-    expect(director).not.toContain("ProposalBoardKey");
-    expect(director).toContain("this.#ctx.publish(Events.ArbiterImpulse, impulse);");
   });
 });

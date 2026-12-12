@@ -106,13 +106,6 @@ export const FAKE_TOOL_SPECS: Readonly<Record<string, FakeToolSpec>> = {
     description: "離開現在所在的語音頻道。",
     parameters: object({}),
   },
-  game_start: {
-    description: "開始玩遊戲。",
-    parameters: object(
-      { game: { type: "string", enum: ["minecraft", "osu"], description: "遊戲" } },
-      ["game"],
-    ),
-  },
   // The party tools of a turtle soup in a text channel (packages/play/party/src/actions.ts): the
   // descriptions are the real ones, the `play` suite answers them.
   party_ask: {
@@ -146,7 +139,7 @@ export const FAKE_TOOL_SPECS: Readonly<Record<string, FakeToolSpec>> = {
   },
   directive_add: {
     description:
-      "有人要你從現在起遵守一條規則時用(例如「不要玩 Minecraft」「這一小時不要開台」)。" +
+      "有人要你從現在起遵守一條規則時用(例如「這一小時不要開台」「今天不要唱歌」)。" +
       "系統會依對方的帳號決定這句話算不算數;你不用判斷權限。",
     parameters: object(
       {

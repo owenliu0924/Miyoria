@@ -21,7 +21,7 @@ export function isValidTopic(topic: string): boolean {
 
 /**
  * Whether `envelope` is an event of `definition`: its type, or a type its family covers
- * (`game.*.*` covers `game.osu.death`), at its version. Narrows `data` to the payload type; the
+ * (`ext.**` covers `ext.me.ping`), at its version. Narrows `data` to the payload type; the
  * payload is not parsed (`readEventData` from `@miyoria/contracts/events` parses it).
  */
 export function is<D extends AnyEventDefinition, E extends { type: string; v: number }>(
@@ -33,7 +33,7 @@ export function is<D extends AnyEventDefinition, E extends { type: string; v: nu
 
 /**
  * The subscription pattern that receives every type of `definition`: the type itself, else the
- * words before its first wildcard as a prefix (`game.*.*` -> `game.*`, `**.task.done` -> `*`).
+ * words before its first wildcard as a prefix (`ext.**` -> `ext.*`, `**.task.done` -> `*`).
  * The pattern can be wider than the family; `is` narrows what arrives.
  */
 export function definitionPattern(definition: AnyEventDefinition): string {

@@ -237,35 +237,6 @@ describe("activity tracker", () => {
     expect(kindOf(e.next())).toBeNull();
   });
 
-  it("a game is the main line while nothing else is, under thinking and tools", () => {
-    const c = tracker();
-    c.feed(
-      ev(Events.GameDirectorSession, {
-        state: "started",
-        game: "minecraft",
-        game_name: "Minecraft",
-        context: VOICE,
-      }),
-    );
-    expect(c.next()).toMatchObject({ kind: "game", label: "玩遊戲中", detail: "Minecraft" });
-    c.feed(prepare({}));
-    expect(c.next()).toMatchObject({ kind: "game", secondary: { detail: "夜に駆ける" } });
-    c.feed(started("t1"));
-    c.advance(300);
-    expect(kindOf(c.next())).toBe("thinking");
-    c.feed(completed("t1"));
-    expect(kindOf(c.next())).toBe("game");
-    c.feed(
-      ev(Events.GameDirectorSession, {
-        state: "stopped",
-        game: "minecraft",
-        game_name: "Minecraft",
-        context: VOICE,
-      }),
-    );
-    expect(kindOf(c.next())).toBe("song_prepare");
-  });
-
   it("the song's progress only moves forward, across stages and repeated stages", () => {
     const c = tracker({ progressMs: 0 });
     const seen: number[] = [];

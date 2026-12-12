@@ -73,18 +73,12 @@ export interface LiveStateOptions {
 
 /** Where she is, as the public status says it (`publicStatus` in the api package). */
 export function placeOf(snapshot: ActivitySnapshot | null, singing: boolean): LivePresence {
-  if (snapshot === null) return { place: singing ? "singing" : "offline", game: null };
-  const activity = snapshot.activity;
-  const playing =
-    activity.type === "game" && (activity.phase === "starting" || activity.phase === "running");
+  if (snapshot === null) return { place: singing ? "singing" : "offline" };
   let place: LivePlace = "idle";
   if (singing) place = "singing";
-  else if (playing) place = "playing";
   else if (snapshot.broadcast.type === "live") place = "live";
   else if (snapshot.presence.type === "in") place = "in_voice";
-  const target = activity.type === "game" ? activity.target : null;
-  const game = playing && target !== null && /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(target);
-  return { place, game: game ? target : null };
+  return { place };
 }
 
 /** The end of `text`, at most `MAX_LINE_CHARS` code points. */
@@ -103,7 +97,7 @@ export class LiveState {
   readonly #lines = new Map<string, LineEntry>();
   readonly #listeners = new Set<(event: LiveEvent) => void>();
   #nextLine = 1;
-  #presence: LivePresence = { place: "offline", game: null };
+  #presence: LivePresence = { place: "offline" };
   #activity: LiveActivity | null = null;
   #speaking = false;
   #emotion: LiveEmotion = NEUTRAL;
@@ -166,7 +160,7 @@ export class LiveState {
 
   #updatePresence(): void {
     const next = placeOf(this.#snapshot, this.#activity?.kind === "singing");
-    if (next.place === this.#presence.place && next.game === this.#presence.game) return;
+    if (next.place === this.#presence.place) return;
     this.#presence = next;
     this.#emit({ type: "presence", presence: { ...next } });
   }

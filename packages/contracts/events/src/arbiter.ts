@@ -1,7 +1,7 @@
 // The Arbiter (docs/design/v5-contracts.md §3, K12a): impulses that want her to speak or act,
 // its decision on each, and the ledger of what she did and tried. Each type is the bus topic it is
-// published on, and its payload is that event's data. The game director, songs and followups
-// publish impulses; the Arbiter publishes the rest.
+// published on, and its payload is that event's data. Songs and followups publish impulses; the
+// Arbiter publishes the rest.
 //
 // Turn internals: kept 90 days (`short`), no default scope (the session decides; an impulse aimed
 // at a DM stays in it).
@@ -18,18 +18,7 @@ import { defineEvent } from "./registry.js";
 
 /** Where an impulse comes from. Only `plan` and `agenda` are her own initiative. */
 export const ImpulseSourceSchema = z
-  .enum([
-    "message",
-    "plan",
-    "agenda",
-    "followup",
-    "notice",
-    "game",
-    "song",
-    "world",
-    "command",
-    "panel",
-  ])
+  .enum(["message", "plan", "agenda", "followup", "notice", "song", "world", "command", "panel"])
   .meta({ id: "EventsImpulseSource" });
 
 /** The scheduler's priorities, most urgent first. */
@@ -45,7 +34,7 @@ export const FloorClaimKindSchema = z
 /** What a line nobody asked for is about, so she does not say it twice. */
 export const ImpulseAttentionSchema = z
   .object({
-    /** Names the thing, not the words (`game:craft:stone_pickaxe`). */
+    /** Names the thing, not the words (`topic:<normalized>`). */
     key: z.string(),
     repeat_after_ms: z.number(),
     revision: z.number().optional(),

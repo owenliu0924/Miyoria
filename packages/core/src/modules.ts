@@ -4,7 +4,7 @@
 // Boot order (after `facts`, which every other module outlives, and `moderation`,
 // which is there before anything can say a word): llm, cluster, speech, voice.link, voice, scheduler, agent, commands,
 // auth, actions, directive, activity, heart, world, self, memory, arbiter, mind, knowledge, conversation,
-// reflect, queue, game, game.chat, sing, mcp,
+// reflect, queue, sing, mcp,
 // stage.link, economy, cards, market, web, sandbox (opt-in), imagegen (opt-in), party, eval, report (opt-in), Discord bot, Admin API, terminal chat, then the
 // extension host and one `ext.<id>` per extension. `facts` also writes the raw record (chat lines,
 // her decisions, how each turn ended) from the bus.
@@ -43,7 +43,6 @@ import { ConversationModule, KnowledgeModule, ReflectModule } from "@miyoria/mem
 import { EmbeddingConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
-import { GameChatModule, GameHandleKey, GameModule } from "@miyoria/play/game";
 import { MarketModule } from "@miyoria/play/market";
 import { PartyModule } from "@miyoria/play/party";
 import { QueueModule } from "@miyoria/play/queue";
@@ -202,10 +201,7 @@ async function coreModules({
     // Her numbers and words for each person (`heart_person`) and who people are: her `feel`, the
     // lines people say, evidence, the daily pass, `/me` and `/admin person`.
     HeartModule.fromProfile(profile),
-    new WorldModule({
-      interests: profile.manifest.interests,
-      game: (services) => services.get(GameHandleKey)?.status()?.game_name ?? null,
-    }),
+    new WorldModule({ interests: profile.manifest.interests }),
     new SelfModule(profileId, {
       temperament: profile.manifest.temperament,
       baseline: profile.manifest.mood,
@@ -225,8 +221,6 @@ async function coreModules({
         services.get(PersonaHandleKey)?.corePrompt() ?? profile.personaPrompt(),
     }),
     new QueueModule(),
-    GameModule.fromProfile(profile),
-    new GameChatModule(),
     // Who listens goes to the song worker and, through the cluster, to the hosts' GPU arbiters.
     new SingModule(null, { baseDir, endpoints, context: clusterContext }),
     McpModule.fromAppConfig(config),
@@ -370,7 +364,6 @@ export async function setupStageObs(
           scenes: {
             sing: role("sing") ?? DEFAULT_SCENES.sing,
             chat: role("chat") ?? DEFAULT_SCENES.chat,
-            game: role("game"),
           },
           relayout: options.relayout ?? false,
         },

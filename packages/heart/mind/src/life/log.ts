@@ -2,8 +2,7 @@
 //
 // Only what really ran is written, so the summary never claims something she did not do
 // (v3 §10.1: "做好了" needs a result): her own capability calls the gate allowed (a search, a
-// program, a song she prepared) and what the activity snapshot shows ran for a while (a game, a
-// song). Calls made for someone else are theirs, not her life, and are left out.
+// program, a song she prepared) and what the activity snapshot shows ran for a while (a song). Calls made for someone else are theirs, not her life, and are left out.
 //
 // One settings row per day of hers (`mind:life:<day>`, the day turning at `[modules.mind]
 // daily_hour`, so 01:00 still belongs to the evening before), the last `life_keep_days` kept.
@@ -25,9 +24,12 @@ import {
   type ProfileId,
   toTimestamp,
 } from "@miyoria/types";
-import { LIFE_ACTIVITIES, type LifeTally, lifeActivity } from "./activities.js";
+import { LIFE_ACTIVITIES, type LifeTally } from "./activities.js";
 
 const log = getLogger("mind.life");
+
+/** Labels of activities that are no row of the table any more (old log rows keep their id). */
+const RETIRED_LABELS: Partial<Record<LifeActivityId, string>> = { game: "玩遊戲" };
 
 /** Settings key prefix of her life log (one row per day of hers). */
 export const LIFE_PREFIX = "mind:life:";
@@ -38,7 +40,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 /** Entries kept per day (the oldest go first). */
 export const MAX_DAY_ENTRIES = 120;
-/** A run shorter than this did not really happen (a game that failed to load). */
+/** A run shorter than this did not really happen (a song that failed to load). */
 const MIN_RUN_MS = MINUTE_MS;
 /** `what` is cut to this. */
 const MAX_WHAT = 60;
@@ -260,20 +262,19 @@ export class LifeBook implements LifeLog {
     if (!isJsonObject(payload) || !isJsonObject(payload.activity)) return;
     const a = payload.activity;
     const type = typeof a.type === "string" ? a.type : "idle";
-    const running = a.phase === "running" && (type === "game" || type === "singing");
+    const running = a.phase === "running" && type === "singing";
     const target = typeof a.target === "string" ? a.target : null;
     const prev = this.#running;
     if (prev !== null && (!running || prev.type !== type || prev.target !== target)) {
       this.#running = null;
       const ms = this.#now() - prev.since;
       if (ms >= MIN_RUN_MS) {
-        const game = prev.type === "game";
         this.record({
-          activity: game ? "game" : "sing",
-          what: game ? (prev.target ?? "遊戲") : `唱了〈${prev.target ?? "一首歌"}〉`,
+          activity: "sing",
+          what: `唱了〈${prev.target ?? "一首歌"}〉`,
           at: toTimestamp(prev.since),
           minutes: ms / MINUTE_MS,
-          capability: game ? "game.start" : "sing.play",
+          capability: "sing.play",
         });
       }
     }
@@ -299,7 +300,7 @@ export class LifeBook implements LifeLog {
     return (this.#days.get(this.dayOf(this.#now())) ?? []).map((e) => ({ ...e }));
   }
 
-  /** Today per row (for the variety rule); a game still running counts already. */
+  /** Today per row (for the variety rule); a song still running counts already. */
   tally(at = this.#now()): Map<LifeActivityId, LifeTally> {
     const out = new Map<LifeActivityId, LifeTally>();
     const add = (id: LifeActivityId, minutes: number, when: number) => {
@@ -312,12 +313,14 @@ export class LifeBook implements LifeLog {
     };
     for (const e of this.#days.get(this.dayOf(at)) ?? []) {
       const when = Date.parse(e.at) + (e.minutes ?? 0) * MINUTE_MS;
-      add(e.activity, e.minutes ?? lifeActivity(e.activity).actMinutes, when);
+      // A row of a retired activity (`game`) is no row of the table any more: it counts as a point.
+      const row = LIFE_ACTIVITIES.find((a) => a.id === e.activity);
+      add(e.activity, e.minutes ?? row?.actMinutes ?? 0, when);
     }
     const r = this.#running;
     if (r !== null) {
       const start = Math.max(r.since, this.dayStart(at));
-      add(r.type === "game" ? "game" : "sing", Math.max(0, at - start) / MINUTE_MS, at);
+      add("sing", Math.max(0, at - start) / MINUTE_MS, at);
     }
     return out;
   }
@@ -349,7 +352,7 @@ export function renderLines(entries: readonly LifeEntry[]): string[] {
   for (const e of entries) groups.set(e.activity, [...(groups.get(e.activity) ?? []), e]);
   const lines: string[] = [];
   for (const [id, list] of groups) {
-    const label = LIFE_ACTIVITIES.find((a) => a.id === id)?.label ?? id;
+    const label = LIFE_ACTIVITIES.find((a) => a.id === id)?.label ?? RETIRED_LABELS[id] ?? id;
     const timed = list.filter((e) => e.minutes !== null);
     const minutes = timed.reduce((sum, e) => sum + (e.minutes ?? 0), 0);
     const parts: string[] = [];

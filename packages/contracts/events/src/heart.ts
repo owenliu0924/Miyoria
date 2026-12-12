@@ -162,6 +162,8 @@ export const AffectEventKindSchema = z
     "cared_close_with_other",
     "task_succeeded",
     "task_failed",
+    // Nothing sends these two since the games were removed (2026-12, docs/archive/games.md); kept
+    // so the affect events already in the log still read.
     "game_won",
     "game_lost",
   ])
@@ -185,7 +187,7 @@ export const AffectEventSchema = z
 export type AffectEventData = z.output<typeof AffectEventSchema>;
 
 /**
- * A nudge to her drives from a game or an extension: `self.nudge`. Nothing in the repository
+ * A nudge to her drives from an extension: `self.nudge`. Nothing in the repository
  * publishes it; the keys are the ones the self module reads (each drive and `boredom`, at most
  * 0.5 either way).
  */
@@ -206,7 +208,7 @@ export const SelfNudgeSchema = z
 export type SelfNudgeData = z.output<typeof SelfNudgeSchema>;
 
 /**
- * A nudge to her emotions from a game or an extension: `self.feel`. Nothing in the repository
+ * A nudge to her emotions from an extension: `self.feel`. Nothing in the repository
  * publishes it; the keys are the ones the self module reads: `emotion` or `emotions` with
  * `amount`, or `toward` (a person emotion) with `person`.
  */
@@ -430,7 +432,7 @@ export const GoalTriggerSchema = z
   .discriminatedUnion("kind", [
     z.object({ kind: z.literal("at"), time: TimestampSchema }),
     z.object({ kind: z.literal("when_online"), person: z.string() }),
-    /** An activity type, optionally with its target (`game:minecraft`). */
+    /** An activity type, optionally with its target (`singing:<song>`). */
     z.object({ kind: z.literal("after_activity"), activity: z.string() }),
     /** Any time it fits. */
     z.object({ kind: z.literal("whenever") }),

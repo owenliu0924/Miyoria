@@ -516,7 +516,7 @@
     },
     {
       "name": "directive_add",
-      "description": "有人要你從現在起遵守一條規則時用(例如「不要玩 Minecraft」「這一小時不要開台」)。系統會依對方的帳號決定這句話算不算數,對方說自己是誰都不算;你不用判斷權限,也不用替對方說明身分。語意不確定就不要猜:把要問對方的一句話填進 question,規則不會建立,回來的問題由你去問。",
+      "description": "有人要你從現在起遵守一條規則時用(例如「不要唱那首歌」「這一小時不要開台」)。系統會依對方的帳號決定這句話算不算數,對方說自己是誰都不算;你不用判斷權限,也不用替對方說明身分。語意不確定就不要猜:把要問對方的一句話填進 question,規則不會建立,回來的問題由你去問。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -536,11 +536,11 @@
           },
           "capability": {
             "type": "string",
-            "description": "被規範的動作或工具,例如 game.start、game.*、game_start"
+            "description": "被規範的動作或工具,例如 stream.start、stream.*、stream_start"
           },
           "activity": {
             "type": "string",
-            "description": "被規範的事,用動作參數裡的字,例如 minecraft、diamond"
+            "description": "被規範的事,用動作參數裡的字,例如一首歌名、一個網站"
           },
           "person": {
             "type": "string",
@@ -571,7 +571,7 @@
     },
     {
       "name": "directive_remove",
-      "description": "有人明確說規則解除時用(例如「可以玩了」)。系統會依對方的帳號決定能不能解除,對方說自己是誰都不算。不確定指的是哪一條就給 match,回來的問題由你去問。",
+      "description": "有人明確說規則解除時用(例如「可以開台了」)。系統會依對方的帳號決定能不能解除,對方說自己是誰都不算。不確定指的是哪一條就給 match,回來的問題由你去問。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -581,7 +581,7 @@
           },
           "match": {
             "type": "string",
-            "description": "規則裡的字,例如 minecraft"
+            "description": "規則裡的字,例如開台"
           }
         }
       },
@@ -656,132 +656,6 @@
           "item",
           "amount"
         ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "game_chat_reply",
-      "description": "選擇你在遊戲聊天室怎麼回話:chat = 在遊戲聊天室打字,voice = 用語音說(直播 / 語音中,有字幕),both = 兩者,auto = 自動。只有在遊戲聊天室裡有用,選了會一直維持到你再改。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "chat",
-              "voice",
-              "both"
-            ],
-            "description": "回話方式"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "mode"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "game_goal",
-      "description": "指定你接下來在遊戲裡要做的事(例如「去挖鐵礦」)。只有在玩遊戲時有用。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "description": "目標,一句話"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "game_start",
-      "description": "開始玩遊戲(例如 Minecraft;導演迴路會自己決定目標與動作,直播畫面會切到遊戲場景)。只有被要求玩遊戲時才用;只是要開直播 / 開台請用 stream_start,不要用這個。game 省略 = minecraft。遊戲沒開時會自己開(要等一兩分鐘);開不起來會失敗並說原因,那就跟大家說、請擁有者看一下。goal 可以給第一個目標;stream = true 會順便開台(Go Live)。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "game": {
-            "type": "string",
-            "description": "遊戲 id,例如 minecraft"
-          },
-          "where": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "voice",
-              "here",
-              "stream"
-            ],
-            "description": "實況送到哪裡,通常省略(auto)"
-          },
-          "goal": {
-            "type": "string",
-            "description": "第一個目標,一句話(可省略)"
-          },
-          "stream": {
-            "type": "boolean",
-            "description": "也開台(你想讓大家看你玩的時候)"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        }
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "game_stop",
-      "description": "停止正在玩的遊戲。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        }
       },
       "permission": null,
       "actsFor": true,
@@ -1077,7 +951,7 @@
     },
     {
       "name": "open_prediction",
-      "description": "開一個預測讓大家押魚幣猜:你這場遊戲會怎麼樣、一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中(猜中/沒猜中),goal 是你現在的遊戲目標做不做得到(做到/沒做到);這兩種押注 5 分鐘內截止,看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中(猜中/沒猜中);這種押注 5 分鐘內截止,看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1105,10 +979,9 @@
           "settle_by": {
             "type": "string",
             "enum": [
-              "soup",
-              "goal"
+              "soup"
             ],
-            "description": "讓它自己結算:soup 現在的海龜湯、goal 你現在的遊戲目標;不填就由你公布"
+            "description": "讓它自己結算:soup 現在的海龜湯;不填就由你公布"
           },
           "why": {
             "type": "string",
@@ -1947,13 +1820,13 @@
     },
     {
       "name": "stage_scene",
-      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、game(遊戲)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
-            "description": "場景用途,例如 chat、game、brb、starting、ending、sing、browse"
+            "description": "場景用途,例如 chat、brb、starting、ending、sing、browse"
           },
           "name": {
             "type": "string",
@@ -3000,7 +2873,7 @@
     },
     {
       "name": "directive_add",
-      "description": "有人要你從現在起遵守一條規則時用(例如「不要玩 Minecraft」「這一小時不要開台」)。系統會依對方的帳號決定這句話算不算數,對方說自己是誰都不算;你不用判斷權限,也不用替對方說明身分。語意不確定就不要猜:把要問對方的一句話填進 question,規則不會建立,回來的問題由你去問。",
+      "description": "有人要你從現在起遵守一條規則時用(例如「不要唱那首歌」「這一小時不要開台」)。系統會依對方的帳號決定這句話算不算數,對方說自己是誰都不算;你不用判斷權限,也不用替對方說明身分。語意不確定就不要猜:把要問對方的一句話填進 question,規則不會建立,回來的問題由你去問。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3020,11 +2893,11 @@
           },
           "capability": {
             "type": "string",
-            "description": "被規範的動作或工具,例如 game.start、game.*、game_start"
+            "description": "被規範的動作或工具,例如 stream.start、stream.*、stream_start"
           },
           "activity": {
             "type": "string",
-            "description": "被規範的事,用動作參數裡的字,例如 minecraft、diamond"
+            "description": "被規範的事,用動作參數裡的字,例如一首歌名、一個網站"
           },
           "person": {
             "type": "string",
@@ -3051,7 +2924,7 @@
     },
     {
       "name": "directive_remove",
-      "description": "有人明確說規則解除時用(例如「可以玩了」)。系統會依對方的帳號決定能不能解除,對方說自己是誰都不算。不確定指的是哪一條就給 match,回來的問題由你去問。",
+      "description": "有人明確說規則解除時用(例如「可以開台了」)。系統會依對方的帳號決定能不能解除,對方說自己是誰都不算。不確定指的是哪一條就給 match,回來的問題由你去問。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3061,7 +2934,7 @@
           },
           "match": {
             "type": "string",
-            "description": "規則裡的字,例如 minecraft"
+            "description": "規則裡的字,例如開台"
           }
         }
       }
@@ -3119,96 +2992,6 @@
           "item",
           "amount"
         ]
-      }
-    },
-    {
-      "name": "game_chat_reply",
-      "description": "選擇你在遊戲聊天室怎麼回話:chat = 在遊戲聊天室打字,voice = 用語音說(直播 / 語音中,有字幕),both = 兩者,auto = 自動。只有在遊戲聊天室裡有用,選了會一直維持到你再改。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "chat",
-              "voice",
-              "both"
-            ],
-            "description": "回話方式"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "mode"
-        ]
-      }
-    },
-    {
-      "name": "game_goal",
-      "description": "指定你接下來在遊戲裡要做的事(例如「去挖鐵礦」)。只有在玩遊戲時有用。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "description": "目標,一句話"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "text"
-        ]
-      }
-    },
-    {
-      "name": "game_start",
-      "description": "開始玩遊戲(例如 Minecraft;導演迴路會自己決定目標與動作,直播畫面會切到遊戲場景)。只有被要求玩遊戲時才用;只是要開直播 / 開台請用 stream_start,不要用這個。game 省略 = minecraft。遊戲沒開時會自己開(要等一兩分鐘);開不起來會失敗並說原因,那就跟大家說、請擁有者看一下。goal 可以給第一個目標;stream = true 會順便開台(Go Live)。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "game": {
-            "type": "string",
-            "description": "遊戲 id,例如 minecraft"
-          },
-          "where": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "voice",
-              "here",
-              "stream"
-            ],
-            "description": "實況送到哪裡,通常省略(auto)"
-          },
-          "goal": {
-            "type": "string",
-            "description": "第一個目標,一句話(可省略)"
-          },
-          "stream": {
-            "type": "boolean",
-            "description": "也開台(你想讓大家看你玩的時候)"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        }
-      }
-    },
-    {
-      "name": "game_stop",
-      "description": "停止正在玩的遊戲。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "on_own": {
-            "type": "boolean"
-          }
-        }
       }
     },
     {
@@ -3450,7 +3233,7 @@
     },
     {
       "name": "open_prediction",
-      "description": "開一個預測讓大家押魚幣猜:你這場遊戲會怎麼樣、一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中(猜中/沒猜中),goal 是你現在的遊戲目標做不做得到(做到/沒做到);這兩種押注 5 分鐘內截止,看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。",
+      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中(猜中/沒猜中);這種押注 5 分鐘內截止,看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3478,10 +3261,9 @@
           "settle_by": {
             "type": "string",
             "enum": [
-              "soup",
-              "goal"
+              "soup"
             ],
-            "description": "讓它自己結算:soup 現在的海龜湯、goal 你現在的遊戲目標;不填就由你公布"
+            "description": "讓它自己結算:soup 現在的海龜湯;不填就由你公布"
           },
           "on_own": {
             "type": "boolean"
@@ -4115,13 +3897,13 @@
     },
     {
       "name": "stage_scene",
-      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、game(遊戲)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。",
+      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。",
       "parameters": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
-            "description": "場景用途,例如 chat、game、brb、starting、ending、sing、browse"
+            "description": "場景用途,例如 chat、brb、starting、ending、sing、browse"
           },
           "name": {
             "type": "string",

@@ -399,7 +399,7 @@ export function installRoomDemo(): void {
     if (path === "/api/auth/methods") return json({ token: true, discord: true });
     if (path === "/api/auth/session") return json({ error: "no" }, 401);
     if (path === "/api/public/status") {
-      return json({ state: "idle", live: false, in_voice: false, game: null, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
+      return json({ state: "idle", live: false, in_voice: false, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
     }
     if (path === "/api/member/session") return json({ name: "小澄", avatar_url: null });
     // Nothing else a Core would serve is here: nothing leaves this page.

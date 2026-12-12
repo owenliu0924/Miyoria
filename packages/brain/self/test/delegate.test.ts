@@ -167,11 +167,11 @@ describe("delegate", () => {
     expect(s.r.outlet.lines).toEqual([]);
   });
 
-  it("refuses reflect, coder and game with a text she can read", async () => {
+  it("refuses reflect, coder and unknown kinds with a text she can read", async () => {
     const s = await setup([say("x")], [fakeTool("web_search")]);
     const reflect = await s.start({ kind: "reflect", goal: "回想" });
     expect(reflect).toEqual({ ok: false, text: DELEGATE_REFUSALS.reflect });
-    for (const kind of ["coder", "game", "nonsense"]) {
+    for (const kind of ["coder", "nonsense"]) {
       const out = await s.start({ kind, goal: "寫程式" });
       expect(out.ok).toBe(false);
       expect(out.text).toContain("worker、research、curator");
@@ -205,10 +205,10 @@ describe("delegate", () => {
 
   it("holds the owner's rules and the router's budget against a start", async () => {
     const s = await setup([say("x")], [fakeTool("web_search")], {
-      forbids: (goal) => (goal.includes("Minecraft") ? "不要玩 Minecraft" : null),
+      forbids: (goal) => (goal.includes("股票") ? "不要查股票" : null),
     });
-    const out = await s.start({ kind: "research", goal: "查 Minecraft 的新版本" });
-    expect(out).toEqual({ ok: false, text: DELEGATE_REFUSALS.directive("不要玩 Minecraft") });
+    const out = await s.start({ kind: "research", goal: "查今天的股票行情" });
+    expect(out).toEqual({ ok: false, text: DELEGATE_REFUSALS.directive("不要查股票") });
     const t = await setup([say("x")], [fakeTool("web_search")], { llmExhausted: () => true });
     expect((await t.start({ kind: "research", goal: "查" })).text).toBe(
       DELEGATE_REFUSALS.llmBudget,

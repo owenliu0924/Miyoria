@@ -1,6 +1,6 @@
-// Live controls the panel runs through the actuator gate (principal `panel`), like `/voice`,
-// `/queue song` and `/game` do from Discord: her voice channel and Go Live, the song set list,
-// and the game director. Every change is audited; the gate decides, nothing here bypasses it.
+// Live controls the panel runs through the actuator gate (principal `panel`), like `/voice` and
+// `/queue song` do from Discord: her voice channel and Go Live, and the song set list. Every
+// change is audited; the gate decides, nothing here bypasses it.
 //
 // * `POST /api/voice/join` `{ guild, channel? }` (`voice.join`; no channel = the busiest one)
 // * `POST /api/voice/leave` `{ guild? }` (`voice.leave`)
@@ -8,12 +8,10 @@
 // * `GET /api/songs`, `POST /api/songs` `{ query, key? }` (`sing.request`),
 //   `POST /api/songs/play` `{ song? }` (`sing.play`), `POST /api/songs/stop` `{ all? }`
 //   (`sing.stop`)
-// * `POST /api/game/start` `{ game?, goal?, stream? }`, `POST /api/game/stop`,
-//   `POST /api/game/goal` `{ text }` (`game.*`; played where she is in voice)
 
 import type { ControlResult, SongsState, SongView } from "@miyoria/contracts/api";
 import { SingerKey, type SongEntry } from "@miyoria/sing";
-import { type ContextKey, contextKeyString, type JsonObject } from "@miyoria/types";
+import type { ContextKey, JsonObject } from "@miyoria/types";
 import { os } from "./contract.js";
 import { ApiError } from "./errors.js";
 import { actAs } from "./ops.js";
@@ -189,62 +187,6 @@ async function stopSong(
   return { ...result, ...songsState(state) };
 }
 
-// ---- game -------------------------------------------------------------------------------
-
-/** The game director plays where she is; it needs a place to report to. */
-function playContext(state: ApiState, asked: ContextKey | null | undefined): ContextKey {
-  const context = asked ?? state.monitor.voiceContext();
-  if (!context)
-    throw ApiError.conflict("she needs to be in a voice channel to play from the panel");
-  return context;
-}
-
-async function gameStart(
-  state: ApiState,
-  c: ApiContext,
-  body: {
-    game?: string | null | undefined;
-    goal?: string | null | undefined;
-    stream?: boolean | null | undefined;
-    context?: ContextKey | null | undefined;
-  },
-): Promise<ControlResult> {
-  const game = optionalId("game", body.game);
-  const goal = body.goal == null ? null : trimmed("goal", body.goal, 200);
-  const context = playContext(state, body.context);
-  const args: JsonObject = { game, goal, stream: body.stream ?? null };
-  return run(
-    state,
-    c,
-    "game.start",
-    args,
-    { action: "game.start", target: game ?? contextKeyString(context) },
-    context,
-  );
-}
-
-async function gameStop(state: ApiState, c: ApiContext): Promise<ControlResult> {
-  return run(
-    state,
-    c,
-    "game.stop",
-    {},
-    { action: "game.stop", target: "game" },
-    state.monitor.voiceContext(),
-  );
-}
-
-async function gameGoal(state: ApiState, c: ApiContext, text: string): Promise<ControlResult> {
-  return run(
-    state,
-    c,
-    "game.goal",
-    { text: trimmed("text", text, 200) },
-    { action: "game.goal", target: "game" },
-    state.monitor.voiceContext(),
-  );
-}
-
 /** The control routes on the route table (`@miyoria/contracts/api`); `voice` joins the monitor's. */
 export const controlRpc = {
   voice: {
@@ -266,15 +208,6 @@ export const controlRpc = {
     ),
     stop: os.songs.stop.handler(({ input, context }) =>
       stopSong(context.state, context.c, input.body),
-    ),
-  },
-  game: {
-    start: os.game.start.handler(({ input, context }) =>
-      gameStart(context.state, context.c, input.body),
-    ),
-    stop: os.game.stop.handler(({ context }) => gameStop(context.state, context.c)),
-    goal: os.game.goal.handler(({ input, context }) =>
-      gameGoal(context.state, context.c, input.body.text),
     ),
   },
 };

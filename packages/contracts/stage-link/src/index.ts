@@ -117,11 +117,11 @@ export type TouchPart = z.output<typeof StageLinkTouchPartSchema>;
 
 /**
  * What she is doing, for the overlay's activity line: `thinking` (a turn runs, nothing said yet),
- * `synthesizing` (her line is at TTS), `tool` (a tool of hers runs), `game` (she plays one),
- * `song_prepare` (the song worker makes a song), `singing`.
+ * `synthesizing` (her line is at TTS), `tool` (a tool of hers runs), `song_prepare` (the song
+ * worker makes a song), `singing`.
  */
 export const StageLinkActivityKindSchema = z
-  .enum(["thinking", "synthesizing", "tool", "game", "song_prepare", "singing"])
+  .enum(["thinking", "synthesizing", "tool", "song_prepare", "singing"])
   .meta({ id: "StageLinkActivityKind" });
 export type ActivityKind = z.output<typeof StageLinkActivityKindSchema>;
 

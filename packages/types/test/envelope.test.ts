@@ -71,7 +71,7 @@ describe("is", () => {
     expect(is(Events.PlatformTyping, env)).toBe(true);
     expect(is(Events.PlatformReady, env)).toBe(false);
     if (is(Events.PlatformTyping, env)) expect(env.data.account.id).toBe("100");
-    const task = { ...env, type: "game.minecraft.task.done", data: {} };
+    const task = { ...env, type: "ext.acme.web.task.done", data: {} };
     expect(is(Events.TaskDone, task)).toBe(true);
     expect(is(Events.TaskFailed, task)).toBe(false);
     expect(is(Events.PlatformTyping, { ...env, v: 2 })).toBe(false);

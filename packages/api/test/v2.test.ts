@@ -43,21 +43,21 @@ const SNAPSHOT: ActivitySnapshot = {
   presence: { type: "in", channel: voice, since: AT },
   broadcast: { type: "live", guild: "g1", golive: true, obs: true, task: null, since: AT },
   activity: {
-    type: "game",
-    target: "minecraft",
+    type: "singing",
+    target: "yt-abc",
     phase: "running",
     task: "T1",
     failure: null,
     since: AT,
   },
   override: null,
-  scene: "Gaming",
+  scene: "Karaoke",
 };
 
 const TASK: ActivityTask = {
   id: "T1",
   resource: "activity",
-  request: { type: "start", activity: "game", target: "minecraft", goal: null },
+  request: { type: "start", activity: "singing", target: "yt-abc", goal: null },
   by: "self",
   turn: null,
   context: null,
@@ -65,7 +65,7 @@ const TASK: ActivityTask = {
   created_at: AT,
   ended_at: AT,
   failure: null,
-  detail: "Minecraft 開好了",
+  detail: "歌準備好了",
 };
 
 const fakeActivity = {
@@ -100,7 +100,7 @@ const LEDGER: LedgerView = {
     next_initiative_at: "2026-11-02T13:40:00.000Z",
     quiet_hours: { start_hour: 2, end_hour: 8, active: false },
     paused: false,
-    blocked: [{ capability: "game.start", reason: "Minecraft 沒開", until: null }],
+    blocked: [{ capability: "stream.start", reason: "OBS 沒開", until: null }],
   },
   unanswered: [],
 };
@@ -308,7 +308,7 @@ describe("v2 routes", () => {
     const one = await h.adm.ledger(text, 1);
     expect(ledgerContexts.at(-1)).toEqual(text);
     expect(one.entries).toEqual([ENTRY]);
-    expect(one.limits.blocked[0]?.reason).toBe("Minecraft 沒開");
+    expect(one.limits.blocked[0]?.reason).toBe("OBS 沒開");
     const bad = await raw(h.base, "GET", "/api/arbiter/ledger?context=nope", { token: TOKEN });
     expect(bad.status).toBe(400);
   });

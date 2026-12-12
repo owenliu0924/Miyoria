@@ -87,7 +87,7 @@ describe("語音回應", () => {
           body: {
             at: "2026-11-07T10:00:00.000Z",
             time: { local: "2026-11-07T18:00", weekday: 6, weekend: true, part_of_day: "傍晚", utc_offset_minutes: 480 },
-            her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null, game: null },
+            her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null },
             people: [],
             voice_channels: [],
             channels: [],

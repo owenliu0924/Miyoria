@@ -89,7 +89,7 @@ export type Wake =
   | { kind: "timer"; note: string; from?: WakeAuthor | null }
   /**
    * Something happened in the world that is worth a look. `claim`: the Floor row the Arbiter
-   * admitted it under (a game's narration, a song's announcement); unset: `notable`.
+   * admitted it under (a song's announcement, a pat); unset: `notable`.
    */
   | { kind: "world"; what: string; claim?: FloorClaimKind }
   /** Nobody called her: a look at what people said here lately. */
@@ -201,8 +201,8 @@ export type GuardVerdict =
       /** What she is told, in her language. */
       text: string;
       /**
-       * A refused line only: a fixed line said in its place (a game's plain answer for a line that
-       * gave its secret away), itself checked like any line. Unset: nothing is said.
+       * A refused line only: a fixed line said in its place (a party game's plain answer for a
+       * line that gave its secret away), itself checked like any line. Unset: nothing is said.
        */
       instead?: string;
     };

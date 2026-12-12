@@ -7,7 +7,7 @@
 //   budget → risk: rate limits, self-review, owner approval), records the decision (audit log +
 //   `gate.decision`) and executes. Callers say who they act for with a `Principal`
 //   (`@miyoria/types`): her tools (`user` / `self`), slash commands (`command`, with override),
-//   the panel (`panel`) and the game director (`director`).
+//   the panel (`panel`) and the ActivityManager's own implied steps (`director`).
 // * Capabilities with a `tool` are offered to the model as tools in reactive turns. High-risk
 //   tools whose result matters (`tool.followup`) wait briefly and otherwise report back as a
 //   notice (`notifyLate`).
@@ -71,7 +71,6 @@ export {
   externalLimits,
   externalToolCapability,
 } from "./external.js";
-export { GatedToolsKey, isGatedToolName } from "./gated.js";
 export { ActionsModule, actuatorsFor } from "./module.js";
 export {
   ACTION_OUTCOME_TOPIC,

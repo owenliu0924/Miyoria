@@ -1,6 +1,6 @@
 // Her own starts are the new runner's initiative: the Arbiter opens nothing of them, writes no
-// greeting, proposes no followup and claims no greeting or overdue promise. What is not hers (a
-// game's narration) goes on as before.
+// greeting, proposes no followup and claims no greeting or overdue promise. What is not hers (an
+// observation that claims the mic, a song) goes on as before.
 
 import { EventLogService } from "@miyoria/memory/facts";
 import { Supervisor } from "@miyoria/runtime/kernel";
@@ -94,12 +94,12 @@ function observation(source: string, key: string) {
     summary: key,
     addressed_to_her: false,
     from: null,
-    context: source.startsWith("game.") ? voiceCtx("v1") : textCtx("c1"),
+    context: source === "live.pat" ? voiceCtx("v1") : textCtx("c1"),
   };
 }
 
 describe("her own starts are not the Arbiter's", () => {
-  it("refuses her own impulses, opens a game's", async () => {
+  it("refuses her own impulses, opens a song's", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(T0);
     const r = await rig();
@@ -110,11 +110,11 @@ describe("her own starts are not the Arbiter's", () => {
       );
       expect(d).toMatchObject({ verdict: "rejected", reason: "denied" });
     }
-    const game = await arbiter.submit(
-      newImpulse({ source: "game", context: voiceCtx("v1"), ttlMs: MIN, why: "解說" }, T0),
+    const song = await arbiter.submit(
+      newImpulse({ source: "song", context: voiceCtx("v1"), ttlMs: MIN, why: "下一首" }, T0),
     );
-    expect(game.verdict).toBe("accepted");
-    expect(r.host.opened.map((i) => i.source)).toEqual(["game"]);
+    expect(song.verdict).toBe("accepted");
+    expect(r.host.opened.map((i) => i.source)).toEqual(["song"]);
     await r.sup.stopAll();
   });
 
@@ -125,11 +125,11 @@ describe("her own starts are not the Arbiter's", () => {
     r.sup.bus.publish("t", Events.PlatformReady, { platform: "test", self_account: acct("me") });
     r.sup.bus.publish("t", Events.PlatformMessageCreated, message(textCtx("c1"), "a"));
     r.log.observe(observation("mainline.commitment", "commitment:c1"));
-    r.log.observe(observation("game.minecraft", "game:craft:stone_pickaxe"));
+    r.log.observe(observation("live.pat", "pat:1"));
     await vi.advanceTimersByTimeAsync(1500);
     expect(r.log.recent(50).filter((e) => e.source === "world.greeting")).toEqual([]);
     expect(r.followups.done).toEqual([]);
-    expect(r.host.opened.map((i) => i.attention?.key)).toEqual(["game:craft:stone_pickaxe"]);
+    expect(r.host.opened.map((i) => i.attention?.key)).toEqual(["pat:1"]);
     await r.sup.stopAll();
   });
 });

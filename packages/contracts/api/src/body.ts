@@ -1,6 +1,6 @@
 // What she is doing and what stopped her, read-only: the ActivityManager's snapshot and its recent
 // transition tasks, and the arbiter's ledger and verdicts. Changes go through the gate (stage,
-// voice, game), not through these routes.
+// voice), not through these routes.
 
 import { z } from "zod";
 import { AccountRefSchema, ContextKeySchema, TimestampSchema } from "../../wire/src/index.js";
@@ -32,7 +32,7 @@ export const ActivityResourceSchema = z
 export type ActivityResource = z.output<typeof ActivityResourceSchema>;
 
 export const ActivityTypeSchema = z
-  .enum(["idle", "chatting", "singing", "game", "browse"])
+  .enum(["idle", "chatting", "singing", "browse"])
   .meta({ id: "ApiActivityType" });
 export type ActivityType = z.output<typeof ActivityTypeSchema>;
 
@@ -98,8 +98,8 @@ export const HerActivitySchema = z
   .discriminatedUnion("type", [
     z.object({ type: z.literal("idle"), since: TimestampSchema }),
     z.object({
-      type: z.enum(["chatting", "singing", "game", "browse"]),
-      /** The song id, game id or site; `null` for chatting. */
+      type: z.enum(["chatting", "singing", "browse"]),
+      /** The song id or site; `null` for chatting. */
       target: z.string().nullable(),
       phase: ActivityPhaseSchema,
       /** The transition in flight, or the one that failed. */
@@ -138,7 +138,7 @@ export const ActivitySnapshotSchema = z
   .meta({ id: "ApiActivitySnapshot" });
 export type ActivitySnapshot = z.output<typeof ActivitySnapshotSchema>;
 
-const StartableActivitySchema = z.enum(["chatting", "singing", "game", "browse"]);
+const StartableActivitySchema = z.enum(["chatting", "singing", "browse"]);
 
 /** A transition request. */
 export const ActivityRequestSchema = z
@@ -193,18 +193,7 @@ export const ActivityTaskSchema = z
 export type ActivityTask = z.output<typeof ActivityTaskSchema>;
 
 export const ImpulseSourceSchema = z
-  .enum([
-    "message",
-    "plan",
-    "agenda",
-    "followup",
-    "notice",
-    "game",
-    "song",
-    "world",
-    "command",
-    "panel",
-  ])
+  .enum(["message", "plan", "agenda", "followup", "notice", "song", "world", "command", "panel"])
   .meta({ id: "ApiImpulseSource" });
 export type ImpulseSource = z.output<typeof ImpulseSourceSchema>;
 

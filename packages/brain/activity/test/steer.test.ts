@@ -1,5 +1,6 @@
 // Steer (v3 §10.6) in the ActivityManager: only the main line, a live task, the same rules as any
-// other action, the budget and the clock untouched, and one outcome for every steer.
+// other action, the budget and the clock untouched, and one outcome for every steer. The owner
+// here is an executor with a steer route (`registerRoute`), as an extension would register.
 
 import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import {
@@ -22,10 +23,9 @@ import {
   type PublishedEvent,
   publishedInto,
   publishTaskEvent,
-  type RegisteredTaskExecutor,
+  type SteerableTask,
   type SteerReceipt,
   type TaskEvent,
-  TaskExecutorsKey,
   type TaskSteer,
   taskTopic,
   toTimestamp,
@@ -37,7 +37,8 @@ import type { ActivityPort, StepCall } from "../src/port.js";
 import { StepError } from "../src/port.js";
 import { CHAT, OWEN, tick } from "./fake.js";
 
-const OWNER = "game.minecraft";
+const OWNER = "ext.demo";
+const CAPABILITY = "ext.demo.steer";
 const NOW = Date.UTC(2026, 10, 7, 12);
 const at = () => toTimestamp(NOW);
 const SELF: Principal = Principals.self(CHAT);
@@ -56,35 +57,18 @@ interface Harness {
   executor: Executor;
   steered: () => Extract<TaskEvent, { type: "steered" }>[];
   /** An executor's task event on the bus. */
-  bus: (event: TaskEvent, owner?: string) => void;
+  bus: (event: TaskEvent) => void;
+  /** The executor's tasks, as its route answers for them. */
+  tasks: Map<string, SteerableTask | "over">;
 }
 
 class Executor {
-  readonly info = { owner: OWNER, name: "Minecraft", goals: [], guide: null };
-  started = 0;
+  /** Takes a steer the gate let through (it applies it at its next safe point). */
+  steer: (steer: TaskSteer) => Promise<void> = async () => {};
   cancelled = 0;
-  /** `undefined`: the executor has no `steer`. */
-  steer: ((steer: TaskSteer) => Promise<void>) | undefined;
-  async observe() {
-    return { at: at(), state: {}, task: null, summary: "" };
-  }
-  async start() {
-    this.started += 1;
-  }
-  async cancel() {
-    this.cancelled += 1;
-  }
-  events(): AsyncIterable<TaskEvent> {
-    return (async function* () {})();
-  }
 }
 
-function harness(
-  options: {
-    executorSteers?: boolean;
-    check?: (query: DirectiveQuery) => Promise<DirectiveVerdict>;
-  } = {},
-): Harness {
+function harness(options: { check?: (query: DirectiveQuery) => Promise<DirectiveVerdict> } = {}) {
   const services = new ServiceRegistry();
   const { check } = options;
   if (check) services.provide("core", DirectivesKey, { check } as unknown as Directives);
@@ -95,21 +79,17 @@ function harness(
   const logged: NewLogEvent[] = [];
   const holds = new Map<string, string>();
   const gate = { deny: null as string | null };
+  const tasks = new Map<string, SteerableTask | "over">();
   let service!: ActivityService;
-  const bus = (event: TaskEvent, owner = OWNER) => {
+  const bus = (event: TaskEvent) => {
+    if (event.type === "done" || event.type === "failed") tasks.set(event.task, "over");
     const observe: Publish = (definition, data, ...meta) =>
       service.observe(eventEnvelope("fake", definition, data, ...meta));
-    publishTaskEvent(observe, owner, event);
+    publishTaskEvent(observe, OWNER, event);
   };
-  if (options.executorSteers !== false) {
-    executor.steer = async (steer) => {
-      steers.push(steer);
-    };
-  }
-  services.provide("ext", TaskExecutorsKey, {
-    get: (owner) => (owner === OWNER ? (executor as unknown as RegisteredTaskExecutor) : undefined),
-    list: () => [executor as unknown as RegisteredTaskExecutor],
-  });
+  executor.steer = async (steer) => {
+    steers.push(steer);
+  };
   services.provide("arbiter", ArbiterKey, {
     held: (capability: string) => holds.get(capability) ?? null,
   } as unknown as Arbiter);
@@ -119,14 +99,14 @@ function harness(
       return e;
     },
   } as unknown as EventLog);
-  // The gate and `game.act`: a steer reaches the executor only if the gate lets it.
+  // The gate and the route's capability: a steer reaches the executor only if the gate lets it.
   const port: ActivityPort = {
-    has: (capability) => capability === "game.act",
+    has: (capability) => capability === CAPABILITY,
     async run(call) {
       runs.push(call);
       if (gate.deny !== null) throw new StepError("denied", gate.deny);
       const steer = (call.args.steer ?? null) as TaskSteer | null;
-      if (steer !== null) await executor.steer?.(steer);
+      if (steer !== null) await executor.steer(steer);
       return { text: "ok", data: { task: steer?.task ?? null } };
     },
   };
@@ -141,7 +121,21 @@ function harness(
       queueMicrotask(() => service.observe(eventEnvelope("activity", definition, data, ...meta)));
     },
   });
-  return {
+  service.registerRoute(OWNER, {
+    capability: CAPABILITY,
+    live: (task) => tasks.get(task) ?? null,
+    args: (steer, patched) => ({
+      call: { action: patched.goal, args: patched.args },
+      steer: {
+        id: steer.id,
+        task: steer.task,
+        patch: steer.patch,
+        why: steer.why,
+        cause: steer.cause,
+      },
+    }),
+  });
+  const h: Harness = {
     service,
     events,
     runs,
@@ -157,27 +151,30 @@ function harness(
           : [],
       ),
     bus,
+    tasks,
   };
+  return h;
 }
 
-/** A running task of the game: the spec is tracked (as `game.act` does) and `started` is on the bus. */
-function running(h: Harness, id = "t1", args: JsonObject = { item: "iron_pickaxe", count: 1 }) {
-  h.service.track(OWNER, { id, goal: "obtain", args, budget_s: 240 });
-  h.bus({ type: "started", task: id, goal: "obtain", at: at() });
+/** A running task of the executor: the spec is tracked and `started` is on the bus. */
+function running(h: Harness, id = "t1", args: JsonObject = { topic: "新番", count: 1 }) {
+  h.tasks.set(id, { goal: "collect", args });
+  h.service.track(OWNER, { id, goal: "collect", args, budget_s: 240 });
+  h.bus({ type: "started", task: id, goal: "collect", at: at() });
 }
 
-function steerOf(task = "t1", patch: JsonObject = { item: "stone_pickaxe" }): TaskSteer {
-  return { id: newId(), task, patch, why: "有人說先做石鎬", cause: newId() };
+function steerOf(task = "t1", patch: JsonObject = { topic: "天氣" }): TaskSteer {
+  return { id: newId(), task, patch, why: "有人說先查天氣", cause: newId() };
 }
 
 const ask = (h: Harness, steer: TaskSteer, principal: Principal = SELF, owner = OWNER) =>
   h.service.steer({ steer, owner, principal });
 
 describe("steer: accepted, then applied at the executor's safe point", () => {
-  it("goes through the gate as game.act with the patched goal, keeps the budget and the clock", async () => {
+  it("goes through the gate as the route's capability with the patched goal, keeps the budget and the clock", async () => {
     const h = harness();
     running(h);
-    const steer = steerOf("t1", { item: "stone_pickaxe" });
+    const steer = steerOf("t1", { topic: "天氣" });
     const receipt = await ask(h, steer);
     expect(receipt).toMatchObject({
       status: "accepted",
@@ -188,44 +185,19 @@ describe("steer: accepted, then applied at the executor's safe point", () => {
     // One gate call, as the main line, for the goal as it is after the patch.
     expect(h.runs).toHaveLength(1);
     expect(h.runs[0]).toMatchObject({
-      capability: "game.act",
+      capability: CAPABILITY,
       principal: { kind: "self" },
       primary: null,
     });
     expect(h.runs[0]?.args).toMatchObject({
-      game: "minecraft",
-      call: { action: "obtain", args: { item: "stone_pickaxe", count: 1 } },
-      steer: { id: steer.id, task: "t1", patch: { item: "stone_pickaxe" } },
+      call: { action: "collect", args: { topic: "天氣", count: 1 } },
+      steer: { id: steer.id, task: "t1", patch: { topic: "天氣" } },
     });
     expect(h.steers).toEqual([steer]);
-    // Nothing was restarted or cancelled: the task goes on.
-    expect(h.executor.started).toBe(0);
+    // Nothing was cancelled: the task goes on.
     expect(h.executor.cancelled).toBe(0);
     // `accepted` is not `applied`: no outcome yet.
     expect(h.steered()).toEqual([]);
-  });
-
-  it("learns the new goal from the executor's `applied` and steers on top of it", async () => {
-    const h = harness();
-    running(h);
-    const first = steerOf("t1", { item: "stone_pickaxe" });
-    await ask(h, first);
-    h.bus({
-      type: "steered",
-      task: "t1",
-      steer: first.id,
-      outcome: "applied",
-      detail: "改了",
-      at: at(),
-    });
-    const second = steerOf("t1", { count: 2 });
-    const receipt = await ask(h, second);
-    expect(receipt.status).toBe("accepted");
-    expect(h.runs[1]?.args).toMatchObject({
-      call: { args: { item: "stone_pickaxe", count: 2 } },
-    });
-    // Same budget, same start, however often she steers.
-    expect(receipt).toMatchObject({ budget_s: 240, started_at: at() });
   });
 
   it("is idempotent: the same steer id gets the same receipt and reaches the gate once", async () => {
@@ -236,6 +208,13 @@ describe("steer: accepted, then applied at the executor's safe point", () => {
     const b = await ask(h, steer);
     expect(b).toEqual(a);
     expect(h.runs).toHaveLength(1);
+  });
+
+  it("a task nobody tracked is still steerable, without a budget or a start to give back", async () => {
+    const h = harness();
+    h.tasks.set("t2", { goal: "collect", args: {} });
+    const receipt = await ask(h, steerOf("t2"));
+    expect(receipt).toMatchObject({ status: "accepted", budget_s: null, started_at: null });
   });
 });
 
@@ -265,17 +244,10 @@ describe("steer: refused", () => {
     expect(h.steered()).toMatchObject([{ steer: steer.id, task: "nope", outcome: "rejected" }]);
   });
 
-  it("a task of another executor is not this one's", async () => {
-    const h = harness();
-    h.bus({ type: "started", task: "x1", goal: "mine", at: at() }, "game.other");
-    const receipt = await ask(h, steerOf("x1"));
-    expect(receipt).toMatchObject({ status: "rejected", reason: "unknown_task" });
-  });
-
   it("the executor's own `rejected` arrives as an event, the task goes on", async () => {
     const h = harness();
     running(h);
-    const steer = steerOf("t1", { item: "diamond_pickaxe" });
+    const steer = steerOf("t1", { topic: "沒有的東西" });
     const receipt = await ask(h, steer);
     expect(receipt.status).toBe("accepted");
     h.bus({
@@ -283,16 +255,13 @@ describe("steer: refused", () => {
       task: "t1",
       steer: steer.id,
       outcome: "rejected",
-      detail: "不知道怎麼取得",
+      detail: "不知道怎麼找",
       at: at(),
     });
     await tick();
     expect(outcomes(h)).toEqual([]);
     expect(h.executor.cancelled).toBe(0);
-    // The failed steer did not change what the manager thinks the goal is.
-    const next = await ask(h, steerOf("t1", { count: 3 }));
-    expect(next.status).toBe("accepted");
-    expect(h.runs[1]?.args).toMatchObject({ call: { args: { item: "iron_pickaxe", count: 3 } } });
+    expect((await ask(h, steerOf("t1", { count: 3 }))).status).toBe("accepted");
   });
 
   it("an executor that fails to accept the steer is a rejection", async () => {
@@ -377,12 +346,9 @@ describe("steer: the same rules as any other action", () => {
       },
     });
     running(h);
-    await ask(h, steerOf("t1", { item: "diamond" }));
-    expect(asked.map((q) => q.capability)).toEqual(["game.start", "game.act"]);
-    expect(asked[0]?.args).toMatchObject({
-      game: "minecraft",
-      args: { item: "diamond" },
-    });
+    await ask(h, steerOf("t1", { topic: "股票" }));
+    expect(asked.map((q) => q.capability)).toEqual([CAPABILITY]);
+    expect(asked[0]?.args).toMatchObject({ owner: OWNER, args: { topic: "股票" } });
     expect(asked[0]?.principal.kind).toBe("self");
     expect(h.steers).toHaveLength(1);
   });
@@ -390,15 +356,15 @@ describe("steer: the same rules as any other action", () => {
   it("a rule refuses a steer before the gate and the executor", async () => {
     const h = harness({
       check: async ({ args }) =>
-        JSON.stringify(args).includes("diamond")
-          ? { outcome: "deny", directive: "r1", reason: "主人定的規則:不要挖鑽石" }
+        JSON.stringify(args).includes("股票")
+          ? { outcome: "deny", directive: "r1", reason: "主人定的規則:不要查股票" }
           : { outcome: "allow" },
     });
     running(h);
-    const steer = steerOf("t1", { item: "diamond" });
+    const steer = steerOf("t1", { topic: "股票" });
     const receipt = await ask(h, steer);
     expect(receipt).toMatchObject({ status: "rejected", reason: "rule" });
-    expect((receipt as { detail: string }).detail).toContain("不要挖鑽石");
+    expect((receipt as { detail: string }).detail).toContain("不要查股票");
     expect(h.runs).toHaveLength(0);
     expect(h.steers).toHaveLength(0);
     expect(h.steered()).toMatchObject([{ steer: steer.id, outcome: "rejected" }]);
@@ -421,35 +387,20 @@ describe("steer: the same rules as any other action", () => {
     expect(broken.runs).toHaveLength(0);
   });
 
-  it("a hold still stops a steer the rules allow", async () => {
+  it("a hold on the route's capability stops a steer the rules allow", async () => {
     const h = harness({ check: async () => ({ outcome: "allow" }) });
     running(h);
-    h.holds.set("game.start", "有人不想你玩");
-    const receipt = await ask(h, steerOf());
-    expect((receipt as { detail: string }).detail).toContain("有人不想你玩");
-    expect(h.runs).toHaveLength(0);
-  });
-
-  it("a hold on game.start stops a steer of a game task", async () => {
-    const h = harness();
-    running(h);
-    h.holds.set("game.start", "有人不想你玩");
-    const steer = steerOf("t1", { item: "stone_pickaxe" });
+    h.holds.set(CAPABILITY, "先停一下");
+    const steer = steerOf();
     const receipt = await ask(h, steer);
     expect(receipt).toMatchObject({ status: "rejected", reason: "rule" });
-    expect((receipt as { detail: string }).detail).toContain("有人不想你玩");
+    expect((receipt as { detail: string }).detail).toContain("先停一下");
     expect(h.runs).toHaveLength(0);
     expect(h.steers).toHaveLength(0);
     expect(h.steered()).toMatchObject([{ steer: steer.id, outcome: "rejected" }]);
   });
 
-  it("a hold on game.act does too, and a rule that cannot be read fails closed", async () => {
-    const h = harness();
-    running(h);
-    h.holds.set("game.act", "暫停");
-    expect(await ask(h, steerOf())).toMatchObject({ status: "rejected", reason: "rule" });
-    h.holds.clear();
-    // A rule that cannot be read is a rule that holds.
+  it("a hold that cannot be read fails closed", async () => {
     const broken = harness();
     running(broken);
     (broken.holds as unknown as { get: () => string }).get = () => {
@@ -477,7 +428,7 @@ describe("steer: the budget and the clock stay", () => {
     async (key) => {
       const h = harness();
       running(h);
-      const receipt = await ask(h, steerOf("t1", { item: "stone_pickaxe", [key]: 99_999 }));
+      const receipt = await ask(h, steerOf("t1", { topic: "天氣", [key]: 99_999 }));
       expect(receipt).toMatchObject({ status: "rejected", reason: "invalid" });
       expect(h.runs).toHaveLength(0);
       expect(h.steers).toHaveLength(0);
@@ -491,7 +442,6 @@ describe("steer: the budget and the clock stay", () => {
       const receipt = await ask(h, steerOf("t1", { count: i + 2 }));
       expect(receipt).toMatchObject({ status: "accepted", budget_s: 240, started_at: at() });
     }
-    expect(h.executor.started).toBe(0);
   });
 
   it("a malformed request is invalid without touching anything", async () => {
@@ -504,28 +454,19 @@ describe("steer: the budget and the clock stay", () => {
   });
 });
 
-describe("steer: no steer, no luck", () => {
-  it("an executor without `steer` answers unsupported: cancel then start, progress lost", async () => {
-    const h = harness({ executorSteers: false });
-    running(h);
-    const steer = steerOf();
-    const receipt: SteerReceipt = await ask(h, steer);
+describe("steer: no route, no luck", () => {
+  it("an owner without a steer route answers unsupported: cancel then start, progress lost", async () => {
+    const h = harness();
+    const receipt: SteerReceipt = await ask(h, steerOf("e1"), SELF, "ext.other");
     expect(receipt).toMatchObject({
       status: "unsupported",
       fallback: "cancel_then_start",
       progress_lost: true,
-      task: "t1",
+      task: "e1",
     });
-    // Nothing was tried: no gate call, no event, the task untouched.
+    // Nothing was tried: no gate call, no event.
     expect(h.runs).toHaveLength(0);
     expect(h.steered()).toEqual([]);
-    expect(h.executor.cancelled).toBe(0);
-  });
-
-  it("an owner without a gate route is unsupported too", async () => {
-    const h = harness();
-    const receipt = await ask(h, steerOf("e1"), SELF, "ext.osu");
-    expect(receipt).toMatchObject({ status: "unsupported", fallback: "cancel_then_start" });
   });
 
   it("the manager's own transitions are single steps: a scene switch cannot be steered", async () => {
@@ -566,7 +507,7 @@ describe("steer: the cause chain", () => {
   it("every refusal is logged and answered by an event that names the steer", async () => {
     const h = harness();
     running(h);
-    h.holds.set("game.start", "規則");
+    h.holds.set(CAPABILITY, "規則");
     const steer = steerOf();
     await ask(h, steer);
     expect(h.logged.map((l) => l.id)).toEqual([steer.id]);

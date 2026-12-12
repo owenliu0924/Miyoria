@@ -144,7 +144,7 @@ interface Running {
  * Module `self`, her Affect module (docs/design/v3-architecture.md §12): her emotions, drives,
  * boredom, the mood derived from them, self-set policy and agenda. Provides `AffectStateKey`,
  * `SelfStateKey` and `MoodSignalsKey`. Persists to `heart_self` (the store's `heart` plugin) only
- * when something changed; reads `WorldStateKey` (playing / live / who is in her voice channel),
+ * when something changed; reads `WorldStateKey` (live / who is in her voice channel),
  * `SocialSignalsKey` (who an account is) and `HeartKey` (在意, the one she cares about most,
  * longing) when present.
  */
@@ -233,7 +233,6 @@ export class SelfModule implements Module {
         members.some((m) => !m.is_self && signals?.attitude(m.account)?.person === crush);
       return {
         energy,
-        playing: her.game !== null && her.game !== undefined,
         streaming: her.streaming || her.golive === "live",
         crushTogether,
         cared,
@@ -324,7 +323,6 @@ export class SelfModule implements Module {
       Events.SocialEvent.type,
       Events.SingCue.type,
       Events.LlmBudget.type,
-      "game.*",
       Events.VoicePlaybackEvent.type,
       Events.ActivityDone.type,
       Events.ActivityFailed.type,

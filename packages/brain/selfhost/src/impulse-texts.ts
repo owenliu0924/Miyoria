@@ -4,8 +4,6 @@
 
 /** What happened, as the `world` wake carries it, by the impulse's source. */
 export const ADMITTED_NOTES = {
-  /** A game she plays: the narration of the log or the director's line. */
-  game: (hint: string) => `你正在玩的遊戲:${hint.trim()}`,
   /** A song of hers: about to start, ready, done or failed (the singer says what is wanted). */
   song: (hint: string) => `唱歌的事:${hint.trim()}`,
   /** Anything else a module asked her to react to. */

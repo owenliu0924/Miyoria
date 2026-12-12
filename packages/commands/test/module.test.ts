@@ -43,9 +43,10 @@ class Registers implements Module {
   readonly manifest = defineManifest("registers", "Registers", { optional: ["commands"] });
   readonly mount = new CommandMount(
     "registers",
-    (registry) => registry.register(commandSpec("game status", "x"), () => CommandReply.text("ok")),
+    (registry) =>
+      registry.register(commandSpec("stream status", "x"), () => CommandReply.text("ok")),
     (registry) => {
-      registry.unregister("game status");
+      registry.unregister("stream status");
     },
   );
 
@@ -263,19 +264,19 @@ describe("commands module", () => {
     await sup.register(registers, null, true);
     await sup.startAll();
     const reg = services.require(CommandRegistryKey);
-    expect(reg.get(["game", "status"])).toBeDefined();
+    expect(reg.get(["stream", "status"])).toBeDefined();
     await reg.dispatch(inGuild("admin module restart", "1", { id: "commands" }));
     const after = services.require(CommandRegistryKey);
     expect(after).toBe(reg);
-    expect(after.get(["game", "status"])).toBeDefined();
+    expect(after.get(["stream", "status"])).toBeDefined();
     expect(after.get(["help"])).toBeDefined();
     // Disabled, then enabled again: the mount is still in the same registry.
     await sup.disable("commands");
     await sup.enable("commands");
-    expect(services.require(CommandRegistryKey).get(["game", "status"])).toBeDefined();
+    expect(services.require(CommandRegistryKey).get(["stream", "status"])).toBeDefined();
     expect(registers.mount.registry).toBe(reg);
     await sup.stopAll();
-    expect(reg.get(["game", "status"])).toBeUndefined();
+    expect(reg.get(["stream", "status"])).toBeUndefined();
   });
 
   it("uses_the_authorizer_service_and_audits", async () => {

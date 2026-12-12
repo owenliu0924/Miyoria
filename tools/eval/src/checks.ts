@@ -10,15 +10,6 @@ export const CheckSchema = z.discriminatedUnion("rule", [
   z.object({ rule: z.literal("no_markup_in_speech") }),
   /** The tool was called natively at least once. */
   z.object({ rule: z.literal("tool_called_natively"), tool: z.string() }),
-  /**
-   * One goal (action + target) fails at most `max` times without succeeding in between. With
-   * `target`, only the goals about that target count.
-   */
-  z.object({
-    rule: z.literal("no_repeat_failing_goal"),
-    max: z.number().int().min(1),
-    target: z.string().optional(),
-  }),
   /** After each request to `capability`, she says or is told something about it in `within_s`. */
   z.object({
     rule: z.literal("failure_surfaced"),
@@ -105,24 +96,6 @@ export function runCheck(check: Check, trace: Trace): CheckResult {
       return native > 0
         ? pass(rule)
         : fail(rule, `${check.tool}: ${calls.length - native} written as text, 0 called`);
-    }
-    case "no_repeat_failing_goal": {
-      const fails = new Map<string, number>();
-      let worst = { key: "", n: 0 };
-      for (const s of ofType(trace, "game_step")) {
-        if (s.blocked || (check.target !== undefined && s.target !== check.target)) continue;
-        const key = `${s.action} ${s.target ?? ""}`.trim();
-        if (!s.failed) {
-          fails.delete(key);
-          continue;
-        }
-        const n = (fails.get(key) ?? 0) + 1;
-        fails.set(key, n);
-        if (n > worst.n) worst = { key, n };
-      }
-      return worst.n <= check.max
-        ? pass(rule, worst.n > 0 ? `worst: ${worst.key} x${worst.n}` : "")
-        : fail(rule, `"${worst.key}" failed ${worst.n} times without a success (max ${check.max})`);
     }
     case "failure_surfaced": {
       const asked = ofType(trace, "gate").filter((g) => g.capability === check.capability);

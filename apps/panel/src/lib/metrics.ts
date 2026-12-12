@@ -95,16 +95,16 @@ export const UNMEASURED: { label: string; targetLabel: string; missing: string }
   {
     label: "她 : 人類(語音,非表演時)",
     targetLabel: "≤ 1.5 : 1",
-    missing: "表演時段(唱歌、直播玩遊戲)的開始與結束沒有寫進事件日誌,算不出「非表演時」",
+    missing: "表演時段(唱歌、直播)的開始與結束沒有寫進事件日誌,算不出「非表演時」",
   },
   {
     label: "主人規則遵守(pass^3)",
     targetLabel: "100%",
-    missing: "服從測試(假遊戲、模擬使用者、連跑三次)的執行紀錄",
+    missing: "服從測試(模擬使用者、連跑三次)的執行紀錄",
   },
   {
     label: "做歌時聾啞時間",
-    targetLabel: "0(無遊戲時)",
+    targetLabel: "0",
     missing: "做歌期間語音辨識中斷的起訖時間",
   },
 ];

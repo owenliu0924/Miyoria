@@ -27,7 +27,6 @@ describe("tiers and default scopes", () => {
     ["activity.started", null, "short"],
     ["activity.done", null, "short"],
     ["activity.failed", null, "short"],
-    ["activity.restore", "self", "short"],
     ["arbiter.impulse", null, "short"],
     ["arbiter.decision", null, "short"],
     ["arbiter.ledger", null, "short"],
@@ -39,18 +38,16 @@ describe("tiers and default scopes", () => {
 
 describe("task topics", () => {
   it("resolve to the family of their event type, whatever the owner", () => {
-    for (const owner of ["worklane", "sing", "game.minecraft", "ext.test.fixture"]) {
+    for (const owner of ["worklane", "sing", "ext.test.fixture"]) {
       expect(registry.familyOf(`${owner}.task.done`)).toBe("**.task.done");
       expect(registry.familyOf(`${owner}.task.steered`)).toBe("**.task.steered");
     }
-    // A game's own events are the game adapter family, not a task topic.
-    expect(registry.familyOf("game.minecraft.death")).toBe("game.*.*");
   });
 
   it("carry only their own event type", () => {
     const done = { type: "done", task: "t1", detail: "ok", data: null, at };
-    expect(problems("game.minecraft.task.done", done)).toEqual([]);
-    expect(problems("game.minecraft.task.failed", done)).toEqual([
+    expect(problems("ext.test.fixture.task.done", done)).toEqual([]);
+    expect(problems("ext.test.fixture.task.failed", done)).toEqual([
       { kind: "invalid", path: "type", message: expect.any(String) },
     ]);
     expect(
@@ -67,7 +64,7 @@ describe("task topics", () => {
 });
 
 describe("payloads as they are published", () => {
-  it("a snapshot while she goes live and plays a game", () => {
+  it("a snapshot while she goes live and sings", () => {
     expect(
       problems("activity.changed", {
         version: 7,
@@ -75,15 +72,15 @@ describe("payloads as they are published", () => {
         presence: { type: "in", channel: { ...ctx, kind: "voice" }, since: at },
         broadcast: { type: "live", guild: "g1", golive: true, obs: true, task: null, since: at },
         activity: {
-          type: "game",
-          target: "minecraft",
+          type: "singing",
+          target: "song-1",
           phase: "failed",
           task: "t2",
           failure: { code: "disconnected", detail: "gone", at },
           since: at,
         },
         override: null,
-        scene: "game",
+        scene: "sing",
       }),
     ).toEqual([]);
   });
@@ -92,27 +89,27 @@ describe("payloads as they are published", () => {
     expect(
       problems("arbiter.impulse", {
         id: "i1",
-        source: "game",
+        source: "song",
         kind: "speak",
         target: { context: ctx, person: null, account: null },
         capability: null,
         args: {},
         priority: "idle",
         expires_at: at,
-        why: "death",
-        hint: "她死了",
+        why: "song_end",
+        hint: "歌唱完了",
         about: [],
         coalesce_key: null,
         goal: null,
         created_at: at,
-        attention: { key: "game:death", repeat_after_ms: 60000 },
+        attention: { key: "song:end", repeat_after_ms: 60000 },
         claim: "result",
       }),
     ).toEqual([]);
     expect(
       problems("arbiter.decision", {
         impulse: "i1",
-        source: "game",
+        source: "song",
         verdict: "deferred",
         reason: "busy",
         detail: "等一下",
@@ -130,9 +127,9 @@ describe("payloads as they are published", () => {
       id: "d1",
       issuer: { platform: "discord", id: "1" },
       authority: "owner",
-      scope: { capability: "game.*" },
+      scope: { capability: "stream.*" },
       effect: "deny",
-      text: "不要玩 Minecraft",
+      text: "今天不要開台",
       expires: "until_revoked",
       source_event: "msg:1",
       created_at: at,

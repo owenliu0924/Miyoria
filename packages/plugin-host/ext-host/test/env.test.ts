@@ -40,7 +40,7 @@ describe("extensionEnv", () => {
 
   it("adds_declared_names_and_prefixes_and_configured_values", () => {
     const env = extensionEnv(
-      "miyoria.minecraft",
+      "miyoria.weather",
       { pass: ["MIYORIA_MC_*"], set: { MIYORIA_MC_TOKEN: "from-config", EXTRA: "1" } },
       HOST,
       "linux",
@@ -97,7 +97,7 @@ describe("credentials and wildcards", () => {
     MIYORIA_GITHUB_APP_PRIVATE_KEY: "pem",
     MIYORIA_MC_URL: "ws://127.0.0.1:7890",
     MIYORIA_MC_TOKEN: "mc",
-    MIYORIA_OSU_TOKEN: "osu",
+    MIYORIA_WX_TOKEN: "wx",
   };
 
   it("a wildcard never hands over a credential, whoever wrote it", () => {
@@ -117,7 +117,7 @@ describe("credentials and wildcards", () => {
         "MIYORIA_GITHUB_APP_PRIVATE_KEY",
         "MIYORIA_HLS_SECRET",
         "MIYORIA_MC_TOKEN",
-        "MIYORIA_OSU_TOKEN",
+        "MIYORIA_WX_TOKEN",
       ]);
       for (const name of r.held) expect(r.env[name]).toBeUndefined();
     }
@@ -125,7 +125,7 @@ describe("credentials and wildcards", () => {
 
   it("an extension's own credential passes by its exact name, Core's only by the owner's", () => {
     const manifest = extensionEnvReport(
-      "miyoria.minecraft",
+      "miyoria.weather",
       { pass: ["MIYORIA_MC_*", "MIYORIA_MC_TOKEN", "LLM_API_KEY", "DISCORD_BOT_TOKEN"], set: {} },
       HOST2,
       "linux",

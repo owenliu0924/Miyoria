@@ -155,7 +155,7 @@ export const AgendaItemSchema = z
     /** An action it needs failed: on hold until the situation changes (older records: none). */
     blocked: z
       .object({
-        /** The capability that failed (`game.start`). */
+        /** The capability that failed (`stream.start`). */
         capability: z.string(),
         /** Why, in short (the action's error). */
         reason: z.string(),
@@ -337,8 +337,6 @@ export const HerStatusSchema = z
     streaming: z.boolean(),
     /** Current OBS scene. */
     scene: z.string().nullable(),
-    /** Name of the game she is playing. */
-    game: z.string().nullable(),
     /** The song she is singing (the world module always sets it). */
     singing: z.string().nullable().optional(),
   })

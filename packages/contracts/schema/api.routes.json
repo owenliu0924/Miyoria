@@ -1627,50 +1627,6 @@
         }
       }
     },
-    "game": {
-      "start": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": null
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/game/start"
-          }
-        }
-      },
-      "stop": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": null
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/game/stop"
-          }
-        }
-      },
-      "goal": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": null
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/game/goal"
-          }
-        }
-      }
-    },
     "data": {
       "inventory": {
         "~orpc": {

@@ -207,14 +207,20 @@ describe("each line written today, as an envelope", () => {
 
   it("a notable observation with no place: kept 90 days, her own", async () => {
     const env = send(
-      "ext.minecraft",
-      Events.GameAdapterEvent,
-      { type: "death", data: null },
-      { type: "game.minecraft.death" },
+      "ext.demo",
+      Events.TaskFailed,
+      {
+        type: "failed",
+        task: "k",
+        code: "unreachable",
+        detail: "沒做成",
+        at: toTimestamp(now),
+      },
+      { type: taskTopic("ext.demo", "failed") },
     );
     expect(await stored(env.id)).toMatchObject({
       type: "facts.observation",
-      source: "game.minecraft",
+      source: "ext.demo",
       tier: "short",
       scope: "self",
       session: null,
@@ -252,7 +258,7 @@ describe("each line written today, as an envelope", () => {
       // `addressed_by` names a handle: the store finds its person.
       person_id: owen()?.id,
     });
-    loose("actions", Events.GateDecision, { capability: "game.start", allowed: true, turn: "t1" });
+    loose("actions", Events.GateDecision, { capability: "song.play", allowed: true, turn: "t1" });
     const action = newest("action");
     expect(await stored(action.id)).toMatchObject({
       type: "facts.action",
@@ -380,7 +386,7 @@ describe("each line written today, as an envelope", () => {
 
   it("her line and its delivery: kept 365 days, in the room she said it", async () => {
     const id = ledger.open({
-      attention_key: "game:craft:stone_pickaxe",
+      attention_key: "song:demo",
       revision: 1,
       channel: "voice",
       context: VOICE,
@@ -393,7 +399,7 @@ describe("each line written today, as an envelope", () => {
       tier: "long",
       scope: "room",
       session: "discord:g:voice:v",
-      key: "game:craft:stone_pickaxe",
+      key: "song:demo",
       person_id: null,
     });
     ledger.ack(id);
@@ -406,7 +412,7 @@ describe("each line written today, as an envelope", () => {
 
   it("a steer line", async () => {
     send(
-      "ext.minecraft",
+      "ext.demo",
       Events.TaskSteered,
       {
         type: "steered",
@@ -416,11 +422,11 @@ describe("each line written today, as an envelope", () => {
         detail: "",
         at: toTimestamp(now),
       },
-      { type: taskTopic("game.minecraft", "steered") },
+      { type: taskTopic("ext.demo", "steered") },
     );
     expect(await stored(newest("steer").id)).toMatchObject({
       type: "facts.steer",
-      source: "game.minecraft",
+      source: "ext.demo",
       parent: "s1",
     });
   });

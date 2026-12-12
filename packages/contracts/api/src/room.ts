@@ -56,7 +56,7 @@ export const RoomFaceSchema = z
 
 /** What she is doing, from the public status and this room. */
 export const RoomDoingSchema = z
-  .enum(["offline", "idle", "singing", "playing", "live", "in_voice", "browsing", "working"])
+  .enum(["offline", "idle", "singing", "live", "in_voice", "browsing", "working"])
   .meta({ id: "ApiRoomDoing" });
 export type RoomDoing = z.output<typeof RoomDoingSchema>;
 
@@ -69,7 +69,7 @@ export const RoomStateSchema = z
     /** One word of how she feels (`得意`) and her face now; `null`: nothing to say. */
     mood: z.object({ word: z.string(), face: RoomFaceSchema.nullable() }).nullable(),
     doing: RoomDoingSchema,
-    /** The song (screened) while `singing`, the game id while `playing`; else `null`. */
+    /** The song (screened) while `singing`; else `null`. */
     detail: z.string().nullable(),
     /** She is on `/watch` now. */
     watch: z.boolean(),

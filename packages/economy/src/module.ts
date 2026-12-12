@@ -32,7 +32,6 @@ import { giftTables } from "./gift-tables.js";
 import { answerGiftCapability, giftQuoteCapability } from "./gift-tools.js";
 import { FreeGiftsKey, GiftDesk } from "./gifts.js";
 import { EconomyMarketWallet } from "./market-wallet.js";
-import { WATCHED_TOPICS } from "./prediction-watch.js";
 import { giveCapability, speakerCapabilities } from "./tools.js";
 import { EconomyKey } from "./types.js";
 import { v2Capabilities } from "./v2-tools.js";
@@ -160,11 +159,6 @@ export class EconomyModule implements Module {
         chatGifts.speakers.onEvent(env, ctx.clock.now());
         await earnings.onEvent(env, ctx.clock.now());
       }
-    });
-    // Her game goals settle the predictions bound to them (prediction-watch.ts).
-    const games = ctx.subscribe([...WATCHED_TOPICS]);
-    ctx.spawn("predictions", async () => {
-      for await (const env of games) await economy.v2.prediction.watch.onEvent(env);
     });
     // Her bounties run out here; her purse note is written once at the start.
     ctx.spawn("agency", async (signal) => {

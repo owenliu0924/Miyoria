@@ -73,7 +73,6 @@ import {
   type TaskId,
   type TaskSteer,
   type TurnId,
-  timestampMs,
   toTimestamp,
   type VoiceFloor,
   VoicePlayerKey,
@@ -952,11 +951,6 @@ export class Singer implements VoiceFloor, SpeechPause {
 
   // ----- the moment to sing -----
 
-  /** The game she is playing, if any. */
-  #game(): string | null {
-    return this.ctx.services.get(WorldStateKey)?.snapshot().her.game ?? null;
-  }
-
   /** She can be told and decide: the Arbiter admits her impulses and her runner wakes her. */
   #sheDecides(): boolean {
     const s = this.ctx.services;
@@ -967,17 +961,10 @@ export class Singer implements VoiceFloor, SpeechPause {
     // A song she prepared for herself is hers to sing or not: it never starts on its own.
     if (entry.practice === true) return this.#sheDecides();
     if (this.cfg.start === "auto") return false;
-    const gaming = this.#game() !== null;
-    // An owner's command overrides; a request from the queue waits while she plays.
-    if (entry.forced && !(gaming && entry.queue_item !== null)) return false;
-    if (gaming) {
-      // She picks the moment, but someone is waiting: after a while it starts anyway.
-      const since = timestampMs(entry.ready_at ?? entry.created_at);
-      if (this.ctx.clock.now() - since >= this.cfg.busy_max_wait_mins * 60_000) return false;
-    } else if (entry.reminders > this.cfg.max_reminders) {
-      // She let every reminder pass: someone is still waiting for it, so it starts on its own.
-      return false;
-    }
+    // An owner's command overrides.
+    if (entry.forced) return false;
+    // She let every reminder pass: someone is still waiting for it, so it starts on its own.
+    if (entry.reminders > this.cfg.max_reminders) return false;
     return this.#sheDecides();
   }
 
@@ -990,12 +977,12 @@ export class Singer implements VoiceFloor, SpeechPause {
   }
 
   /**
-   * Whether her mind is reminded of `e` once more: the first notice plus `max_reminders` (while
-   * she plays, until it starts). A song she practised gets the first notice only.
+   * Whether her mind is reminded of `e` once more: the first notice plus `max_reminders`. A song
+   * she practised gets the first notice only.
    */
-  #remindsMore(e: SongEntry, gaming: boolean): boolean {
+  #remindsMore(e: SongEntry): boolean {
     if (e.practice === true) return e.reminders < 1;
-    return gaming || e.reminders <= this.cfg.max_reminders;
+    return e.reminders <= this.cfg.max_reminders;
   }
 
   /** Tells her the song is ready (again): an impulse she is woken with, and decides on. */
@@ -1004,17 +991,12 @@ export class Singer implements VoiceFloor, SpeechPause {
     entry.reminders += 1;
     entry.last_reminder_ms = this.ctx.clock.now();
     const voice = this.#voiceFor(entry) === null ? "你現在不在語音頻道,要唱得先進語音。" : "";
-    const game = this.#game();
-    const busy =
-      game === null
-        ? ""
-        : `你正在玩 ${game}:想先唱就唱(唱完再回去玩),想先玩完就跟${entry.requester_name}說一聲等一下。`;
     const hint =
       entry.practice === true
         ? `你自己練的${songLabel(entry)}準備好了(#${entry.no}),還沒唱給誰聽。` +
-          `有人在語音、你想唱的時候用 sing.play(song = ${entry.no}),opening 寫一句開場;不用急,之後也可以跟大家提一下新歌。${voice}${busy}`
+          `有人在語音、你想唱的時候用 sing.play(song = ${entry.no}),opening 寫一句開場;不用急,之後也可以跟大家提一下新歌。${voice}`
         : `${entry.requester_name} 點的${songLabel(entry)}已經準備好了(#${entry.no})。` +
-          `想唱就用 sing.play(song = ${entry.no}),opening 寫一句開場;現在不想唱也可以晚點再唱。${voice}${busy}`;
+          `想唱就用 sing.play(song = ${entry.no}),opening 寫一句開場;現在不想唱也可以晚點再唱。${voice}`;
     if (where === null || !this.#sheDecides()) {
       this.#autoStart();
       return;
@@ -1055,14 +1037,11 @@ export class Singer implements VoiceFloor, SpeechPause {
     const now = this.ctx.clock.now();
     this.#checkPreparing(now);
     this.#updatePause();
-    const gaming = this.#game() !== null;
     for (const e of this.list.ready()) {
       if (!this.#mindDecides(e)) continue;
-      const every = gaming ? this.cfg.busy_remind_secs : this.cfg.remind_secs;
-      const due = (e.last_reminder_ms ?? now) + every * 1000;
-      // The first notice plus `max_reminders` (while she plays, every few minutes until it
-      // starts), only while she is in voice (she can sing then).
-      const more = this.#remindsMore(e, gaming);
+      const due = (e.last_reminder_ms ?? now) + this.cfg.remind_secs * 1000;
+      // The first notice plus `max_reminders`, only while she is in voice (she can sing then).
+      const more = this.#remindsMore(e);
       if (more && now >= due && this.#voiceFor(e) !== null) this.#remind(e);
     }
     this.#autoStart();
@@ -1496,7 +1475,7 @@ export class Singer implements VoiceFloor, SpeechPause {
       // Now she can sing: ready songs of this server she decides about are brought up again.
       for (const e of this.list.ready()) {
         if (c.scope !== null && !this.#isFor(e, c.scope)) continue;
-        if (this.#mindDecides(e) && this.#remindsMore(e, false)) this.#remind(e);
+        if (this.#mindDecides(e) && this.#remindsMore(e)) this.#remind(e);
       }
       this.#autoStart();
       return;

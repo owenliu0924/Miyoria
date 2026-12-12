@@ -153,7 +153,7 @@ export type Permissions = ExtPermissions;
 
 /**
  * `initialize` params (host to extension). Kept from the old shape: `config` is a record of
- * `unknown`, and `extension.game` may be missing (an older host).
+ * `unknown`.
  */
 export type InitializeParams = Omit<ExtInitializeParamsIn, "config"> & {
   config: Record<string, unknown>;

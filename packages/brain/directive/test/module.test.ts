@@ -65,14 +65,17 @@ describe("module directive", () => {
 
   it("drops a proposal the moment it reaches the log", async () => {
     const h = await running();
-    await ownerRule(h.w, { text: "不要玩 Minecraft", activity: "minecraft" });
+    await ownerRule(h.w, { text: "不要逛 Wikipedia", activity: "wikipedia" });
     // Whoever wrote it: a line on the log is enough, it need not come through `propose`.
     h.w.log.append({
       kind: "proposal",
       source: "plan",
       context: CTX,
       body: {
-        proposal: { ...proposal(h.w, { what: "想開遊戲", capability: "game.start" }), id: "p1" },
+        proposal: {
+          ...proposal(h.w, { what: "想去逛網站", capability: "browse.start" }),
+          id: "p1",
+        },
       } as never,
     });
     await Promise.resolve();
@@ -84,10 +87,10 @@ describe("module directive", () => {
 
   it("stopping it takes the tools away and leaves the rules standing", async () => {
     const h = await running();
-    await ownerRule(h.w, { text: "不要玩 Minecraft", activity: "minecraft" });
+    await ownerRule(h.w, { text: "不要逛 Wikipedia", activity: "wikipedia" });
     await h.sup.stopAll();
     expect(h.tools.names()).toEqual([]);
-    expect(await h.w.rules.check({ capability: "game.start", principal: self() })).toMatchObject({
+    expect(await h.w.rules.check({ capability: "browse.start", principal: self() })).toMatchObject({
       outcome: "deny",
     });
   });
@@ -98,20 +101,20 @@ describe("the commands", () => {
     const h = await running();
     const asked = await h.commands.dispatch(
       command("admin directive add", OWNER, {
-        text: "不要玩 Minecraft",
+        text: "不要逛 Wikipedia",
         effect: "deny",
-        activity: "minecraft",
+        activity: "wikipedia",
       }),
     );
     expect(asked.text).toContain("已建立規則");
     expect(await h.w.rules.list()).toMatchObject([{ authority: "owner" }]);
     const listed = await h.commands.dispatch(command("admin directive list", OWNER));
-    expect(listed.text).toContain("不要玩 Minecraft");
+    expect(listed.text).toContain("不要逛 Wikipedia");
   });
 
   it("a moderator is asked for a time, and cannot touch the owner's rule", async () => {
     const h = await running();
-    await ownerRule(h.w, { text: "不要玩 Minecraft", activity: "minecraft" });
+    await ownerRule(h.w, { text: "不要逛 Wikipedia", activity: "wikipedia" });
     const add = (minutes?: number) =>
       h.commands.dispatch(
         command("admin directive add", MOD, {
@@ -124,7 +127,7 @@ describe("the commands", () => {
     expect((await add()).text).toContain("要維持多久");
     expect((await add(30)).text).toContain("已建立規則");
     const refused = await h.commands.dispatch(
-      command("admin directive remove", MOD, { rule: "minecraft" }),
+      command("admin directive remove", MOD, { rule: "wikipedia" }),
     );
     expect(refused.text).toContain("只有主人");
     expect(await h.w.rules.list()).toHaveLength(2);
@@ -132,9 +135,9 @@ describe("the commands", () => {
 
   it("a person without the node does not get past the door, and the rule stays", async () => {
     const h = await running();
-    await ownerRule(h.w, { text: "不要玩 Minecraft", activity: "minecraft" });
+    await ownerRule(h.w, { text: "不要逛 Wikipedia", activity: "wikipedia" });
     const refused = await h.commands.dispatch(
-      command("admin directive remove", VIEWER, { rule: "minecraft" }),
+      command("admin directive remove", VIEWER, { rule: "wikipedia" }),
     );
     expect(refused.text).not.toContain("已解除");
     expect(await h.w.rules.list()).toHaveLength(1);
@@ -142,7 +145,7 @@ describe("the commands", () => {
 
   it("removes by the short number the list shows", async () => {
     const h = await running();
-    const rule = await ownerRule(h.w, { text: "不要玩 Minecraft", activity: "minecraft" });
+    const rule = await ownerRule(h.w, { text: "不要逛 Wikipedia", activity: "wikipedia" });
     const done = await h.commands.dispatch(
       command("admin directive remove", OWNER, { rule: rule.id.slice(-6) }),
     );

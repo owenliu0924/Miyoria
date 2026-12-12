@@ -6,13 +6,7 @@ import { ConfigError } from "@miyoria/runtime/kernel";
 import { isJsonObject, type JsonObject } from "@miyoria/types";
 import { z } from "zod";
 import type { LaunchSpec } from "./launch.js";
-import { GAME_ADAPTER_KIND, type Permissions } from "./manifest.js";
-
-/**
- * The first-party game adapters in `extensions/`: the default of `host_game_adapters`, so an
- * install that never wrote the key runs them on this machine as before.
- */
-export const DEFAULT_HOST_GAME_ADAPTERS: readonly string[] = ["miyoria.minecraft", "miyoria.neuro"];
+import type { Permissions } from "./manifest.js";
 
 /**
  * `[modules.extensions]`.
@@ -21,16 +15,9 @@ export const DEFAULT_HOST_GAME_ADAPTERS: readonly string[] = ["miyoria.minecraft
  * [modules.extensions]
  * dirs = ["extensions"]
  * dev = true            # restart an extension when its files change
- * host_game_adapters = ["miyoria.minecraft", "miyoria.neuro"]
  * ```
  */
 export const HostConfigSchema = z.object({
-  /**
-   * Game adapters (by extension id) the owner lets run on this machine when their own `run_in`
-   * does not say. A manifest's kind `game-adapter` is its author's word, not the owner's: one not
-   * listed goes into a sandbox like any other extension, and does not start when none takes it.
-   */
-  host_game_adapters: z.array(z.string()).default([...DEFAULT_HOST_GAME_ADAPTERS]),
   /** Directories searched for extensions, relative to the working directory. `ext install` copies into the first. */
   dirs: z.array(z.string()).default(["extensions"]),
   /** Watch extension files and restart on change. */
@@ -90,12 +77,12 @@ export type PermissionOverride = z.output<typeof PermissionOverrideSchema>;
  * else as the extension's own config.
  *
  * ```toml
- * [extensions."miyoria.minecraft"]
- * env = { MIYORIA_MC_TOKEN = "${MC_TOKEN}" }   # set for the process (literal values)
- * env_pass = ["MIYORIA_MC_URL"]               # replaces the manifest's `[env] pass`
- * secrets = ["MC_API_KEY"]                    # Core variables handed over by exact name
- * run_in = "host"                             # or "sandbox"; default by kind (`defaultRunIn`)
- * tools."minecraft.say".risk = "high"         # the owner's word on one tool's risk
+ * [extensions."miyoria.weather"]
+ * env = { MIYORIA_WX_TOKEN = "${WX_TOKEN}" }   # set for the process (literal values)
+ * env_pass = ["MIYORIA_WX_URL"]               # replaces the manifest's `[env] pass`
+ * secrets = ["WX_API_KEY"]                    # Core variables handed over by exact name
+ * run_in = "host"                             # or "sandbox"; default: `defaultRunIn`
+ * tools."weather.now".risk = "high"           # the owner's word on one tool's risk
  * ```
  */
 export interface ExtensionSettings {
@@ -105,7 +92,7 @@ export interface ExtensionSettings {
   env: Record<string, string>;
   /** Host variables passed through instead of the manifest's `[env] pass`; `null` = the manifest's. */
   envPass: string[] | null;
-  /** Where it runs (`run_in`); `null`: the default for its kind (`defaultRunIn`). */
+  /** Where it runs (`run_in`); `null`: the default (`defaultRunIn`). */
   runIn: RunIn | null;
   /**
    * Core environment variables the owner agrees to hand it (`secrets`), by exact name: the only
@@ -220,44 +207,23 @@ export function extensionSettings(config: Config, id: string): ExtensionSettings
 
 /**
  * Where an extension runs when `run_in` does not say (docs/design/v6-sandbox.md §16 item 3):
- * anything granted `input` and a game adapter the owner allowed here (`hostAdapter`: its id is in
- * `[modules.extensions] host_game_adapters`) stay on this machine, because they work on its
- * keyboard and its game; everything else goes into a sandbox when the app has a launcher for that
- * (`ExtensionLauncherKey`). Both of those were the owner's word: a manifest that only calls itself
- * a game adapter is not.
+ * anything granted `input` stays on this machine, because it works on its keyboard; everything
+ * else goes into a sandbox when the app has a launcher for that (`ExtensionLauncherKey`).
  */
-export function defaultRunIn(
-  kind: readonly string[],
-  granted: Permissions,
-  hostAdapter: boolean,
-): RunIn {
-  return (hostAdapter && kind.includes(GAME_ADAPTER_KIND)) || granted.input.length > 0
-    ? "host"
-    : "sandbox";
+export function defaultRunIn(granted: Permissions): RunIn {
+  return granted.input.length > 0 ? "host" : "sandbox";
 }
 
 /**
  * Where the launcher is asked to run an extension (and the servers it bundles): the owner's
- * `run_in`, else `defaultRunIn`. A game adapter that was sent to a sandbox only because the owner
- * did not allow it here gets `hostDenied`: no launcher runs it on this machine instead.
+ * `run_in`, else `defaultRunIn`.
  */
 export function runPlacement(
-  id: string,
-  kind: readonly string[],
   granted: Permissions,
   runIn: RunIn | null | undefined,
-  hostAdapter: boolean,
-): Pick<LaunchSpec, "runIn" | "runInChosen" | "hostDenied"> {
+): Pick<LaunchSpec, "runIn" | "runInChosen"> {
   if (runIn !== undefined && runIn !== null) return { runIn, runInChosen: true };
-  const where = defaultRunIn(kind, granted, hostAdapter);
-  if (where === "sandbox" && kind.includes(GAME_ADAPTER_KIND)) {
-    return {
-      runIn: where,
-      runInChosen: false,
-      hostDenied: `it declares kind "${GAME_ADAPTER_KIND}", and a game adapter runs on this machine only when the owner allows it: add "${id}" to [modules.extensions] host_game_adapters (or set [extensions."${id}"] run_in = "host")`,
-    };
-  }
-  return { runIn: where, runInChosen: false };
+  return { runIn: defaultRunIn(granted), runInChosen: false };
 }
 
 /**

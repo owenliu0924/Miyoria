@@ -48,7 +48,6 @@ describe("no rule reads how she feels", () => {
     expect(
       readers([
         ...file("packages/gate/actions/src/capability.ts"),
-        ...file("packages/gate/actions/src/gated.ts"),
         ...file("packages/gate/actions/src/registry.ts"),
       ]),
     ).toEqual([]);

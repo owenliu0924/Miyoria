@@ -12,7 +12,7 @@ export const GoalTriggerSchema = z
   .discriminatedUnion("kind", [
     z.object({ kind: z.literal("at"), time: TimestampSchema }),
     z.object({ kind: z.literal("when_online"), person: z.string() }),
-    /** An activity type, optionally with its target (`game:minecraft`). */
+    /** An activity type, optionally with its target (`singing:<song>`). */
     z.object({ kind: z.literal("after_activity"), activity: z.string() }),
     /** Any time it fits. */
     z.object({ kind: z.literal("whenever") }),

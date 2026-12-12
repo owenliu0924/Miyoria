@@ -27,10 +27,8 @@ import {
   actuatorsFor,
   externalLimits,
   externalToolCapability,
-  GatedToolsKey,
-  isGatedToolName,
 } from "@miyoria/gate/actions";
-import { type Tool, type ToolRegistry, ToolRegistryKey } from "@miyoria/llm/tools";
+import { ToolRegistryKey } from "@miyoria/llm/tools";
 import {
   defineManifest,
   errorMessage,
@@ -87,7 +85,6 @@ import {
   execContextJson,
   invokeCommand,
   ProxyPrompt,
-  ProxyTool,
   toolResultText,
 } from "./proxy.js";
 import {
@@ -128,11 +125,6 @@ export interface ExtensionSpec {
   env?: ExtensionEnv;
   /** `[extensions."<id>"] run_in`; missing: `defaultRunIn`. */
   runIn?: RunIn | null;
-  /**
-   * `[modules.extensions] host_game_adapters` lists it: as a game adapter it may run on this
-   * machine by default. Missing: it is not listed.
-   */
-  hostAdapter?: boolean;
   /** `[extensions."<id>"] secrets`: Core variables the owner hands it, by name. */
   secrets?: readonly string[];
   /** `[extensions."<id>"] tools`: the owner's word on its tools, by wire name. */
@@ -255,13 +247,7 @@ export class ExtensionModule implements Module {
         network: [...this.spec.granted.network],
         networkDeclared: m.permissions.network.length > 0,
         secrets,
-        ...runPlacement(
-          m.id,
-          m.kind,
-          this.spec.granted,
-          this.spec.runIn,
-          this.spec.hostAdapter ?? false,
-        ),
+        ...runPlacement(this.spec.granted, this.spec.runIn),
       },
       held: report.held,
       missing: wanted.filter((name) => !Object.hasOwn(secrets, name)),
@@ -358,7 +344,7 @@ export class ExtensionModule implements Module {
     const params: InitializeParams = {
       protocol: PROTOCOL_VERSION,
       host: { name: "miyoria", version: HOST_VERSION },
-      extension: { id: m.id, version: m.version, dir: this.spec.dir, game: m.gameId() },
+      extension: { id: m.id, version: m.version, dir: this.spec.dir },
       config: (raw ?? {}) as JsonObject,
       permissions: this.spec.granted,
     };
@@ -499,10 +485,10 @@ export class LastWords {
   }
 }
 
-/** A registered tool: a game adapter's raw one in the gated registry, or a capability. */
-type ToolReg =
-  | { kind: "gated"; registry: ToolRegistry; tool: Tool }
-  | { kind: "capability"; off: () => void };
+/** A registered tool: a capability, with the function that removes it again. */
+interface ToolReg {
+  off: () => void;
+}
 
 interface CommandReg {
   registry: CommandRegistry;
@@ -513,19 +499,6 @@ function params<S extends z.ZodType>(schema: S, value: JsonValue): z.output<S> {
   const result = schema.safeParse(value);
   if (!result.success) throw RpcError.invalidParams(z.prettifyError(result.error));
   return result.data;
-}
-
-/**
- * Tools under `game.` (registry `game_`) are reserved for the adapter that declared that game:
- * `game.<id>.*` (or `game_<id>_*`) with `own` = `<id>`.
- */
-export function gameToolAllowed(wire: string, own: string | null): boolean {
-  const name = registryToolName(wire);
-  if (!name.startsWith("game_")) return true;
-  if (own === null) return false;
-  const rest = name.slice("game_".length);
-  const prefix = registryToolName(own);
-  return rest.startsWith(prefix) && rest.slice(prefix.length).startsWith("_");
 }
 
 /** State of one running extension process, shared by the module, its tasks and the RPC handler. */
@@ -678,10 +651,9 @@ class Session implements RpcHandler {
     }
   }
 
-  /** Topic prefix of this extension's task events: its game's namespace, else `ext.<id>`. */
+  /** Topic prefix of this extension's task events: `ext.<id>`. */
   taskOwner(): string {
-    const game = this.spec.manifest.gameId();
-    return game !== null ? `game.${game}` : `ext.${this.id}`;
+    return `ext.${this.id}`;
   }
 
   /** `tasks.register`: (re)places this extension's executor in the `TaskExecutors` registry. */
@@ -747,7 +719,7 @@ class Session implements RpcHandler {
   /** `events.publish`: one event of a registered type, by its definition (see `events.ts`). */
   publish(raw: JsonValue): JsonValue {
     const p = params(ExtEventsPublishParamsSchema, raw);
-    const who = { id: this.id, game: this.spec.manifest.gameId(), grants: this.grants };
+    const who = { id: this.id, grants: this.grants };
     const { definition, data } = resolvePublish(who, p.type, p.data as JsonValue);
     this.ctx.publish(definition, data, {
       type: p.type,
@@ -767,15 +739,7 @@ class Session implements RpcHandler {
     if (!validToolName(decl.name)) {
       throw RpcError.invalidParams(`invalid tool name \`${decl.name}\``);
     }
-    if (!gameToolAllowed(decl.name, this.spec.manifest.gameId())) {
-      throw RpcError.denied(
-        `tool \`${decl.name}\` is in another game's namespace; only the adapter declaring that \`game\` may use \`game.<id>.*\``,
-      );
-    }
     const name = registryToolName(decl.name);
-    // A game adapter's raw tools (`game_<id>_*`: launch, quit, game chat) are never offered to
-    // chat turns: they go to the gated registry, which only capabilities behind the gate use.
-    if (isGatedToolName(name)) return this.#registerGated(decl, name);
     const tools = this.ctx.services.get(ToolRegistryKey);
     if (!tools && !this.ctx.services.get(ActuatorRegistryKey)) {
       throw new RpcError(UNAVAILABLE, "the tool registry is not available");
@@ -787,14 +751,14 @@ class Session implements RpcHandler {
     const capability = this.toolCapability(decl, name);
     this.#actuators ??= actuatorsFor(this.ctx);
     const previous = this.#tools.get(name);
-    if (previous) releaseTool(previous, name);
+    previous?.off();
     let off: () => void;
     try {
       off = this.#actuators.register(capability);
     } catch (e) {
       throw RpcError.invalidParams(e);
     }
-    this.#tools.set(name, { kind: "capability", off });
+    this.#tools.set(name, { off });
     return { name };
   }
 
@@ -849,35 +813,11 @@ class Session implements RpcHandler {
     });
   }
 
-  #registerGated(decl: ToolDecl, name: string): JsonValue {
-    const registry = this.ctx.services.get(GatedToolsKey);
-    if (!registry) throw new RpcError(UNAVAILABLE, "the gated tool registry is not available");
-    if (this.stopping) throw Session.closedError();
-    if (registry.get(name) !== undefined && !this.#tools.has(name)) {
-      throw new RpcError(CONFLICT, `tool \`${name}\` is already registered`);
-    }
-    const tool = new ProxyTool(
-      this.peer,
-      decl.name,
-      { name, description: decl.description, parameters: decl.parameters },
-      decl.permission,
-      this.host.call_timeout_ms,
-      decl.read_only,
-    );
-    try {
-      registry.register(tool);
-    } catch (e) {
-      throw RpcError.invalidParams(e);
-    }
-    this.#tools.set(name, { kind: "gated", registry, tool });
-    return { name };
-  }
-
   unregisterTool(wire: string): JsonValue {
     const name = registryToolName(wire);
     const reg = this.#tools.get(name);
     this.#tools.delete(name);
-    if (reg) releaseTool(reg, name);
+    reg?.off();
     return {};
   }
 
@@ -944,10 +884,8 @@ class Session implements RpcHandler {
       throw RpcError.invalidParams("prompt key must be 1-64 chars");
     }
     // A prompt fragment speaks to her every turn, as a tool's answer does: one the owner kept from
-    // giving her tools does not talk to her this way either. A game adapter's prompt for its own
-    // game is part of the game namespace it owns, as its game events are, so it needs no grant.
-    const game = this.spec.manifest.gameId();
-    if (!this.spec.granted.tools && !(game !== null && key === `game.${game}`)) {
+    // giving her tools does not talk to her this way either.
+    if (!this.spec.granted.tools) {
       throw RpcError.denied("the `tools` permission is not granted");
     }
     const registry = this.ctx.services.get(PromptContributorsKey);
@@ -1014,7 +952,7 @@ class Session implements RpcHandler {
     this.#tools = new Map();
     this.#commands = new Map();
     this.#prompts = new Map();
-    for (const [name, reg] of tools) releaseTool(reg, name);
+    for (const reg of tools.values()) reg.off();
     for (const reg of commands.values()) unregisterCommandIfOurs(reg);
     for (const [key, registry] of prompts) registry.unregister(key);
     const executor = this.#executor;
@@ -1090,11 +1028,6 @@ class Session implements RpcHandler {
     else if (method === "task.event") this.#executor?.proxy.onEvent(p);
     else this.ctx.log.debug({ ext: this.id, method }, "ignored notification");
   }
-}
-
-function releaseTool(reg: ToolReg, name: string): void {
-  if (reg.kind === "capability") reg.off();
-  else if (reg.registry.get(name) === reg.tool) reg.registry.unregister(name);
 }
 
 function unregisterCommandIfOurs(reg: CommandReg): void {

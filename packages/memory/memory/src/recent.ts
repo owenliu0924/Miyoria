@@ -2,7 +2,7 @@
 //
 // * `Timeline` (`JustNowKey`): a compact, time-stamped list of what she did and what happened
 //   around her in the last hours, in every place she may speak of from where she is: songs,
-//   games, voice, Go Live, notices, people who talked to her and what she answered, and her
+//   voice, Go Live, notices, people who talked to her and what she answered, and her
 //   questions to people with whether they answered. Before this, what she sang ten minutes ago was
 //   visible only while it was still in the transcript.
 // * `OtherPlaces`: what is going on in the other places she is in right now,
@@ -184,15 +184,6 @@ export class Timeline implements JustNow {
             prev.text = `唱了〈${cut(prev.what, 40)}〉`;
             prev.state = "sung";
           } else add(h.state === "started" ? `開始唱〈${title}〉` : `唱完〈${title}〉`);
-          break;
-        }
-        case "game": {
-          const what = cut(h.what, 40);
-          if (h.state === "goal") add(`遊戲裡完成目標:${what}`);
-          else if (h.state === "ended" && prev?.state === "started") {
-            prev.text = `玩了 ${cut(prev.what, 40)}(到 ${clockOf(at, toTimestamp(nowMs), this.#deps.utcOffsetMinutes)})`;
-            prev.state = "played";
-          } else add(h.state === "started" ? `開始玩 ${what}` : `不玩 ${what} 了`);
           break;
         }
         case "voice": {

@@ -14,7 +14,7 @@ const STATUS: PublicStatus = {
   state: "singing",
   live: true,
   in_voice: true,
-  game: null,
+ 
   today: { songs_sung: 3, hours_live: 1.5, hours_in_voice: 2 },
   days: [
     { date: "2026-11-06", songs_sung: 4, hours_live: 2, hours_in_voice: 3 },

@@ -5,18 +5,16 @@
 // Core refuses (503 while the `live` module is off, 429 past a limit) closes for good in the
 // browser, so this file reconnects with backoff itself.
 
-export type LivePlace = "offline" | "idle" | "in_voice" | "live" | "playing" | "singing";
+export type LivePlace = "offline" | "idle" | "in_voice" | "live" | "singing";
 export type LiveActivityKind =
   | "thinking"
   | "synthesizing"
   | "tool"
-  | "game"
   | "song_prepare"
   | "singing";
 
 export interface LivePresence {
   place: LivePlace;
-  game: string | null;
 }
 export interface LiveActivity {
   kind: LiveActivityKind;

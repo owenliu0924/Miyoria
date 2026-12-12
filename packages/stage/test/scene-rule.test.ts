@@ -16,7 +16,9 @@ import {
   sceneWants,
 } from "../src/index.js";
 
-const SCENES = ["Just Chatting", "Gameplay", "BRB", "Starting Soon", "Ending", "Camera", "Karaoke"];
+// "Web" fits no role by its name: the tests that browse give it the `browse` role.
+const SCENES = ["Just Chatting", "Web", "BRB", "Starting Soon", "Ending", "Camera", "Karaoke"];
+const BROWSE_ROLE = { browse: "Web" };
 const T0 = Date.UTC(2026, 10, 3, 20, 0, 0);
 const at = (ms: number) => new Date(T0 + ms).toISOString();
 
@@ -64,9 +66,9 @@ const LIVE = {
   task: null,
   since: at(0),
 };
-const GAME = {
-  type: "game" as const,
-  target: "minecraft",
+const BROWSE = {
+  type: "browse" as const,
+  target: "鯨魚的資料",
   phase: "running" as const,
   task: null,
   failure: null,
@@ -75,7 +77,7 @@ const GAME = {
 
 describe("scene rule", () => {
   it("is a function of presence, broadcast, activity and the override", async () => {
-    const cfg = config({ starting_ms: 30_000 });
+    const cfg = config({ starting_ms: 30_000, roles: BROWSE_ROLE });
     const r = await roles(cfg);
     const scene = (s: ActivitySnapshot, now: number) =>
       pickScene(
@@ -83,14 +85,14 @@ describe("scene rule", () => {
         (role) => r.resolve(role),
       )?.scene ?? null;
     expect(scene(snap(), T0)).toBe("Just Chatting");
-    expect(scene(snap({ activity: GAME }), T0)).toBe("Gameplay");
-    // Starting the game is not playing yet; a failed game is not either.
-    expect(scene(snap({ activity: { ...GAME, phase: "starting" } }), T0)).toBe("Just Chatting");
+    expect(scene(snap({ activity: BROWSE }), T0)).toBe("Web");
+    // Starting to browse is not browsing yet; a failed browse is not either.
+    expect(scene(snap({ activity: { ...BROWSE, phase: "starting" } }), T0)).toBe("Just Chatting");
     expect(
       scene(
         snap({
           activity: {
-            ...GAME,
+            ...BROWSE,
             phase: "failed",
             failure: { code: "disconnected", detail: "x", at: at(0) },
           },
@@ -102,19 +104,11 @@ describe("scene rule", () => {
     expect(scene(snap({ broadcast: LIVE }), T0 + 31_000)).toBe("Just Chatting");
     // Her override wins while it lasts.
     const override = { scene: "Camera", until: at(60_000), by: "self" };
-    expect(scene(snap({ activity: GAME, override }), T0 + 10_000)).toBe("Camera");
-    expect(scene(snap({ activity: GAME, override }), T0 + 61_000)).toBe("Gameplay");
+    expect(scene(snap({ activity: BROWSE, override }), T0 + 10_000)).toBe("Camera");
+    expect(scene(snap({ activity: BROWSE, override }), T0 + 61_000)).toBe("Web");
   });
 
-  it("web browsing takes the browse scene, the old threads scene, or the game scene, in that order", async () => {
-    const BROWSE = {
-      type: "browse" as const,
-      target: "鯨魚的資料",
-      phase: "running" as const,
-      task: null,
-      failure: null,
-      since: at(0),
-    };
+  it("web browsing takes the browse scene, the old threads scene, or chat, in that order", async () => {
     const sceneFor = async (
       activity: ActivitySnapshot["activity"],
       over: Record<string, string>,
@@ -127,18 +121,14 @@ describe("scene rule", () => {
         (role) => r.resolve(role),
       )?.scene;
     };
-    // The target is a search, not a game name: it names no role.
-    expect(factsOf(snap({ activity: BROWSE }), T0)).toMatchObject({
-      playing: true,
-      game: null,
-      browsing: true,
-    });
+    // The target is a search: it names no role.
+    expect(factsOf(snap({ activity: BROWSE }), T0)).toMatchObject({ browsing: true });
     expect(await sceneFor(BROWSE, { browse: "Camera", threads: "Karaoke" })).toBe("Camera");
     expect(await sceneFor(BROWSE, { threads: "Karaoke" })).toBe("Karaoke");
-    expect(await sceneFor(BROWSE, {})).toBe("Gameplay");
+    expect(await sceneFor(BROWSE, {})).toBe("Just Chatting");
     // A browse target that happens to look like a role name does not pick that role.
     expect(await sceneFor({ ...BROWSE, target: "karaoke" }, { karaoke: "Karaoke" })).toBe(
-      "Gameplay",
+      "Just Chatting",
     );
   });
 
@@ -212,42 +202,42 @@ describe("director on snapshots", () => {
   }
 
   it("follows the snapshot and honours her timed override without a manual hold", async () => {
-    const t = await rig(config({ manual_hold_ms: 600_000 }));
-    t.director.onSnapshot(snap({ activity: GAME }));
+    const t = await rig(config({ manual_hold_ms: 600_000, roles: BROWSE_ROLE }));
+    t.director.onSnapshot(snap({ activity: BROWSE }));
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     // Her `stage_scene`: the capability switched already, the snapshot carries the override.
     t.show("Camera");
     t.director.onSnapshot(
-      snap({ activity: GAME, override: { scene: "Camera", until: at(60_000), by: "self" } }),
+      snap({ activity: BROWSE, override: { scene: "Camera", until: at(60_000), by: "self" } }),
     );
     await vi.advanceTimersByTimeAsync(30_000);
     expect(t.current()).toBe("Camera");
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     // It ends: back to what fits, without the 10-minute manual hold.
-    t.director.onSnapshot(snap({ activity: GAME }));
+    t.director.onSnapshot(snap({ activity: BROWSE }));
     await vi.advanceTimersByTimeAsync(40_000);
-    expect(t.switches).toEqual(["game", "game"]);
-    expect(t.current()).toBe("Gameplay");
+    expect(t.switches).toEqual(["browse", "browse"]);
+    expect(t.current()).toBe("Web");
     // The raw bus inputs are ignored once snapshots arrive.
-    t.director.onGame(false);
+    t.director.onSong(true);
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(t.current()).toBe("Gameplay");
+    expect(t.current()).toBe("Web");
     t.director.stop();
   });
 
   it("the curtain waits for a switch in flight, so its own switch is never taken as manual", async () => {
-    const t = await rig(config({ ending_ms: 5_000, starting_ms: 0 }), 100);
+    const t = await rig(config({ ending_ms: 5_000, starting_ms: 0, roles: BROWSE_ROLE }), 100);
     t.director.onSnapshot(snap({ broadcast: LIVE }));
     await vi.advanceTimersByTimeAsync(10);
-    t.director.onSnapshot(snap({ broadcast: LIVE, activity: GAME }));
-    await vi.advanceTimersByTimeAsync(1_550); // the game switch is in flight now
+    t.director.onSnapshot(snap({ broadcast: LIVE, activity: BROWSE }));
+    await vi.advanceTimersByTimeAsync(1_550); // the browse switch is in flight now
     let closed = false;
     void t.director.close().then(() => {
       closed = true;
     });
     await vi.advanceTimersByTimeAsync(200);
-    expect(t.switches).toEqual(["game", "ending"]);
+    expect(t.switches).toEqual(["browse", "ending"]);
     expect(t.current()).toBe("Ending");
     expect(closed).toBe(false);
     await vi.advanceTimersByTimeAsync(5_000);
@@ -278,9 +268,9 @@ describe("director on snapshots", () => {
   });
 
   it("is the SceneRule: the snapshot's scene", async () => {
-    const t = await rig(config());
-    const input = snap({ activity: GAME });
-    expect(t.director.scene(input, T0)).toBe("Gameplay");
+    const t = await rig(config({ roles: BROWSE_ROLE }));
+    const input = snap({ activity: BROWSE });
+    expect(t.director.scene(input, T0)).toBe("Web");
     expect(t.director.scene(snap(), T0)).toBe("Just Chatting");
     t.director.stop();
   });

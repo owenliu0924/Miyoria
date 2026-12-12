@@ -53,12 +53,6 @@ import {
 import { EmbeddingConfigSchema, MemoryConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldConfigSchema, WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
-import {
-  GameChatConfigSchema,
-  GameChatModule,
-  GameConfigSchema,
-  GameModule,
-} from "@miyoria/play/game";
 import { MarketConfigSchema, MarketModule } from "@miyoria/play/market";
 import { PartyConfigSchema, PartyModule } from "@miyoria/play/party";
 import { QueueConfigSchema, QueueModule } from "@miyoria/play/queue";
@@ -143,8 +137,6 @@ export const MODULE_CONFIG_SCHEMAS: ReadonlyMap<string, ConfigSchema | null> = n
   [ConversationModule.ID, ConversationConfigSchema],
   [ReflectModule.ID, ReflectConfigSchema],
   [QueueModule.ID, QueueConfigSchema],
-  [GameModule.ID, GameConfigSchema],
-  [GameChatModule.ID, GameChatConfigSchema],
   [SingModule.ID, SingConfigSchema],
   [McpModule.ID, null],
   [StageLinkModule.ID, StageLinkConfigSchema],

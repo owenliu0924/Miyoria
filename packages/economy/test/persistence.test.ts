@@ -6,7 +6,6 @@ import { Supervisor } from "@miyoria/runtime/kernel";
 import { PeopleStoreKey, SqliteStore } from "@miyoria/store";
 import {
   AuthorizerKey,
-  Events,
   type JsonValue,
   ModerationKey,
   ParticipationKey,
@@ -14,11 +13,10 @@ import {
   PartyRewardsKey,
   SocialSignalsKey,
 } from "@miyoria/types";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { EconomyModule } from "../src/module.js";
 import { CoinLedgerStoreKey, EconomyDocsKey, LedgerStatsKey } from "../src/records.js";
 import { EconomyKey } from "../src/types.js";
-import { Economy2Key } from "../src/v2-types.js";
 import { economyOf, ledgerOf, walletOf } from "./ledger.js";
 import { ALICE, BOB, balance, rig as baseRig, CAROL, DAVE, DAY, fund, TEXT } from "./rig.js";
 
@@ -105,45 +103,6 @@ describe("a restart", () => {
         expect(s.require(PartyRewardsKey)).toBeDefined();
         // How a party game came out reaches the predictions bound to it.
         expect(s.require(PartyOutcomesKey)).toBeDefined();
-        // Her game goals on the bus reach them too: one is bound, then settled by its end.
-        const context = { platform: "discord", scope: "g", channel: "v", kind: "voice" } as const;
-        sup.bus.publish("game", Events.GameDirectorSession, {
-          state: "started",
-          game: "minecraft",
-          game_name: "Minecraft",
-          context,
-        });
-        sup.bus.publish("game", Events.GameDirectorDecision, {
-          game: "minecraft",
-          trigger: [],
-          goal: "蓋房子",
-          action: null,
-          verdict: null,
-          commentary: null,
-          busy: null,
-          observation: "",
-          want: null,
-          held: [],
-        });
-        const v2 = s.require(Economy2Key);
-        const opened = await vi.waitFor(() =>
-          v2.openPrediction({ question: "蓋得好嗎", options: [], minutes: 3, settle_by: "goal" }),
-        );
-        sup.bus.publish("game", Events.GameDirectorGoal, {
-          game: "minecraft",
-          goal: "蓋房子",
-          source: "director",
-          status: "done",
-          code: "done",
-          task: null,
-          detail: "",
-          at: new Date().toISOString(),
-          attention_key: "蓋房子",
-        });
-        await vi.waitFor(async () => {
-          const [p] = await v2.predictions(null);
-          expect(p).toMatchObject({ id: opened.id, status: "resolved", winner: "做到" });
-        });
         expect(s.require(ParticipationKey)).toBeDefined();
       } finally {
         await sup.stopAll();

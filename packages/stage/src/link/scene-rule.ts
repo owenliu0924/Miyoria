@@ -5,7 +5,7 @@
 // the ActivityManager shows it in its snapshot (`SceneRuleKey`).
 
 import type { SceneRuleInput } from "@miyoria/types";
-import { ROLE_NAME, type ScenesConfig } from "./scenes.js";
+import type { ScenesConfig } from "./scenes.js";
 
 /** Her situation as the scene rule sees it. */
 export interface SceneFacts {
@@ -15,13 +15,9 @@ export interface SceneFacts {
   liveSince: number | null;
   /** In a voice channel. */
   inVoice: boolean;
-  /** A game or web browsing is running (so she is not "away"). */
-  playing: boolean;
-  /** The game being played (its id, e.g. `minecraft`): a role of that name wins over `game`. */
-  game: string | null;
   /**
-   * She is reading the web (the `browse` activity, v4 §8.1). Its target is a search or a site,
-   * not a game name, so it never picks a role by name.
+   * She is reading the web (the `browse` activity, v4 §8.1), so she is not "away". Its target is
+   * a search or a site, so it never picks a role by name.
    */
   browsing: boolean;
   singing: boolean;
@@ -57,8 +53,6 @@ export const NO_FACTS: SceneFacts = {
   live: false,
   liveSince: null,
   inVoice: false,
-  playing: false,
-  game: null,
   browsing: false,
   singing: false,
   override: null,
@@ -78,9 +72,7 @@ export function factsOf(input: SceneRuleInput, now: number): SceneFacts {
     live,
     liveSince: live ? since : null,
     inVoice: input.presence.type === "in" || input.presence.type === "leaving",
-    // A game (or web browsing) shows its scene while it runs; starting it is still chat.
-    playing: running && (a.type === "game" || a.type === "browse"),
-    game: running && a.type === "game" ? a.target : null,
+    // Web browsing shows its scene while it runs; starting it is still chat.
     browsing: running && a.type === "browse",
     singing: running && a.type === "singing",
     override:
@@ -88,14 +80,14 @@ export function factsOf(input: SceneRuleInput, now: number): SceneFacts {
   };
 }
 
-/** Live, not playing or singing, and nobody talked for `brb_after_ms` (or she left voice). */
+/** Live, not browsing or singing, and nobody talked for `brb_after_ms` (or she left voice). */
 export function away(
   facts: SceneFacts,
   memory: SceneMemory,
   config: ScenesConfig,
   now: number,
 ): boolean {
-  if (!facts.live || facts.playing || facts.singing) return false;
+  if (!facts.live || facts.browsing || facts.singing) return false;
   if (config.brb_on_voice_leave && memory.voiceThisLive && !facts.inVoice) return true;
   const after = config.brb_after_ms;
   return after > 0 && now - memory.lastActivity >= after;
@@ -103,7 +95,7 @@ export function away(
 
 /**
  * The roles that fit her situation, most specific first; the first one with a scene wins (so
- * going live without a starting scene keeps the game scene while she plays).
+ * going live without a starting scene goes to the browse scene while she reads the web).
  */
 export function sceneWants(
   facts: SceneFacts,
@@ -134,17 +126,11 @@ export function sceneWants(
   if (away(facts, memory, config, now)) {
     out.push({ role: "brb", why: "暫時沒有人在講話或她離開了語音", urgent: false });
   }
-  if (facts.playing && facts.game !== null && ROLE_NAME.test(facts.game)) {
-    out.push({ role: facts.game, why: `開始${facts.game}`, urgent: false });
-  }
   if (facts.browsing) {
     // Her web reading has a scene of its own (`browse`); `threads`, the role of the old Threads
-    // window, still works for setups that have it. Without either: the game scene, as before.
+    // window, still works for setups that have it. Without either: chat.
     out.push({ role: "browse", why: "逛網路", urgent: false });
     out.push({ role: "threads", why: "逛網路", urgent: false });
-  }
-  if (facts.playing) {
-    out.push({ role: "game", why: facts.browsing ? "逛網路" : "開始玩遊戲", urgent: false });
   }
   out.push({ role: "chat", why: "回到聊天", urgent: false });
   return out;

@@ -1,13 +1,13 @@
 // Working Context (docs/design/v3-architecture.md §5): what she knows right now, one bucket per
 // writer, as a projection of the log.
 //
-// * `replace-self`: state (game, who is in voice, the broadcast). A new state replaces the old
-//   one: it neither piles up nor asks for her to speak. This is the root fix of "石鎬講 25 次":
-//   game state is something she knows, not something she has to say.
+// * `replace-self`: state (a song, who is in voice, the broadcast). A new state replaces the old
+//   one: it neither piles up nor asks for her to speak. This is the root fix of "同一件事講 25 次":
+//   a state is something she knows, not something she has to say.
 // * `append-self`: events, capped in entries.
 //
 // A writer only ever touches its own bucket, and when the module behind it leaves the bucket goes
-// with it, so she does not think the game is still open. After a restart what was rebuilt from
+// with it, so she does not think it is still going on. After a restart what was rebuilt from
 // the log is marked `restored` until the writer says it again.
 
 import {

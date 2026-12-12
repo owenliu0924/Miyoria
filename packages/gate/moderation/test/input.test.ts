@@ -283,9 +283,9 @@ describe("untrusted content", () => {
   it("everything but the owner's chat stays untrusted, even when it looks fine", () => {
     const { moderation } = guard();
     expect(moderation.inspect(chat("hello")).untrusted).toBe(true);
-    expect(
-      moderation.inspect({ text: "hello", source: "game_chat", author: user() }).untrusted,
-    ).toBe(true);
+    expect(moderation.inspect({ text: "hello", source: "web", author: user() }).untrusted).toBe(
+      true,
+    );
     expect(moderation.inspect({ text: "hello", source: "tool" }).untrusted).toBe(true);
     expect(moderation.inspect({ text: "hello", source: "voice", author: owner }).untrusted).toBe(
       false,

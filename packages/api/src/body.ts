@@ -4,7 +4,7 @@
 // `GET /api/arbiter/ledger?context=&limit=` (what she did or tried, her limits and the topics
 // nobody picked up) and `GET /api/arbiter/decisions?limit=&context=&verdict=` (the arbiter's
 // recent verdicts with their reasons, since the `api` module started). Changes go through the
-// gate (`/api/stage`, `/api/voice`, `/api/game`), not through these routes. On the route table
+// gate (`/api/stage`, `/api/voice`, `/api/songs`), not through these routes. On the route table
 // (`@miyoria/contracts/api`): `activityRpc` and `arbiterRpc`.
 
 import type { ArbiterDecisionsView, ArbiterDecisionView } from "@miyoria/contracts/api";

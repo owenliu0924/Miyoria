@@ -1,7 +1,6 @@
-id = "test.game"
+id = "test.exec"
 version = "0.0.1"
-kind = ["game-adapter", "tools", "commands"]
-game = "fake"
+kind = ["tools", "commands"]
 runtime = "node"
 entry = "../test-ext/index.mjs"
 placement = "any"

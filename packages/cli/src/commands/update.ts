@@ -6,7 +6,7 @@
 // `[[install.files]]` that are missing or wrong are listed with sizes and licences and, after one
 // question (`--yes` skips it), downloaded.
 
-import { existsSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { existsSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { HOST_ERROR_CODE, type HostServiceList } from "@miyoria/contracts/host";
 import {
@@ -17,7 +17,6 @@ import {
   loadCatalog,
   servicesChangedBy,
 } from "@miyoria/hostd";
-import type { Config } from "@miyoria/runtime/kernel";
 import { t } from "../i18n/index.js";
 import { type BuildTarget, buildTargets, checkTarget } from "../stack/builds.js";
 import { repoRoot } from "../stack/config.js";

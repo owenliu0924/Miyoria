@@ -29,7 +29,7 @@ export const OverlayNoticeMessageSchema = z
   .meta({ id: "OverlayNoticeMessage" });
 
 export const OverlayActivityKindSchema = z
-  .enum(["thinking", "synthesizing", "tool", "game", "song_prepare", "singing"])
+  .enum(["thinking", "synthesizing", "tool", "song_prepare", "singing"])
   .meta({ id: "OverlayActivityKind" });
 
 /** What happens beside the main line (a song being prepared): `progress` `null` is waiting, no bar. */

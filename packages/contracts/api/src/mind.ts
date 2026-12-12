@@ -16,7 +16,7 @@ const NODE_APPROVE = "owner.autonomy.approve";
 /** One step of the emergency stop, in the order they run. */
 export const EmergencyStepSchema = z
   .object({
-    step: z.enum(["pause", "silence", "song", "stream", "voice", "game", "resume"]),
+    step: z.enum(["pause", "silence", "song", "stream", "voice", "resume"]),
     ok: z.boolean(),
     /** What happened, for whoever pressed the button. */
     detail: z.string(),

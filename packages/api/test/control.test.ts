@@ -1,4 +1,4 @@
-// `/api/voice/*`, `/api/songs*`, `/api/game/*` (through the gate as the panel) and
+// `/api/voice/*`, `/api/songs*` (through the gate as the panel) and
 // `/api/telemetry` (the panel's chart samples).
 
 import { ActuatorRegistry, ActuatorRegistryKey, defineCapability } from "@miyoria/gate/actions";
@@ -50,8 +50,6 @@ async function harness() {
         permission: null,
         async execute(a, ctx) {
           calls.push({ capability: name, args: a, principal: ctx.principal });
-          if (name === "game.start" && ctx.principal.context === null)
-            throw new Error("no context");
           return `${name} ok`;
         },
       }),
@@ -65,9 +63,6 @@ async function harness() {
     "sing.request",
     "sing.play",
     "sing.stop",
-    "game.start",
-    "game.stop",
-    "game.goal",
   ]) {
     capability(name, loose);
   }
@@ -145,17 +140,6 @@ describe("control routes", () => {
     expect((await h.post("/api/songs/stop", { all: true })).status).toBe(200);
     expect(h.calls[1]).toMatchObject({ capability: "sing.stop", args: { all: true } });
   });
-
-  it("start the game only with a place to play", async () => {
-    const h = await harness();
-    expect((await h.post("/api/game/start", { game: "minecraft" })).status).toBe(409);
-    const context = { platform: "discord", scope: "g1", channel: "v1", kind: "voice" };
-    const started = await h.post("/api/game/start", { game: "minecraft", context });
-    expect(started.status).toBe(200);
-    expect(h.calls[0]?.principal.context).toEqual(context);
-    expect((await h.post("/api/game/goal", { text: "挖鐵礦" })).status).toBe(200);
-    expect((await h.post("/api/game/stop")).status).toBe(200);
-  });
 });
 
 describe("control routes: texts are trimmed after they are checked", () => {
@@ -175,7 +159,6 @@ describe("control routes: texts are trimmed after they are checked", () => {
     });
     const empty = await h.post("/api/songs", { query: "" });
     expect(empty.body).toEqual(blank.body);
-    expect((await h.post("/api/game/goal", { text: " " })).status).toBe(422);
     expect((await h.post("/api/voice/join", { guild: "  " })).status).toBe(422);
     expect(h.calls).toEqual([]);
   });

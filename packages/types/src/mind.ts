@@ -171,25 +171,8 @@ export interface MindThoughtBody {
   error: string | null;
 }
 
-/**
- * The `body` of a `thought` line of the game director (source `game.director`): one decision
- * about a goal, with what woke it. The `game.director.decision` event carries the same fields.
- */
-export interface DirectorThoughtBody {
-  game: string;
-  /** What woke the director, one line each. */
-  trigger: string[];
-  goal: string | null;
-  /** The action it picked, as the call reads. */
-  action: string | null;
-  /** `Step`, `Replace` or `Keep("...")`: what the anti-spam rule made of it. */
-  verdict: string | null;
-  commentary: string | null;
-  busy: boolean | null;
-}
-
 /** What a `thought` line says; `source` tells which. */
-export type ThoughtBody = MindThoughtBody | DirectorThoughtBody;
+export type ThoughtBody = MindThoughtBody;
 
 /** One entry of her thought journal (contract: `ThoughtSchema` in @miyoria/contracts/events). */
 export type Thought = ThoughtData;

@@ -36,7 +36,7 @@ import { guildContext, inv } from "./helpers.js";
 const OWNER = "1";
 const MEMBER = "5";
 
-/** Every command the repository registers (72 leaves, docs/design/v3-architecture.md §14.2). */
+/** Every command the repository registers (68 leaves, docs/design/v3-architecture.md §14.2). */
 const INVENTORY = [
   "help",
   "admin autonomy pause",
@@ -69,11 +69,7 @@ const INVENTORY = [
   "admin role whois",
   "channel activeness",
   "channel mode",
-  "game goal",
   "game party",
-  "game start",
-  "game status",
-  "game stop",
   "me call",
   "me link",
   "me memory export",
@@ -418,7 +414,7 @@ describe("registration", () => {
     const mapped = new Set(panelCommandPaths());
     mapped.add("help"); // folded into /me, still a text command
     expect(INVENTORY.filter((path) => !mapped.has(path))).toEqual([]);
-    expect(INVENTORY).toHaveLength(72);
+    expect(INVENTORY).toHaveLength(68);
   });
 
   it("the_tiers_map_onto_the_agent_levels", () => {

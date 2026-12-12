@@ -98,18 +98,6 @@ export const ACTIVITY_ROWS: readonly ActivityRow[] = [
     generic: true,
   },
   {
-    id: "game",
-    label: "玩遊戲",
-    does: "Minecraft,之後的 osu 和其他",
-    leaves: "精華片段;遊戲裡的進度",
-    capabilities: ["game.start"],
-    people: "any",
-    hours: null,
-    per_day: null,
-    share: 0.35,
-    generic: true,
-  },
-  {
     id: "recap",
     label: "整理回憶",
     does: "把精華和好笑的對話整理成週報",

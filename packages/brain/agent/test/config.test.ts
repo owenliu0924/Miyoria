@@ -190,7 +190,6 @@ describe("config", () => {
           knowledge: 700,
           lessons: 500,
           world: 500,
-          game: 700,
           sing: 400,
           people: 800,
           examples: 2500,

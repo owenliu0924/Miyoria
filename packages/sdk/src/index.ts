@@ -30,20 +30,6 @@ export {
 export * as Events from "./events.js";
 export { FrameBodyDecoder, FrameDecoder, FramingError, MAX_FRAME, encodeFrame } from "./framing.js";
 export {
-  type ActionResult,
-  type GameAction,
-  type GameActionSpec,
-  type GameAdapter,
-  type GameEvent,
-  type GameInfo,
-  type GameObservation,
-  type RegisteredAdapter,
-  actWorker,
-  describeActions,
-  formatObservation,
-  registerGameAdapter,
-} from "./game.js";
-export {
   CANCEL_METHOD,
   type NotificationHandler,
   type PeerBaseOptions,

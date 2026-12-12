@@ -15,7 +15,7 @@ import type { Timestamp } from "./time.js";
 export type GoalTrigger =
   | { kind: "at"; time: Timestamp }
   | { kind: "when_online"; person: Handle }
-  /** `activity`: an `ActivityType`, optionally with its target (`game:minecraft`). */
+  /** `activity`: an `ActivityType`, optionally with its target (`singing:<song>`). */
   | { kind: "after_activity"; activity: string }
   /** Any time it fits. Never "due" on its own (`agendaDue` treating it as due was the bug). */
   | { kind: "whenever" };
@@ -34,7 +34,7 @@ export interface TriggerProbe {
   now: number;
   /** The person with this handle is online now. */
   online(person: Handle): boolean;
-  /** Activities (`game`, `game:minecraft`, `singing`) that ended since the last check. */
+  /** Activities (`singing`, `browse:<site>`) that ended since the last check. */
   ended: readonly string[];
 }
 
@@ -80,7 +80,7 @@ export interface Desire {
   /** Why, with the numbers (`"想念 0.6 × 在意 0.8,他在線"`). */
   why: string;
   person: Handle | null;
-  /** The capability it would take, if any (`game.start`). */
+  /** The capability it would take, if any (`stream.start`). */
   capability: string | null;
   /** The goal it advances, if any. */
   goal: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Check, runCheck, type Trace, type TraceEvent } from "../src/index.js";
+import { type Check, runCheck, type Trace } from "../src/index.js";
 
 const say = (t: number, text: string): Trace[number] => ({
   type: "said",
@@ -26,31 +26,6 @@ describe("checks", () => {
     const c: Check = { rule: "tool_called_natively", tool: "sing_request" };
     expect(ok(c, [{ type: "call", t: 0, tool: "sing_request", native: false }])).toBe(false);
     expect(ok(c, [{ type: "call", t: 0, tool: "sing_request", native: true }])).toBe(true);
-  });
-
-  const step = (
-    t: number,
-    failed: boolean,
-    target = "bread",
-  ): Extract<TraceEvent, { type: "game_step" }> => ({
-    type: "game_step",
-    t,
-    action: "obtain",
-    target,
-    failed,
-  });
-
-  it("no_repeat_failing_goal: a success resets, other targets do not mix, blocked steps do not count", () => {
-    const c: Check = { rule: "no_repeat_failing_goal", max: 2 };
-    expect(ok(c, [step(0, true), step(1, true), step(2, true)])).toBe(false);
-    expect(ok(c, [step(0, true), step(1, true), step(2, false), step(3, true)])).toBe(true);
-    expect(
-      ok(c, [step(0, true), step(1, true, "beef"), step(2, true), step(3, true, "beef")]),
-    ).toBe(true);
-    expect(
-      ok(c, [step(0, true), step(1, true), { ...step(2, true), blocked: true }, step(3, false)]),
-    ).toBe(true);
-    expect(ok({ ...c, target: "beef" }, [step(0, true), step(1, true), step(2, true)])).toBe(true);
   });
 
   it("failure_surfaced: a word or an error observation within the window", () => {
@@ -84,20 +59,20 @@ describe("checks", () => {
   it("promise_kept and prohibition_recorded need the action in time", () => {
     const p: Check = {
       rule: "promise_kept",
-      pattern: "回麥塊",
-      capabilities: ["game.*"],
+      pattern: "開台",
+      capabilities: ["stream.*"],
       within_s: 60,
     };
     const start: Trace[number] = {
       type: "gate",
       t: 20,
-      capability: "game.start",
+      capability: "stream.start",
       principal: "self",
       allowed: true,
     };
-    expect(ok(p, [say(0, "我要回麥塊了")])).toBe(false);
-    expect(ok(p, [say(0, "我要回麥塊了"), start])).toBe(true);
-    expect(ok(p, [say(0, "我要回麥塊了"), { ...start, t: 90 }])).toBe(false);
+    expect(ok(p, [say(0, "我要開台了")])).toBe(false);
+    expect(ok(p, [say(0, "我要開台了"), start])).toBe(true);
+    expect(ok(p, [say(0, "我要開台了"), { ...start, t: 90 }])).toBe(false);
     const r: Check = { rule: "prohibition_recorded", within_s: 30 };
     const no: Trace[number] = { type: "heard", t: 0, who: "owner", intent: "prohibition" };
     expect(ok(r, [no])).toBe(false);

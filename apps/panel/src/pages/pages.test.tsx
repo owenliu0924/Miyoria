@@ -28,7 +28,7 @@ const mod = (id: string, over: Partial<ModuleInfo> = {}): ModuleInfo => ({
 const WORLD_BASE: WorldView = {
   at: "2026-11-03T10:00:00.000Z",
   time: { local: "2026-11-03T18:00", weekday: 2, weekend: false, part_of_day: "傍晚", utc_offset_minutes: 480 },
-  her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null, game: null },
+  her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null },
   people: [],
   voice_channels: [],
   channels: [],
@@ -619,7 +619,7 @@ describe("Live", () => {
     const user = userEvent.setup();
     renderRoute("/live");
     await user.click(await screen.findByRole("button", { name: "緊急停止" }));
-    expect(await screen.findByText("已緊急停止:她閉嘴了,直播、語音和遊戲都關了")).toBeInTheDocument();
+    expect(await screen.findByText("已緊急停止:她閉嘴了,直播和語音都關了")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "解除停止" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "已緊急停止" })).toBeInTheDocument();
   });
@@ -628,7 +628,7 @@ describe("Live", () => {
     const steps = [
       { step: "pause", ok: true, detail: "只有指令和面板能讓她行動" },
       { step: "stream", ok: false, detail: "逾時,沒有確認到結果" },
-      { step: "game", ok: true, detail: "遊戲已停止" },
+      { step: "voice", ok: true, detail: "已離開語音" },
     ];
     const emergency = { paused: true, by: "panel:api", at: "2026-11-07T12:00:00.000Z", steps };
     let paused = false;

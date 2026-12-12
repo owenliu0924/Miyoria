@@ -41,8 +41,8 @@ describe("lanes", () => {
 describe("describe", () => {
   it("reads the bodies the log writes and falls back to the source", () => {
     expect(say(ev("a", 0, "utterance", "delivery.voice", { said: "你好", channel: "voice" }))).toEqual({ title: "你好", detail: "語音" });
-    expect(say(ev("a", 0, "result", "gate", { allowed: false, capability: "game.start", reason: "規則擋下" }))).toEqual({
-      title: "被擋下 · game.start",
+    expect(say(ev("a", 0, "result", "gate", { allowed: false, capability: "sing.start", reason: "規則擋下" }))).toEqual({
+      title: "被擋下 · sing.start",
       detail: "規則擋下",
     });
     expect(say(ev("a", 0, "result", "delivery.voice", { delivery: "interrupted", reason: null })).title).toBe("被打斷");
@@ -52,20 +52,18 @@ describe("describe", () => {
     });
     expect(say(ev("a", 0, "action", "agent.tool", { turn: "T", tool: "web_search", ok: false, result: "逾時" })).title).toBe("工具失敗 · web_search");
     expect(say(ev("a", 0, "result", "agent", { turn_outcome: { turn: "T", outcome: { type: "sent", parts: 2 } } })).title).toBe("說了 2 則");
-    expect(say(ev("a", 0, "steer", "activity", { phase: "request", owner: "game.minecraft", task: "k", patch: {}, why: "先去找鐵", by: "self" }))).toEqual({
+    expect(say(ev("a", 0, "steer", "activity", { phase: "request", owner: "ext.demo", task: "k", patch: {}, why: "先去找鐵", by: "self" }))).toEqual({
       title: "先去找鐵",
       detail: "已要求",
     });
-    expect(say(ev("a", 0, "steer", "game.minecraft", { phase: "outcome", task: "k", steer: "s", outcome: "too_late", detail: "任務已經結束" }))).toEqual({
+    expect(say(ev("a", 0, "steer", "ext.demo", { phase: "outcome", task: "k", steer: "s", outcome: "too_late", detail: "任務已經結束" }))).toEqual({
       title: "任務已經結束",
       detail: "來不及",
     });
     expect(say(ev("a", 0, "steer", "agent", { weird: 1 }))).toEqual({ title: "改方向", detail: null });
-    expect(say(ev("a", 0, "thought", "mind", { thought: "想玩遊戲", changes: [], intents: [], error: null }))).toEqual({ title: "想玩遊戲", detail: "mind" });
+    expect(say(ev("a", 0, "thought", "mind", { thought: "想唱歌", changes: [], intents: [], error: null }))).toEqual({ title: "想唱歌", detail: "mind" });
     expect(say(ev("a", 0, "thought", "mind", { thought: "", changes: [], intents: [], error: "逾時" })).title).toBe("逾時");
-    const director = { game: "minecraft", trigger: ["天黑了"], goal: "蓋房子", action: null, verdict: null, busy: false };
-    expect(say(ev("a", 0, "thought", "game.director", { ...director, commentary: "要天黑了" })).title).toBe("要天黑了");
-    expect(say(ev("a", 0, "thought", "game.director", { ...director, commentary: null })).title).toBe("目標:蓋房子");
+    expect(say(ev("a", 0, "thought", "game.director", { game: "minecraft", trigger: [], goal: null, commentary: "舊的一行" })).title).toBe("game.director");
     expect(say(ev("a", 0, "thought", "mind", { surprise: 1 })).title).toBe("mind");
     const e2e = { complete: true, total_ms: 1500, segments: {} };
     expect(say(ev("a", 0, "result", "voice.latency", { turn: "T", e2e })).title).toBe("語音延遲 1.50 s");

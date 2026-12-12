@@ -247,28 +247,28 @@ describe("extension runtime", () => {
 
   it("subscribes by definition: typed payloads, families through a prefix", async () => {
     const states: string[] = [];
-    const games: string[] = [];
+    const exts: string[] = [];
     const h = fakeHost({
       activate(c) {
         c.events.on(Events.VoicePlaybackEvent, (e) => {
           states.push(e.data.state);
         });
-        c.events.on(Events.GameAdapterEvent, (e) => {
-          games.push(`${e.type}:${e.data.type}`);
+        c.events.on(Events.ExtensionEvent, (e) => {
+          exts.push(`${e.type}:${JSON.stringify(e.data)}`);
         });
       },
     });
     const result = await h.initialize();
-    expect(result.contributions.subscriptions).toEqual(["voice.playback", "game.*"]);
+    expect(result.contributions.subscriptions).toEqual(["voice.playback", "ext.*"]);
     const playback = { context, turn: null, state: "finished", text: "嗨" };
-    // Another version, and a type under `game.` the family does not cover: not delivered.
+    // Another version, and a type the family does not cover: not delivered.
     h.host.notify("event", { envelope: { ...envelope("voice.playback", playback), v: 2 } });
-    h.host.notify("event", { envelope: envelope("game.osu", { type: "x" }) });
+    h.host.notify("event", { envelope: envelope("extra.ping", 1) });
     h.host.notify("event", { envelope: envelope("voice.playback", playback) });
-    h.host.notify("event", { envelope: envelope("game.osu.death", { type: "death" }) });
-    await waitFor(() => states.length === 1 && games.length === 1);
+    h.host.notify("event", { envelope: envelope("ext.me.ping", 1) });
+    await waitFor(() => states.length === 1 && exts.length === 1);
     expect(states).toEqual(["finished"]);
-    expect(games).toEqual(["game.osu.death:death"]);
+    expect(exts).toEqual(["ext.me.ping:1"]);
   });
 
   it("refuses a host that speaks another protocol, saying which side is older", async () => {

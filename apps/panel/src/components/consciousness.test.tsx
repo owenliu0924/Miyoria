@@ -18,11 +18,11 @@ const spoken = (summary: string, key: string) => ({
   speech: true,
 });
 
-const HEARD = ev("E1", 50, "observation", "voice.asr", spoken("Owen:不要再玩 Minecraft", "voice:u1"));
+const HEARD = ev("E1", 50, "observation", "voice.asr", spoken("Owen:不要再唱歌", "voice:u1"));
 const THOUGHT = ev("E2", 46, "decision", "agent", { turn: "T1", respond: true, reasons: ["被叫到"] }, "E1");
-const ACTION = ev("E3", 44, "action", "gate", { capability: "game.stop", allowed: true, turn: "T1", why: "主人要求" }, "E2");
-const STEER = ev("E4", 43, "steer", "game.minecraft", { phase: "outcome", task: "K1", steer: "S1", outcome: "applied", detail: "改成先收遊戲" }, "E3");
-const SAID = ev("E5", 40, "utterance", "delivery.voice", { said: "好啦,麥塊收掉了", channel: "voice", turn: "T1" }, "E2");
+const ACTION = ev("E3", 44, "action", "gate", { capability: "sing.stop", allowed: true, turn: "T1", why: "主人要求" }, "E2");
+const STEER = ev("E4", 43, "steer", "ext.demo", { phase: "outcome", task: "K1", steer: "S1", outcome: "applied", detail: "改成先收尾" }, "E3");
+const SAID = ev("E5", 40, "utterance", "delivery.voice", { said: "好啦,不唱了", channel: "voice", turn: "T1" }, "E2");
 const OTHER = ev("E6", 20, "observation", "voice.asr", spoken("Owen:你去唱歌啊", "voice:u2"));
 const AMBIENT = ev("E7", 30, "observation", "system", {
   observation: { source: "system", silent: true, salience: "ambient", attention_key: "system:module:x", revision: 1, summary: "模組 x:running", addressed_to_her: false, from: null, context: null },
@@ -53,10 +53,10 @@ describe("意識軸", () => {
     renderPage(<ConsciousnessBlock />);
     const group = await screen.findByRole("group", AXIS);
     for (const lane of ["聽到", "想", "說", "做"]) expect(within(group).getAllByText(lane).length).toBeGreaterThan(0);
-    expect(point(/聽到 .*不要再玩 Minecraft/)).toBeInTheDocument();
+    expect(point(/聽到 .*不要再唱歌/)).toBeInTheDocument();
     expect(point(/想 .*回應/)).toBeInTheDocument();
     expect(point(/說 .*好啦/)).toBeInTheDocument();
-    expect(point(/做 .*game\.stop/)).toBeInTheDocument();
+    expect(point(/做 .*sing\.stop/)).toBeInTheDocument();
   });
 
   it("leaves ambient observations off and says how many", async () => {
@@ -73,21 +73,21 @@ describe("意識軸", () => {
     renderPage(<ConsciousnessBlock />);
     await screen.findByRole("group", AXIS);
 
-    await user.click(point(/做 .*game\.stop/));
+    await user.click(point(/做 .*sing\.stop/));
 
     const steps = await screen.findByRole("list", { name: "這條因果鏈" });
     const items = within(steps).getAllByRole("listitem");
     expect(items).toHaveLength(4);
-    expect(within(items[0] as HTMLElement).getByText("Owen:不要再玩 Minecraft")).toBeInTheDocument();
+    expect(within(items[0] as HTMLElement).getByText("Owen:不要再唱歌")).toBeInTheDocument();
     expect(within(items[3] as HTMLElement).getByText("改方向")).toBeInTheDocument();
-    expect(within(items[3] as HTMLElement).getByText("改成先收遊戲")).toBeInTheDocument();
+    expect(within(items[3] as HTMLElement).getByText("改成先收尾")).toBeInTheDocument();
     expect(within(items[3] as HTMLElement).getByText("已套用")).toBeInTheDocument();
 
     const on = (name: RegExp) => point(name).getAttribute("data-chain");
-    expect(on(/聽到 .*不要再玩/)).toBe("on");
+    expect(on(/聽到 .*不要再唱歌/)).toBe("on");
     expect(on(/想 .*回應/)).toBe("on");
-    expect(on(/做 .*game\.stop/)).toBe("on");
-    expect(on(/做 .*改成先收遊戲/)).toBe("on");
+    expect(on(/做 .*sing\.stop/)).toBe("on");
+    expect(on(/做 .*改成先收尾/)).toBe("on");
     expect(on(/聽到 .*你去唱歌/)).toBeNull();
     // E5 hangs off E2, a cause of E3: a sibling, neither a cause nor an effect of it.
     expect(on(/說 .*好啦/)).toBeNull();
@@ -106,16 +106,16 @@ describe("意識軸", () => {
     const points = screen.getAllByRole("button").filter((b) => b.hasAttribute("data-id"));
     expect(points.filter((b) => b.getAttribute("tabindex") === "0")).toHaveLength(1);
 
-    const first = point(/聽到 .*不要再玩/);
+    const first = point(/聽到 .*不要再唱歌/);
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
     expect(point(/想 .*回應/)).toHaveFocus();
     fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" });
     expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^說 /);
     fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" });
-    expect(point(/做 .*改成先收遊戲/)).toHaveFocus();
+    expect(point(/做 .*改成先收尾/)).toHaveFocus();
     fireEvent.keyDown(document.activeElement as Element, { key: "ArrowLeft" });
-    expect(point(/做 .*game\.stop/)).toHaveFocus();
+    expect(point(/做 .*sing\.stop/)).toHaveFocus();
     fireEvent.keyDown(document.activeElement as Element, { key: "Enter" });
     expect(await screen.findByRole("list", { name: "這條因果鏈" })).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
@@ -187,7 +187,7 @@ describe("意識軸", () => {
     });
     const user = userEvent.setup();
     renderPage(<ConsciousnessBlock />);
-    await user.click(await screen.findByRole("button", { name: /做 .*game\.stop/ }));
+    await user.click(await screen.findByRole("button", { name: /做 .*sing\.stop/ }));
     expect(await screen.findByText("更早的起因已經不在紀錄裡")).toBeInTheDocument();
   });
 
@@ -195,9 +195,9 @@ describe("意識軸", () => {
     serve();
     const user = userEvent.setup();
     renderPage(<ConsciousnessBlock />);
-    await user.click(await screen.findByRole("button", { name: /做 .*game\.stop/ }));
+    await user.click(await screen.findByRole("button", { name: /做 .*sing\.stop/ }));
     const steps = await screen.findByRole("list", { name: "這條因果鏈" });
     await user.click(within(within(steps).getAllByRole("listitem")[2] as HTMLElement).getByRole("button", { name: "詳情" }));
-    expect(await screen.findByLabelText("事件")).toHaveTextContent('"capability": "game.stop"');
+    expect(await screen.findByLabelText("事件")).toHaveTextContent('"capability": "sing.stop"');
   });
 });

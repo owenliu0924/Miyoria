@@ -11,17 +11,15 @@
 //   plugins or members' work belongs to someone else, who can read a job's environment.
 // - Nothing that describes Core's computer goes in (its PATH, HOME, TEMP, user name...): the job
 //   has its own, and they only say how Core's machine is laid out.
-// - Anything granted `input`, and a game adapter the owner listed in `[modules.extensions]
-//   host_game_adapters`, stay here by default (`defaultRunIn`): they work on this machine's
-//   keyboard and game. A game adapter not listed goes into a sandbox like anything else.
+// - Anything granted `input` stays here by default (`defaultRunIn`): it works on this machine's
+//   keyboard.
 // When no computer takes the job, the extension runs here (`fallback = "host"`, the default) or
-// does not start (`"fail"`), and the log says why. A game adapter the owner did not allow here
-// (`hostDenied`) never runs here instead: it does not start, and the reason names the key. One the owner wrote `run_in = "sandbox"` for
+// does not start (`"fail"`), and the log says why. One the owner wrote `run_in = "sandbox"` for
 // never runs here instead: its start fails with the reason. Neither does one whose own folder or
 // program is what failed (a link in the folder, a request every computer refuses, a program that
 // would not start in the job): that fails with the reason too, since running it here would only
 // hide the fault. An extension the image cannot run at all (a deno one), or whose credentials no
-// computer may hold, is one no computer offers to take, and runs here as by its kind's default.
+// computer may hold, is one no computer offers to take, and runs here as by default.
 
 import { isAbsolute, relative, sep } from "node:path";
 import { errorMessage, getLogger, sleep } from "@miyoria/runtime/kernel";
@@ -36,7 +34,6 @@ import { BASE_ENV, looksLikeSecret } from "./env.js";
 import {
   type ChildLike,
   type ExtensionLauncher,
-  hostDeniedError,
   LaunchError,
   type LaunchSpec,
   localLauncher,
@@ -616,21 +613,11 @@ class SandboxLauncherImpl implements SandboxLauncher {
     retry: boolean,
     quiet = false,
   ): Promise<ChildLike> {
-    // A game adapter the owner did not allow here: its manifest's word alone never brings it
-    // onto Core's machine, so without a sandbox it does not start.
-    const denied = hostDeniedError(spec, `no sandbox takes it: ${why}`);
-    if (denied !== null) {
-      log.warn(
-        { ext: spec.extension, reason: why, key: "[modules.extensions] host_game_adapters" },
-        "a game adapter the owner did not allow on this machine has no sandbox; it does not start",
-      );
-      throw denied;
-    }
     if ((this.#o.fallback ?? "host") === "fail") {
       throw new LaunchError(`\`${spec.extension}\` should run in a sandbox, but ${why}`);
     }
     // The owner wrote `run_in = "sandbox"` for this one: running it on Core's machine anyway
-    // would undo their choice without a word. Only the default of its kind falls back here.
+    // would undo their choice without a word. Only the default falls back here.
     if (spec.runInChosen === true) {
       throw new LaunchError(
         `\`${spec.extension}\` has run_in = "sandbox", so it does not start on this machine instead; ${why}`,

@@ -18,7 +18,6 @@ import {
   ArbiterKey,
   type Clock,
   type ContextKey,
-  contextKeyEquals,
   contextKeyString,
   DeliveryLedgerKey,
   type Envelope,
@@ -46,7 +45,7 @@ import {
   WishesKey,
 } from "@miyoria/types";
 import { z } from "zod";
-import { ArbiterCore } from "./arbiter.js";
+import { ArbiterCore, OBSERVATION_REASON } from "./arbiter.js";
 import { type ArbiterConfig, ArbiterConfigSchema } from "./config.js";
 import { FloorCore } from "./floor.js";
 import { LedgerSnapshotSchema } from "./ledger.js";
@@ -72,7 +71,7 @@ const USUAL_TALK = 0.5;
  * only claim when `[modules.live] pat_salience = "notable"`: an ambient batch is written silent
  * and never gets here.
  */
-const CLAIMING = /^(?:game\.|live\.pat$)/;
+const CLAIMING = /^live\.pat$/;
 
 /** The stored state; a `producers` key written before is no longer read. */
 const StateSchema = z.object({
@@ -89,7 +88,7 @@ export interface ArbiterModuleOptions {
 
 /**
  * Module `arbiter`: the one gate for what wants her to speak without being asked that is not her
- * own start (docs/design/v2-architecture.md §3.3): a game's narration, a song, a notice. Provides
+ * own start (docs/design/v2-architecture.md §3.3): a claimed observation, a song, a notice. Provides
  * `ArbiterKey`; publishes `arbiter.decision`, `arbiter.ledger` and `affect.event`
  * `topic_ignored`; takes impulses from `ArbiterKey.submit` and the `arbiter.impulse` topic.
  * Accepted speak impulses are opened by the agent (`ImpulseHostKey`). Her own starts (greetings,
@@ -97,7 +96,7 @@ export interface ArbiterModuleOptions {
  * (`@miyoria/brain/selfhost`): their impulses are refused here.
  *
  * It is the Floor (`FloorKey`, docs/design/v3-architecture.md §7): nothing here runs an action,
- * and every non-silent observation of a game asks for the mic from the log.
+ * and every non-silent observation of a claiming writer (`CLAIMING`) asks for the mic from the log.
  */
 export class ArbiterModule implements Module {
   static readonly ID = "arbiter";
@@ -157,8 +156,6 @@ export class ArbiterModule implements Module {
       Events.AgentTurnOutcome.type,
       Events.AgentTurnFocus.type,
       Events.ArbiterImpulse.type,
-      Events.ActivityDone.type,
-      Events.ActivityFailed.type,
     ]);
     ctx.spawn("arbiter.events", async () => {
       for await (const env of events) runner.onEvent(env);
@@ -225,13 +222,7 @@ function floorOf(ctx: ModuleContext, config: ArbiterConfig, clock: Clock): Floor
       // Hosting a party game is a show too: it must not run out of lines halfway through a round.
       if ((services.get(PartyStatusKey)?.running(context) ?? null) !== null) return true;
       const manager = services.get(ActivityManagerKey);
-      if (!manager) return false;
-      const snapshot = manager.snapshot();
-      const running = runningActivity(snapshot);
-      if (running?.type === "singing") return true;
-      const here = inVoice(snapshot);
-      const inPlace = here !== null && contextKeyEquals(here, context);
-      return inPlace && running?.type === "game" && snapshot.broadcast.type === "live";
+      return manager ? runningActivity(manager.snapshot())?.type === "singing" : false;
     },
     talk: (context) =>
       (services.get(SelfStateKey)?.talkativeness(context)?.level ?? USUAL_TALK) / USUAL_TALK,
@@ -284,7 +275,7 @@ class Runner {
     if (event.kind !== "observation" || !isJsonObject(event.body)) return;
     const { observation: o } = event.body as unknown as ObservationBody;
     if (o === undefined || o.silent || o.addressed_to_her || !CLAIMING.test(o.source)) return;
-    // Tasks of a game are the hands' business: what they say comes back as results.
+    // Tasks are the hands' business: what they say comes back as results.
     if (o.attention_key.startsWith("task:")) return;
     const ledger = this.ctx.services.get(DeliveryLedgerKey);
     if (ledger && !ledger.mayClaim(o)) return;
@@ -294,25 +285,28 @@ class Runner {
     queueMicrotask(() => this.#submit(impulse));
   }
 
-  /** Where a line about the game goes: voice. A text channel gets no running commentary. */
-  #placeOfGame(): ContextKey | null {
+  /** Where a line about an observation without a place goes: voice. A text channel gets none. */
+  #placeOfObservation(): ContextKey | null {
     const manager = this.ctx.services.get(ActivityManagerKey);
     return manager ? inVoice(manager.snapshot()) : null;
   }
 
   #claimOf(o: Observation): Impulse | null {
-    const context = o.context ?? this.#placeOfGame();
+    const context = o.context ?? this.#placeOfObservation();
     if (context === null) return null;
     const now = this.clock.now();
     const urgent = o.salience === "urgent";
     return newImpulse(
       {
-        source: "game",
+        // Not her own start: the reason lets it past the Arbiter's own-start refusal, and it is
+        // ranked like something going on around her, not like her own wish.
+        source: "world",
+        priority: "request",
         context,
         ttlMs: this.core.config.impulse_ttl_secs * 1000,
         why: o.source,
         hint: o.summary,
-        reason: "game",
+        reason: OBSERVATION_REASON,
         attention: { key: o.attention_key, repeat_after_ms: 0, revision: o.revision },
         claim: urgent ? "urgent" : "notable",
         coalesce_key: urgent ? null : `floor:${contextKeyString(context)}`,
@@ -347,11 +341,6 @@ class Runner {
     if (!isJsonObject(env.data as JsonValue)) return;
     if (is(Events.AgentTurnOutcome, env)) {
       this.core.turnOutcome(env.data);
-    } else if (is(Events.ActivityDone, env) || is(Events.ActivityFailed, env)) {
-      const ended = env.data;
-      const r = ended.request;
-      const crashed = ended.type === "failed" && ended.code === "crashed";
-      if (r.type === "stop" && r.activity === "game" && !crashed) this.core.gameClosed();
     } else if (is(Events.AgentTurnFocus, env)) {
       this.core.turnFocus(env.data);
     } else if (is(Events.ArbiterImpulse, env)) {

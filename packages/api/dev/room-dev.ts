@@ -71,8 +71,6 @@ export function devConfig(
     "sing",
     "live",
     "mcp",
-    "game",
-    "game.chat",
     "market",
     "extensions",
     "eval",
@@ -106,7 +104,6 @@ fast = ["deepseek:chat"]
 summarizer = ["deepseek:chat"]
 reflect = ["deepseek:chat"]
 watch = ["deepseek:chat"]
-game = ["deepseek:chat"]
 mind = ["deepseek:chat"]
 
 [llm.call_log]

@@ -28,17 +28,16 @@ describe("drives", () => {
     expect(e.drives().rest).toBeCloseTo(0.3);
   });
 
-  it("rest follows tiredness; playing and streaming satisfy", () => {
+  it("rest follows tiredness; streaming satisfies", () => {
     const e = new SelfEngine(selfConfig({ rest_half_life_mins: 60 }), T0);
-    e.advance(T0 + HOUR, { energy: 0.1, playing: false, streaming: false });
+    e.advance(T0 + HOUR, { energy: 0.1, streaming: false });
     // Halfway from 0.3 to 0.9.
     expect(e.drives().rest).toBeCloseTo(0.6, 6);
 
     const p = new SelfEngine(selfConfig(), T0);
-    p.adjust({ play: 0.5, attention: 0.5 });
-    p.advance(T0 + HOUR, { energy: null, playing: true, streaming: true });
+    p.adjust({ attention: 0.5 });
+    p.advance(T0 + HOUR, { energy: null, streaming: true });
     const d = p.drives();
-    expect(d.play).toBeLessThan(0.8 * 0.6);
     expect(d.attention).toBeLessThan(0.5);
     expect(d.rest).toBeCloseTo(0.4, 6);
   });
@@ -128,17 +127,17 @@ describe("agenda", () => {
 
   it("puts items on hold and lifts the hold, persisted", () => {
     const e = new SelfEngine(selfConfig(), T0);
-    const item = e.addAgenda({ text: "過來陪我玩麥塊" }, T0);
+    const item = e.addAgenda({ text: "過來陪我唱歌" }, T0);
     expect(item.blocked).toBeNull();
-    const held = e.blockAgenda(item.id, { capability: "game.start", reason: "遊戲沒開" }, T0 + 1);
+    const held = e.blockAgenda(item.id, { capability: "sing.play", reason: "歌沒準備好" }, T0 + 1);
     expect(held?.blocked).toEqual({
-      capability: "game.start",
-      reason: "遊戲沒開",
+      capability: "sing.play",
+      reason: "歌沒準備好",
       at: new Date(T0 + 1).toISOString(),
     });
     const copy = new SelfEngine(selfConfig(), T0);
     expect(copy.restore(e.toJson(), T0 + 2)).toBe(true);
-    expect(copy.agenda(T0 + 2)[0]?.blocked?.capability).toBe("game.start");
+    expect(copy.agenda(T0 + 2)[0]?.blocked?.capability).toBe("sing.play");
     expect(copy.unblockAgenda(item.id, T0 + 3)?.blocked).toBeNull();
     expect(copy.unblockAgenda(item.id, T0 + 4)).toBeNull();
     expect(e.blockAgenda("nope", { capability: "x", reason: "y" }, T0)).toBeNull();

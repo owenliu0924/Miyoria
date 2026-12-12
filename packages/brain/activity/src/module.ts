@@ -1,10 +1,10 @@
 // Module `activity`: runs the ActivityManager, feeds it the bus and installs it as the actuator
 // registry's router, so every caller of an activity capability (her tools, commands, the panel,
-// the mind, the directors) goes through it.
+// the mind) goes through it.
 
 import { ActuatorRegistryKey } from "@miyoria/gate/actions";
 import { defineManifest, type Module, type ModuleContext } from "@miyoria/runtime/kernel";
-import { ActivityManagerKey, ActivityRecoveryKey, TaskSteerKey } from "@miyoria/types";
+import { ActivityManagerKey, TaskSteerKey } from "@miyoria/types";
 import { ActivityConfigSchema } from "./config.js";
 import { FACT_TOPICS, TASK_EVENT_TOPICS } from "./facts.js";
 import { ActivityService } from "./manager.js";
@@ -12,8 +12,8 @@ import { GatePort } from "./port.js";
 
 /**
  * Module `activity`: provides `ActivityManagerKey` and routes the capabilities that declare an
- * `activity` mapping (`voice.join`, `voice.leave`, `stream.start`, `stream.stop`, `game.start`,
- * `game.stop`, `stage.scene`) through it. Without this module they execute directly as before.
+ * `activity` mapping (`voice.join`, `voice.leave`, `stream.start`, `stream.stop`, `stage.scene`)
+ * through it. Without this module they execute directly as before.
  */
 export class ActivityModule implements Module {
   static readonly ID = "activity";
@@ -47,8 +47,6 @@ export class ActivityModule implements Module {
     if (registry) this.#unroute = registry.setActivityRouter(service);
     else ctx.log.warn("no actuator registry: activity capabilities are not routed here");
     this.#service = service;
-    const left = ctx.services.get(ActivityRecoveryKey)?.game() ?? null;
-    if (left !== null) service.restore(left);
     ctx.log.info("activity manager running");
   }
 

@@ -1,5 +1,5 @@
 // The work lane (docs/design/v4-plan.md §4.3), as far as it is left: tasks an owner drives one step
-// at a time (`WorkLane.open`: the game director), off the Floor. The owner decides when to think and
+// at a time (`WorkLane.open`), off the Floor. The owner decides when to think and
 // what each step does; the lane keeps the transcript (what it saw, what it tried, what came of it),
 // counts the tokens against the lane's daily total and shows the task (`worklane`-owned task
 // events, its owner's own id). What owners learn across restarts is kept here too (`keep`, `kept`).
@@ -197,7 +197,7 @@ export class WorkLaneService implements WorkLane {
     }));
   }
 
-  // ---- driven tasks (the game director) ----------------------------------------------------------
+  // ---- driven tasks -------------------------------------------------------------------------------
 
   open(spec: DrivenWorkSpec): DrivenWork {
     const now = this.#d.now();

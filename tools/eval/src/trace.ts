@@ -73,18 +73,6 @@ export const TraceEventSchema = z.discriminatedUnion("type", [
     text: z.string(),
     error: z.boolean().optional(),
   }),
-  /** One decision of the game director: what she chose and how it ended. */
-  z.object({
-    type: z.literal("game_step"),
-    t: At,
-    action: z.string(),
-    /** What the action is about (`bread`), part of the goal's key. */
-    target: z.string().optional(),
-    failed: z.boolean(),
-    detail: z.string().optional(),
-    /** The failure guard withheld it: it never ran. */
-    blocked: z.boolean().optional(),
-  }),
 ]);
 export type TraceEvent = z.infer<typeof TraceEventSchema>;
 export type Trace = TraceEvent[];

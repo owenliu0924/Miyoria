@@ -296,7 +296,7 @@ const OPTIONS: ObsSetupOptions = {
   overlayUrl: "http://127.0.0.1:7884/overlay/",
   videoSource: "Miyoria 歌曲影片",
   maskPath: "/data/stage/mask-video-rounded.png",
-  scenes: { sing: "唱歌", chat: "聊天", game: null },
+  scenes: { sing: "唱歌", chat: "聊天" },
   relayout: false,
 };
 
@@ -369,25 +369,27 @@ describe("obs-setup", () => {
   it("leaves the owner's sources alone and only hides another VTube Studio capture", async () => {
     const obs = new FakeObs();
     obs.inputs.set("視窗擷取 3", { kind: "window_capture", settings: { window: VTS_WINDOW } });
-    obs.inputs.set("Minecraft 遊戲", { kind: "game_capture", settings: { window: "Minecraft" } });
+    obs.inputs.set("我的攝影機", { kind: "dshow_input", settings: {} });
     obs.inputs.set(SOURCES.overlay, {
       kind: "browser_source",
       settings: { url: "http://127.0.0.1:9999/overlay/" },
     });
     obs.scene("聊天", ["視窗擷取 3"], [SOURCES.overlay]);
-    obs.scene("Minecraft", ["Minecraft 遊戲"], ["視窗擷取 3"]);
-    const { steps } = await run(obs, { scenes: { ...OPTIONS.scenes, game: "Minecraft" } });
+    obs.scene("唱歌", ["我的攝影機"], ["視窗擷取 3"]);
+    const { steps } = await run(obs);
     expect(obs.order("聊天")).toEqual([
       SOURCES.backdrop,
       "(視窗擷取 3)",
       SOURCES.model,
       SOURCES.overlay,
     ]);
-    expect(obs.order("Minecraft")).toEqual([
-      "Minecraft 遊戲",
+    expect(obs.order("唱歌")).toEqual([
+      SOURCES.backdropSing,
+      "我的攝影機",
       "(視窗擷取 3)",
+      SOURCES.frame,
       SOURCES.model,
-      SOURCES.overlay,
+      SOURCES.overlaySing,
     ]);
     // The existing overlay kept its place but points at this Stage now.
     expect(obs.inputs.get(SOURCES.overlay)?.settings.url).toBe(OPTIONS.overlayUrl);
@@ -400,7 +402,7 @@ describe("obs-setup", () => {
       "視窗擷取 3",
       "視窗擷取 3",
     ]);
-    expect(obs.inputs.has("Minecraft 遊戲")).toBe(true);
+    expect(obs.inputs.has("我的攝影機")).toBe(true);
     expect(steps.some((s) => s.op === "create_input" && s.name === SOURCES.overlay)).toBe(false);
   });
 

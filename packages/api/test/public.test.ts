@@ -401,8 +401,8 @@ async function rig(publicConfig: Record<string, JsonValue> = {}, panelDir = ""):
       since: AT,
     },
     activity: {
-      type: "game",
-      target: "minecraft",
+      type: "browse",
+      target: "SECRET-site",
       phase: "running",
       task: "SECRET-task" as never,
       failure: null,
@@ -649,7 +649,6 @@ const STATUS_SHAPE = [
   "days[].hours_in_voice",
   "days[].hours_live",
   "days[].songs_sung",
-  "game",
   "in_voice",
   "live",
   "state",
@@ -936,7 +935,6 @@ describe("the public view", () => {
       state: "singing",
       live: true,
       in_voice: true,
-      game: "minecraft",
       today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 },
       days: (status.body as { days: unknown[] }).days,
     });
@@ -998,24 +996,12 @@ describe("the public view", () => {
       broadcast: { type: "live", guild: "g", golive: true, obs: true, task: null, since: AT },
     } as const;
     expect(stateOf(side(live))).toBe("live");
-    const game = {
-      ...live,
-      activity: {
-        type: "game",
-        target: "minecraft",
-        phase: "running",
-        task: null,
-        failure: null,
-        since: AT,
-      },
-    } as const;
-    expect(stateOf(side(game))).toBe("playing");
-    expect(stateOf(side(game, true))).toBe("singing");
+    expect(stateOf(side(live, true))).toBe("singing");
     // A song started but her voice not out yet (her opening line): not singing.
-    expect(stateOf(side(game, true, false))).toBe("playing");
+    expect(stateOf(side(live, true, false))).toBe("live");
   });
 
-  it("leaves out a title moderation does not pass, and a strange game id", async () => {
+  it("leaves out a title moderation does not pass", async () => {
     const r = await rig();
     const entry = r.songs[0] as SongEntry;
     if (entry.song) entry.song.title = "BADWORD song";

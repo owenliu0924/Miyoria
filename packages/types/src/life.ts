@@ -17,6 +17,7 @@ export const LIFE_ACTIVITY_IDS = [
   "diary",
   "code",
   "practice",
+  // Playing a game: no row since the games were removed (2026-12); the id stays for old entries.
   "game",
   "recap",
   "business",
@@ -35,7 +36,7 @@ export function isLifeActivityId(value: unknown): value is LifeActivityId {
 export interface LifeEntry {
   id: string;
   activity: LifeActivityId;
-  /** What exactly, short and in her terms (「查了 Minecraft 1.22 的新生物」); may quote others. */
+  /** What exactly, short and in her terms (「查了新歌的歌詞」); may quote others. */
   what: string;
   /** When it started (point entries: when it happened). */
   at: Timestamp;

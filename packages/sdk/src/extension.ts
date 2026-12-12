@@ -9,7 +9,6 @@ import type {
   ExtToolLimits,
   ExtToolRisk,
 } from "@miyoria/contracts/ext";
-import { type GameAdapter, type RegisteredAdapter, registerGameAdapter } from "./game.js";
 import { RpcError, RpcPeer } from "./rpc.js";
 import { type TaskExecutor, type TaskExecutorInfoInput, TaskFailure, type TaskSteer } from "./task.js";
 import { definitionPattern, is, topicMatches } from "./topics.js";
@@ -146,7 +145,7 @@ export interface ExtensionContext {
   };
   readonly events: {
     /**
-     * Subscribes to a topic pattern (`"voice.playback"`, `"game.*"`, `"*"`); returns an
+     * Subscribes to a topic pattern (`"voice.playback"`, `"agent.*"`, `"*"`); returns an
      * unsubscribe function. Only types the host granted (`[permissions] events`) arrive.
      */
     on(pattern: string, handler: EventHandler): () => void;
@@ -159,9 +158,9 @@ export interface ExtensionContext {
       handler: (envelope: EnvelopeOf<D>) => void | Promise<void>,
     ): () => void;
     /**
-     * Publishes one event of a registered type: `ext.<id>.<name>` (any JSON payload), or
-     * `game.<game>.<name>` for a declared game adapter. The host checks `data` against the
-     * type's schema and refuses built-in types and types nobody registered.
+     * Publishes one event of a registered type: `ext.<id>.<name>` (any JSON payload). The host
+     * checks `data` against the type's schema and refuses built-in types and types nobody
+     * registered.
      */
     publish(type: string, data?: unknown, options?: PublishOptions): Promise<void>;
   };
@@ -187,26 +186,12 @@ export interface ExtensionContext {
     delete(key: string): Promise<void>;
   };
   readonly log: Logger;
-  readonly game: {
-    /**
-     * Game id this extension owns (manifest `game` with kind `game-adapter`);
-     * `undefined` when it is not a declared game adapter.
-     */
-    readonly id: string | undefined;
-    /**
-     * Exposes a game adapter as the task executor of `game.<id>` (its `tasks`, or its `act`
-     * wrapped as one-step tasks) and events `game.<id>.*`. `describe().id` must equal
-     * `ctx.game.id`.
-     */
-    registerAdapter(adapter: GameAdapter): Promise<RegisteredAdapter>;
-  };
   /** The task contract (docs/design/v2-architecture.md §3.8). */
   readonly tasks: {
     /**
      * Makes `executor` this extension's task executor (one per extension; a second call
      * replaces it). The core starts, cancels and observes through it; its events are sent to
-     * the host, which publishes them on `<owner>.task.<type>` (`game.<id>` for a game adapter,
-     * `ext.<id>` otherwise).
+     * the host, which publishes them on `<owner>.task.<type>` (`ext.<id>`).
      */
     register(executor: TaskExecutor, info: TaskExecutorInfoInput): Promise<void>;
   };
@@ -663,10 +648,6 @@ export class ExtensionRuntime {
         },
       },
       log: { debug: log("debug"), info: log("info"), warn: log("warn"), error: log("error") },
-      game: {
-        id: init.extension.game ?? undefined,
-        registerAdapter: (adapter) => registerGameAdapter(ctx, adapter),
-      },
       tasks: {
         async register(executor, info) {
           const decl: ExecutorDecl = {

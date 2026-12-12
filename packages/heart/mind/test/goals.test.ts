@@ -68,9 +68,9 @@ describe("goal triggers", () => {
     const online = { kind: "when_online" as const, person: "Owen" };
     expect(triggerFires(online, probe())).toBe(false);
     expect(triggerFires(online, probe({ online: (h) => h === "Owen" }))).toBe(true);
-    const after = { kind: "after_activity" as const, activity: "game" };
-    expect(triggerFires(after, probe({ ended: ["singing"] }))).toBe(false);
-    expect(triggerFires(after, probe({ ended: ["game", "game:minecraft"] }))).toBe(true);
+    const after = { kind: "after_activity" as const, activity: "singing" };
+    expect(triggerFires(after, probe({ ended: ["browse"] }))).toBe(false);
+    expect(triggerFires(after, probe({ ended: ["singing", "singing:夜に駆ける"] }))).toBe(true);
   });
 
   it("never treats `whenever` as due (the old `due === null` bug)", () => {
@@ -82,7 +82,7 @@ describe("goal triggers", () => {
       expires: toTimestamp(T0 + DAY),
       source: "plan",
     });
-    expect(goalDue(g, probe({ online: () => true, ended: ["game"] }))).toBe(false);
+    expect(goalDue(g, probe({ online: () => true, ended: ["singing"] }))).toBe(false);
     expect(b.due(probe({ now: T0 + 12 * HOUR, online: () => true }))).toEqual([]);
     expect(new TriggerWatch().check(b.goals(), probe(), 0)).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe("her goal book", () => {
     const store = new MemorySettingsStore();
     const b = book(clock(), store);
     const g = b.add({
-      what: "玩 Minecraft",
+      what: "唱一首歌",
       why: "無聊",
       trigger: { kind: "whenever" },
       expires: toTimestamp(T0 + DAY),
@@ -191,13 +191,13 @@ describe("her goal book", () => {
     expect(
       b.edit(g.id, { trigger: { kind: "after_activity", activity: "singing" } })?.trigger,
     ).toEqual({ kind: "after_activity", activity: "singing" });
-    expect(b.edit(g.id, { what: "玩 Minecraft" })).toBeNull();
+    expect(b.edit(g.id, { what: "唱一首歌" })).toBeNull();
     expect(b.byKey(goalKey(g).toLowerCase())?.id).toBe(g.id);
     await b.flush();
     const again = book(clock(), store);
     await again.load();
     expect(again.goals().map((x) => [x.what, x.trigger.kind])).toEqual([
-      ["玩 Minecraft", "after_activity"],
+      ["唱一首歌", "after_activity"],
     ]);
     expect(again.setStatus(g.id, "done", "玩過了")?.status).toBe("done");
     expect(again.setStatus(g.id, "dropped")).toBeNull();

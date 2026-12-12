@@ -16,6 +16,7 @@ import {
   Supervisor,
 } from "@miyoria/runtime/kernel";
 import {
+  type ActivitySnapshot,
   type AnyEventDefinition,
   type ContextKey,
   type Envelope,
@@ -341,8 +342,8 @@ describe("stage.link", () => {
       final: true,
     });
 
-    h.link().gaze("game");
-    expect(await node.recvJson()).toStrictEqual({ type: "gaze", target: "game" });
+    h.link().gaze("camera");
+    expect(await node.recvJson()).toStrictEqual({ type: "gaze", target: "camera" });
   });
 
   it("tells_the_node_what_she_is_doing", async () => {
@@ -394,7 +395,7 @@ describe("stage.link", () => {
     });
   });
 
-  it("tells_the_node_she_uses_a_tool_and_plays_a_game", async () => {
+  it("tells_the_node_she_uses_a_tool", async () => {
     const h = await Harness.start();
     const node = await h.node();
     node.sendJson({ type: "status", vts: false, obs: false, scene: null, streaming: false });
@@ -417,17 +418,6 @@ describe("stage.link", () => {
       state: "ended",
     });
     expect(await node.recvJson()).toMatchObject({ type: "activity", kind: null });
-    h.publish(Events.GameDirectorSession, {
-      state: "started",
-      game: "minecraft",
-      game_name: "Minecraft",
-      context: voiceCtx(),
-    });
-    expect(await node.recvJson()).toMatchObject({
-      type: "activity",
-      kind: "game",
-      detail: "Minecraft",
-    });
   });
 
   it("follows_go_live_with_obs", async () => {
@@ -702,38 +692,44 @@ describe("stage.link", () => {
 });
 
 describe("scene director on the link", () => {
-  const SCENES = { vts: true, obs: true, scenes: ["Talk", "Game", "Bye"] };
+  const SCENES = { vts: true, obs: true, scenes: ["Talk", "Web", "Bye"] };
   const scenes = {
-    roles: { chat: "Talk", game: "Game", ending: "Bye" },
+    roles: { chat: "Talk", browse: "Web", ending: "Bye" },
     transition: { name: "Fade", duration_ms: 300 },
-    transitions: { game: { name: "Stinger" } },
+    transitions: { browse: { name: "Stinger" } },
     debounce_ms: 0,
     min_switch_ms: 0,
     ending_ms: 50,
   };
 
-  it("switches to the game scene with its transition when a session starts", async () => {
+  /** The ActivityManager's snapshot, with her reading the web or not. */
+  const snapshot = (browsing: boolean): ActivitySnapshot => {
+    const since = new Date().toISOString();
+    return {
+      version: 1,
+      at: since,
+      presence: { type: "none" },
+      broadcast: { type: "off" },
+      activity: browsing
+        ? { type: "browse", target: "鯨魚", phase: "running", task: null, failure: null, since }
+        : { type: "idle", since },
+      override: null,
+      scene: null,
+    };
+  };
+
+  it("switches to the browse scene with its transition when she reads the web", async () => {
     const h = await Harness.start({ scenes });
     const node = await h.node();
     node.sendJson({ type: "status", ...SCENES, scene: "Talk", streaming: false });
     await waitUntil(() => h.link().status()?.scene === "Talk");
 
-    h.publish(Events.GameDirectorSession, {
-      state: "started",
-      game: "minecraft",
-      game_name: "Minecraft",
-      context: textCtx(),
-    });
-    let req = await answer(node, { ...SCENES, scene: "Game", streaming: false });
-    expect(req).toMatchObject({ type: "scene", name: "Game", transition: "Stinger" });
+    h.publish(Events.ActivityChanged, snapshot(true));
+    let req = await answer(node, { ...SCENES, scene: "Web", streaming: false });
+    expect(req).toMatchObject({ type: "scene", name: "Web", transition: "Stinger" });
     expect(req.transition_ms).toBeUndefined();
 
-    h.publish(Events.GameDirectorSession, {
-      state: "stopped",
-      game: "minecraft",
-      game_name: "Minecraft",
-      context: textCtx(),
-    });
+    h.publish(Events.ActivityChanged, snapshot(false));
     req = await answer(node, { ...SCENES, scene: "Talk", streaming: false });
     expect(req).toMatchObject({
       type: "scene",

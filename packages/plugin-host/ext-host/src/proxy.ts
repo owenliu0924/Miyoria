@@ -53,6 +53,7 @@ function priorityOf(p: Principal): Priority {
       return p.requester === null ? "initiative" : "request";
     case "panel":
       return "system";
+    // Kept for old rows: nothing produces this principal kind any more.
     case "director":
       return "initiative";
   }

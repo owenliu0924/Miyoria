@@ -33,7 +33,7 @@ function raw(def: ExtensionDefinition, timeoutMs = 1000) {
 }
 
 const INIT =
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol":2,"host":{"name":"miyoria","version":"0.1.0"},"extension":{"id":"test.ext","version":"1.0.0","dir":"/ext","game":null},"config":{"greeting":"hi"},"permissions":{"events":["custom.*"],"tools":true,"commands":true,"network":[],"input":[]}}}';
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol":2,"host":{"name":"miyoria","version":"0.1.0"},"extension":{"id":"test.ext","version":"1.0.0","dir":"/ext"},"config":{"greeting":"hi"},"permissions":{"events":["custom.*"],"tools":true,"commands":true,"network":[],"input":[]}}}';
 
 const CONTEXT = '{"platform":"discord","scope":"123","channel":"456","kind":"channel"}';
 
@@ -358,9 +358,9 @@ describe("extension to host: what the SDK writes", () => {
       await waitFor(() => x.frames.length >= 5);
       await answer(5, "{}");
       await d;
-      c.events.on("game.*", () => {});
+      c.events.on("agent.*", () => {});
       await waitFor(() => x.frames.length >= 6);
-      await answer(6, '{"topics":["game.*"]}');
+      await answer(6, '{"topics":["agent.*"]}');
     };
     await run();
     c.log.info("connected", { port: 25565 });
@@ -372,7 +372,7 @@ describe("extension to host: what the SDK writes", () => {
       '{"jsonrpc":"2.0","id":3,"method":"storage.get","params":{"key":"k"}}',
       '{"jsonrpc":"2.0","id":4,"method":"storage.set","params":{"key":"k","value":{"n":1}}}',
       '{"jsonrpc":"2.0","id":5,"method":"storage.set","params":{"key":"k","value":null}}',
-      '{"jsonrpc":"2.0","id":6,"method":"events.subscribe","params":{"topics":["game.*"]}}',
+      '{"jsonrpc":"2.0","id":6,"method":"events.subscribe","params":{"topics":["agent.*"]}}',
       '{"jsonrpc":"2.0","method":"log","params":{"level":"info","message":"connected","fields":{"port":25565}}}',
       '{"jsonrpc":"2.0","method":"log","params":{"level":"warn","message":"plain"}}',
     ]);

@@ -24,12 +24,12 @@ describe("what counts", () => {
     expect(of({ source: "followup", context: VOICE, reason: "followup" })).toBe(true);
     expect(
       of({
-        source: "game",
+        source: "world",
+        reason: "observation",
         context: VOICE,
         attention: { key: "k", repeat_after_ms: 1 },
       }),
     ).toBe(true);
-    expect(of({ source: "game", context: VOICE })).toBe(false);
     expect(of({ source: "followup", context: VOICE, reason: "action_result" })).toBe(false);
     for (const source of ["song", "notice", "world", "message", "command", "panel"] as const) {
       expect(of({ source, context: VOICE })).toBe(false);

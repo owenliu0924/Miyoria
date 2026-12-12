@@ -7,7 +7,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_TOOL_LIMITS, slimTool } from "@miyoria/brain/agent";
-import { ActuatorRegistryKey, CapabilityTool, isGatedToolName } from "@miyoria/gate/actions";
+import { ActuatorRegistryKey, CapabilityTool } from "@miyoria/gate/actions";
 import {
   searchTools,
   TOOL_EFFECTS,
@@ -96,13 +96,12 @@ afterAll(async () => {
   rmSync(BASE, { recursive: true, force: true });
 });
 
-/** The registered tools a turn can be offered: all but a game adapter's raw ones. */
+/** The registered tools a turn can be offered. */
 function offered(): Tool[] {
   const tools = core.services.require(ToolRegistryKey);
   return tools.names().flatMap((name) => {
     const tool = tools.get(name);
-    if (!tool) return [];
-    return isGatedToolName(name) && !(tool instanceof CapabilityTool) ? [] : [tool];
+    return tool ? [tool] : [];
   });
 }
 
@@ -131,7 +130,6 @@ describe("the tools of a run", () => {
       social: "set_call_name",
       mind: "remind_me",
       economy: "give_coins",
-      game: "game_start",
       party: "party_start",
       sing: "sing_start",
       voice: "voice_join",
@@ -227,7 +225,6 @@ describe("the registry behind them", () => {
     expect(long.map((e) => e.name)).toEqual([
       "code_run",
       "delegate",
-      "game_start",
       "party_start",
       "sing_request",
       "sing_start",

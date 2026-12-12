@@ -76,10 +76,13 @@ export const AFFECT_EVENT_KINDS = [
   "ignored",
   /** Someone she cares about is warm with someone else while leaving her out. */
   "cared_close_with_other",
-  /** A task / activity of hers succeeded or failed (game goal, going live). */
+  /** A task / activity of hers succeeded or failed (going live, a song). */
   "task_succeeded",
   "task_failed",
-  /** She won / lost / died in a game. */
+  /**
+   * She won / lost / died in a game. Nothing sends these since the games were removed (2026-12,
+   * docs/archive/games.md); kept so affect events already in the log still read.
+   */
   "game_won",
   "game_lost",
 ] as const;

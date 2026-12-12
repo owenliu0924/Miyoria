@@ -9,7 +9,7 @@
 //   {"type":"queue","items":[…]}                demo only (src/demo.ts); Core never sends it, the contract has no such message
 //   {"type":"levels","rms":0..1,"bands":[…]?}   her voice level, once per avatar frame (~60/s)
 //   {"type":"notice","text":"準備歌曲中…"}       a status line; "" clears it (older Cores)
-//   {"type":"activity","kind":"thinking"|"synthesizing"|"tool"|"game"|"song_prepare"|"singing"|null,
+//   {"type":"activity","kind":"thinking"|"synthesizing"|"tool"|"song_prepare"|"singing"|null,
 //    "label":"…","detail":"…"|null,"progress":0..1|null,"elapsed_ms":n|null,"duration_ms":n|null,
 //    "secondary":{"label":"…","detail":"…"|null,"progress":0..1|null}?}
 //                                               what she is doing; kind null hides it; `secondary`:
@@ -76,7 +76,7 @@ export interface ActivitySide {
 }
 
 export interface QueueItem {
-  /** What is queued (song / game request / topic). */
+  /** What is queued (song / request / topic). */
   title: string;
   /** Who asked for it. */
   by: string | null;

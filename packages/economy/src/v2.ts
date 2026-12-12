@@ -19,7 +19,7 @@ import type {
   BetResult,
   Economy2,
   HealthView,
-  PredictionSourceKind,
+  PredictionBindKind,
   PredictionView,
   QuestId,
   QuestResult,
@@ -146,7 +146,7 @@ export class V2 implements Economy2 {
     question: string;
     options: readonly string[];
     minutes: number;
-    settle_by?: PredictionSourceKind | null;
+    settle_by?: PredictionBindKind | null;
     context?: ContextKey | null;
   }): Promise<PredictionView> {
     return this.prediction.open(req);

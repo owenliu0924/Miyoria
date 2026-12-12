@@ -288,7 +288,7 @@ export interface FixedLine {
   text: string;
   emotion?: string | null;
   turn?: TurnId | null;
-  /** Who it comes from, for the log (`panel`, `game.chat`). */
+  /** Who it comes from, for the log (`panel`, `web`). */
   source: string;
   /** `text` is the filtered line already (`safeOutgoing`'s `blocked`). */
   blocked?: string | null;

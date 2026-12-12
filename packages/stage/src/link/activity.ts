@@ -9,7 +9,6 @@
 //   tool          a tool of hers runs (`Events.AgentToolRunning`): a short generic label per tool
 //                 group, never its arguments
 //   thinking      a turn runs (`agent.turn.started` .. completed) and has not spoken yet
-//   game          she plays a game (`game.director.session` started .. stopped)
 //   song_prepare  the song worker prepares one (`Events.SingPrepare`), but only when nothing above
 //                 is going on; otherwise it is the `secondary` line beside the main one
 //   (hidden)      otherwise
@@ -40,7 +39,6 @@ const TITLE_CHARS = 48;
 export const THINKING_LABEL = "思考中…";
 export const SYNTH_LABEL = "產生語音…";
 export const SINGING_LABEL = "正在唱";
-export const GAME_LABEL = "玩遊戲中";
 /** The worker (or the link to it) cannot be reached: reported by the `sing` module as this stage. */
 export const UNREACHABLE_STAGE = "unreachable";
 export const UNREACHABLE_LABEL = "連不上";
@@ -113,7 +111,7 @@ export function toolLabel(tool: string): string | null {
   if (SILENT_TOOLS.has(tool)) return null;
   if (tool.startsWith("web_")) return "查資料中";
   if (tool.startsWith("sing_")) return "處理點歌中";
-  if (tool.startsWith("game_") || tool.startsWith("party_")) return "操作遊戲中";
+  if (tool.startsWith("party_")) return "操作遊戲中";
   if (tool.startsWith("memory") || tool === "reflect" || tool.startsWith("skill_")) return "回想中";
   return "使用工具中";
 }
@@ -214,7 +212,6 @@ export class ActivityTracker {
   #synths: Synth[] = [];
   #song: Song | null = null;
   #prepare: Preparing | null = null;
-  #game: string | null = null;
   /** What was sent last, and when. */
   #sent: Activity = IDLE;
   #sentKey = "";
@@ -275,11 +272,6 @@ export class ActivityTracker {
         if (t) t.spoke = true;
         this.#markSpoken(turn);
       }
-      return;
-    } else if (is(Events.GameDirectorSession, event)) {
-      const { state, game, game_name } = event.data;
-      if (state === "started") this.#game = cleanTitle(game_name) ?? cleanTitle(game) ?? "";
-      else this.#game = null;
       return;
     } else {
       const topic = event.type;
@@ -410,7 +402,7 @@ export class ActivityTracker {
     };
   }
 
-  /** The main line: singing, synthesizing, a tool, thinking, a game; `null` when there is none. */
+  /** The main line: singing, synthesizing, a tool, thinking; `null` when there is none. */
   #main(
     now: number,
     shown: (since: number) => boolean,
@@ -430,9 +422,9 @@ export class ActivityTracker {
         key: `singing\0${song.song}\0${song.at}`,
       };
     }
-    const simple = (kind: ActivityKind, label: string, detail: string | null = null) => ({
-      activity: { kind, label, detail, progress: null, elapsed_ms: null, duration_ms: null },
-      key: `${kind}\0${label}\0${detail ?? ""}`,
+    const simple = (kind: ActivityKind, label: string) => ({
+      activity: { kind, label, detail: null, progress: null, elapsed_ms: null, duration_ms: null },
+      key: `${kind}\0${label}\0`,
     });
     if (
       this.#synths.some((s) => shown(s.since) && (s.turn === null || !this.#spoken.has(s.turn)))
@@ -444,8 +436,6 @@ export class ActivityTracker {
     if ([...this.#turns.values()].some((t) => !t.spoke && shown(t.since))) {
       return simple("thinking", THINKING_LABEL);
     }
-    if (this.#game !== null)
-      return simple("game", GAME_LABEL, this.#game === "" ? null : this.#game);
     return null;
   }
 

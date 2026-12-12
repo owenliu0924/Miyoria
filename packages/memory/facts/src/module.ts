@@ -34,16 +34,13 @@ import {
   type Sweepable,
 } from "@miyoria/store";
 import {
-  ActivityRecoveryKey,
   type BusEnvelope,
   DeliveryLedgerKey,
   EventLogKey,
   type JsonValue,
-  type LogEvent,
   type Observation,
   type ObservationBody,
   type ProfileId,
-  type RestoredGame,
   toTimestamp,
   WorkingContextKey,
 } from "@miyoria/types";
@@ -55,7 +52,7 @@ import { WorkingContextView } from "./context.js";
 import { DeliveryLedgerView } from "./delivery.js";
 import { EventLogService } from "./log.js";
 import { CHAT_RECORD_TOPICS, type ChatRecordStore, recordChat, recordedWrite } from "./record.js";
-import { BOOT_KEY, GAME_SESSION_SOURCE, LIFECYCLE_SOURCE, recoverGame } from "./recovery.js";
+import { BOOT_KEY, LIFECYCLE_SOURCE } from "./recovery.js";
 import { RevisionBook } from "./revisions.js";
 
 const DAY_MS = 86_400_000;
@@ -63,8 +60,6 @@ const DAY_MS = 86_400_000;
 const COMPACT_PAUSE_MS = 1_000;
 /** Compaction passes per run (the rest waits for the next run). */
 const MAX_COMPACT_PASSES = 500;
-/** Lines read back to find the last run's end: more than a run writes of them. */
-const RECOVERY_LINES = 500;
 /** How often lines without an answer are looked for. */
 const LINE_SWEEP_MS = 30_000;
 
@@ -138,7 +133,6 @@ export class FactsModule implements Module {
       const lines = ctx.subscribe([...CHAT_RECORD_TOPICS]);
       ctx.spawn("record", () => recordChat(ctx, chat, this.#profile, lines));
     }
-    const restoring = await this.#lastRun(log);
     const revisions = new RevisionBook();
     const context = new WorkingContextView({
       maxEntries: config.bucket_entries,
@@ -165,12 +159,11 @@ export class FactsModule implements Module {
       from: null,
       context: null,
     };
-    const body: ObservationBody & { restoring: RestoredGame | null } = {
+    const body: ObservationBody = {
       observation: boot,
       buckets: [{ op: "boot" }],
       speech: false,
       origin: null,
-      restoring,
     };
     log.append({
       kind: "observation",
@@ -180,7 +173,6 @@ export class FactsModule implements Module {
     ctx.provide(EventLogKey, log);
     ctx.provide(WorkingContextKey, context);
     ctx.provide(DeliveryLedgerKey, ledger);
-    ctx.provide(ActivityRecoveryKey, { game: () => restoring });
 
     const bus = new BusFacts({
       log,
@@ -342,15 +334,6 @@ export class FactsModule implements Module {
     } catch (error) {
       ctx.log.warn({ err: errorMessage(error), event: env.id }, "cannot log a bus event");
     }
-  }
-
-  /** The session the last run left open. */
-  async #lastRun(log: EventLogService): Promise<RestoredGame | null> {
-    const lines: LogEvent[] = await log.query({
-      sources: [LIFECYCLE_SOURCE, GAME_SESSION_SOURCE],
-      limit: RECOVERY_LINES,
-    });
-    return recoverGame(lines);
   }
 
   async #compact(

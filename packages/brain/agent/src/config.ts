@@ -201,7 +201,7 @@ export const VoiceConfigSchema = z.object({
   text_echo_text: z.enum(["written", "spoken"]).default("written"),
   /**
    * While she is in a voice channel, what she has to say on her own in that server (task
-   * results, game lines, what she says after doing something) is said there instead of being
+   * results, song lines, what she says after doing something) is said there instead of being
    * posted to a text channel. Replies to people stay where they were asked.
    */
   keep_in_voice: z.boolean().default(true),
@@ -321,7 +321,6 @@ export const PromptConfigSchema = z.object({
     knowledge: 700,
     lessons: 500,
     world: 500,
-    game: 700,
     sing: 400,
     people: 800,
     examples: 2500,
@@ -402,12 +401,12 @@ export const MainLineConfigSchema = z.object({
 export type MainLineConfig = z.output<typeof MainLineConfigSchema>;
 
 /**
- * `[modules.agent.work]`: the work lane (docs/design/v4-plan.md §4.3), cut down to what the game
- * director still drives step by step. Her own long tasks are the sub-agents' (`delegate`).
+ * `[modules.agent.work]`: the work lane (docs/design/v4-plan.md §4.3), cut down to tasks an owner
+ * drives step by step (`WorkLane.open`). Her own long tasks are the sub-agents' (`delegate`).
  */
 export const WorkConfigSchema = z.object({
   enabled: z.boolean().default(true),
-  /** Tokens all tasks together may spend in a day (UTC), the game director's steps too. */
+  /** Tokens all tasks together may spend in a day (UTC), every owner's steps together. */
   daily_tokens: z.number().int().positive().default(600_000),
   /** Her conclusion, as the main line is told it. */
   result_chars: z.number().int().positive().default(1200),

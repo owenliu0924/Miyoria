@@ -174,30 +174,30 @@ describe("config revisions", () => {
 describe("module on/off in the config", () => {
   it("is the enabled flag of modules.<id> in the current revision", async () => {
     const { t, revisions, modules } = setup();
-    expect(await modules.get("osu")).toBeNull();
+    expect(await modules.get("demo")).toBeNull();
     expect(await modules.list()).toEqual(new Map());
-    await modules.set("ext.miyoria.osu", false);
+    await modules.set("ext.miyoria.demo", false);
     expect(revisions.current()).toMatchObject({
       version: 1,
-      doc: { modules: { "ext.miyoria.osu": { enabled: false } } },
+      doc: { modules: { "ext.miyoria.demo": { enabled: false } } },
       created_by: "runtime",
-      note: "module ext.miyoria.osu off",
+      note: "module ext.miyoria.demo off",
     });
     // The rest of the document and of the module's section stays.
     revisions.write(
-      { core: { profile: "p" }, modules: { "ext.miyoria.osu": { enabled: false, x: 1 } } },
+      { core: { profile: "p" }, modules: { "ext.miyoria.demo": { enabled: false, x: 1 } } },
       "cli",
     );
-    await modules.set("ext.miyoria.osu", true);
+    await modules.set("ext.miyoria.demo", true);
     await modules.set("speech", false);
     expect(revisions.current()?.doc).toEqual({
       core: { profile: "p" },
-      modules: { "ext.miyoria.osu": { enabled: true, x: 1 }, speech: { enabled: false } },
+      modules: { "ext.miyoria.demo": { enabled: true, x: 1 }, speech: { enabled: false } },
     });
-    expect(await modules.get("ext.miyoria.osu")).toBe(true);
+    expect(await modules.get("ext.miyoria.demo")).toBe(true);
     expect(await modules.list()).toEqual(
       new Map([
-        ["ext.miyoria.osu", true],
+        ["ext.miyoria.demo", true],
         ["speech", false],
       ]),
     );

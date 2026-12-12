@@ -45,7 +45,7 @@ export const OUTPUT_PATHS = [
   "tts",
   /** Links and code posted beside a voice reply, status lines, subtitles. */
   "aside",
-  /** Chat in a game. */
+  /** Chat in a game (nothing sends it since the games were removed, 2026-12; kept for old rows). */
   "game_chat",
   /** Anything else (tools, commands). */
   "other",

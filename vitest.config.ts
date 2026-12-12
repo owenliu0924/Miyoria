@@ -5,12 +5,6 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    projects: [
-      "packages/*",
-      "tools/eval",
-      "tools/replay",
-      "apps/overlay",
-      "apps/voice-node",
-    ],
+    projects: ["packages/*", "tools/eval", "tools/replay", "apps/overlay", "apps/voice-node"],
   },
 });

@@ -59,7 +59,7 @@ export const EventTierSchema = z
     "long",
     /** 90 days: turn decisions and thoughts, actions, LLM calls; for debugging and metrics. */
     "short",
-    /** Folded into daily counts after 14 days: presence, game hazards, stage ticks. */
+    /** Folded into daily counts after 14 days: presence, stage ticks. */
     "ambient",
   ])
   .meta({ id: "EventsTier" });

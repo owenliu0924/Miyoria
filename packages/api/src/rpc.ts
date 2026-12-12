@@ -161,7 +161,6 @@ export const router = os.router({
   ...opsRpc,
   voice: { ...opsRpc.voice, ...controlRpc.voice },
   songs: controlRpc.songs,
-  game: controlRpc.game,
   data: dataRpc,
   directives: directivesRpc,
   memory: memoryRpc,

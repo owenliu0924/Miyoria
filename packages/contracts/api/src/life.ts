@@ -11,6 +11,7 @@ export const LifeActivityIdSchema = z
     "diary",
     "code",
     "practice",
+    // Playing a game: no row since the games were removed (2026-12); the id stays for old entries.
     "game",
     "recap",
     "business",

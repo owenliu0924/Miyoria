@@ -34,10 +34,10 @@ function entry(text: string, context: ContextKey | null = null): ContextEntry {
 function observation(summary: string, buckets: BucketWrite[]): LogEvent {
   const body: ObservationBody = {
     observation: {
-      source: "game.minecraft",
+      source: "ext.demo",
       silent: true,
       salience: "ambient",
-      attention_key: "game:x",
+      attention_key: "demo:x",
       revision: 2,
       summary,
       addressed_to_her: false,
@@ -52,7 +52,7 @@ function observation(summary: string, buckets: BucketWrite[]): LogEvent {
     id: "id",
     at: toTimestamp(T0),
     kind: "observation",
-    source: "game.minecraft",
+    source: "ext.demo",
     cause: null,
     context: VOICE,
     person: "Owen",
@@ -66,21 +66,21 @@ const texts = (ctx: WorkingContextView, writer: string) =>
 describe("buckets", () => {
   it("replace-self keeps only the newest state", () => {
     const ctx = new WorkingContextView();
-    ctx.replaceSelf("game", "game", entry("血量 20"));
-    ctx.replaceSelf("game", "game", entry("血量 12"));
-    expect(texts(ctx, "game")).toEqual(["血量 12"]);
-    expect(ctx.bucket("game")?.mode).toBe("replace-self");
+    ctx.replaceSelf("state", "state", entry("血量 20"));
+    ctx.replaceSelf("state", "state", entry("血量 12"));
+    expect(texts(ctx, "state")).toEqual(["血量 12"]);
+    expect(ctx.bucket("state")?.mode).toBe("replace-self");
   });
 
   it("append-self keeps the newest entries up to the cap", () => {
     const ctx = new WorkingContextView({ maxEntries: 2 });
-    for (const t of ["a", "b", "c"]) ctx.appendSelf("events", "game", entry(t));
+    for (const t of ["a", "b", "c"]) ctx.appendSelf("events", "state", entry(t));
     expect(texts(ctx, "events")).toEqual(["b", "c"]);
   });
 
   it("append-self may set a cap of its own", () => {
     const ctx = new WorkingContextView({ maxEntries: 5 });
-    for (const t of ["a", "b", "c"]) ctx.appendSelf("events", "game", entry(t), 1);
+    for (const t of ["a", "b", "c"]) ctx.appendSelf("events", "state", entry(t), 1);
     expect(texts(ctx, "events")).toEqual(["c"]);
   });
 
@@ -108,10 +108,10 @@ describe("buckets", () => {
 
   it("a module that leaves takes all its buckets with it", () => {
     const ctx = new WorkingContextView();
-    ctx.replaceSelf("a", "ext.minecraft", entry("1"));
-    ctx.appendSelf("b", "ext.minecraft", entry("2"));
+    ctx.replaceSelf("a", "ext.demo", entry("1"));
+    ctx.appendSelf("b", "ext.demo", entry("2"));
     ctx.replaceSelf("c", "voice", entry("3"));
-    ctx.leaveOwner("ext.minecraft");
+    ctx.leaveOwner("ext.demo");
     expect(ctx.buckets().map((b) => b.writer)).toEqual(["c"]);
   });
 
@@ -141,22 +141,22 @@ describe("as a projection", () => {
     const ctx = new WorkingContextView();
     ctx.apply(
       observation("做好了", [
-        { op: "replace-self", writer: "game", owner: "ext.minecraft", untrusted: true },
-        { op: "append-self", writer: "log", owner: "ext.minecraft", untrusted: false },
+        { op: "replace-self", writer: "state", owner: "ext.demo", untrusted: true },
+        { op: "append-self", writer: "log", owner: "ext.demo", untrusted: false },
       ]),
     );
-    expect(ctx.bucket("game")?.entries[0]).toMatchObject({
+    expect(ctx.bucket("state")?.entries[0]).toMatchObject({
       text: "做好了",
-      attention_key: "game:x",
+      attention_key: "demo:x",
       revision: 2,
       from: "Owen",
       context: VOICE,
       untrusted: true,
       restored: false,
     });
-    ctx.apply(observation("", [{ op: "leave", writer: "game" }]));
-    expect(ctx.bucket("game")).toBeNull();
-    ctx.apply(observation("", [{ op: "leave-owner", owner: "ext.minecraft" }]));
+    ctx.apply(observation("", [{ op: "leave", writer: "state" }]));
+    expect(ctx.bucket("state")).toBeNull();
+    ctx.apply(observation("", [{ op: "leave-owner", owner: "ext.demo" }]));
     expect(ctx.buckets()).toEqual([]);
   });
 
@@ -164,15 +164,15 @@ describe("as a projection", () => {
     const ctx = new WorkingContextView();
     const write: BucketWrite = {
       op: "replace-self",
-      writer: "game",
+      writer: "state",
       owner: null,
       untrusted: false,
     };
     ctx.apply(observation("舊的", [write]));
     ctx.apply(observation("", [{ op: "boot" }]));
-    expect(ctx.bucket("game")?.entries[0]?.restored).toBe(true);
+    expect(ctx.bucket("state")?.entries[0]?.restored).toBe(true);
     ctx.apply(observation("新的", [write]));
-    expect(ctx.bucket("game")?.entries[0]).toMatchObject({ text: "新的", restored: false });
+    expect(ctx.bucket("state")?.entries[0]).toMatchObject({ text: "新的", restored: false });
   });
 
   it("ignores everything else", () => {

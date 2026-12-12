@@ -9,20 +9,19 @@
 //   `activity.failed` (reason code), a `Notice` for the conversation that asked, and a Ledger
 //   entry when the Arbiter runs.
 // * The snapshot is derived from what the bus says happened (`Facts`) plus the tasks in flight,
-//   so a game that disconnects, a Go Live that dies or a song that starts show up the same way
-//   for the scene, the prompt and the planner.
+//   so a Go Live that dies or a song that starts show up the same way for the scene, the prompt
+//   and the planner.
 // * Steps run capabilities through a port (`GatePort`): the request's own capability as is (the
 //   gate allowed it), implied ones (OBS following Go Live, stopping the broadcast before leaving)
 //   through the gate.
 
 import type { ActionResult, ActivityRouter, RoutedCall } from "@miyoria/gate/actions";
-import { errorMessage, getLogger, type ServiceLookup, sleep } from "@miyoria/runtime/kernel";
+import { errorMessage, getLogger, type ServiceLookup } from "@miyoria/runtime/kernel";
 import {
   type ActivityFailure,
   type ActivityManager,
   type ActivityRequest,
   type ActivityResource,
-  type ActivityRestore,
   type ActivitySnapshot,
   type ActivityTask,
   type ActivityTransition,
@@ -32,7 +31,6 @@ import {
   type ContextKey,
   type Envelope,
   Events,
-  GameResumeKey,
   type HerActivity,
   type HerBroadcast,
   type HerPresence,
@@ -47,7 +45,6 @@ import {
   parseTaskEvent,
   parseTaskTopic,
   principalActor,
-  type RestoredGame,
   type SceneOverride,
   SceneRuleKey,
   type SteerReceipt,
@@ -65,10 +62,10 @@ import {
   voiceLane,
 } from "@miyoria/types";
 import { type ActivityConfig, defaultActivityConfig } from "./config.js";
-import { BROWSE_CAPABILITIES, Facts, GATE_DECISION_TOPIC, startedSession } from "./facts.js";
+import { BROWSE_CAPABILITIES, Facts, GATE_DECISION_TOPIC } from "./facts.js";
 import { type ActivityPort, failureCode, type PrimaryStep, StepError } from "./port.js";
 import { SteerDesk } from "./steer.js";
-import { answerText, doneText, endedText, failedText, what } from "./texts.js";
+import { answerText, doneText, failedText, what } from "./texts.js";
 
 const log = getLogger("activity");
 
@@ -108,8 +105,6 @@ interface Entry {
   /** What made it fail (the executor's own error when there is one). */
   cause: unknown;
   data: JsonValue;
-  /** Display name of the game it started / stopped, for the texts. */
-  name: string | null;
   ledger: string | null;
 }
 
@@ -120,11 +115,6 @@ interface Phase<T> {
 
 type PresencePhase = Phase<{ type: "joining" | "leaving"; channel: ContextKey }>;
 type BroadcastPhase = Phase<{ type: "starting" | "stopping"; guild: string }>;
-type ActivityPhase = Phase<{
-  type: Exclude<ActivityType, "idle">;
-  target: string | null;
-  phase: "starting" | "stopping";
-}>;
 
 interface HeldFailure {
   type: Exclude<ActivityType, "idle">;
@@ -132,14 +122,6 @@ interface HeldFailure {
   task: TaskId | null;
   failure: ActivityFailure;
   until: number;
-}
-
-/** A game the last run left open, not seen again yet. */
-interface Restoring {
-  game: RestoredGame;
-  /** Past this it counts as closed. */
-  until: number;
-  controller: AbortController;
 }
 
 interface Waiter {
@@ -190,7 +172,10 @@ function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
-/** Implied steps run as the one who asked when that is a command or the panel, else as the director. */
+/**
+ * Implied steps run as the one who asked when that is a command or the panel, else as the
+ * `director` principal (the manager acting on its own, not her and not a person).
+ */
 function impliedPrincipal(p: Principal): Principal {
   return p.kind === "command" || p.kind === "panel" ? p : Principals.director(p.context);
 }
@@ -223,9 +208,7 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
 
   #presencePhase: PresencePhase | null = null;
   #broadcastPhase: BroadcastPhase | null = null;
-  #activityPhase: ActivityPhase | null = null;
   #failure: HeldFailure | null = null;
-  #restoring: Restoring | null = null;
   #failureTimer: ReturnType<typeof setTimeout> | null = null;
   #chatting = false;
   /** Browsing the web (v4 §8.1), and what. */
@@ -238,7 +221,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
   #goliveSeen = false;
   /** OBS already followed (or was asked to follow) this Go Live. */
   #adopted = false;
-  #gameOrigin: Origin | null = null;
   #liveOrigin: Origin | null = null;
 
   #snapshot: ActivitySnapshot;
@@ -329,10 +311,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
         entry: null,
       };
     }
-    // "Stop playing" also means: do not pick the old session up.
-    if (request.type === "stop" && (request.activity ?? "game") === "game") {
-      this.#endRestore("dropped");
-    }
     const plan = this.#plan(request);
     if (plan.type === "already") {
       return { result: { status: "already", task: plan.task, resource }, entry: null };
@@ -371,20 +349,13 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
     if (request.type === "start") {
       switch (request.activity) {
         // v4 §8.1: browsing is her web reading (`web.search` / `web.read`), not the old Threads
-        // extension; it needs the web module and does not take over a game.
+        // extension; it needs the web module.
         case "browse":
-          if (!this.#port.has("web.search")) {
-            return { code: "precondition", detail: "網路搜尋沒有啟用,沒辦法逛網路" };
-          }
-          return this.facts.session === null
+          return this.#port.has("web.search")
             ? null
-            : { code: "precondition", detail: "正在玩遊戲,先停掉遊戲再去逛網路" };
+            : { code: "precondition", detail: "網路搜尋沒有啟用,沒辦法逛網路" };
         case "singing":
           return { code: "invalid", detail: "唱歌要用點歌,不是在這裡開始" };
-        case "game":
-          return request.target === null || request.target === ""
-            ? { code: "invalid", detail: "沒有說要玩哪個遊戲" }
-            : null;
         case "chatting":
           return null;
       }
@@ -483,12 +454,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
           }
           return fresh();
         }
-        if (request.activity === "game" && this.facts.session?.game === request.target) {
-          return already(null);
-        }
-        if (request.activity === "game" && this.#restoring?.game.game === request.target) {
-          return already(null);
-        }
         if (request.activity === "chatting" && this.#chatting) return already(null);
         if (request.activity === "browse" && this.#browse?.target === request.target) {
           return already(null);
@@ -517,9 +482,8 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
     }
   }
 
-  /** The activity running per the facts (game session, browsing, chatting). */
+  /** The activity running per the facts (browsing, chatting). */
   #runningActivity(): Exclude<ActivityType, "idle"> | null {
-    if (this.facts.session) return "game";
     if (this.#browse) return "browse";
     if (this.#chatting) return "chatting";
     return null;
@@ -555,10 +519,10 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
     if (!isJsonObject(payload) || payload.allowed !== true) return;
     const capability = typeof payload.capability === "string" ? payload.capability : "";
     if (!BROWSE_CAPABILITIES.includes(capability)) return;
-    // What she looks up for someone, or in the middle of a game or a song, is not her browsing.
+    // What she looks up for someone, or in the middle of a song, is not her browsing.
     const principal = isJsonObject(payload.principal) ? payload.principal : null;
     if (principal?.kind !== "self") return;
-    if (this.facts.session !== null || this.facts.song !== null) return;
+    if (this.facts.song !== null) return;
     const args = isJsonObject(payload.args) ? payload.args : {};
     let target: string | null = null;
     if (typeof args.query === "string" && args.query.trim() !== "") {
@@ -627,7 +591,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
       end,
       cause: null,
       data: null,
-      name: null,
       ledger: null,
     };
     this.#pending.push(entry);
@@ -740,24 +703,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
           };
         }
         break;
-      case "start":
-        if (r.activity === "game" && this.facts.session?.game !== r.target) {
-          this.#activityPhase = {
-            value: { type: "game", target: r.target, phase: "starting" },
-            task,
-          };
-        }
-        break;
-      case "stop": {
-        const session = this.facts.session;
-        if (session !== null && (r.activity === null || r.activity === "game")) {
-          this.#activityPhase = {
-            value: { type: "game", target: session.game, phase: "stopping" },
-            task,
-          };
-        }
-        break;
-      }
       default:
         break;
     }
@@ -767,7 +712,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
   #clearPhases(task: TaskId): void {
     if (this.#presencePhase?.task === task) this.#presencePhase = null;
     if (this.#broadcastPhase?.task === task) this.#broadcastPhase = null;
-    if (this.#activityPhase?.task === task) this.#activityPhase = null;
   }
 
   #hold(failure: Omit<HeldFailure, "until">): void {
@@ -798,9 +742,9 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
       case "stop_live":
         return this.#stopLive(entry, true, signal);
       case "start":
-        return this.#start(entry, request, signal);
+        return this.#start(request);
       case "stop":
-        return this.#stop(entry, request, signal);
+        return this.#stop(request);
       case "scene_override":
         if (entry.primary !== null) await this.#step(entry, "stage.scene", {}, true, signal);
         return "";
@@ -1168,101 +1112,25 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
 
   // ---- activity ---------------------------------------------------------------------------
 
-  async #start(
-    entry: Entry,
-    request: Extract<ActivityRequest, { type: "start" }>,
-    signal: AbortSignal,
-  ): Promise<string> {
+  #start(request: Extract<ActivityRequest, { type: "start" }>): string {
     if (request.activity === "chatting") {
       this.#endBrowse();
       this.#chatting = true;
-      return "";
-    }
-    if (request.activity === "browse") {
+    } else if (request.activity === "browse") {
       this.#browsing(request.target);
-      return "";
     }
-    this.#endBrowse();
-    const target = request.target ?? "";
-    if (this.facts.session?.game === target) {
-      entry.name = this.facts.session.name;
-      return "已經在玩了";
-    }
-    if (this.facts.session) {
-      const old = this.facts.session;
-      this.#activityPhase = {
-        value: { type: "game", target: old.game, phase: "stopping" },
-        task: entry.record.id,
-      };
-      this.#changed();
-      await this.#step(entry, "game.stop", {}, false, signal);
-      await this.#until(() => this.facts.session === null, CONFIRM_MS, signal);
-    }
-    this.#chatting = false;
-    this.#activityPhase = {
-      value: { type: "game", target, phase: "starting" },
-      task: entry.record.id,
-    };
-    this.#gameOrigin = { context: entry.transition.context, turn: entry.transition.turn };
-    this.#changed();
-    // The launch may take minutes; it has its own deadline.
-    const deadline = new AbortController();
-    const timer = setTimeout(
-      () => deadline.abort(new StepError("timeout", "遊戲開太久了")),
-      this.#config.game_timeout_ms,
-    );
-    timer.unref?.();
-    let result: ActionResult;
-    try {
-      result = await this.#step(
-        entry,
-        "game.start",
-        { game: target, goal: request.goal },
-        true,
-        AbortSignal.any([signal, deadline.signal]),
-      );
-    } catch (error) {
-      if (deadline.signal.aborted && !signal.aborted) throw deadline.signal.reason;
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
-    // The step ended once the launch task ended `done` and the session started: its result
-    // says which, so there is nothing to wait for (the session event confirms it again later).
-    const started = startedSession(result.data);
-    if (started !== null && started.game === target) {
-      this.facts.session = started;
-      this.facts.sessionEnd = null;
-    }
-    entry.name = this.facts.session?.name ?? null;
-    entry.data = result.data;
-    return result.text;
+    // Singing is refused before it gets here (it starts through the song request).
+    return "";
   }
 
-  async #stop(
-    entry: Entry,
-    request: Extract<ActivityRequest, { type: "stop" }>,
-    signal: AbortSignal,
-  ): Promise<string> {
+  #stop(request: Extract<ActivityRequest, { type: "stop" }>): string {
     if (request.activity === "chatting" || (request.activity === null && this.#chatting)) {
       this.#chatting = false;
-      if (request.activity === "chatting") return "";
     }
     if (request.activity === "browse" || (request.activity === null && this.#browse !== null)) {
       this.#endBrowse();
-      if (request.activity === "browse") return "";
     }
-    const session = this.facts.session;
-    if (session === null) return "本來就沒有在玩";
-    entry.name = session.name;
-    this.#activityPhase = {
-      value: { type: "game", target: session.game, phase: "stopping" },
-      task: entry.record.id,
-    };
-    this.#changed();
-    const result = await this.#step(entry, "game.stop", {}, true, signal);
-    await this.#until(() => this.facts.session === null, CONFIRM_MS, signal);
-    return result.text;
+    return "";
   }
 
   // ---- scene override ---------------------------------------------------------------------
@@ -1309,10 +1177,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
       return;
     }
     if (!this.facts.apply(env)) return;
-    const session = this.facts.session;
-    if (session !== null && this.#restoring !== null) {
-      this.#endRestore(session.game === this.#restoring.game.game ? "resumed" : "dropped");
-    }
     this.#reconcile();
     this.#wake();
     this.#changed();
@@ -1343,81 +1207,8 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
     this.#steering.observeTask(owner, event);
   }
 
-  // ---- after a restart --------------------------------------------------------------------
-
-  /**
-   * The last run left this game open (v3 §5: a restart must not show it as idle). It shows as
-   * `starting`, not `running`, until the game module reached the game and has its session back:
-   * nothing has been seen of it in this run yet. If that does not happen within
-   * `restore_grace_ms`, it was closed meanwhile and she is idle after all.
-   */
-  restore(game: RestoredGame): void {
-    if (this.#closed || this.#restoring !== null || this.facts.session !== null) return;
-    const restoring: Restoring = {
-      game,
-      until: this.#now() + this.#config.restore_grace_ms,
-      controller: new AbortController(),
-    };
-    this.#restoring = restoring;
-    this.#changed();
-    void this.#resume(restoring);
-  }
-
-  async #resume(restoring: Restoring): Promise<void> {
-    const { game, controller } = restoring;
-    while (this.#restoring === restoring) {
-      if (await this.#reached(restoring)) {
-        // The session event follows; until it does this says the same, so nothing flickers.
-        if (this.#restoring === restoring) {
-          this.facts.session ??= { game: game.game, name: game.name, context: game.context };
-          this.#endRestore("resumed");
-        }
-        return;
-      }
-      if (this.#restoring !== restoring) return;
-      if (this.#now() >= restoring.until) {
-        log.info({ game: game.game }, "the game of the last run did not come back");
-        this.#endRestore("gone");
-        return;
-      }
-      try {
-        await sleep(this.#config.restore_poll_ms, controller.signal);
-      } catch {
-        return;
-      }
-    }
-  }
-
-  async #reached(restoring: Restoring): Promise<boolean> {
-    const resume = this.#services?.get(GameResumeKey);
-    if (!resume) return false;
-    try {
-      const status = await resume.resume(restoring.game, restoring.controller.signal);
-      return status === "resumed";
-    } catch (error) {
-      log.debug({ err: errorMessage(error) }, "cannot resume the game of the last run");
-      return false;
-    }
-  }
-
-  #endRestore(outcome: ActivityRestore["outcome"]): void {
-    const restoring = this.#restoring;
-    if (restoring === null) return;
-    this.#restoring = null;
-    restoring.controller.abort();
-    const payload: ActivityRestore = { game: restoring.game.game, outcome };
-    this.#publish(Events.ActivityRestored, { ...payload });
-    this.#changed();
-  }
-
-  /** What the outside world did on its own: a game that ended, a Go Live without OBS. */
+  /** What the outside world did on its own: a Go Live without OBS, or one that ended. */
   #reconcile(): void {
-    const end = this.facts.sessionEnd;
-    if (end !== null) {
-      this.facts.sessionEnd = null;
-      const ours = this.#pending.some((e) => e.resources.includes("activity"));
-      if (!ours && end.code !== null) this.#gameEnded(end.game, end.name, end.code, end.reason);
-    }
     const busy = this.#pending.some((e) => e.resources.includes("broadcast"));
     const guild = this.facts.liveGuild();
     if (guild !== null) {
@@ -1479,28 +1270,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
         });
       }
     }
-  }
-
-  /** A game session that ended on its own (`disconnected`, the extension crashed). */
-  #gameEnded(game: string, name: string, code: TaskFailureCode, reason: string | null): void {
-    const now = this.#now();
-    const origin = this.#gameOrigin;
-    const detail = endedText(name, code, reason);
-    const transition: ActivityTransition = {
-      request: { type: "stop", activity: "game" },
-      principal: Principals.director(origin?.context ?? null),
-      turn: origin?.turn ?? null,
-      context: origin?.context ?? null,
-      why: reason ?? code,
-    };
-    const entry = this.#entry(transition, ["activity"], null);
-    entry.name = name;
-    entry.record.status = "running";
-    this.#emitStarted(entry);
-    const failure: ActivityFailure = { code, detail, at: toTimestamp(now) };
-    this.#finish(entry, new StepError(code, detail));
-    this.#hold({ type: "game", target: game, task: entry.record.id, failure });
-    this.#changed();
   }
 
   // ---- events -----------------------------------------------------------------------------
@@ -1565,14 +1334,8 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
     }
     const text =
       failed === null
-        ? doneText(r.request, r.detail ?? "", entry.name)
-        : r.request.type === "stop" &&
-            entry.name !== null &&
-            failed.code !== "superseded" &&
-            failed.code !== "cancelled" &&
-            failed.detail.startsWith(entry.name)
-          ? failed.detail
-          : failedText(r.request, failed.code, failed.detail, entry.name);
+        ? doneText(r.request, r.detail ?? "")
+        : failedText(r.request, failed.code, failed.detail);
     if (entry.ledger !== null) {
       try {
         this.#services
@@ -1678,12 +1441,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
   }
 
   #deriveActivity(): HerActivity {
-    const phase = this.#activityPhase;
-    if (phase !== null) {
-      const { type, target, phase: p } = phase.value;
-      const since = this.#stable("activity", `${type}:${target}:${p}`);
-      return { type, target, phase: p, task: phase.task, failure: null, since };
-    }
     if (this.facts.song !== null) {
       const since = this.#stable("activity", `singing:${this.facts.song}`);
       return {
@@ -1706,24 +1463,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
         failure: { ...failure.failure },
         since,
       };
-    }
-    const session = this.facts.session;
-    if (session !== null) {
-      const since = this.#stable("activity", `game:${session.game}:running`);
-      return {
-        type: "game",
-        target: session.game,
-        phase: "running",
-        task: null,
-        failure: null,
-        since,
-      };
-    }
-    const restoring = this.#restoring;
-    if (restoring !== null) {
-      const target = restoring.game.game;
-      const since = this.#stable("activity", `restoring:${target}`);
-      return { type: "game", target, phase: "starting", task: null, failure: null, since };
     }
     const browse = this.#browse;
     if (browse !== null) {
@@ -1790,7 +1529,7 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
     for (const [i, a] of accepted.entries()) {
       if (a.result.status === "refused") {
         if (i === 0) throw new StepError(a.result.code, a.result.detail);
-        texts.push(failedText(a.request, a.result.code, a.result.detail, null));
+        texts.push(failedText(a.request, a.result.code, a.result.detail));
         continue;
       }
       const entry =
@@ -1807,13 +1546,11 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
             ? entry.cause
             : new StepError(r.failure?.code ?? "internal", r.failure?.detail ?? "failed");
         }
-        texts.push(
-          failedText(a.request, r.failure?.code ?? "internal", r.failure?.detail ?? "", entry.name),
-        );
+        texts.push(failedText(a.request, r.failure?.code ?? "internal", r.failure?.detail ?? ""));
       } else if (i === 0 && entry.primary !== null && r.detail) {
         texts.push(r.detail);
       } else {
-        texts.push(doneText(a.request, r.detail ?? "", entry.name));
+        texts.push(doneText(a.request, r.detail ?? ""));
       }
     }
     return {
@@ -1825,8 +1562,6 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
   /** Cancels everything (module stop). */
   close(): void {
     this.#closed = true;
-    this.#restoring?.controller.abort();
-    this.#restoring = null;
     for (const e of [...this.#pending]) e.controller.abort(new StepError("cancelled", "正在關閉"));
     if (this.#failureTimer !== null) clearTimeout(this.#failureTimer);
     if (this.#overrideTimer !== null) clearTimeout(this.#overrideTimer);
@@ -1845,7 +1580,8 @@ function sourceOf(principal: Principal, turn: string | null) {
     case "panel":
       return "panel" as const;
     case "director":
-      return "game" as const;
+      // The manager acting on its own (OBS following Go Live): a reaction to the world.
+      return "world" as const;
     case "user":
       return "message" as const;
     case "self":

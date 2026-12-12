@@ -38,7 +38,7 @@ export const NotebookIndexSchema = z
 export type NotebookIndex = z.output<typeof NotebookIndexSchema>;
 
 export const JustNowKindSchema = z
-  .enum(["song", "game", "voice", "stream", "notice", "talk", "asked"])
+  .enum(["song", "voice", "stream", "notice", "talk", "asked"])
   .meta({ id: "ApiJustNowKind" });
 export type JustNowKind = z.output<typeof JustNowKindSchema>;
 

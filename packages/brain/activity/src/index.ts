@@ -6,7 +6,7 @@
 //   requests serialized per resource; a task id per transition; `activity.*` events; a
 //   `Notice` (`agent.notice`) back to the conversation that asked.
 // * It is also the actuator registry's `ActivityRouter`: capabilities with an `activity`
-//   mapping (`voice.join`, `stream.start`, `game.start`, `stage.scene`, ...) are handed to it
+//   mapping (`voice.join`, `stream.start`, `stage.scene`, ...) are handed to it
 //   after the gate, whoever calls them.
 // * Module `activity` (`[modules.activity]`) runs it.
 
@@ -19,12 +19,9 @@ export {
   BROWSE_CAPABILITIES,
   FACT_TOPICS,
   Facts,
-  GAME_SESSION_TOPIC,
   GATE_DECISION_TOPIC,
   GOLIVE_TOPIC,
   type GoLiveState,
-  type SessionEnd,
-  type SessionFact,
   STAGE_STATUS_TOPIC,
   type StageFact,
   TASK_EVENT_TOPICS,
@@ -39,12 +36,11 @@ export {
   type StepCall,
   StepError,
 } from "./port.js";
-export { GAME_ACT_CAPABILITY, SteerDesk, type SteerDeskOptions } from "./steer.js";
+export { SteerDesk, type SteerDeskOptions } from "./steer.js";
 export {
   answerText,
   CODE_TEXT,
   doneText,
-  endedText,
   failedText,
   shortTask,
   what,

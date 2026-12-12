@@ -16,7 +16,7 @@ function manifest(...parts: string[]): string {
 
 describe("extension discovery", () => {
   it("skips_the_examples_folder_unless_it_is_listed_itself", () => {
-    const real = manifest("minecraft");
+    const real = manifest("weather");
     const hello = manifest("examples", "hello");
     expect(findExtensionDirs(root)).toEqual([real]);
     expect(findExtensionDirs(join(root, "examples"))).toEqual([hello]);

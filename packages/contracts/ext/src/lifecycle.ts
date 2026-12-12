@@ -18,8 +18,6 @@ export const ExtExtensionInfoSchema = z
     version: z.string(),
     /** The extension's directory. */
     dir: z.string(),
-    /** The game a declared game adapter owns (manifest `game`), else `null`. */
-    game: z.string().nullable().default(null),
   })
   .meta({ id: "ExtExtensionInfo" });
 export type ExtExtensionInfo = z.output<typeof ExtExtensionInfoSchema>;

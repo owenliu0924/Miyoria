@@ -299,7 +299,7 @@ describe("pages under push", () => {
 
   it("the landing page's state and songs follow her", async () => {
     const stream = new Stream();
-    const status = { state: "idle", live: false, in_voice: false, game: null, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 }, days: [] };
+    const status = { state: "idle", live: false, in_voice: false, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 }, days: [] };
     const songs = { playing: null, upcoming: [], recent: [] };
     stubFetch([stream], (path) =>
       path === "/api/public/status" ? status : path === "/api/public/songs" ? songs : path === "/api/public/landing" ? undefined : undefined,

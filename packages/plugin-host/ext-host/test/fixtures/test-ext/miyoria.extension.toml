@@ -7,7 +7,7 @@ entry = "index.mjs"
 placement = "core"
 
 [permissions]
-events = ["custom.ok.*", "ext.other.*", "game.*"]
+events = ["custom.ok.*", "ext.other.*"]
 tools = true
 commands = true
 

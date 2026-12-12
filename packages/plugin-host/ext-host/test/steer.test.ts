@@ -70,7 +70,7 @@ afterEach(() => {
 const INIT = {
   protocol: 2,
   host: { name: "miyoria", version: "0" },
-  extension: { id: "t", version: "0", dir: "/", game: null },
+  extension: { id: "t", version: "0", dir: "/" },
   config: {},
   permissions: { events: [], tools: false, commands: false, network: [], input: [] },
 };
@@ -126,7 +126,7 @@ async function wire(ext: FakeExecutor, steerOverride?: boolean): Promise<Wired> 
   const published: TaskEvent[] = [];
   const proxy = new ProxyExecutor(
     peer,
-    { owner: "game.fake", name: "Fake", goals: [], guide: null },
+    { owner: "ext.fake", name: "Fake", goals: [], guide: null },
     {
       callTimeoutMs: 500,
       graceMs: 50,

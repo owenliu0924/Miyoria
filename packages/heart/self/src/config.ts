@@ -43,8 +43,6 @@ const SatisfySchema = z.object({
   salient_boredom: unit().default(0.05),
   /** ...and `curiosity`. */
   salient_curiosity: unit().default(0.02),
-  /** While she plays a game: `play` (and `boredom`) per hour. */
-  playing_per_hour: rate().default(0.5),
   /** While she is live: `attention` per hour. */
   streaming_per_hour: rate().default(0.5),
   /** While she is live, `rest` rises this much per hour. */

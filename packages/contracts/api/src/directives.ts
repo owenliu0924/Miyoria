@@ -24,9 +24,9 @@ export type DirectiveAuthority = z.output<typeof DirectiveAuthoritySchema>;
 /** What a rule applies to. Every field narrows it; a field left out does not. */
 export const DirectiveScopeSchema = z
   .object({
-    /** A capability or tool name, or a pattern (`game.*`, `*`). */
+    /** A capability or tool name, or a pattern (`stream.*`, `*`). */
     capability: z.string().optional(),
-    /** A word of what is being done: the game (`minecraft`), a goal, a target (`diamond`). */
+    /** A word of what is being done: the song (`lemon`), a goal, a target. */
     activity: z.string().optional(),
     context: ContextKeySchema.optional(),
     /** A person's stable handle. */
@@ -43,7 +43,7 @@ export const DirectiveRecordSchema = z
     authority: DirectiveAuthoritySchema,
     scope: DirectiveScopeSchema,
     effect: DirectiveEffectSchema,
-    /** In the issuer's words: 「不要玩 Minecraft」. */
+    /** In the issuer's words: 「今天不要開台」. */
     text: z.string(),
     /** `until_revoked` never expires. */
     expires: z.union([TimestampSchema, z.literal("until_revoked")]),

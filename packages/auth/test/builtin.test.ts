@@ -11,6 +11,7 @@ import {
   PANEL_ACCESS,
   PANEL_WRITE,
   RESTRICTED,
+  removedGameNodes,
   TRUSTED,
   USER,
 } from "../src/builtin.js";
@@ -58,18 +59,24 @@ describe("built-in roles", () => {
       const current = builtinRoles().find((r) => r.name === name) as RoleDefinition;
       const legacy = LEGACY_BUILTIN_GRANTS[name] ?? [];
       expect(legacy.length, name).toBeGreaterThan(0);
+      // Every version before this one still had the game nodes.
+      const withGames = [...current.grants, ...removedGameNodes(name)];
       for (const old of legacy) {
         // Only the step just before `tools.remind` already has the file node.
-        if (old.includes("tools.file") && !old.includes("tools.remind")) {
+        if (
+          old.includes("tools.file") &&
+          !old.includes("tools.remind") &&
+          !old.includes("work.bond")
+        ) {
           expect(old, name).toEqual(
-            current.grants.filter((g) => g !== "tools.remind" && g !== "work.bond"),
+            withGames.filter((g) => g !== "tools.remind" && g !== "work.bond"),
           );
         }
         expect(builtinStatus({ ...current, grants: [...old] }), name).toBe("upgrade");
       }
       // Before the file node, and before the web node (neither had `tools.remind` or `work.bond`).
       const minus = (...nodes: string[]) =>
-        current.grants.filter((g) => !nodes.includes(g) && g !== "work.bond");
+        withGames.filter((g) => !nodes.includes(g) && g !== "work.bond");
       expect(legacy, name).toContainEqual(minus("tools.file", "tools.remind"));
       expect(legacy, name).toContainEqual(minus("tools.web", "tools.file", "tools.remind"));
       expect(builtinStatus(current), name).toBe("current");
@@ -86,8 +93,11 @@ describe("built-in roles", () => {
     expect(allows(get(BLOCKED), "tools.remind")).toBe(false);
     for (const name of [ADMIN, MODERATOR, TRUSTED, USER]) {
       const current = get(name);
-      // As stored before `work.bond` (which came later), and before `tools.remind` on top.
-      const beforeWork = current.grants.filter((g) => g !== "work.bond");
+      // As stored before `work.bond` (which came later), and before `tools.remind` on top. Both
+      // versions still had the game nodes.
+      const beforeWork = [...current.grants, ...removedGameNodes(name)].filter(
+        (g) => g !== "work.bond",
+      );
       const without = beforeWork.filter((g) => g !== "tools.remind");
       // A role stored before the node existed is an earlier version of the role (and so is
       // upgraded) exactly when the role carries the node now; a role that never listed it
@@ -97,9 +107,12 @@ describe("built-in roles", () => {
       expect(builtinStatus({ ...current, grants: without }), name).toBe("upgrade");
       // No stored version lists it: older versions come from before it, and the current one is
       // never in the legacy lists.
-      // Only the version just before `work.bond` lists it.
+      // Only the versions from `work.bond` on list it.
+      const beforeGames = [...current.grants, ...removedGameNodes(name)];
       for (const old of LEGACY_BUILTIN_GRANTS[name] ?? []) {
-        if (!sameNodes(old, beforeWork)) expect(old, name).not.toContain("tools.remind");
+        if (!sameNodes(old, beforeWork) && !sameNodes(old, beforeGames)) {
+          expect(old, name).not.toContain("tools.remind");
+        }
         expect(builtinStatus({ ...current, grants: [...old] }), name).toBe("upgrade");
       }
     }
@@ -111,14 +124,31 @@ describe("built-in roles", () => {
     for (const name of [ADMIN, MODERATOR, TRUSTED, USER]) {
       const current = get(name);
       expect(allows(current, "work.bond"), name).toBe(true);
-      const without = current.grants.filter((g) => g !== "work.bond");
+      const without = [...current.grants, ...removedGameNodes(name)].filter(
+        (g) => g !== "work.bond",
+      );
       expect(builtinStatus({ ...current, grants: without }), name).toBe("upgrade");
       for (const old of LEGACY_BUILTIN_GRANTS[name] ?? []) {
-        expect(old, name).not.toContain("work.bond");
+        if (!sameNodes(old, [...current.grants, ...removedGameNodes(name)])) {
+          expect(old, name).not.toContain("work.bond");
+        }
       }
     }
     expect(allows(get(RESTRICTED), "work.bond")).toBe(false);
     expect(allows(get(BLOCKED), "work.bond")).toBe(false);
+  });
+
+  test("a_stored_role_from_before_the_games_were_removed_is_upgraded", () => {
+    const roles = builtinRoles();
+    const get = (n: string) => roles.find((r) => r.name === n) as RoleDefinition;
+    for (const name of [ADMIN, MODERATOR, TRUSTED, USER]) {
+      const current = get(name);
+      expect(current.grants, name).not.toContain("game.status");
+      expect(current.grants, name).not.toContain("game.suggest");
+      const before = [...current.grants, ...removedGameNodes(name)];
+      expect(builtinStatus({ ...current, grants: before }), name).toBe("upgrade");
+    }
+    expect(removedGameNodes(RESTRICTED)).toEqual([]);
   });
 
   test("members_may_send_files", () => {

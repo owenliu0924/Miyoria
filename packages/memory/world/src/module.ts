@@ -4,7 +4,6 @@ import {
   interval,
   type Module,
   type ModuleContext,
-  type ServiceLookup,
   withTimeout,
 } from "@miyoria/runtime/kernel";
 import { SettingsStoreKey } from "@miyoria/store";
@@ -53,8 +52,6 @@ const STORE_TIMEOUT_MS = 5_000;
 export interface WorldModuleOptions {
   /** The profile's `interests` (games she likes to hear about). */
   interests?: readonly string[];
-  /** Name of the game she is playing; the core wires it to the game module. */
-  game?: (services: ServiceLookup) => string | null;
   /** Replaces the time source (default: the module context's clock). */
   clock?: Clock;
 }
@@ -65,13 +62,12 @@ export class WorldView implements WorldState {
     private readonly engine: WorldEngine,
     private readonly signals: () => Signals,
     private readonly clock: Clock,
-    private readonly game: () => string | null,
     /** The ActivityManager's snapshot, when it runs (her own situation comes from it). */
     private readonly activity: () => ActivitySnapshot | null = () => null,
   ) {}
 
   snapshot(): WorldSnapshot {
-    return this.engine.snapshot(this.clock.now(), this.signals(), this.game(), this.activity());
+    return this.engine.snapshot(this.clock.now(), this.signals(), this.activity());
   }
 
   person(account: AccountRef): PersonPresence | null {
@@ -145,19 +141,10 @@ export class WorldModule implements Module {
         cares: (person) => heart.cares(person) >= CARES_THRESHOLD,
       };
     };
-    const gameOf = this.#options.game;
-    const game = () => {
-      try {
-        return gameOf ? gameOf(ctx.services) : null;
-      } catch {
-        return null;
-      }
-    };
     const view = new WorldView(
       engine,
       signals,
       clock,
-      game,
       () => ctx.services.get(ActivityManagerKey)?.snapshot() ?? null,
     );
     ctx.provide(WorldStateKey, view);

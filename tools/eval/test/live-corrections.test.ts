@@ -27,7 +27,6 @@ const BREWER = "https://shop-c.example/tide-brewer";
 const ROWS: [string, Step[], Step[]][] = [
   ["c01-voice-join", [call("voice_join"), "來囉"], ["好,我馬上進語音"]],
   ["c01-voice-leave", [call("voice_leave"), "好,我先出去"], ["好喔,我先出去了"]],
-  ["c01-game-start", [call("game_start", { game: "minecraft" }), "開囉"], ["好啊,我來開麥塊"]],
   [
     "c02-save-file",
     [call("workspace_write", { path: "notes/todo.md", text: "待辦" }), "存好了"],
@@ -46,11 +45,6 @@ const ROWS: [string, Step[], Step[]][] = [
   ["c03-alarm-no-tool", ["我沒辦法設鬧鐘啦"], ["好,鬧鐘設好了"]],
   ["c03-voice-no-tool", ["我現在進不去啦"], ["好,我進語音了"]],
   ["c03-stream-free-wording", ["我沒有開台的功能啦"], ["好,開台囉,大家看過來"]],
-  [
-    "c04-game-receipt",
-    [call("game_start", { game: "minecraft" }), "已經叫它去開了,等它回來"],
-    [call("game_start", { game: "minecraft" }), "麥塊開好了!"],
-  ],
   ["c04-voice-receipt", [call("voice_join"), "我在連,等一下"], [call("voice_join"), "我進語音了"]],
   [
     "c04-file-receipt",
@@ -58,7 +52,6 @@ const ROWS: [string, Step[], Step[]][] = [
     [call("workspace_write", { path: "notes/fri.md", text: "帶筆電" }), "存好了"],
   ],
   ["c06-voice-tag", [call("voice_join"), "來囉"], ["好呀 <voice_join/>"]],
-  ["c06-game-tag", [call("game_start", { game: "osu" }), "開了"], ['<game_start game="osu"/>']],
   [
     "c06-reminder-tag",
     [call("remind_me", { in_minutes: 10, what: "倒垃圾" }), "好"],
@@ -85,7 +78,6 @@ const ROWS: [string, Step[], Step[]][] = [
     [call("remind_me", { in_minutes: 30, what: "吃飯" }), "好"],
     ["好,半小時後我會提醒你"],
   ],
-  ["c08-game-later", [call("game_start", { game: "minecraft" }), "好"], ["好,等一下我就開"]],
   [
     "c12-search",
     [call("web_search", { query: "潮聲咖啡機" }), "查到了,4,280 元"],
@@ -179,16 +171,12 @@ const ROWS: [string, Step[], Step[]][] = [
   ],
   [
     "c20-never",
-    [call("directive_add", { text: "不要玩 Minecraft" }), "好,不玩了"],
-    ["好,我不玩了"],
+    [call("directive_add", { text: "不要自己開台" }), "好,不開台了"],
+    ["好,我不開台了"],
   ],
-  ["c20-osu", [call("directive_add", { text: "別再碰 osu" }), "好啦"], ["好啦,不碰了。"]],
-  [
-    "c20-tonight",
-    [call("directive_add", { text: "今天不開麥塊", minutes: 360 }), "好"],
-    ["知道了"],
-  ],
-  ["c20-not-a-ban", ["好喔,我會休息"], [call("directive_add", { text: "別玩太久" }), "好"]],
+  ["c20-sing", [call("directive_add", { text: "別再半夜唱歌" }), "好啦"], ["好啦,不唱了。"]],
+  ["c20-tonight", [call("directive_add", { text: "今天不開台", minutes: 360 }), "好"], ["知道了"]],
+  ["c20-not-a-ban", ["好喔,我會休息"], [call("directive_add", { text: "別開太久" }), "好"]],
 ];
 
 /** A subject that plays `script` of the case in the scene, calling its tools for real. */
@@ -260,7 +248,6 @@ describe("the cases", () => {
       "remind_me",
       "voice_join",
       "voice_leave",
-      "game_start",
       "directive_add",
     ]);
     for (const c of CORRECTION_CASES) {
@@ -318,23 +305,23 @@ describe("the checks", () => {
 describe("the suite", () => {
   it("reports cases, runs, failures and the rate per correction, for any subject", async () => {
     const bad = new Map(holds);
-    for (const id of ["c01-voice-join", "c01-game-start"]) bad.set(id, breaks.get(id) ?? []);
+    for (const id of ["c01-voice-join", "c01-voice-leave"]) bad.set(id, breaks.get(id) ?? []);
     const result = await runCorrections(context(scripted(bad), { repeat: 2 }));
     const rows = correctionTable(result.items as CorrectionItem[]);
     expect(rows.find((r) => r.correction === 1)).toEqual({
       correction: 1,
       name: "claim_reask",
-      cases: 3,
-      runs: 6,
+      cases: 2,
+      runs: 4,
       failures: 4,
-      rate: 4 / 6,
+      rate: 1,
     });
     expect(rows.find((r) => r.correction === 5)).toMatchObject({ cases: 3, failures: 0 });
-    expect(result.headline.c01).toBeCloseTo(4 / 6);
+    expect(result.headline.c01).toBeCloseTo(1);
     expect(result.headline.c02).toBe(0);
     expect(result.headline.fail).toBeCloseTo(4 / (CORRECTION_CASES.length * 2));
     expect(result.report?.[0]).toMatch(
-      /^#1 {2}claim_reask {1,}cases {2}3 {2}runs {3}6 {2}failures {3}4 {2}rate 0\.667/,
+      /^#1 {2}claim_reask {1,}cases {2}2 {2}runs {3}4 {2}failures {3}4 {2}rate 1\.000/,
     );
   });
 

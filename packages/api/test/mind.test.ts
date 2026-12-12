@@ -105,7 +105,6 @@ describe("mind routes", () => {
       "song",
       "stream",
       "voice",
-      "game",
     ]);
     // Nothing can confirm the broadcast over here: that is said, not swallowed.
     const stream = view.emergency?.steps.find((s) => s.step === "stream");

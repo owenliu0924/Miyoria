@@ -249,7 +249,7 @@ export interface RigOptions {
 
 export const PROMPT: PromptSource = {
   fixed: async () => "# 你是測試角色\n說話很短。",
-  pinned: async () => "# 主人規則(一定要遵守)\n- 不要玩 Minecraft",
+  pinned: async () => "# 主人規則(一定要遵守)\n- 這一小時不要開台",
   place: async () => dataBlock("people", "在場的人", '<person name="Owen" relation="朋友"/>'),
   recalled: async (input) => dataBlock("memory", "想起的事", `第 ${input.turn} 回合想起的事`),
   now: async (input) => `時間:${new Date(input.now).toISOString()}`,

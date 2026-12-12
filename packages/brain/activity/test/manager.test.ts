@@ -16,7 +16,7 @@ const LIVE: ActivityRequest = {
   guild: GUILD,
   source: null,
 };
-const MC: ActivityRequest = { type: "start", activity: "game", target: "minecraft", goal: null };
+const CHATTING: ActivityRequest = { type: "start", activity: "chatting", target: null, goal: null };
 
 afterEach(() => {
   vi.useRealTimers();
@@ -385,85 +385,37 @@ describe("broadcast through the hub (obs_hub)", () => {
 });
 
 describe("activity", () => {
-  it("game start answers at once, never starts twice, and notices when it is up", async () => {
-    const w = new FakeWorld({ launchMs: 60 });
-    const a = await w.service.request(w.transition(MC));
-    const b = await w.service.request(w.transition(MC));
+  it("start answers at once, is idempotent, and stop ends it", async () => {
+    const w = new FakeWorld();
+    const a = await w.service.request(w.transition(CHATTING));
     expect(a.status).toBe("started");
-    expect(b).toEqual({
-      status: "already",
-      task: a.status === "started" ? a.task : null,
-      resource: "activity",
-    });
-    expect(w.service.snapshot().activity).toMatchObject({
-      type: "game",
-      target: "minecraft",
-      phase: "starting",
-    });
     await settle(w, a.status === "started" ? a.task : null);
-    expect(w.starts).toBe(1);
-    expect(w.service.snapshot().activity).toMatchObject({ type: "game", phase: "running" });
-    expect(w.published(Events.AgentNotice).at(-1)?.text).toBe("Minecraft 開好了,已經開始玩。");
+    expect(w.service.snapshot().activity).toMatchObject({ type: "chatting", phase: "running" });
+    expect(w.published(Events.AgentNotice).at(-1)?.text).toBe("開始聊天了。");
+    const b = await w.service.request(w.transition(CHATTING));
+    expect(b).toEqual({ status: "already", task: null, resource: "activity" });
     expect(w.published(Events.ActivityStarted).length).toBe(1);
-  });
-
-  it("a game start ends with its step, without waiting for the session event", async () => {
-    const w = new FakeWorld({ launchMs: 20 });
-    w.sessionEvent = false;
-    const a = await w.service.request(w.transition(MC));
-    await settle(w, a.status === "started" ? a.task : null);
-    expect(w.service.task(a.status === "started" ? a.task : "")?.status).toBe("done");
-    expect(w.service.snapshot().activity).toMatchObject({ type: "game", phase: "running" });
-    expect(w.published(Events.AgentNotice).at(-1)?.text).toBe("Minecraft 開好了,已經開始玩。");
-  });
-
-  it("stop while the game is still launching cancels the launch", async () => {
-    const w = new FakeWorld({ launchMs: 200 });
-    const start = await w.service.request(w.transition(MC));
-    const stop = await w.service.request(w.transition({ type: "stop", activity: "game" }));
-    expect(stop.status).toBe("queued");
-    await settle(w, stop.status === "queued" ? stop.task : null);
-    expect(w.service.task(start.status === "started" ? start.task : "")?.failure?.code).toBe(
-      "superseded",
-    );
-    expect(w.starts).toBe(0);
+    const stop = await w.service.request(w.transition({ type: "stop", activity: null }));
+    await settle(w, stop.status === "started" ? stop.task : null);
     expect(w.service.snapshot().activity.type).toBe("idle");
+    const again = await w.service.request(w.transition({ type: "stop", activity: null }));
+    expect(again).toMatchObject({ status: "already", task: null });
   });
 
-  it("a disconnect fails the activity, tells whoever started it, and clears on the next request", async () => {
+  it("browsing shows what she reads until she stops it", async () => {
     const w = new FakeWorld();
-    const start = await w.service.request(w.transition(MC));
-    await settle(w, start.status === "started" ? start.task : null);
-    w.disconnect();
-    const snap = w.service.snapshot();
-    expect(snap.activity).toMatchObject({
-      type: "game",
-      phase: "failed",
-      failure: { code: "disconnected" },
-    });
-    expect(w.published(Events.AgentNotice).at(-1)).toMatchObject({
-      ok: false,
-      code: "disconnected",
-      context: CHAT,
-    });
-    expect(w.published(Events.ActivityFailed).at(-1)?.code).toBe("disconnected");
-    const again = await w.service.request(w.transition(MC));
-    await settle(w, again.status === "started" ? again.task : null);
-    expect(w.service.snapshot().activity).toMatchObject({ phase: "running" });
-  });
-
-  it("a failing launch holds failed(reason) with the code", async () => {
-    const w = new FakeWorld();
-    w.failNext.set(
-      "game.start",
-      Object.assign(new Error("Minecraft 開不起來:找不到 Prism"), { name: "GameError" }),
+    const start = await w.service.request(
+      w.transition({ type: "start", activity: "browse", target: "example.com", goal: null }),
     );
-    const r = await w.service.request(w.transition(MC));
-    await settle(w, r.status === "started" ? r.task : null);
+    await settle(w, start.status === "started" ? start.task : null);
     expect(w.service.snapshot().activity).toMatchObject({
-      phase: "failed",
-      failure: { code: "precondition", detail: expect.stringContaining("Prism") },
+      type: "browse",
+      target: "example.com",
+      phase: "running",
     });
+    const stop = await w.service.request(w.transition({ type: "stop", activity: "browse" }));
+    await settle(w, stop.status === "started" ? stop.task : null);
+    expect(w.service.snapshot().activity.type).toBe("idle");
   });
 
   it("browse needs the web; chatting needs no driver", async () => {
@@ -473,9 +425,7 @@ describe("activity", () => {
       w.transition({ type: "start", activity: "browse", target: "threads", goal: null }),
     );
     expect(browse).toMatchObject({ status: "refused", code: "precondition" });
-    const chat = await w.service.request(
-      w.transition({ type: "start", activity: "chatting", target: null, goal: null }),
-    );
+    const chat = await w.service.request(w.transition(CHATTING));
     await settle(w, chat.status === "started" ? chat.task : null);
     expect(w.service.snapshot().activity).toMatchObject({ type: "chatting", phase: "running" });
   });
@@ -490,37 +440,33 @@ describe("activity", () => {
 });
 
 describe("mutex and cancellation", () => {
+  const to = (channel: string): ActivityRequest => ({ ...JOIN, channel, follow: null });
+
   it("tasks on one resource run one at a time, in order", async () => {
-    const w = new FakeWorld({ launchMs: 40 });
-    const order: string[] = [];
-    const a = await w.service.request(w.transition(MC));
-    const b = await w.service.request(
-      w.transition({ type: "start", activity: "game", target: "osu", goal: null }),
-    );
+    const w = new FakeWorld({ latency: 20 });
+    const a = await w.service.request(w.transition(to("v1")));
+    const b = await w.service.request(w.transition(to("v2")));
     expect(b.status).toBe("queued");
     await settle(w, b.status === "queued" ? b.task : null);
-    for (const c of w.calls) order.push(`${c.capability}:${String(c.args.game ?? "")}`);
-    expect(order).toEqual(["game.start:minecraft", "game.stop:", "game.start:osu"]);
+    const order = w.calls.map((c) => `${c.capability}:${String(c.args.channel ?? "")}`);
+    expect(order).toEqual(["voice.join:v1", "voice.leave:", "voice.join:v2"]);
     expect(w.service.task(a.status === "started" ? a.task : "")?.status).toBe("done");
   });
 
   it("an aborted signal cancels the task while it is queued", async () => {
-    const w = new FakeWorld({ launchMs: 40 });
-    await w.service.request(w.transition(MC));
+    const w = new FakeWorld({ latency: 20 });
+    await w.service.request(w.transition(to("v1")));
     const controller = new AbortController();
-    const b = await w.service.request(
-      w.transition({ type: "start", activity: "game", target: "osu", goal: null }),
-      controller.signal,
-    );
+    const b = await w.service.request(w.transition(to("v2")), controller.signal);
     controller.abort();
     await settle(w, b.status === "queued" ? b.task : null);
     expect(w.service.task(b.status === "queued" ? b.task : "")?.failure?.code).toBe("cancelled");
-    expect(w.count("game.start")).toBe(1);
+    expect(w.count("voice.join")).toBe(1);
   });
 
   it("cancel() ends a running task", async () => {
-    const w = new FakeWorld({ launchMs: 500 });
-    const r = await w.service.request(w.transition(MC));
+    const w = new FakeWorld({ latency: 500 });
+    const r = await w.service.request(w.transition(JOIN));
     const id = r.status === "started" ? r.task : "";
     expect(w.service.cancel(id, "test")).toBe(true);
     await settle(w, id);
@@ -547,6 +493,21 @@ describe("scene override", () => {
 });
 
 describe("router", () => {
+  /** The routed capability's own executor: the fake world's step, as the gate would run it. */
+  const step =
+    (w: FakeWorld, capability: string) =>
+    (run: DirectRun): Promise<ActionResult> =>
+      w.run({
+        capability,
+        args: { guild: GUILD },
+        principal: Principals.self(CHAT),
+        why: "",
+        turn: null,
+        task: run.task ?? "",
+        signal: run.signal,
+        primary: null,
+      });
+
   function routed(
     w: FakeWorld,
     requests: ActivityRequest[],
@@ -555,7 +516,7 @@ describe("router", () => {
   ): RoutedCall {
     return {
       capability: {
-        name: "game.start",
+        name: "stream.start",
         summary: "",
         risk: "medium",
         args: null as never,
@@ -566,40 +527,23 @@ describe("router", () => {
       requests,
       request: {
         principal: Principals.user(OWEN, CHAT),
-        capability: "game.start",
+        capability: "stream.start",
         args: {},
-        why: "想玩",
+        why: "想開台",
         turn: "t9",
       },
       decision: null as never,
       wait,
       signal: undefined,
-      execute:
-        execute ??
-        ((run) =>
-          w.run({
-            capability: "game.start",
-            args: { game: "minecraft" },
-            principal: Principals.self(CHAT),
-            why: "",
-            turn: null,
-            task: run.task ?? "",
-            signal: run.signal,
-            primary: null,
-          })),
+      execute: execute ?? step(w, "stream.start"),
     };
   }
 
   it("detach answers once accepted, with the task id; the notice goes to her turn", async () => {
-    const w = new FakeWorld({ launchMs: 30 });
-    const result = await w.service.route(routed(w, [MC], false));
+    const w = new FakeWorld();
+    const result = await w.service.route(routed(w, [LIVE], false));
     expect(result.text).toMatch(/開始了\(task .{6}\)/);
-    await until(
-      () =>
-        w.service.snapshot().activity.type === "game" &&
-        w.service.snapshot().activity.type !== "idle" &&
-        w.starts === 1,
-    );
+    await until(() => w.service.snapshot().broadcast.type === "live");
     await until(() => w.published(Events.AgentNotice).length > 0);
     expect(w.published(Events.AgentNotice)[0]).toMatchObject({
       turn: "t9",
@@ -609,31 +553,20 @@ describe("router", () => {
   });
 
   it("wait resolves with the outcome and rethrows the executor's own error", async () => {
-    const w = new FakeWorld({ launchMs: 10 });
+    const w = new FakeWorld();
     w.primaries = true;
-    const ok = await w.service.route(routed(w, [MC], true));
-    expect(ok.text).toContain("開始玩");
+    const ok = await w.service.route(routed(w, [LIVE], true));
+    expect(ok.text).toContain("開台");
     expect(w.published(Events.AgentNotice)).toHaveLength(0); // the waiting caller gets the answer
     const stop = await w.service.route(
-      routed(w, [{ type: "stop", activity: "game" }], true, (run) =>
-        w.run({
-          capability: "game.stop",
-          args: {},
-          principal: Principals.self(CHAT),
-          why: "",
-          turn: null,
-          task: run.task ?? "",
-          signal: run.signal,
-          primary: null,
-        }),
-      ),
+      routed(w, [{ type: "stop_live" }], true, step(w, "stream.stop")),
     );
-    expect(stop.text).toContain("停止");
+    expect(stop.text).toContain("關台");
     const failing = new Error("boom");
-    failing.name = "GameError";
+    failing.name = "ExecutorError";
     await expect(
       w.service.route(
-        routed(w, [MC], true, async () => {
+        routed(w, [LIVE], true, async () => {
           throw failing;
         }),
       ),

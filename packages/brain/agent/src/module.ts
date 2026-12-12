@@ -61,7 +61,7 @@ const SETTINGS_LOAD_TIMEOUT_MS = 5_000;
  * talkativeness here for a while, offered as the `channel_activeness` tool) in the actuator
  * registry. Provides `TurnFocusViewKey` (whom each turn in flight answers, for voice barge-in),
  * `SavedPromptsKey` (the prompt archive the panel reads), `TurnSilencerKey` (the emergency stop),
- * `PromiseBookKey` (her commitments, which the memory's segment pass records) and, with `[modules.agent.work] enabled`, `WorkLaneKey`: the game director's driven tasks.
+ * `PromiseBookKey` (her commitments, which the memory's segment pass records) and, with `[modules.agent.work] enabled`, `WorkLaneKey`: tasks an owner drives step by step.
  */
 export class AgentModule implements Module {
   static readonly ID = "agent";
@@ -213,8 +213,8 @@ export class AgentModule implements Module {
   }
 
   /**
-   * The work lane (v4 §4.3), provided as `WorkLaneKey`: the game director drives its tasks there
-   * step by step and keeps what it learned in it. Her own long tasks are the new runner's
+   * The work lane (v4 §4.3), provided as `WorkLaneKey`: an owner drives its tasks there step by
+   * step and keeps what it learned in it. Her own long tasks are the new runner's
    * sub-agent jobs (`delegate`).
    */
   #startLane(ctx: ModuleContext): void {

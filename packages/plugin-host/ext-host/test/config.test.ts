@@ -1,12 +1,8 @@
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { Config, ConfigError } from "@miyoria/runtime/kernel";
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_HOST_GAME_ADAPTERS,
-  ExtensionManifest,
   extensionSettings,
-  findExtensionDirs,
   grantedPermissions,
   hostConfigFromConfig,
   type Permissions,
@@ -32,27 +28,6 @@ describe("config", () => {
     expect(dirs[0]).toBe(join("/base", "a"));
     expect(runtimeCommand(host, "node")).toBe("node");
     expect(hostConfigFromConfig(Config.fromValue({})).dirs).toEqual(["extensions"]);
-    // The first-party game adapters, unless the owner says otherwise.
-    expect(host.host_game_adapters).toEqual(["miyoria.minecraft", "miyoria.neuro"]);
-    const none = Config.fromToml("[modules.extensions]\nhost_game_adapters = []");
-    expect(hostConfigFromConfig(none).host_game_adapters).toEqual([]);
-  });
-
-  it("the default host_game_adapters are exactly the game adapters in extensions/", () => {
-    const root = join(
-      dirname(fileURLToPath(import.meta.url)),
-      "..",
-      "..",
-      "..",
-      "..",
-      "extensions",
-    );
-    const adapters = findExtensionDirs(root)
-      .map((dir) => ExtensionManifest.load(dir))
-      .filter((m) => m.kind.includes("game-adapter"))
-      .map((m) => m.id)
-      .sort();
-    expect(adapters).toEqual([...DEFAULT_HOST_GAME_ADAPTERS].sort());
   });
 
   it("settings_split_and_grants", () => {
@@ -61,7 +36,7 @@ describe("config", () => {
       enabled = false
       greeting = "hi"
       [extensions."x.y".permissions]
-      events = ["game.*"]
+      events = ["stage.*"]
       tools = false
       input = ["mouse"]
     `);
@@ -69,14 +44,14 @@ describe("config", () => {
     expect(s.enabled).toBe(false);
     expect(s.config).toEqual({ greeting: "hi" });
     const declared: Permissions = {
-      events: ["game.*", "agent.*"],
+      events: ["stage.*", "agent.*"],
       tools: true,
       commands: true,
       network: ["localhost:1"],
       input: ["mouse", "keyboard"],
     };
     let g = grantedPermissions(s, declared);
-    expect(g.events).toEqual(["game.*"]);
+    expect(g.events).toEqual(["stage.*"]);
     expect(!g.tools && g.commands).toBe(true);
     expect(g.network).toEqual(["localhost:1"]);
     expect(g.input).toEqual(["mouse"]);

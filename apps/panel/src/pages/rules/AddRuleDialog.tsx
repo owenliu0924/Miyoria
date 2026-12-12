@@ -71,7 +71,7 @@ export function AddRuleDialog({ onClose }: { onClose: () => void }) {
           }}
         >
           <Field label="規則" htmlFor={`${id}-t`}>
-            <Input id={`${id}-t`} value={text} onChange={(e) => setText(e.target.value)} placeholder="不要玩 Minecraft" autoFocus />
+            <Input id={`${id}-t`} value={text} onChange={(e) => setText(e.target.value)} placeholder="不要唱歌" autoFocus />
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="效果" htmlFor={`${id}-e`}>
@@ -105,10 +105,10 @@ export function AddRuleDialog({ onClose }: { onClose: () => void }) {
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="動作" htmlFor={`${id}-c`}>
-              <Input id={`${id}-c`} className="font-mono" value={capability} onChange={(e) => setCapability(e.target.value)} placeholder="game.*" spellCheck={false} />
+              <Input id={`${id}-c`} className="font-mono" value={capability} onChange={(e) => setCapability(e.target.value)} placeholder="sing.*" spellCheck={false} />
             </Field>
             <Field label="活動" htmlFor={`${id}-a`}>
-              <Input id={`${id}-a`} value={activity} onChange={(e) => setActivity(e.target.value)} placeholder="minecraft" spellCheck={false} />
+              <Input id={`${id}-a`} value={activity} onChange={(e) => setActivity(e.target.value)} placeholder="singing" spellCheck={false} />
             </Field>
           </div>
           {question && (

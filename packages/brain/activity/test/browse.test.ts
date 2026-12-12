@@ -2,23 +2,11 @@
 // web reading. It shows while she searches or reads on her own and ends a while after her last
 // page, so the public page and the stage can tell what she is doing.
 
-import {
-  type ActivityRequest,
-  Events,
-  type Principal,
-  Principals,
-  toTimestamp,
-} from "@miyoria/types";
+import { Events, type Principal, Principals, toTimestamp } from "@miyoria/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHAT, FakeWorld, OWEN, until } from "./fake.js";
 
 const IDLE_MS = 60;
-const MC: ActivityRequest = { type: "start", activity: "game", target: "minecraft", goal: null };
-
-function playing(w: FakeWorld): boolean {
-  const a = w.service.snapshot().activity;
-  return a.type === "game" && a.phase === "running";
-}
 
 function world(): FakeWorld {
   return new FakeWorld({ config: { browse_idle_ms: IDLE_MS } });
@@ -74,20 +62,20 @@ describe("browsing", () => {
     expect(w.service.snapshot().activity.type).toBe("idle");
   });
 
-  it("a search for someone else, a refused one, or one during a game is not her browsing", async () => {
+  it("a search for someone else, a refused one, or one during a song is not her browsing", () => {
     const w = world();
     decided(w, "web.search", { query: "天氣" }, Principals.user(OWEN, CHAT));
     decided(w, "web.search", { query: "天氣" }, Principals.self(CHAT), false);
     decided(w, "economy.look", { query: "x" });
     expect(w.service.snapshot().activity.type).toBe("idle");
-    const r = await w.service.request(w.transition(MC));
-    await until(() => playing(w));
-    decided(w, "web.search", { query: "苦力怕怎麼打" });
-    expect(w.service.snapshot().activity).toMatchObject({ type: "game", target: "minecraft" });
-    expect(r.status).toBe("started");
+    w.emit(Events.SingCue, { state: "started", song: "s1", title: "夜に駆ける" });
+    decided(w, "web.search", { query: "這首歌的歌詞" });
+    expect(w.service.snapshot().activity).toMatchObject({ type: "singing", target: "夜に駆ける" });
+    w.emit(Events.SingCue, { state: "ended", song: "s1" });
+    expect(w.service.snapshot().activity.type).toBe("idle");
   });
 
-  it("can be started and stopped on purpose; a game takes over", async () => {
+  it("can be started and stopped on purpose; chatting takes over", async () => {
     const w = world();
     const start = await w.service.request(
       w.transition({ type: "start", activity: "browse", target: "動畫新番", goal: null }),
@@ -103,22 +91,15 @@ describe("browsing", () => {
     expect(stop.status).toBe("started");
     await until(() => w.service.snapshot().activity.type === "idle");
 
-    decided(w, "web.search", { query: "osu 譜面" });
-    await w.service.request(w.transition(MC));
-    await until(() => playing(w));
-    await w.service.request(w.transition({ type: "stop", activity: "game" }));
-    // The game ended browsing too: she is idle, not back on the web.
-    await until(() => w.service.snapshot().activity.type === "idle");
-  });
-
-  it("a browse start while a game runs is refused", async () => {
-    const w = world();
-    await w.service.request(w.transition(MC));
-    await until(() => playing(w));
-    const browse = await w.service.request(
-      w.transition({ type: "start", activity: "browse", target: null, goal: null }),
+    decided(w, "web.search", { query: "動畫新番" });
+    expect(w.service.snapshot().activity.type).toBe("browse");
+    await w.service.request(
+      w.transition({ type: "start", activity: "chatting", target: null, goal: null }),
     );
-    expect(browse).toMatchObject({ status: "refused", code: "precondition" });
+    await until(() => w.service.snapshot().activity.type === "chatting");
+    await w.service.request(w.transition({ type: "stop", activity: null }));
+    // Chatting ended browsing: when it stops she is idle, not back on the web.
+    await until(() => w.service.snapshot().activity.type === "idle");
   });
 
   it("publishes the change so the stage and the public page see it", () => {

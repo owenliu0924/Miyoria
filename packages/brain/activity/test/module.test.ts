@@ -1,6 +1,6 @@
 // Module `activity` with the real actuator registry and gate port: her tool is routed through
 // the manager after the gate, the manager runs the capability as its task's step (`ctx.task`),
-// confirmations come from the bus, and the notice goes back to her turn.
+// and the notice goes back to her turn.
 
 import { ActuatorRegistry, ActuatorRegistryKey, defineCapability } from "@miyoria/gate/actions";
 import { ToolRegistry } from "@miyoria/llm/tools";
@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 describe("activity module", () => {
-  it("routes her game_start through the manager and tells her when it is up", async () => {
+  it("routes her stage_scene through the manager and tells her when it is done", async () => {
     const sup = new Supervisor();
     sups.push(sup);
     const tools = new ToolRegistry();
@@ -38,26 +38,20 @@ describe("activity module", () => {
     sup.services.provide("app", ActuatorRegistryKey, registry);
     const tasks: (string | null)[] = [];
     registry.register(
-      defineCapability<{ game?: string | null }>({
-        name: "game.start",
-        summary: "開始玩遊戲",
+      defineCapability<{ name?: string | null }>({
+        name: "stage.scene",
+        summary: "切換場景",
         risk: "low",
-        args: z.object({ game: z.string().nullish() }),
+        args: z.object({ name: z.string().nullish() }),
         permission: null,
-        tool: { name: "game_start", description: "玩遊戲。", properties: {} },
+        tool: { name: "stage_scene", description: "切換場景。", properties: {} },
         activity: (args) => [
-          { type: "start", activity: "game", target: args.game ?? "minecraft", goal: null },
+          { type: "scene_override", scene: args.name ?? "聊天", duration_ms: 60_000 },
         ],
-        async execute(args, ctx) {
+        async execute(_args, ctx) {
           tasks.push(ctx.task ?? null);
           await new Promise((resolve) => setTimeout(resolve, 20));
-          sup.bus.publish("game", Events.GameDirectorSession, {
-            state: "started",
-            game: args.game ?? "minecraft",
-            game_name: "Minecraft",
-            context: CTX,
-          });
-          return "她開始玩 Minecraft 了";
+          return "切好了";
         },
       }),
     );
@@ -70,7 +64,7 @@ describe("activity module", () => {
     await sup.startAll();
     expect(registry.routesActivity).toBe(true);
 
-    const answer = await tools.get("game_start")?.call(
+    const answer = await tools.get("stage_scene")?.call(
       {
         turn: "t1",
         context: CTX,
@@ -80,14 +74,12 @@ describe("activity module", () => {
         priority: "direct",
         signal: new AbortController().signal,
       },
-      {},
+      { name: "唱歌" },
     );
-    expect(answer).toMatch(/開始玩 Minecraft:開始了\(task/);
+    expect(answer).toMatch(/切到場景 唱歌:開始了\(task/);
     const manager = sup.services.require(ActivityManagerKey);
-    expect(manager.snapshot().activity).toMatchObject({ type: "game", phase: "starting" });
-    await vi.waitFor(() =>
-      expect(manager.snapshot().activity).toMatchObject({ type: "game", phase: "running" }),
-    );
+    expect(manager.snapshot().override).toMatchObject({ scene: "唱歌" });
+    await vi.waitFor(() => expect(manager.tasks(1)[0]?.status).toBe("done"));
     expect(tasks).toHaveLength(1);
     expect(tasks[0]).toBe(manager.tasks(1)[0]?.id);
     await vi.waitFor(() => expect(notices).toHaveLength(1));
@@ -95,7 +87,7 @@ describe("activity module", () => {
       turn: "t1",
       context: CTX,
       ok: true,
-      text: "Minecraft 開好了,已經開始玩。",
+      text: "切到場景 唱歌了。",
     });
 
     await sup.stopAll();

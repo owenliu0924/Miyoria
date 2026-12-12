@@ -74,7 +74,7 @@ function RolesBody({ s }: { s: SceneRolesState }) {
         <RoleRow key={r.role} r={r} scenes={s.scenes} disabled={disabled} />
       ))}
       <p className="text-xs text-muted-foreground">
-        開台、玩遊戲、暫離和下播時,導演會切到對應的場景(帶設定的轉場)。
+        開台、暫離和下播時,導演會切到對應的場景(帶設定的轉場)。
         {s.scenes.length === 0 ? "OBS 還沒回報場景。" : ""}
       </p>
     </CardContent>

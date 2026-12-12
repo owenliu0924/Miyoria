@@ -14,7 +14,7 @@ const SNAPSHOT: ActivitySnapshot = {
   at: AT,
   presence: { type: "in", channel: VOICE, since: AT },
   broadcast: { type: "live", guild: "g1", golive: true, obs: false, task: null, since: AT },
-  activity: { type: "game", target: "minecraft", phase: "running", task: "T1", failure: null, since: AT },
+  activity: { type: "browse", target: "example.com", phase: "running", task: "T1", failure: null, since: AT },
   override: { scene: "Intermission", until: "2026-11-02T12:30:00.000Z", by: "panel" },
   scene: "Intermission",
 };
@@ -36,7 +36,7 @@ const TASKS: ActivityTask[] = [
   {
     id: "T1",
     resource: "activity",
-    request: { type: "start", activity: "game", target: "minecraft", goal: null },
+    request: { type: "start", activity: "browse", target: "example.com", goal: null },
     by: "discord:1",
     turn: null,
     context: null,
@@ -44,7 +44,7 @@ const TASKS: ActivityTask[] = [
     created_at: AT,
     ended_at: AT,
     failure: null,
-    detail: "Minecraft 開好了",
+    detail: "網頁開好了",
   },
 ];
 
@@ -75,7 +75,7 @@ const LEDGER: LedgerView = {
     next_initiative_at: "2026-11-02T13:40:00.000Z",
     quiet_hours: { start_hour: 2, end_hour: 8, active: false },
     paused: false,
-    blocked: [{ capability: "game.start", reason: "Minecraft 沒開", until: null }],
+    blocked: [{ capability: "sing.start", reason: "歌單是空的", until: null }],
   },
   unanswered: [{ text: "你們看過鯨魚嗎", context: CTX, at: AT, status: "ignored" }],
 };
@@ -213,16 +213,16 @@ describe("Activity: what she is doing", () => {
     expect(within(state).getByText("語音 v1")).toBeInTheDocument();
     expect(within(state).getByText("直播中")).toBeInTheDocument();
     expect(within(state).getByText("Go Live · OBS 未開")).toBeInTheDocument();
-    expect(within(state).getByText("玩遊戲")).toBeInTheDocument();
-    expect(within(state).getByText("進行中 · minecraft")).toBeInTheDocument();
+    expect(within(state).getByText("逛網站")).toBeInTheDocument();
+    expect(within(state).getByText("進行中 · example.com")).toBeInTheDocument();
     expect(within(state).getByText("Intermission")).toBeInTheDocument();
     expect(within(state).getByText(/暫時切換到/)).toBeInTheDocument();
 
     const tasks = await screen.findByRole("table", { name: "活動任務" });
     expect(within(tasks).getByText("開台")).toBeInTheDocument();
     expect(within(tasks).getByText("條件不足:OBS 沒開")).toBeInTheDocument();
-    expect(within(tasks).getByText("開始玩遊戲(minecraft)")).toBeInTheDocument();
-    expect(within(tasks).getByText("Minecraft 開好了")).toBeInTheDocument();
+    expect(within(tasks).getByText("開始逛網站(example.com)")).toBeInTheDocument();
+    expect(within(tasks).getByText("網頁開好了")).toBeInTheDocument();
     expect(within(tasks).getByRole("link", { name: "那回合的提示詞" })).toHaveAttribute(
       "href",
       "/activity?tab=prompts&turn=TURN1",
@@ -253,8 +253,8 @@ describe("Activity: the arbiter ledger", () => {
     expect(within(limits).getByText("現在不是")).toBeInTheDocument();
 
     const blocked = screen.getByRole("table", { name: "被擋住的能力" });
-    expect(within(blocked).getByText("game.start")).toBeInTheDocument();
-    expect(within(blocked).getByText("Minecraft 沒開")).toBeInTheDocument();
+    expect(within(blocked).getByText("sing.start")).toBeInTheDocument();
+    expect(within(blocked).getByText("歌單是空的")).toBeInTheDocument();
 
     const topics = screen.getByRole("list", { name: "沒人接的話題" });
     expect(within(topics).getByText("你們看過鯨魚嗎")).toBeInTheDocument();

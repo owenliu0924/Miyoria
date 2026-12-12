@@ -7,7 +7,7 @@
 // * `WorkingContextView`: what she knows right now, per-writer buckets.
 // * `DeliveryLedgerView`: what really reached someone, ack-only.
 // * `FactsModule` (`[modules.facts]`): runs them and provides `EventLogKey`,
-//   `WorkingContextKey`, `DeliveryLedgerKey` and `ActivityRecoveryKey`.
+//   `WorkingContextKey` and `DeliveryLedgerKey`.
 //
 // The contracts are in `@miyoria/types` (log-event.ts): other packages depend on those, not on
 // this one.
@@ -34,13 +34,6 @@ export {
   turnOf,
 } from "./log.js";
 export { FactsModule, type FactsModuleOptions } from "./module.js";
-export {
-  BOOT_KEY,
-  GAME_SESSION_SOURCE,
-  LIFECYCLE_SOURCE,
-  RESTORE_KEY_PREFIX,
-  recoverGame,
-  SHUTDOWN_KEY,
-} from "./recovery.js";
+export { BOOT_KEY, LIFECYCLE_SOURCE, SHUTDOWN_KEY } from "./recovery.js";
 export { type ReplayLine, toReplayLines } from "./replay.js";
 export { type Revision, RevisionBook } from "./revisions.js";

@@ -91,45 +91,45 @@ function capabilities(ran: Ran[]): Capability[] {
     ran.push({ capability, args });
     return "ok";
   };
-  const defaultGame = "minecraft";
+  const defaultSite = "wikipedia";
   return [
     defineCapability({
-      name: "game.start",
-      summary: "開始玩遊戲",
+      name: "browse.start",
+      summary: "開始逛網站",
       risk: "low",
-      args: z.object({ game: z.string().optional() }),
+      args: z.object({ site: z.string().optional() }),
       permission: null,
-      tool: { name: "game_start", description: "開始玩", properties: {} },
+      tool: { name: "browse_start", description: "開始逛", properties: {} },
       activity: (args) => [
-        { type: "start", activity: "game", target: args.game ?? defaultGame, goal: null },
+        { type: "start", activity: "browse", target: args.site ?? defaultSite, goal: null },
       ],
-      execute: (args) => record("game.start", args),
+      execute: (args) => record("browse.start", args),
     }),
     defineCapability({
-      name: "game.stop",
-      summary: "停止玩遊戲",
+      name: "browse.stop",
+      summary: "停止逛網站",
       risk: "low",
       args: z.object({}),
       permission: null,
-      tool: { name: "game_stop", description: "停止", properties: {} },
-      execute: (args) => record("game.stop", args),
+      tool: { name: "browse_stop", description: "停止", properties: {} },
+      execute: (args) => record("browse.stop", args),
     }),
     defineCapability({
-      name: "game.goal",
-      summary: "指定目標",
+      name: "browse.note",
+      summary: "記下想看的東西",
       risk: "low",
       args: z.object({ text: z.string() }),
       permission: null,
-      tool: { name: "game_goal", description: "目標", properties: {} },
-      execute: (args) => record("game.goal", args),
+      tool: { name: "browse_note", description: "記下", properties: {} },
+      execute: (args) => record("browse.note", args),
     }),
     defineCapability({
-      name: "game.act",
-      summary: "在遊戲裡做事",
+      name: "browse.act",
+      summary: "在網站上做事",
       risk: "low",
-      args: z.looseObject({ game: z.string() }),
+      args: z.looseObject({ site: z.string() }),
       permission: null,
-      execute: (args) => record("game.act", args),
+      execute: (args) => record("browse.act", args),
     }),
     defineCapability({
       name: "stream.start",
@@ -264,4 +264,4 @@ export function proposal(w: World, fields: Partial<NewProposal> & { what: string
 
 export const self = () => Principals.self(CTX);
 
-export const gameArgs = (fields: JsonObject = {}) => ({ game: "minecraft", ...fields });
+export const browseArgs = (fields: JsonObject = {}) => ({ site: "wikipedia", ...fields });

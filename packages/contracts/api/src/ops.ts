@@ -87,9 +87,9 @@ export const QueueItemInfoSchema = z
   .object({
     /** The queue's numeric item id, as a string (`"3"`). */
     id: z.string(),
-    /** Free-form, e.g. `chat`, `song`, `game_goal`. */
+    /** Free-form, e.g. `chat`, `song`. */
     kind: z.string(),
-    /** Where the request was made; `null` for requests from the API or a game. */
+    /** Where the request was made; `null` for requests from the API. */
     context: ContextKeySchema.nullable(),
     author: QueueAuthorSchema.nullable(),
     text: z.string(),
@@ -163,7 +163,7 @@ export type StreamAction = z.output<typeof StreamActionSchema>;
 /** One scene role: which OBS scene the scene director uses for it. */
 export const SceneRoleStateSchema = z
   .object({
-    /** `chat`, `game`, `brb`, `starting`, `ending` or one of the owner's roles. */
+    /** `chat`, `brb`, `starting`, `ending` or one of the owner's roles. */
     role: z.string(),
     /** Label of a built-in role, `null` for the owner's own roles. */
     label: z.string().nullable(),

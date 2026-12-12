@@ -2,7 +2,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   utimesSync,
@@ -249,19 +248,19 @@ describe("doctor --deep: builds", () => {
   it("flags_a_stale_extension_dist_with_the_update_fix", async () => {
     sdkFiles();
     write(
-      "extensions/examples/hello/miyoria.extension.toml",
-      'id = "miyoria.hello"\nruntime = "node"\nentry = "dist/index.js"',
+      "extensions/weather/miyoria.extension.toml",
+      'id = "acme.weather"\nruntime = "node"\nentry = "dist/index.js"',
     );
     write(
-      "extensions/examples/hello/package.json",
-      '{"name":"@miyoria/ext-hello","scripts":{"build":"tsc"}}',
+      "extensions/weather/package.json",
+      '{"name":"@acme/ext-weather","scripts":{"build":"tsc"}}',
       500,
     );
-    write("extensions/examples/hello/src/index.ts", "x", 10);
-    write("extensions/examples/hello/dist/index.js", "x", 300);
-    const toml = `[extensions."miyoria.hello"]\nenabled = true\n`;
+    write("extensions/weather/src/index.ts", "x", 10);
+    write("extensions/weather/dist/index.js", "x", 300);
+    const toml = `[extensions."acme.weather"]\nenabled = true\n`;
     const f = await buildChecks(input(toml, fakeDeps({})));
-    const ext = f.find((x) => x.what.includes("miyoria.hello"));
+    const ext = f.find((x) => x.what.includes("acme.weather"));
     expect(ext?.level).toBe("fail");
     expect(ext?.fix?.[0]).toContain("miyoria update");
   });

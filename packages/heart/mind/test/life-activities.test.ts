@@ -18,14 +18,13 @@ import {
 const T0 = Date.parse("2026-11-10T07:00:00.000Z"); // 15:00 at UTC+8
 const MIN = 60_000;
 
-/** What is registered in a running app today (web, sandbox, sing, game, economy). */
+/** What is registered in a running app today (web, sandbox, sing, economy). */
 const TODAY = new Set([
   "web.search",
   "web.read",
   "code.run",
   "sing.request",
   "sing.play",
-  "game.start",
   "economy.post_bounty",
   "chat.start",
   "chat.dm",
@@ -41,7 +40,6 @@ function situation(p: Partial<LifeSituation> = {}): LifeSituation {
     voicePeople: 0,
     done: new Map(),
     awakeMinutes: 9 * 60,
-    gameShare: 0.35,
     held: () => null,
     budgetOk: true,
     doing: null,
@@ -60,7 +58,6 @@ describe("the activity table", () => {
       "寫日記",
       "寫程式",
       "練歌",
-      "玩遊戲",
       "整理回憶",
       "經營",
       "關心人",
@@ -140,15 +137,15 @@ describe("the activity table", () => {
     expect(lifeOptions(wrote).map((o) => o.activity.id)).not.toContain("diary");
   });
 
-  it("caps games hardest: past the share of her waking day she does not start another", () => {
-    const game = lifeActivity("game");
-    expect(overShare(game, { count: 2, minutes: 180, last: null }, 9 * 60, 0.35)).toBeNull();
-    expect(overShare(game, { count: 3, minutes: 200, last: null }, 9 * 60, 0.35)).toBe(
-      "今天玩遊戲已經 3 小時 20 分,超過今天的 35%",
+  it("caps a row at its share of her waking day: past it she does not start another", () => {
+    const web = lifeActivity("browse");
+    expect(overShare(web, { count: 2, minutes: 60, last: null }, 9 * 60)).toBeNull();
+    expect(overShare(web, { count: 3, minutes: 200, last: null }, 9 * 60)).toBe(
+      "今天逛網路已經 3 小時 20 分,超過今天的 30%",
     );
     // Early in the day a share is of at least an hour.
-    expect(overShare(game, { count: 1, minutes: 30, last: null }, 10, 0.35)).toContain("30 分鐘");
-    expect(activityOfCapability("game.start")?.id).toBe("game");
+    expect(overShare(web, { count: 1, minutes: 30, last: null }, 10)).toContain("30 分鐘");
+    expect(activityOfCapability("web.search")?.id).toBe("browse");
     expect(activityOfCapability("chat.start")).toBeNull();
   });
 });

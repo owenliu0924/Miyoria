@@ -300,7 +300,7 @@ const OpenArgs = z.strictObject({
   question: z.string().trim().min(1).max(80),
   options: z.array(z.string().trim().min(1).max(24)).min(2).max(4).optional(),
   minutes: z.number().int().min(1),
-  settle_by: z.enum(["soup", "goal"]).optional(),
+  settle_by: z.enum(["soup"]).optional(),
 });
 type OpenArgs = z.output<typeof OpenArgs>;
 
@@ -319,11 +319,11 @@ export function openPredictionCapability(economy: EconomyService): Capability {
       name: "open_prediction",
       meta: { effect: "act", speed: "instant", group: "economy" },
       description:
-        `開一個預測讓大家押${cur}猜:你這場遊戲會怎麼樣、一件之後一定看得出結果的事。` +
+        `開一個預測讓大家押${cur}猜:一件之後一定看得出結果的事。` +
         `猜中的人平分大家押的${cur}(不是你出錢,抽 ${Math.round(c.prediction_rake * 100)}% 燒掉),沒人猜中就全部退回。` +
         `題目最多 80 字,截止最久 ${c.prediction_max_minutes} 分鐘,同時最多 ${c.predictions_open} 個。` +
         `settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中` +
-        `(猜中/沒猜中),goal 是你現在的遊戲目標做不做得到(做到/沒做到);這兩種押注 ${c.prediction_auto_close_minutes} 分鐘內截止,` +
+        `(猜中/沒猜中);這種押注 ${c.prediction_auto_close_minutes} 分鐘內截止,` +
         `看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),` +
         `結果由你公布(resolve_prediction),超過 ${c.prediction_expire_hours} 小時沒人公布會自動取消退回。${OWN}`,
       properties: {
@@ -343,8 +343,8 @@ export function openPredictionCapability(economy: EconomyService): Capability {
         },
         settle_by: {
           type: "string",
-          enum: ["soup", "goal"],
-          description: "讓它自己結算:soup 現在的海龜湯、goal 你現在的遊戲目標;不填就由你公布",
+          enum: ["soup"],
+          description: "讓它自己結算:soup 現在的海龜湯;不填就由你公布",
         },
       },
       required: ["question", "minutes"],

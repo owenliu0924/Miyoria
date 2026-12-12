@@ -20,19 +20,13 @@ export const PUBLIC_SONGS = ["public", "songs"] as const;
 
 export const STATE: Record<PublicState, { label: string; tone: Tone; pulse?: boolean }> = {
   singing: { label: `${HER}在唱歌`, tone: "brand", pulse: true },
-  playing: { label: `${HER}在玩遊戲`, tone: "success" },
   live: { label: `${HER}在直播`, tone: "brand", pulse: true },
   in_voice: { label: `${HER}在語音頻道`, tone: "success" },
   idle: { label: `${HER}現在閒著`, tone: "neutral" },
   offline: { label: `${HER}現在不在`, tone: "neutral" },
 };
 
-const GAMES: Record<string, string> = { minecraft: "Minecraft" };
-
 export function stateLabel(status: PublicStatus): string {
-  if (status.state === "playing" && status.game) {
-    return `${HER}在玩 ${GAMES[status.game] ?? status.game}`;
-  }
   return STATE[status.state].label;
 }
 

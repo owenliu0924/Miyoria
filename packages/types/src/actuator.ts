@@ -1,9 +1,9 @@
 // Who asks for an action, and the hook the scheduler uses to run gate-approved actions.
 //
-// Every action she can take (joining voice, going live, switching scenes, playing a game,
-// sending a DM, ...) is a capability of the actuator registry (`@miyoria/gate/actions`). Every call
-// carries a `Principal`: on whose behalf it runs. The gate decides on the principal, the
-// capability and its arguments only, never on chat text.
+// Every action she can take (joining voice, going live, switching scenes, sending a DM, ...) is a
+// capability of the actuator registry (`@miyoria/gate/actions`). Every call carries a `Principal`:
+// on whose behalf it runs. The gate decides on the principal, the capability and its arguments
+// only, never on chat text.
 
 import { type AccountRef, accountRefString, type ContextKey } from "./platform.js";
 import { serviceKey } from "./service-key.js";
@@ -13,7 +13,9 @@ import { serviceKey } from "./service-key.js";
  * - `user`: someone asked her in chat; a request she may decline.
  * - `command`: a slash command; with `override` her own judgment is skipped.
  * - `panel`: the admin panel / API.
- * - `director`: the game director's slow loop.
+ * - `director`: a director acting on its own: the ActivityManager's implied steps (OBS following
+ *   Go Live, the voice or stream step a transition needs), and before 2026-12 the game director's
+ *   slow loop (docs/archive/games.md).
  */
 export type PrincipalKind = "self" | "user" | "command" | "panel" | "director";
 

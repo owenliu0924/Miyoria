@@ -178,12 +178,12 @@ describe("the Floor's module", () => {
     await r.sup.stopAll();
   });
 
-  it("a notable game observation asks for the mic; an ambient one does not", async () => {
+  it("a notable observation of a claiming writer asks for the mic; an ambient one does not", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(T0);
     const r = await floorRig();
     const observation = (salience: "ambient" | "notable", key: string) => ({
-      source: "game.minecraft",
+      source: "live.pat",
       silent: salience === "ambient",
       salience,
       attention_key: key,
@@ -193,10 +193,10 @@ describe("the Floor's module", () => {
       from: null,
       context: voiceCtx("v1"),
     });
-    r.log.observe(observation("ambient", "game:tick"));
-    r.log.observe(observation("notable", "game:craft:stone_pickaxe"));
+    r.log.observe(observation("ambient", "pat:1"));
+    r.log.observe(observation("notable", "pat:2"));
     await vi.advanceTimersByTimeAsync(10);
-    expect(r.host.opened.map((i) => i.attention?.key)).toEqual(["game:craft:stone_pickaxe"]);
+    expect(r.host.opened.map((i) => i.attention?.key)).toEqual(["pat:2"]);
     await r.sup.stopAll();
   });
 
@@ -207,10 +207,10 @@ describe("the Floor's module", () => {
     const decision = await r.sup.services.require(ArbiterKey).submit(
       newImpulse(
         {
-          source: "game",
+          source: "notice",
           kind: "act",
           context: textCtx("c1"),
-          capability: "game.act",
+          capability: "stream.start",
           ttlMs: MIN,
           why: "",
         },
@@ -226,19 +226,23 @@ describe("the Floor's module", () => {
     vi.setSystemTime(T0);
     const store = new MemorySettingsStore();
     const first = await floorRig(null, store);
-    (first.sup.services.require(ArbiterKey) as ArbiterCore).gameClosed();
-    expect(first.sup.services.require(ArbiterKey).held?.("game.start")).not.toBeNull();
+    (first.sup.services.require(ArbiterKey) as ArbiterCore).hold(
+      "stream.start",
+      "先不要",
+      60 * MIN,
+    );
+    expect(first.sup.services.require(ArbiterKey).held?.("stream.start")).not.toBeNull();
     // No tick has passed (30 s): what is saved is written by the stop.
     expect(await store.get(STATE_PROFILE, STATE_KEY)).toBeNull();
     await first.sup.stopAll();
     const saved = (await store.get(STATE_PROFILE, STATE_KEY)) as {
       holds: { capability: string }[];
     };
-    expect(saved.holds.map((h) => h.capability)).toEqual(["game.start"]);
+    expect(saved.holds.map((h) => h.capability)).toEqual(["stream.start"]);
 
     await vi.advanceTimersByTimeAsync(MIN);
     const second = await floorRig(null, store);
-    expect(second.sup.services.require(ArbiterKey).held?.("game.start")).not.toBeNull();
+    expect(second.sup.services.require(ArbiterKey).held?.("stream.start")).not.toBeNull();
     await second.sup.stopAll();
   });
 
@@ -247,10 +251,10 @@ describe("the Floor's module", () => {
     await store.set(STATE_PROFILE, STATE_KEY, {
       ledger: {},
       producers: { seen: [[{ platform: "test", id: "a" }, 3]] },
-      holds: [{ capability: "game.start", reason: "x", until: Date.now() + 10 * MIN }],
+      holds: [{ capability: "stream.start", reason: "x", until: Date.now() + 10 * MIN }],
     });
     const r = await floorRig(null, store);
-    expect(r.sup.services.require(ArbiterKey).held?.("game.start")).not.toBeNull();
+    expect(r.sup.services.require(ArbiterKey).held?.("stream.start")).not.toBeNull();
     await r.sup.stopAll();
   });
 });
