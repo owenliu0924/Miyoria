@@ -328,11 +328,11 @@ function Moments() {
             <Her loop={HER.grass} className="ml-cut ml-cut-small" />
             <div className="ml-dc ml-dc-short ml-seq">
               <Msg who={NAME} me>
-                我在 Minecraft 蓋了一間房子！！雖然門是歪的
+                新歌練好了！！晚上唱給你們聽，雖然有一句還是會跑調
               </Msg>
             </div>
             <h3>
-              遊戲<small>自己決定要玩什麼</small>
+              唱歌<small>自己去練，練好了就唱</small>
             </h3>
           </article>
         </div>
@@ -555,7 +555,7 @@ export default function Landing({ discord, notice }: { discord: boolean; notice?
             <p className="ml-lede ml-fx" style={{ animationDelay: "0.35s" }}>
               一隻穿女僕裝的鯨魚。會跟你聊天、唱你點的歌，
               <br />
-              無聊的時候自己跑去玩 Minecraft。
+              無聊的時候自己去練新歌。
             </p>
             {notice && (
               <p role="alert" className="ml-notice">

@@ -1,7 +1,7 @@
 {
   "name": "@miyoria/sdk",
   "version": "0.3.0",
-  "description": "SDK for Miyoria extensions: JSON-RPC over stdio, tools, commands, events, prompts, game adapters",
+  "description": "SDK for Miyoria extensions: JSON-RPC over stdio, tools, commands, events, prompts, task executors",
   "type": "module",
   "engines": {
     "node": ">=22"

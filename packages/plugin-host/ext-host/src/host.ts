@@ -2,8 +2,6 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { GatedToolsKey } from "@miyoria/gate/actions";
-import { ToolRegistry } from "@miyoria/llm/tools";
 import {
   type Config,
   defineManifest,
@@ -213,11 +211,6 @@ export function discover(config: Config, baseDir: string = process.cwd()): Disco
         skipped.push({ dir, reason: `duplicate extension id \`${manifest.id}\`` });
         continue;
       }
-      const game = manifest.gameId();
-      if (game !== null && catalog.some((e) => e.spec.manifest.gameId() === game)) {
-        skipped.push({ dir, reason: `another extension already adapts game \`${game}\`` });
-        continue;
-      }
       const settings = extensionSettings(config, manifest.id);
       let schema: JsonValue | null = null;
       if (manifest.config.schema !== null) {
@@ -239,7 +232,6 @@ export function discover(config: Config, baseDir: string = process.cwd()): Disco
           owner: settings.envPass !== null,
         },
         runIn: settings.runIn,
-        hostAdapter: host.host_game_adapters.includes(manifest.id),
         secrets: settings.secrets,
         tools: settings.tools,
       };
@@ -281,10 +273,8 @@ export class ExtensionsModule implements Module {
   async start(ctx: ModuleContext): Promise<void> {
     const host = ctx.config(HostConfigSchema);
     ctx.provide(ExtensionCatalogKey, this.catalog);
-    // Game adapters' raw tools: the game director's capabilities use them, chat turns never.
-    ctx.provide(GatedToolsKey, new ToolRegistry());
-    // Task executors of activity-type extensions (game adapters): the core starts goals as tasks
-    // through them and learns how they ended from their task events (v2 §3.8).
+    // Task executors of extensions (`tasks.register`, owner `ext.<id>`): the core starts goals as
+    // tasks through them and learns how they ended from their task events (v2 §3.8).
     ctx.provide(TaskExecutorsKey, new TaskExecutorRegistry());
     if (host.dev) {
       const targets = this.catalog.entries.map((e) => ({

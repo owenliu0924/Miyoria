@@ -40,11 +40,7 @@ async function boot(store = new MemorySettingsStore(), config: JsonValue = { coa
   } as unknown as HeartPeople);
   sup.services.provide("app", PromptContributorsKey, contributors);
   await sup.register(new CommandsModule(), null, true);
-  await sup.register(
-    new WorldModule({ interests: ["Minecraft"], game: () => "Minecraft" }),
-    config,
-    true,
-  );
+  await sup.register(new WorldModule({ interests: ["Minecraft"] }), config, true);
   await sup.startAll();
   const salient = sup.bus.subscribe("world.salient");
   const world = sup.services.require(WorldStateKey);
@@ -86,7 +82,6 @@ describe("world module", () => {
     const p = h.world.person(acct("1"));
     expect(p).toMatchObject({ status: "online", person: "person-1" });
     expect(h.world.personById("person-1")?.voice?.channel).toBe("v1");
-    expect(h.world.snapshot().her.game).toBe("Minecraft");
 
     const [contributor] = h.contributors.all();
     if (!contributor) throw new Error("no world prompt contributor");

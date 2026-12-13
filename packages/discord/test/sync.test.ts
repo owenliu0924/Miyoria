@@ -210,10 +210,6 @@ const TREE = [
   "admin role whois",
   "channel activeness",
   "channel mode",
-  "game goal",
-  "game start",
-  "game status",
-  "game stop",
   "me call",
   "me checkin",
   "me feed",
@@ -298,7 +294,6 @@ describe("the slash surface", () => {
     expect(body.map((c) => c.name).sort()).toEqual([
       "admin",
       "channel",
-      "game",
       "help",
       "me",
       "miyo",

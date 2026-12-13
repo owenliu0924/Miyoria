@@ -70,7 +70,6 @@ class FakeWorld implements WorldState {
     golive: null,
     streaming: false,
     scene: null,
-    game: null,
   };
   members: string[] = [];
   snapshot(): WorldSnapshot {
@@ -232,23 +231,6 @@ describe("rule triggers", () => {
     h.publish(Events.SocialEvent, socialEvent("p1", "apology"));
     await settle(h);
     expect(value(h, "joy")).toBe(before);
-  });
-
-  it("dying in a game: 不甘心 and 怒; an advancement: 得意", async () => {
-    const h = await boot();
-    h.publish(
-      Events.GameAdapterEvent,
-      { type: "death", data: { text: "被苦力怕炸死" } },
-      { type: "game.minecraft.death" },
-    );
-    await vi.waitFor(() => expect(value(h, "frustration")).toBeGreaterThan(0.15));
-    expect(value(h, "anger")).toBeGreaterThan(0.05);
-    h.publish(
-      Events.GameAdapterEvent,
-      { type: "advancement", data: {} },
-      { type: "game.minecraft.event" },
-    );
-    await vi.waitFor(() => expect(value(h, "pride")).toBeGreaterThan(0.25));
   });
 
   it("a song finished: 得意, and praise right after is pride in the song; a song cut off: 哀 / 不甘心", async () => {

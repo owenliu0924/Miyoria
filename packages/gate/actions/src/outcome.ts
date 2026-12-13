@@ -43,7 +43,8 @@ export function ledgerSource(principal: Principal, turn: string | null): Impulse
     case "panel":
       return "panel";
     case "director":
-      return "game";
+      // The ActivityManager acting on its own (OBS following Go Live): a reaction to the world.
+      return "world";
     case "user":
       return "message";
     case "self":

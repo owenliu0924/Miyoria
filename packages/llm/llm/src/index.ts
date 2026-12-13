@@ -2,7 +2,7 @@
 //
 // * `ChatProvider` is implemented per API family; `OpenAiProvider` (kinds `openai-compatible`,
 //   `openai`, `deepseek`, `opencode`) ships here.
-// * `LlmRouter` maps a purpose (`chat`, `fast`, `summarizer`, `game`, `vision`, ...) to a
+// * `LlmRouter` maps a purpose (`chat`, `fast`, `summarizer`, `vision`, ...) to a
 //   fallback chain of `provider:model` references, tracks usage, cost and the budget.
 // * `LlmModule` (id `llm`) builds providers from `[llm]` through `ProviderFactory`s and
 //   provides the router as `LlmRouterKey`.

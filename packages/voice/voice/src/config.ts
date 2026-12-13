@@ -30,7 +30,7 @@ export const VoiceConfigSchema = z.object({
   asr_concurrency: z.number().int().nonnegative().default(2),
   /** ASR language hint (`zh`, ...). Default auto-detect. */
   asr_language: z.string().nullable().default(null),
-  /** Vocabulary hint for ASR (her name, nicknames, game terms). */
+  /** Vocabulary hint for ASR (her name, nicknames, song titles). */
   asr_prompt: z.string().nullable().default(null),
   /**
    * What ASR hears → what was said, applied to every transcript before anything reads it (`咪o` →

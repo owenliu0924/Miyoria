@@ -29,8 +29,6 @@ export const MODULE_IDS: readonly string[] = [
   "conversation",
   "reflect",
   "queue",
-  "game",
-  "game.chat",
   "sing",
   "mcp",
   "stage.link",

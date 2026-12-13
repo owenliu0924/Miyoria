@@ -16,7 +16,7 @@
 // - a glance (triage said one is due) waits for the same quiet as a line said to her, and a run
 //   for someone who called her takes it along;
 // - results and due timers wait until nothing runs and nobody is waiting for an answer;
-// - what the Arbiter admitted (a game's narration, a song's announcement, a notice) is never
+// - what the Arbiter admitted (a song's announcement, a notice, a pat) is never
 //   queued: it starts at once when the place is free, or is answered `busy` and the Arbiter tries
 //   again, most urgent first, as the old coordinator answered it. A run she started herself (a
 //   glance, a timer, a world event) that has said nothing yet gives way to it, as the old path

@@ -59,7 +59,6 @@ const STEP_LABELS: Readonly<Record<string, string>> = {
   song: "唱歌",
   stream: "直播",
   voice: "語音",
-  game: "遊戲",
   resume: "恢復",
 };
 

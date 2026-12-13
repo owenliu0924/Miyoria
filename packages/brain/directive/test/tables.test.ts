@@ -27,9 +27,9 @@ function rule(id: string, fields: Partial<Directive> = {}): Directive {
     id,
     issuer: { platform: "discord", id: "1" },
     authority: "owner",
-    scope: { capability: "game.*", activity: "minecraft" },
+    scope: { capability: "browse.*", activity: "wikipedia" },
     effect: "deny",
-    text: "不要玩 Minecraft",
+    text: "不要逛 Wikipedia",
     expires: "until_revoked",
     source_event: "msg:m1",
     created_at: toTimestamp(T0),
@@ -96,7 +96,7 @@ describe("directives", () => {
     const inventory = await store.profileData.inventory(P);
     expect(inventory.categories.find((c) => c.id === "directives")?.count).toBe(1);
     const backup = await store.profileData.export(P, ["directives"]);
-    expect(JSON.stringify(backup)).toContain("不要玩 Minecraft");
+    expect(JSON.stringify(backup)).toContain("不要逛 Wikipedia");
     await store.profileData.wipe(P, ["directives"]);
     expect(await directives.all(P, 10)).toEqual([]);
     expect(resolveCategories(["directives"])).toEqual(["directives"]);

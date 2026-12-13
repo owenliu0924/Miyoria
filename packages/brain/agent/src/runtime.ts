@@ -89,11 +89,10 @@ export interface Initiative {
 
 /**
  * The Arbiter's source for an `agent.initiative` reason (publishers that were not converted to
- * impulses yet, extensions): game commentary, a song, a notice, else a reaction to
- * the world. None of them is her own initiative.
+ * impulses yet, extensions): a song, a notice, else a reaction to the world. None of them is her
+ * own initiative.
  */
 export function initiativeSource(reason: string): ImpulseSource {
-  if (reason === "game") return "game";
   if (reason === "notice") return "notice";
   if (reason.startsWith("song_")) return "song";
   return "world";

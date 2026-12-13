@@ -1,11 +1,9 @@
 // Where the core finds the task executors of activity-type extensions (v2 §3.8, W8).
 //
 // The extension host registers one `RegisteredTaskExecutor` per extension that declared an
-// executor (every game adapter does: `@miyoria/sdk` registers it from `registerAdapter`). Its
-// owner is the topic prefix its task events are published under (`game.<id>` for a game
-// adapter: `game.minecraft.task.done`). Consumers (the game director, `game.act`, the
-// ActivityManager's game start) look it up by owner, start tasks with an id + budget and learn
-// the outcome from the task events, never from event names or result texts.
+// executor. Its owner is the topic prefix its task events are published under (`ext.<id>`:
+// `ext.<id>.task.done`). Consumers (activity steering) look it up by owner, start tasks with an id
+// + budget and learn the outcome from the task events, never from event names or result texts.
 
 import type { JsonObject, JsonValue } from "./json.js";
 import { serviceKey } from "./service-key.js";
@@ -21,7 +19,7 @@ import {
 
 /** One goal an executor understands (shown to the model that picks goals). */
 export interface TaskGoalSpec {
-  /** Stable goal name (`"obtain"`, `"goto"`, `"launch"`). */
+  /** Stable goal name (`"fetch"`, `"open"`). */
   name: string;
   /** One line for the model (Traditional Chinese). */
   description: string;
@@ -33,9 +31,9 @@ export interface TaskGoalSpec {
 
 /** What an executor says about itself when it registers. */
 export interface TaskExecutorInfo {
-  /** Topic prefix of its task events (`game.minecraft`). */
+  /** Topic prefix of its task events (`ext.<id>`). */
   owner: string;
-  /** Display name (`Minecraft`). */
+  /** Display name. */
   name: string;
   goals: TaskGoalSpec[];
   /** How to pick goals (progression, rules of thumb), for the goal-picking prompt. */
@@ -54,11 +52,6 @@ export interface TaskExecutors {
 }
 
 export const TaskExecutorsKey = serviceKey<TaskExecutors>("TaskExecutors");
-
-/** Owner (topic prefix) of a game adapter's executor: `game.<id>`. */
-export function gameTaskOwner(game: string): string {
-  return `game.${game}`;
-}
 
 /** Largest budget a task may ask for (one day). */
 export const MAX_TASK_BUDGET_S = 86_400;

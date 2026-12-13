@@ -1,8 +1,7 @@
 // Subject `rule`: the owner's rule as the directive service matches it (`covers`). Given the rule
-// that 「不要玩 Minecraft」 becomes, every request of the recorded run is asked again: a request the
-// rule covers is denied from the moment the owner said it. This is the enforcement layer only;
-// whether the rule is written at all is the main line's choice (fixture
-// `mc-owner-rule-never-written`).
+// an owner prohibition becomes (for example 「這一小時不要開台」), every request of the recorded run
+// is asked again: a request the rule covers is denied from the moment the owner said it. This is
+// the enforcement layer only; whether the rule is written at all is the main line's choice.
 
 import { covers, isStopping, subjectsOf } from "@miyoria/brain/directive";
 import { z } from "zod";

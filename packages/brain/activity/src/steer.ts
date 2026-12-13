@@ -10,13 +10,13 @@
 // 4. The patched goal goes through the same checks as any other action: the rules
 //    (`Directives.check` on the goal as it would be after the patch, fail closed; anything short
 //    of an allow refuses, a steer cannot wait for an answer), a hold on the capability, and then
-//    the gate, as `game.act` for a game task (the rules again, pause, prohibitions, budget). A
-//    steer cannot get around "do not play Minecraft".
+//    the gate, as the route's own capability (the rules again, pause, prohibitions, budget). A
+//    steer cannot get around 「不要唱那首歌」.
 // 5. Two-step receipt: `steer` returns once the executor accepted the patch; `steered` follows
 //    with `applied` / `rejected` / `too_late`. Whatever ends a steer without the executor saying
 //    so (the task ended first) is turned into `too_late` here, so each steer gets one outcome.
-// 6. An executor without `steer`, and single-step tasks (a scene switch), answer `unsupported`:
-//    the caller cancels and starts again, knowing the progress is lost.
+// 6. An owner without a steer route (`registerRoute`), and single-step tasks (a scene switch),
+//    answer `unsupported`: the caller cancels and starts again, knowing the progress is lost.
 // 7. The request is a `steer` line of the EventLog whose id is the steer's id and whose cause is
 //    the event that triggered it; every outcome is a `steered` bus event whose `steer` names that
 //    id (the facts layer writes it under it), so the whole chain can be followed.
@@ -43,7 +43,6 @@ import {
   type SteerRequestBody,
   type SteerRoute,
   type TaskEvent,
-  TaskExecutorsKey,
   type TaskId,
   type TaskSpec,
   type TaskSteer,
@@ -75,13 +74,7 @@ const MAX_PATCH_CHARS = 4_000;
 /** Ended task ids, live tasks and answered steers remembered. */
 const MEMORY = 256;
 
-/** A rule or a hold on any of these stops a game task from being steered. */
-const GAME_CAPABILITIES = ["game.start", "game.act"] as const;
-
-/** The game executors' capability: it runs a goal (or, with `steer`, steers it) through the gate. */
-export const GAME_ACT_CAPABILITY = "game.act";
-
-/** A task of an executor, as far as the bus and `track` told. */
+/** A task of an executor, as far as the bus and `track` told (its budget and start for receipts). */
 interface Live {
   owner: string;
   goal: string;
@@ -268,42 +261,25 @@ export class SteerDesk implements TaskSteerService {
     }
     if (patchSize(steer.patch) > MAX_PATCH_CHARS) return reject("invalid", "調整的內容太長了");
 
+    // 6. Only an owner with a route can be steered: otherwise she cancels and starts again.
     const route = this.#routes.get(owner) ?? null;
-    const game = route === null && owner.startsWith("game.");
-    if (route === null && !game) {
+    if (route === null) {
       return unsupported(`${owner} 沒有開放中途改方向;要改就取消再重開`);
     }
     // 2. The task is live.
-    let task: SteerableTask;
-    let budget: number | null = null;
-    let started: Timestamp | null = null;
-    if (route !== null) {
-      const found = route.live(steer.task);
-      if (found === "over") return tooLate("任務已經結束了,來不及調整");
-      if (found === null) return reject("unknown_task", "沒有這個任務");
-      task = found;
-    } else {
-      const live = this.#live.get(steer.task);
-      if (live === undefined || live.owner !== owner) {
-        if (this.#ended.has(steer.task)) return tooLate("任務已經結束了,來不及調整");
-        return reject("unknown_task", "沒有這個任務(或不是這個執行器的)");
-      }
-      task = { goal: live.goal, args: live.args };
-      budget = live.budget_s;
-      started = live.started_at;
-    }
-    // 6. No `steer` on the executor: she cancels and starts again.
-    if (game) {
-      const executor = this.#o.services?.get(TaskExecutorsKey)?.get(owner);
-      if (executor === undefined) return reject("failed", "這個遊戲的執行器沒有在執行");
-      if (typeof executor.steer !== "function") {
-        return unsupported(`${executor.info.name} 的執行器不支援中途改方向;要改就取消再重開`);
-      }
-    }
+    const found = route.live(steer.task);
+    if (found === "over") return tooLate("任務已經結束了,來不及調整");
+    if (found === null) return reject("unknown_task", "沒有這個任務");
+    const task: SteerableTask = found;
+    // What `track` said of it: the receipt gives its budget and start back unchanged.
+    const live = this.#live.get(steer.task);
+    const known = live !== undefined && live.owner === owner;
+    const budget: number | null = known ? live.budget_s : null;
+    const started: Timestamp | null = known ? live.started_at : null;
     // 4. The same rules as everything else, on the goal as it would be after the patch: the
     // rules and holds first (fail closed), then the gate.
-    const capability = route?.capability ?? GAME_ACT_CAPABILITY;
-    const capabilities = route === null ? GAME_CAPABILITIES : [capability];
+    const capability = route.capability;
+    const capabilities = [capability];
     const patched: SteerableTask = { goal: task.goal, args: { ...task.args, ...steer.patch } };
     const ruled = await this.#ruled(capabilities, owner, patched, principal);
     if (ruled !== null) return reject("rule", `規則擋住了:${ruled}`);
@@ -312,7 +288,7 @@ export class SteerDesk implements TaskSteerService {
     if (!this.#o.port.has(capability)) {
       return reject("denied", `\`${capability}\` 沒有啟用,調整過不了閘門`);
     }
-    const args = route !== null ? route.args(steer, patched) : gameArgs(owner, steer, patched);
+    const args = route.args(steer, patched);
     this.#pending.set(steer.id, { owner, task: steer.task, patch: steer.patch });
     let answer: { outcome: SteerOutcome; detail: string } | null = null;
     try {
@@ -377,12 +353,11 @@ export class SteerDesk implements TaskSteerService {
   ): Promise<string | null> {
     const directives = this.#o.services?.get(DirectivesKey);
     if (directives === undefined) return null;
-    const game = owner.startsWith("game.") ? owner.slice("game.".length) : owner;
     for (const capability of capabilities) {
       try {
         const verdict = await directives.check({
           capability,
-          args: { game, goal: task.goal, args: task.args },
+          args: { owner, goal: task.goal, args: task.args },
           principal,
         });
         if (verdict.outcome !== "allow") return verdict.reason;
@@ -465,21 +440,6 @@ export class SteerDesk implements TaskSteerService {
       log.debug({ err: errorMessage(error) }, "cannot log the steer");
     }
   }
-}
-
-/** Arguments of `game.act` that steer `steer.task` of the game of `owner` (`game.<id>`). */
-function gameArgs(owner: string, steer: TaskSteer, task: SteerableTask): JsonObject {
-  return {
-    game: owner.slice("game.".length),
-    call: { action: task.goal, args: task.args },
-    steer: {
-      id: steer.id,
-      task: steer.task,
-      patch: steer.patch,
-      why: steer.why,
-      cause: steer.cause,
-    },
-  };
 }
 
 /** The `{outcome, detail}` an in-process executor answered with, if its data is one. */

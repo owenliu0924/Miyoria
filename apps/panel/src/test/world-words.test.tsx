@@ -48,7 +48,7 @@ describe("a profile with other words", () => {
     expect(WORLD).toEqual({ currency: "貝殼", pronoun: "他", persona: "Kuro", landing: "plain" });
     expect(HER_NAME).toBe("Kuro");
     expect(STATE.idle.label).toBe("他現在閒著");
-    expect(stateLabel({ state: "playing", game: "minecraft" } as never)).toBe("他在玩 Minecraft");
+    expect(stateLabel({ state: "singing" } as never)).toBe("他在唱歌");
   });
 
   it("names the coins on a person's wallet", async () => {

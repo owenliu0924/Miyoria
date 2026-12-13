@@ -119,15 +119,13 @@ describe("event definitions", () => {
     expect(is(Events.VoicePlaybackEvent, at("voice.playback"))).toBe(true);
     expect(is(Events.VoicePlaybackEvent, at("voice.playback", 2))).toBe(false);
     expect(is(Events.VoicePlaybackEvent, at("voice.playback.x"))).toBe(false);
-    expect(is(Events.GameAdapterEvent, at("game.osu.death"))).toBe(true);
-    expect(is(Events.GameAdapterEvent, at("game.osu"))).toBe(false);
-    expect(is(Events.TaskDone, at("game.osu.task.done"))).toBe(true);
+    expect(is(Events.ExtensionEvent, at("ext"))).toBe(false);
+    expect(is(Events.TaskDone, at("ext.me.task.done"))).toBe(true);
     expect(is(Events.ExtensionEvent, at("ext.me.hello.there"))).toBe(true);
   });
 
   it("subscribes to a definition through the narrowest pattern that holds its types", () => {
     expect(definitionPattern(Events.VoicePlaybackEvent)).toBe("voice.playback");
-    expect(definitionPattern(Events.GameAdapterEvent)).toBe("game.*");
     expect(definitionPattern(Events.ExtensionEvent)).toBe("ext.*");
     expect(definitionPattern(Events.TaskDone)).toBe("*");
   });

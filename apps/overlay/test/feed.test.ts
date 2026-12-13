@@ -97,9 +97,9 @@ describe("parseMessage", () => {
   it("parses speaking and status", () => {
     expect(parseMessage('{"type":"speaking","state":"started"}')).toEqual({ type: "speaking", state: "started" });
     expect(parseMessage('{"type":"speaking","state":"maybe"}')).toBeNull();
-    expect(parseMessage('{"type":"status","core":true,"vts":false,"obs":true,"scene":"Game","streaming":true}')).toEqual({
+    expect(parseMessage('{"type":"status","core":true,"vts":false,"obs":true,"scene":"聊天","streaming":true}')).toEqual({
       type: "status",
-      status: { core: true, vts: false, obs: true, scene: "Game", streaming: true },
+      status: { core: true, vts: false, obs: true, scene: "聊天", streaming: true },
     });
     expect(parseMessage('{"type":"status","scene":null}')).toEqual({
       type: "status",
@@ -111,14 +111,14 @@ describe("parseMessage", () => {
     const m = parseMessage(
       JSON.stringify({
         type: "queue",
-        items: ["夜に駆ける", { title: "Minecraft", user: "阿翔" }, { text: "x", by: "" }, 5, null, {}, "  "],
+        items: ["夜に駆ける", { title: "アイドル", user: "阿翔" }, { text: "x", by: "" }, 5, null, {}, "  "],
       }),
     );
     expect(m).toEqual({
       type: "queue",
       items: [
         { title: "夜に駆ける", by: null },
-        { title: "Minecraft", by: "阿翔" },
+        { title: "アイドル", by: "阿翔" },
         { title: "x", by: null },
       ],
     });
@@ -261,11 +261,11 @@ describe("reduce", () => {
       },
     });
     // Waiting has no progress; junk is no secondary; a frame without one parses as before.
-    expect(parseMessage('{"type":"activity","kind":"game","label":"玩遊戲中","secondary":{"label":"連不上"}}')).toMatchObject({
+    expect(parseMessage('{"type":"activity","kind":"tool","label":"使用工具中","secondary":{"label":"連不上"}}')).toMatchObject({
       activity: { secondary: { label: "連不上", detail: null, progress: null } },
     });
-    expect(parseMessage('{"type":"activity","kind":"game","label":"x","secondary":{"label":" "}}')).not.toHaveProperty("activity.secondary");
-    expect(parseMessage('{"type":"activity","kind":"game","label":"x","secondary":7}')).not.toHaveProperty("activity.secondary");
+    expect(parseMessage('{"type":"activity","kind":"tool","label":"x","secondary":{"label":" "}}')).not.toHaveProperty("activity.secondary");
+    expect(parseMessage('{"type":"activity","kind":"tool","label":"x","secondary":7}')).not.toHaveProperty("activity.secondary");
     expect(parseMessage('{"type":"activity","kind":"thinking","label":"思考中…"}')).not.toHaveProperty("activity.secondary");
     // The same frame is no change; a new progress of the secondary line is.
     const at = (p: number) =>

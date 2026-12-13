@@ -66,14 +66,14 @@ export class StepError extends Error {
 export function failureCode(error: unknown): TaskFailureCode {
   if (error instanceof StepError) return error.code;
   if (isAbortError(error)) return "cancelled";
-  // An executor's own code (the game's `GameError` / `GameTaskError` from its task events).
+  // An executor's own code (an error that carries a `TaskFailureCode` as its `code`).
   const code = (error as { code?: unknown } | null)?.code;
   if (error instanceof Error && isTaskFailureCode(code)) return code;
   const name = error instanceof Error ? error.name : "";
   if (name === "ActionDroppedError") return "cancelled";
   if (name === "ActionDeniedError") return "denied";
-  // `CapabilityError` and its kin (`GameError`, `GoLiveJoinError`): a precondition is missing.
-  if (/Capability|Game|Join/.test(name)) return "precondition";
+  // `CapabilityError` and its kin (`GoLiveJoinError`): a precondition is missing.
+  if (/Capability|Join/.test(name)) return "precondition";
   return "internal";
 }
 

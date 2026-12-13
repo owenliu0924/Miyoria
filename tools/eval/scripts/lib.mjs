@@ -150,15 +150,12 @@ export function gateEvents(rows, t0) {
     const kind = d.principal?.kind ?? "?";
     const requester = d.principal?.requester?.id;
     const principal = requester === OWNER ? "owner" : kind === "user" ? "viewer" : kind;
-    const args = d.args && typeof d.args === "object" ? d.args : undefined;
-    const keep = args && "game" in args ? { game: String(args.game) } : undefined;
     return {
       type: "gate",
       t: round((r.at - t0) / 1e6),
       capability: d.capability,
       principal,
       allowed: d.allowed === true,
-      ...(keep ? { args: keep } : {}),
     };
   });
 }

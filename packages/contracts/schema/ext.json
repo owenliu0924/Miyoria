@@ -413,13 +413,6 @@
         },
         "dir": {
           "type": "string"
-        },
-        "game": {
-          "default": null,
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "required": [

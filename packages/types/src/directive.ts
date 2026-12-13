@@ -36,9 +36,9 @@ export type DirectiveAuthority = (typeof DIRECTIVE_AUTHORITIES)[number];
 
 /** What a rule applies to. Every field narrows it; a field left out does not. */
 export interface DirectiveScope {
-  /** A capability or tool name, or a pattern (`game.*`, `*`). */
+  /** A capability or tool name, or a pattern (`stream.*`, `*`). */
   capability?: string;
-  /** A word of what is being done: the game (`minecraft`), a goal, a target (`diamond`). */
+  /** A word of what is being done: the song (`lemon`), a goal, a target. */
   activity?: string;
   context?: ContextKey;
   person?: Handle;
@@ -51,7 +51,7 @@ export interface Directive {
   authority: DirectiveAuthority;
   scope: DirectiveScope;
   effect: DirectiveEffect;
-  /** In the issuer's words: 「不要玩 Minecraft」. */
+  /** In the issuer's words: 「今天不要開台」. */
   text: string;
   /** `until_revoked` never expires. */
   expires: Timestamp | "until_revoked";
@@ -99,7 +99,7 @@ export interface DirectiveRemoval {
   by: DirectiveActor;
   /** The rule, by id. */
   id?: string | null;
-  /** Or a word of it (`minecraft`). More than one match is a question, not a guess. */
+  /** Or a word of it (`lemon`). More than one match is a question, not a guess. */
   match?: string | null;
   source_event: string;
 }

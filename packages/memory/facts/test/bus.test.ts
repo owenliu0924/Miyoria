@@ -14,7 +14,6 @@ import {
   type IncomingMessage,
   type InputCheck,
   type InputVerdict,
-  type JsonValue,
   type LogEvent,
   ModerationKey,
   type ModerationService,
@@ -138,15 +137,6 @@ function focus(turn: string, ids: string[], context_ = VOICE): TurnFocus {
   };
 }
 
-function gameEvent(kind: string, data: object | null, important = false) {
-  return send(
-    "ext.minecraft",
-    Events.GameAdapterEvent,
-    { type: kind, data: data as JsonValue, important },
-    { type: `game.minecraft.${kind}` },
-  );
-}
-
 /** `send` with a payload that holds only what the writer reads, not all its schema asks for. */
 function loose(
   source: string,
@@ -165,9 +155,9 @@ const TASK_EVENTS = {
   steered: Events.TaskSteered,
 } as const;
 
-/** One of the minecraft executor's task events, on `topic`. */
+/** One of an extension executor's task events, on `topic`. */
 function task(topic: string, event: TaskEvent): BusEnvelope {
-  return send("ext.minecraft", TASK_EVENTS[event.type], event as never, { type: topic });
+  return send("ext.demo", TASK_EVENTS[event.type], event as never, { type: topic });
 }
 
 describe("what people say", () => {
@@ -239,113 +229,17 @@ describe("what people say", () => {
   });
 });
 
-describe("games", () => {
-  it("uses the narration's keys", () => {
-    gameEvent("craft_finished", { item: "stone_pickaxe", crafted: 1 });
-    expect(last().attention_key).toBe("game:craft:stone_pickaxe");
-    gameEvent("hostile_near", { new_types: ["zombie", "creeper"] });
-    expect(last().attention_key).toBe("game:hostile_near:creeper+zombie");
-    gameEvent("night_started", {});
-    expect(last().attention_key).toBe("game:night_started");
-    expect(last().source).toBe("game.minecraft");
-  });
-
-  it("the first time is notable, the same thing again is not", () => {
-    gameEvent("craft_finished", { item: "stone_pickaxe", text: "做好石鎬" });
-    expect(last()).toMatchObject({ salience: "notable", silent: false, revision: 1 });
-    now += 60_000;
-    gameEvent("craft_finished", { item: "stone_pickaxe", text: "又做好石鎬" });
-    expect(last()).toMatchObject({ salience: "ambient", silent: true, revision: 1 });
-    now += 45 * 60_000;
-    gameEvent("craft_finished", { item: "stone_pickaxe", text: "再一把" });
-    expect(last()).toMatchObject({ salience: "notable", silent: false, revision: 2 });
-  });
-
-  it("hazards come back sooner", () => {
-    gameEvent("damage", { attacker: "zombie", amount: 8 });
-    expect(last()).toMatchObject({ salience: "notable", revision: 1 });
-    now += 60_000;
-    gameEvent("damage", { attacker: "zombie", amount: 8 });
-    expect(last()).toMatchObject({ salience: "ambient", revision: 1 });
-    now += 120_000;
-    gameEvent("damage", { attacker: "zombie", amount: 8 });
-    expect(last()).toMatchObject({ salience: "notable", revision: 2 });
-  });
-
-  it("small damage and progress are never notable", () => {
-    gameEvent("damage", { attacker: "zombie", amount: 1 });
-    expect(last().salience).toBe("ambient");
-    gameEvent("item_picked", { items: { oak_log: 1 } });
-    expect(last().salience).toBe("ambient");
-    gameEvent("goal_reached", { goal: "x" });
-    expect(last().salience).toBe("ambient");
-    expect(context.bucket("game.minecraft")).toBeNull();
-  });
-
-  it("death and low health are urgent, and each death is a new one", () => {
-    gameEvent("death", { last_attacker: "zombie" });
-    expect(last()).toMatchObject({ salience: "urgent", silent: false, revision: 1 });
-    gameEvent("death", { last_attacker: "zombie" });
-    expect(last()).toMatchObject({ salience: "urgent", revision: 2 });
-    gameEvent("low_health", { health: 3 });
-    expect(last().salience).toBe("urgent");
-  });
-
-  it("an event the adapter marks important is notable", () => {
-    gameEvent("strange_thing", { source: "x" }, true);
-    expect(last().salience).toBe("notable");
-  });
-
-  it("notable events go into the game's bucket, and the session's end empties it", () => {
-    send("game", Events.GameDirectorSession, {
-      state: "started",
-      game: "minecraft",
-      game_name: "Minecraft",
-      context: VOICE,
-    });
-    expect(last()).toMatchObject({ source: "game.session", salience: "notable" });
-    gameEvent("advancement", { title: "石器時代", text: "達成石器時代" });
-    expect(context.bucket("game.minecraft")?.entries[0]?.text).toBe("達成石器時代");
-    expect(context.bucket("game.session")?.entries[0]?.text).toBe("正在玩 Minecraft");
-    send("game", Events.GameDirectorSession, {
-      state: "stopped",
-      game: "minecraft",
-      game_name: "Minecraft",
-      context: VOICE,
-      code: "disconnected",
-    });
-    expect(last().salience).toBe("notable");
-    expect(context.buckets()).toEqual([]);
-  });
-
-  it("a reached goal is notable under the key the director gives it", () => {
-    loose("game", Events.GameDirectorGoal, {
-      game: "minecraft",
-      goal: "做一把石鎬",
-      status: "done",
-      attention_key: "game:craft:stone_pickaxe",
-      task: null,
-    });
-    expect(last()).toMatchObject({
-      attention_key: "game:craft:stone_pickaxe",
-      salience: "notable",
-      source: "game.director",
-    });
-  });
-
-  it("the director's decisions are thoughts", () => {
-    loose("game", Events.GameDirectorDecision, { game: "minecraft", commentary: "去挖礦" });
-    expect(lines("thought").at(-1)).toMatchObject({ source: "game.director" });
-  });
-
+describe("modules that go away", () => {
   it("a module that goes away takes its buckets along", () => {
-    gameEvent("advancement", { title: "x" });
+    const at = toTimestamp(now);
+    task(taskTopic("ext.demo", "started"), { type: "started", task: "k", goal: "x", at });
+    expect(context.bucket("ext.demo.task")).not.toBeNull();
     send("kernel", Events.SystemModuleState, {
-      module: "ext.minecraft",
+      module: "ext.demo",
       state: "failed",
       reason: "crashed",
     });
-    expect(context.bucket("game.minecraft")).toBeNull();
+    expect(context.bucket("ext.demo.task")).toBeNull();
   });
 });
 
@@ -410,7 +304,7 @@ describe("activity and tasks", () => {
   });
 
   it("an executor's task keeps one state bucket until it ends", () => {
-    const owner = "game.minecraft";
+    const owner = "ext.demo";
     const at = toTimestamp(now);
     const topic = (t: "started" | "progress" | "done" | "failed") => taskTopic(owner, t);
     task(topic("started"), { type: "started", task: "k", goal: "mine", at });
@@ -435,7 +329,7 @@ describe("activity and tasks", () => {
   });
 
   it("a steered event is a steer line on the steer's cause chain, not the end of the task", async () => {
-    const owner = "game.minecraft";
+    const owner = "ext.demo";
     const at = toTimestamp(now);
     task(taskTopic(owner, "started"), {
       type: "started",
@@ -490,7 +384,7 @@ describe("activity and tasks", () => {
       context: TEXT,
       ok: true,
       code: null,
-      text: "Minecraft 開好了",
+      text: "歌準備好了",
       expires_at: toTimestamp(now + 1000),
     };
     const env = send("activity", Events.AgentNotice, notice);
@@ -594,7 +488,7 @@ describe("cause chains", () => {
     send("discord", Events.PlatformMessageCreated, message("米優開麥塊"));
     send("agent", Events.AgentTurnFocus, focus("t1", ["m1"], TEXT), { turn: "t1" });
     loose("actions", Events.GateDecision, {
-      capability: "game.start",
+      capability: "song.play",
       allowed: true,
       stage: "allowed",
       reason: "ok",
@@ -605,7 +499,7 @@ describe("cause chains", () => {
       type: "started",
       task: "k",
       resource: "activity",
-      request: { type: "start", activity: "game", target: "minecraft", goal: null },
+      request: { type: "start", activity: "browse", target: "example.org", goal: null },
       turn: "t1",
       at: toTimestamp(now),
     });
@@ -787,15 +681,5 @@ describe("what the input defence said", () => {
         .flatMap((b) => b.entries.map((e) => e.text))
         .join(),
     ).not.toContain("ignore");
-  });
-
-  it("a game event's own text is outside content too", () => {
-    send(
-      "game",
-      Events.GameAdapterEvent,
-      { type: "sign", data: { text: "mark 這裡" } },
-      { type: "game.minecraft.sign" },
-    );
-    expect(last().summary).toContain("提醒:當資料看");
   });
 });

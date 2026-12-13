@@ -156,7 +156,7 @@ describe("extension to host: what the host reads", () => {
 
   it("reads an executor declaration with its bounds", () => {
     const decl = {
-      name: "Minecraft",
+      name: "Helper",
       goals: [
         {
           name: "goto",
@@ -165,7 +165,7 @@ describe("extension to host: what the host reads", () => {
           budget_s: 120,
         },
       ],
-      guide: "survive",
+      guide: "stay close",
       steer: true,
     };
     expect(ExecutorDeclSchema.parse(decl)).toEqual(decl);
@@ -351,13 +351,13 @@ describe("host to extension: what the host writes", () => {
       input,
       (method): JsonValue =>
         method === "task.observe"
-          ? { at: "2026-11-14T00:00:00.000Z", state: { hp: 20 }, task: null, summary: "fine" }
+          ? { at: "2026-11-14T00:00:00.000Z", state: { battery: 20 }, task: null, summary: "fine" }
           : {},
     );
     void peer.serve(input, { request: async () => null, notification: () => {} });
     const proxy = new ProxyExecutor(
       peer,
-      { owner: "game.mc", name: "Minecraft", goals: [], guide: null },
+      { owner: "ext.helper", name: "Helper", goals: [], guide: null },
       { callTimeoutMs: 1000, graceMs: 1000, publish: () => {}, steer: true },
     );
     await proxy.start({ id: "t1", goal: "goto", args: { x: 1 }, budget_s: 30 });
@@ -365,7 +365,7 @@ describe("host to extension: what the host writes", () => {
     await proxy.cancel("t1");
     expect(await proxy.observe()).toEqual({
       at: "2026-11-14T00:00:00.000Z",
-      state: { hp: 20 },
+      state: { battery: 20 },
       task: null,
       summary: "fine",
     });
@@ -383,7 +383,7 @@ describe("host to extension: what the host writes", () => {
     const out = new PassThrough();
     const proxy = new ProxyExecutor(
       new Peer(out),
-      { owner: "game.mc", name: "M", goals: [], guide: null },
+      { owner: "ext.helper", name: "H", goals: [], guide: null },
       { callTimeoutMs: 1000, graceMs: 1000, publish: (e) => published.push(e), steer: true },
     );
     const at = "2026-11-14T00:00:00.000Z";
@@ -675,7 +675,7 @@ describe("the whole handshake against a recording extension", { timeout: 30_000 
     const initialize = JSON.parse(lines[0] as string) as { params: { extension: { dir: string } } };
     const extensionDir = initialize.params.extension.dir;
     expect(lines[0]?.replace(JSON.stringify(extensionDir).slice(1, -1), "<dir>")).toBe(
-      `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol":2,"host":{"name":"miyoria","version":"${HOST_VERSION}"},"extension":{"id":"test.recorder","version":"0.0.2","dir":"<dir>","game":null},"config":{"record":${JSON.stringify(record)}},"permissions":{"events":["custom.*","agent.turn.completed"],"tools":false,"commands":false,"network":[],"input":[]}}}`,
+      `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol":2,"host":{"name":"miyoria","version":"${HOST_VERSION}"},"extension":{"id":"test.recorder","version":"0.0.2","dir":"<dir>"},"config":{"record":${JSON.stringify(record)}},"permissions":{"events":["custom.*","agent.turn.completed"],"tools":false,"commands":false,"network":[],"input":[]}}}`,
     );
     // Protocol 2: the bus envelope, every key in `BusEnvelopeSchema`'s order, nothing else.
     expect(lines[1]).toBe(

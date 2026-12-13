@@ -58,9 +58,8 @@ export function bundledLaunchSpec(
     ),
     network: [...owner.granted.network],
     secrets: extensionSecrets(owner.secrets ?? [], source),
-    // Where the extension runs, by the same rule (a game adapter the owner did not allow here
-    // never brings its servers here either).
-    ...runPlacement(m.id, m.kind, owner.granted, owner.runIn, owner.hostAdapter ?? false),
+    // Where the extension runs, by the same rule.
+    ...runPlacement(owner.granted, owner.runIn),
   };
 }
 

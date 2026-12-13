@@ -174,16 +174,16 @@ describe("places", () => {
 });
 
 describe("the rules", () => {
-  const stopGames = {
+  const noStream = {
     by: { type: "console", actor: "api" },
-    text: "不要玩遊戲",
+    text: "不要開直播",
     effect: "deny",
-    scope: { activity: "game" },
+    scope: { activity: "stream" },
     minutes: null,
     source_event: "panel:api",
   } as const;
   const asked = {
-    capability: "game.start",
+    capability: "stream.start",
     principal: Principals.self(null),
   };
 
@@ -194,7 +194,7 @@ describe("the rules", () => {
     });
     const rules = core.services.get(DirectivesKey);
     expect(rules?.healthy).toBe(true);
-    expect((await rules?.add(stopGames))?.status).toBe("added");
+    expect((await rules?.add(noStream))?.status).toBe("added");
     expect(await rules?.check(asked)).toMatchObject({ outcome: "deny" });
   });
 
@@ -204,16 +204,16 @@ describe("the rules", () => {
       id: "r1",
       issuer: { platform: "discord", id: "1" },
       authority: "owner",
-      scope: stopGames.scope,
+      scope: noStream.scope,
       effect: "deny",
-      text: stopGames.text,
+      text: noStream.text,
       expires: "until_revoked",
       source_event: "msg:m1",
       created_at: toTimestamp(Date.now()),
     });
     core = await buildCoreWith(catalog(), config(), { store });
     const rules = core.services.get(DirectivesKey);
-    expect(rules?.inject(null).join("")).toContain("不要玩遊戲");
+    expect(rules?.inject(null).join("")).toContain("不要開直播");
     expect(await rules?.check(asked)).toMatchObject({ outcome: "deny", directive: "r1" });
   });
 });

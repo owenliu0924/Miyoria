@@ -1,5 +1,5 @@
 // Predictions that settle by themselves (prediction-watch.ts) and the cut a win burns: bound to the
-// soup or the game goal going on when she opens one, settled by what the game itself reports,
+// soup going on when she opens one, settled by what the game itself reports,
 // every stake back when that cannot be told in time, a record of who settled each one, and the
 // owner still able to settle or call off any of them by hand.
 
@@ -7,7 +7,6 @@ import type { AccountRef, ContextKey, JsonValue } from "@miyoria/types";
 import {
   type AnyEventDefinition,
   type EventPayload,
-  Events,
   eventEnvelope,
   PartyOverviewKey,
   type PartySessionView,
@@ -35,7 +34,7 @@ const MIN = 60_000;
 const rig = (config: Record<string, JsonValue> = {}, options = {}) =>
   baseRig({ achievement_cap: 0, play_rewards: {}, ...config }, options);
 
-const ev = <D extends AnyEventDefinition>(
+const _ev = <D extends AnyEventDefinition>(
   definition: D,
   data: EventPayload<D>,
   ...meta: PublishMetaArgs<D>
@@ -72,40 +71,6 @@ const soupEnded = (r: Rig, session: string, solved: boolean | null) =>
     context: TEXT,
     reason: "done",
     solved,
-  });
-
-const watch = (r: Rig) => r.economy.v2.prediction.watch;
-const game = (state: "started" | "stopped") =>
-  ev(Events.GameDirectorSession, {
-    state,
-    game: "minecraft",
-    game_name: "Minecraft",
-    context: TEXT,
-  });
-const decided = (goal: string | null) =>
-  ev(Events.GameDirectorDecision, {
-    game: "minecraft",
-    trigger: [],
-    goal,
-    action: null,
-    verdict: null,
-    commentary: null,
-    busy: null,
-    observation: "",
-    want: null,
-    held: [],
-  });
-const goalEnded = (goal: string, status: "done" | "failed", code: string) =>
-  ev(Events.GameDirectorGoal, {
-    game: "minecraft",
-    goal,
-    source: "director",
-    status,
-    code: code as never,
-    task: null,
-    detail: "",
-    at: "2026-11-08T04:10:00Z",
-    attention_key: goal,
   });
 
 async function staked(r: Rig, id: string) {
@@ -262,68 +227,10 @@ describe("a prediction on a turtle soup", () => {
   });
 });
 
-describe("a prediction on her game goal", () => {
-  async function opened(r: Rig, goal = "蓋房子") {
-    await watch(r).onEvent(game("started"));
-    await watch(r).onEvent(decided(goal));
-    const p = await r.economy.v2.openPrediction({
-      question: "她蓋得好房子嗎",
-      options: [],
-      minutes: 3,
-      settle_by: "goal",
-    });
-    await staked(r, p.id);
-    return p;
-  }
-
-  it("is bound to the goal she is working on and settles when it is done", async () => {
+describe("a prediction on a game goal", () => {
+  it("can no longer be opened: nothing is bound to a goal", async () => {
     const r = await rig();
-    const p = await opened(r);
-    expect(p.options.map((o) => o.label)).toEqual(["做到", "沒做到"]);
-    expect(p.settles.label).toBe("照她的遊戲目標「蓋房子」的結果自動結算");
-    // Another goal ending is not this one.
-    await watch(r).onEvent(goalEnded("吃東西", "done", "done"));
-    expect((await one(r, p.id))?.status).toBe("open");
-    await watch(r).onEvent(goalEnded("蓋房子", "done", "done"));
-    expect(await one(r, p.id)).toMatchObject({ status: "resolved", winner: "做到" });
-    expect((await one(r, p.id))?.settled_by?.note).toBe("她做到了目標「蓋房子」");
-  });
-
-  it("is 沒做到 when she failed at it", async () => {
-    for (const code of ["gave_up", "no_progress", "died", "timeout"]) {
-      const r = await rig();
-      const p = await opened(r);
-      await watch(r).onEvent(goalEnded("蓋房子", "failed", code));
-      expect(await one(r, p.id)).toMatchObject({ status: "resolved", winner: "沒做到" });
-    }
-  });
-
-  it("gives every stake back when the goal did not really end, or the game stopped first", async () => {
-    for (const end of [
-      goalEnded("蓋房子", "failed", "superseded"),
-      goalEnded("蓋房子", "failed", "cancelled"),
-      goalEnded("蓋房子", "failed", "crashed"),
-      game("stopped"),
-    ]) {
-      const r = await rig();
-      const p = await opened(r);
-      await watch(r).onEvent(end);
-      const after = await one(r, p.id);
-      expect(after?.status).toBe("cancelled");
-      expect(after?.settled_by?.by).toBe("auto");
-      expect(await balance(r, ALICE)).toBe(100);
-      expect(await balance(r, BOB)).toBe(100);
-    }
-  });
-
-  it("cannot be opened while she has no goal, or before a decision since the start", async () => {
-    const r = await rig();
-    const req = { question: "q", options: [], minutes: 3, settle_by: "goal" as const };
-    await rejects(r.economy.v2.openPrediction(req), 409);
-    await watch(r).onEvent(game("started"));
-    await rejects(r.economy.v2.openPrediction(req), 409);
-    await watch(r).onEvent(decided("挖礦"));
-    await watch(r).onEvent(goalEnded("挖礦", "done", "done"));
+    const req = { question: "q", options: [], minutes: 3, settle_by: "goal" as never };
     await rejects(r.economy.v2.openPrediction(req), 409);
   });
 });

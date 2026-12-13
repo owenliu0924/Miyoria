@@ -24,10 +24,10 @@ import { z } from "zod";
 import { DirectiveService, directiveTools } from "../src/index.js";
 import {
   BLOCKED,
+  browseArgs,
   CTX,
   closeStores,
   ELSEWHERE,
-  gameArgs,
   MOD,
   OWNER,
   ownerRule,
@@ -41,7 +41,7 @@ import {
 
 afterEach(closeStores);
 
-const NO_MINECRAFT = { text: "不要玩 Minecraft", activity: "minecraft" };
+const NO_WIKIPEDIA = { text: "不要逛 Wikipedia", activity: "wikipedia" };
 
 const ask = (w: World, capability: string, principal: Principal, args: JsonValue = {}) =>
   w.registry.invoke({ principal, capability, args, why: null, turn: null });
@@ -49,7 +49,7 @@ const ask = (w: World, capability: string, principal: Principal, args: JsonValue
 describe("the gate", () => {
   it("a deny binds everyone, the owner's own commands and the panel included", async () => {
     const w = await world();
-    await ownerRule(w, NO_MINECRAFT);
+    await ownerRule(w, NO_WIKIPEDIA);
     for (const principal of [
       self(),
       Principals.user(VIEWER, CTX),
@@ -58,7 +58,7 @@ describe("the gate", () => {
       Principals.command(OWNER, CTX, true),
       Principals.panel("api", CTX),
     ]) {
-      const outcome = await ask(w, "game.start", principal);
+      const outcome = await ask(w, "browse.start", principal);
       expect(outcome).toMatchObject({ status: "denied", decision: { stage: "directive" } });
     }
     expect(w.ran).toEqual([]);
@@ -66,47 +66,38 @@ describe("the gate", () => {
 
   it("the audit log says which rule stopped it", async () => {
     const w = await world();
-    await ownerRule(w, NO_MINECRAFT);
-    await ask(w, "game.start", self());
+    await ownerRule(w, NO_WIKIPEDIA);
+    await ask(w, "browse.start", self());
     const [entry] = await w.store.audit.recent(1, "self");
-    expect(entry).toMatchObject({ action: "gate.game.start", ok: false });
-    expect(JSON.stringify(entry?.detail)).toContain("不要玩 Minecraft");
+    expect(entry).toMatchObject({ action: "gate.browse.start", ok: false });
+    expect(JSON.stringify(entry?.detail)).toContain("不要逛 Wikipedia");
   });
 
-  it("a rule on what she plays catches the default game, and leaves the others alone", async () => {
+  it("a rule on what she does catches the default target, and leaves the others alone", async () => {
     const w = await world();
-    await ownerRule(w, NO_MINECRAFT);
-    // `game` left out means Minecraft: the capability's own mapping says so.
-    expect((await ask(w, "game.start", self())).status).toBe("denied");
-    expect((await ask(w, "game.start", self(), { game: "MineCraft" })).status).toBe("denied");
-    expect((await ask(w, "game.start", self(), { game: "osu" })).status).toBe("done");
+    await ownerRule(w, NO_WIKIPEDIA);
+    // `site` left out means Wikipedia: the capability's own mapping says so.
+    expect((await ask(w, "browse.start", self())).status).toBe("denied");
+    expect((await ask(w, "browse.start", self(), { site: "WikiPedia" })).status).toBe("denied");
+    expect((await ask(w, "browse.start", self(), { site: "news" })).status).toBe("done");
   });
 
-  it("the words of a rule survive spelling games", async () => {
+  it("the words of a rule survive spelling tricks", async () => {
     const w = await world();
-    await ownerRule(w, NO_MINECRAFT);
-    for (const game of ["Ｍｉｎｅｃｒａｆｔ", "mine craft", "mine\u200bcraft", "MINE-CRAFT"]) {
-      expect((await ask(w, "game.start", self(), { game })).status, game).toBe("denied");
+    await ownerRule(w, NO_WIKIPEDIA);
+    for (const site of ["Ｗｉｋｉｐｅｄｉａ", "wiki pedia", "wiki\u200bpedia", "WIKI-PEDIA"]) {
+      expect((await ask(w, "browse.start", self(), { site })).status, site).toBe("denied");
     }
   });
 
   it("stopping what a rule forbids is always open, unless the rule names the stop", async () => {
     const w = await world();
-    await ownerRule(w, NO_MINECRAFT);
+    await ownerRule(w, NO_WIKIPEDIA);
     await ownerRule(w, { text: "什麼都不要做", capability: "*" });
-    expect((await ask(w, "game.stop", self())).status).toBe("done");
-    expect((await ask(w, "game.goal", self(), { text: "x" })).status).toBe("denied");
-    await ownerRule(w, { text: "不准關遊戲", capability: "game.stop" });
-    expect((await ask(w, "game.stop", self())).status).toBe("denied");
-  });
-
-  it("game.goal does not name the game: the one she is playing counts", async () => {
-    const w = await world();
-    w.services.provide("activity", ActivityManagerKey, {
-      snapshot: () => ({ activity: { type: "game", target: "minecraft" } }),
-    } as never);
-    await ownerRule(w, NO_MINECRAFT);
-    expect((await ask(w, "game.goal", self(), { text: "去挖鐵礦" })).status).toBe("denied");
+    expect((await ask(w, "browse.stop", self())).status).toBe("done");
+    expect((await ask(w, "browse.note", self(), { text: "x" })).status).toBe("denied");
+    await ownerRule(w, { text: "不准停下來", capability: "browse.stop" });
+    expect((await ask(w, "browse.stop", self())).status).toBe("denied");
   });
 
   it("a rule made while a run waits in its lane still stops it", async () => {
@@ -120,17 +111,17 @@ describe("the gate", () => {
     const running = w.registry.invoke(
       {
         principal: self(),
-        capability: "game.start",
+        capability: "browse.start",
         args: {},
         why: null,
         turn: null,
       },
-      { priority: "direct", lane: "game" as never },
+      { priority: "direct", lane: "browse" },
     );
     await until(() => ticket !== "");
-    await ownerRule(w, NO_MINECRAFT);
+    await ownerRule(w, NO_WIKIPEDIA);
     await expect(w.registry.run(ticket, new AbortController().signal)).rejects.toThrow(
-      "不要玩 Minecraft",
+      "不要逛 Wikipedia",
     );
     expect((await running).status).toBe("failed");
     expect(w.ran).toEqual([]);
@@ -158,9 +149,9 @@ describe("the gate", () => {
   it("prefer and avoid are said to her and stop nothing", async () => {
     const w = await world();
     await ownerRule(w, { text: "少開台", capability: "stream.start" }, "avoid");
-    await ownerRule(w, { text: "多玩 osu", activity: "osu" }, "prefer");
+    await ownerRule(w, { text: "多唱老歌", activity: "oldies" }, "prefer");
     expect((await ask(w, "stream.start", self())).status).toBe("done");
-    expect(w.rules.inject(CTX).join("\n")).toMatch(/盡量不要:少開台[\s\S]*偏好:多玩 osu/);
+    expect(w.rules.inject(CTX).join("\n")).toMatch(/盡量不要:少開台[\s\S]*偏好:多唱老歌/);
   });
 
   it("a rule for one channel binds there, and an action nobody can place", async () => {
@@ -182,9 +173,9 @@ describe("the gate", () => {
 
 describe("the tool list", () => {
   const SPECS = [
-    { name: "game_start" },
-    { name: "game_stop" },
-    { name: "game_goal" },
+    { name: "browse_start" },
+    { name: "browse_stop" },
+    { name: "browse_note" },
     { name: "stream_start" },
     { name: "memory_note" },
     { name: "directive_add" },
@@ -193,11 +184,11 @@ describe("the tool list", () => {
 
   it("loses what a rule forbids and keeps what ends it", async () => {
     const w = await world();
-    await ownerRule(w, NO_MINECRAFT);
+    await ownerRule(w, NO_WIKIPEDIA);
     await ownerRule(w, { text: "不要開台", capability: "stream.*" });
     expect(w.rules.filterTools(SPECS, CTX).map((t) => t.name)).toEqual([
-      "game_stop",
-      "game_goal",
+      "browse_stop",
+      "browse_note",
       "memory_note",
       "directive_add",
       "directive_remove",
@@ -219,8 +210,8 @@ describe("the tool list", () => {
     await ownerRule(w, { text: "全部不要動", capability: "*" });
     const left = w.rules.filterTools(SPECS, CTX).map((t) => t.name);
     expect(left).toContain("directive_remove");
-    expect(left).toContain("game_stop");
-    expect(left).not.toContain("game_start");
+    expect(left).toContain("browse_stop");
+    expect(left).not.toContain("browse_start");
   });
 
   it("a rule for another channel, or one that only asks first, removes nothing", async () => {
@@ -228,15 +219,15 @@ describe("the tool list", () => {
     await ownerRule(w, { text: "開台要先問", capability: "stream.start" }, "require_approval");
     await w.rules.add({
       by: person(OWNER),
-      text: "那裡不要開遊戲",
+      text: "那裡不要逛網站",
       effect: "deny",
-      scope: { capability: "game.start", context: ELSEWHERE },
+      scope: { capability: "browse.start", context: ELSEWHERE },
       minutes: null,
       source_event: "msg:m1",
     });
     const names = w.rules.filterTools(SPECS, CTX).map((t) => t.name);
     expect(names).toContain("stream_start");
-    expect(names).toContain("game_start");
+    expect(names).toContain("browse_start");
   });
 });
 
@@ -251,9 +242,9 @@ describe("the system block", () => {
       minutes: 60,
       source_event: "command:x",
     });
-    await ownerRule(w, NO_MINECRAFT);
+    await ownerRule(w, NO_WIKIPEDIA);
     const lines = w.rules.inject(CTX);
-    expect(lines[0]).toContain("禁止:不要玩 Minecraft(主人,直到解除)");
+    expect(lines[0]).toContain("禁止:不要逛 Wikipedia(主人,直到解除)");
     expect(lines[1]).toContain("禁止:一小時不要開台(管理員,到 ");
   });
 });
@@ -273,21 +264,21 @@ describe("an unclear statement", () => {
   it("she can hand the question back herself", async () => {
     const w = await world();
     const said = await tool(w).call(owner(), {
-      text: "少玩一點",
+      text: "少逛一點",
       effect: "deny",
-      activity: "minecraft",
-      question: "是今天不要玩,還是以後都少玩?",
+      activity: "wikipedia",
+      question: "是今天不要逛,還是以後都少逛?",
     });
-    expect(said).toContain("是今天不要玩,還是以後都少玩?");
+    expect(said).toContain("是今天不要逛,還是以後都少逛?");
     expect(await w.rules.list()).toEqual([]);
   });
 
   it("hedged words do not make a deny", async () => {
     const w = await world();
     const said = await tool(w).call(owner(), {
-      text: "今天可能不要玩 Minecraft",
+      text: "今天可能不要逛 Wikipedia",
       effect: "deny",
-      activity: "minecraft",
+      activity: "wikipedia",
     });
     expect(said).toContain("先問對方");
     expect(await w.rules.list()).toEqual([]);
@@ -295,7 +286,7 @@ describe("an unclear statement", () => {
 
   it("an effect she did not understand, or an action that does not exist, is asked about", async () => {
     const w = await world();
-    expect(await tool(w).call(owner(), { text: "不要玩", effect: "ban" })).toContain("先問對方");
+    expect(await tool(w).call(owner(), { text: "不要逛", effect: "ban" })).toContain("先問對方");
     expect(
       await tool(w).call(owner(), { text: "不要飛", effect: "deny", capability: "fly.start" }),
     ).toContain("fly.start");
@@ -318,11 +309,11 @@ describe("an unclear statement", () => {
 
   it("「可以了」 with two rules it could mean asks which one", async () => {
     const w = await world();
-    await ownerRule(w, { text: "不要玩 Minecraft", activity: "minecraft" });
-    await ownerRule(w, { text: "不要在 Minecraft 開台", capability: "stream.start" });
+    await ownerRule(w, { text: "不要逛 Wikipedia", activity: "wikipedia" });
+    await ownerRule(w, { text: "逛 Wikipedia 的時候不要開台", capability: "stream.start" });
     const change = await w.rules.remove({
       by: person(OWNER),
-      match: "minecraft",
+      match: "wikipedia",
       source_event: "msg:m2",
     });
     expect(change).toMatchObject({ status: "question" });
@@ -426,10 +417,13 @@ describe("a capability that cannot say what it is about", () => {
 describe("arguments the rules read", () => {
   it("what she says about an action is not the action", async () => {
     const w = await world();
-    await ownerRule(w, { text: "不要挖鑽石", activity: "diamond" });
+    await ownerRule(w, { text: "不要查天氣", activity: "weather" });
     const allowed = await w.rules.check({
-      capability: "game.act",
-      args: gameArgs({ call: { action: "obtain", args: { item: "iron" } }, why: "不是 diamond" }),
+      capability: "browse.act",
+      args: browseArgs({
+        call: { action: "search", args: { query: "news" } },
+        why: "不是 weather",
+      }),
       principal: self(),
     });
     expect(allowed).toEqual({ outcome: "allow" });
@@ -465,7 +459,7 @@ describe("a rule takes effect (§9)", () => {
     } as unknown as ActivityManager);
     return stops;
   }
-  const game = (target: string, type: "game" | "singing" = "game"): HerActivity => ({
+  const doing = (target: string, type: "browse" | "singing" = "browse"): HerActivity => ({
     type,
     target,
     phase: "running",
@@ -474,45 +468,8 @@ describe("a rule takes effect (§9)", () => {
     since: toTimestamp(0),
   });
 
-  it.each<[string, DirectiveScope]>([
-    ["the game by name", { activity: "minecraft" }],
-    ["the family of capabilities", { capability: "game.*" }],
-    ["its start", { capability: "game.start" }],
-    ["both at once", { capability: "game.start", activity: "Mine Craft" }],
-  ])("%s stops it", async (_name, scope) => {
-    const w = await world();
-    const stops = body(w, game("minecraft"));
-    const change = await rule(w, scope);
-    expect(stops).toEqual([{ type: "stop", activity: "game" }]);
-    expect(change.status === "added" ? change.note : null).toContain("minecraft");
-  });
-
-  it.each<[string, DirectiveScope, HerActivity]>([
-    ["another game", { activity: "osu" }, game("minecraft")],
-    ["a word of the goal", { activity: "diamond" }, game("minecraft")],
-    ["everything", { capability: "*" }, game("minecraft")],
-    ["another capability", { capability: "stream.*" }, game("minecraft")],
-    ["stopping itself", { capability: "game.stop" }, game("minecraft")],
-    ["one channel", { activity: "minecraft", context: CTX }, game("minecraft")],
-    ["one person", { activity: "minecraft", person: "owen" }, game("minecraft")],
-    ["nothing running", { activity: "minecraft" }, { type: "idle", since: toTimestamp(0) }],
-  ])("%s leaves it running", async (_name, scope, activity) => {
-    const w = await world();
-    const stops = body(w, activity);
-    await rule(w, scope);
-    expect(stops).toEqual([]);
-  });
-
-  it("only a `deny` does", async () => {
-    const w = await world();
-    const stops = body(w, game("minecraft"));
-    await rule(w, { activity: "minecraft" }, "avoid");
-    await rule(w, { activity: "minecraft" }, "require_approval");
-    expect(stops).toEqual([]);
-  });
-
-  it("a song is stopped by the singer", async () => {
-    const w = await world();
+  /** The singer's stop, and what it was asked. */
+  function singer(w: World): unknown[] {
     const ran: unknown[] = [];
     w.registry.register(
       defineCapability({
@@ -527,15 +484,66 @@ describe("a rule takes effect (§9)", () => {
         },
       }),
     );
-    const stops = body(w, game("song-1", "singing"));
-    await rule(w, { capability: "sing.*" });
+    return ran;
+  }
+
+  it.each<[string, DirectiveScope]>([
+    ["the site by name", { activity: "wikipedia" }],
+    ["another spelling of it", { activity: "Wiki Pedia" }],
+  ])("%s stops it", async (_name, scope) => {
+    const w = await world();
+    const stops = body(w, doing("wikipedia"));
+    const change = await rule(w, scope);
+    expect(stops).toEqual([{ type: "stop", activity: "browse" }]);
+    expect(change.status === "added" ? change.note : null).toContain("wikipedia");
+  });
+
+  it.each<[string, DirectiveScope, HerActivity]>([
+    ["another site", { activity: "news" }, doing("wikipedia")],
+    ["everything", { capability: "*" }, doing("wikipedia")],
+    ["another capability", { capability: "stream.*" }, doing("wikipedia")],
+    ["one channel", { activity: "wikipedia", context: CTX }, doing("wikipedia")],
+    ["one person", { activity: "wikipedia", person: "owen" }, doing("wikipedia")],
+    ["nothing running", { activity: "wikipedia" }, { type: "idle", since: toTimestamp(0) }],
+  ])("%s leaves it running", async (_name, scope, activity) => {
+    const w = await world();
+    const stops = body(w, activity);
+    await rule(w, scope);
+    expect(stops).toEqual([]);
+  });
+
+  it("only a `deny` does", async () => {
+    const w = await world();
+    const stops = body(w, doing("wikipedia"));
+    await rule(w, { activity: "wikipedia" }, "avoid");
+    await rule(w, { activity: "wikipedia" }, "require_approval");
+    expect(stops).toEqual([]);
+  });
+
+  it.each<[string, DirectiveScope]>([
+    ["the family of capabilities", { capability: "sing.*" }],
+    ["the song by name", { activity: "song-1" }],
+    ["both at once", { capability: "sing.*", activity: "Song 1" }],
+  ])("a song is stopped by the singer: %s", async (_name, scope) => {
+    const w = await world();
+    const ran = singer(w);
+    const stops = body(w, doing("song-1", "singing"));
+    await rule(w, scope);
     expect(stops).toEqual([]);
     expect(ran).toEqual([{ all: false }]);
   });
 
+  it("a rule on stopping itself leaves the song running", async () => {
+    const w = await world();
+    const ran = singer(w);
+    body(w, doing("song-1", "singing"));
+    await rule(w, { capability: "sing.stop" });
+    expect(ran).toEqual([]);
+  });
+
   it("a rule that cannot stop it is still a rule, and says so", async () => {
     const w = await world();
-    body(w, game("minecraft"));
+    body(w, doing("wikipedia"));
     const manager = w.services.require(ActivityManagerKey);
     manager.request = async () => ({
       status: "refused",
@@ -543,7 +551,7 @@ describe("a rule takes effect (§9)", () => {
       code: "internal",
       detail: "壞了",
     });
-    const change = await rule(w, { activity: "minecraft" });
+    const change = await rule(w, { activity: "wikipedia" });
     expect(change.status).toBe("added");
     expect(change.status === "added" ? change.note : null).toContain("壞了");
   });
@@ -561,17 +569,17 @@ describe("her goals (§9)", () => {
 
   it("a deny reads the words of a goal", async () => {
     const w = await world();
-    await ownerRule(w, { text: "不要玩", capability: "game.start", activity: "minecraft" });
-    expect(w.rules.forbids(goal("今晚玩 Minecraft"))?.scope.activity).toBe("minecraft");
-    expect(w.rules.forbids(goal("開台", { steps: ["開台", "玩 MINECRAFT"] }))).not.toBeNull();
+    await ownerRule(w, { text: "不要逛", capability: "browse.start", activity: "wikipedia" });
+    expect(w.rules.forbids(goal("今晚逛 Wikipedia"))?.scope.activity).toBe("wikipedia");
+    expect(w.rules.forbids(goal("開台", { steps: ["開台", "逛 WIKIPEDIA"] }))).not.toBeNull();
     expect(w.rules.forbids(goal("唱歌"))).toBeNull();
   });
 
   it("only what the rule names: a capability alone, or a softer rule, leaves goals alone", async () => {
     const w = await world();
-    await ownerRule(w, { text: "不要玩遊戲", capability: "game.*" });
-    await ownerRule(w, { text: "少玩", activity: "minecraft" }, "avoid");
-    expect(w.rules.forbids(goal("玩 Minecraft"))).toBeNull();
+    await ownerRule(w, { text: "不要逛網站", capability: "browse.*" });
+    await ownerRule(w, { text: "少逛", activity: "wikipedia" }, "avoid");
+    expect(w.rules.forbids(goal("逛 Wikipedia"))).toBeNull();
   });
 
   it("a rule about a person covers goals about them", async () => {

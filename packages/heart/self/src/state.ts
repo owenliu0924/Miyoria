@@ -32,7 +32,7 @@ export interface SelfServiceDeps {
   engine: SelfEngine;
   clock: Clock;
   config: SelfConfig;
-  /** What she is doing right now (playing, live, energy, the one she cares about with her). */
+  /** What she is doing right now (live, energy, the one she cares about with her). */
   circumstances: () => Circumstances;
   mood: () => Mood | null;
   /** The heart (`HeartKey`): 在意, the one she cares about most, how much she misses someone. */

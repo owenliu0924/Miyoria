@@ -1,5 +1,6 @@
-import { type ArbiterDecision, Events, isSelfInitiated } from "@miyoria/types";
+import { type ArbiterDecision, type ContextKey, Events, isSelfInitiated } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
+import { OBSERVATION_REASON } from "../src/arbiter.js";
 import {
   acct,
   impulse,
@@ -15,11 +16,26 @@ import {
 const HERE = textCtx("c1");
 const THERE = textCtx("c2");
 
+/** A line about an observation that asked for the mic (what the module raises for it). */
+function observed(
+  clock: ManualClock,
+  context: ContextKey,
+  more: Partial<Parameters<typeof impulse>[1]> = {},
+) {
+  return impulse(clock, {
+    source: "world",
+    reason: OBSERVATION_REASON,
+    priority: "request",
+    context,
+    ...more,
+  });
+}
+
 describe("source classification", () => {
   it("only plan and agenda are her own initiative", () => {
     expect(isSelfInitiated("plan")).toBe(true);
     expect(isSelfInitiated("agenda")).toBe(true);
-    for (const s of ["song", "game", "followup", "notice", "world", "message"] as const) {
+    for (const s of ["song", "followup", "notice", "world", "message"] as const) {
       expect(isSelfInitiated(s)).toBe(false);
     }
   });
@@ -42,39 +58,29 @@ describe("source classification", () => {
   });
 });
 
-describe("a game's line", () => {
-  it("has the priority of a request", () => {
-    const r = rig();
-    expect(impulse(r.clock, { source: "game", context: HERE }).priority).toBe("request");
-  });
-
+describe("a claimed observation's line", () => {
   it("is held by the floors", async () => {
     const r = rig();
-    const submit = (source: "game", more = {}) =>
-      r.arbiter.submit(impulse(r.clock, { source, context: HERE, ...more }));
+    const submit = (more = {}) => r.arbiter.submit(observed(r.clock, HERE, more));
     r.env.paused = true;
-    expect(await submit("game")).toMatchObject({ verdict: "rejected", reason: "paused" });
+    expect(await submit()).toMatchObject({ verdict: "rejected", reason: "paused" });
     r.env.paused = false;
     r.env.blocked.add("bad");
-    expect((await submit("game", { account: acct("bad") })).reason).toBe("consent");
+    expect((await submit({ account: acct("bad") })).reason).toBe("consent");
     r.env.blocked.clear();
     r.host.set(THERE, { mode: "mention-only" });
-    expect(
-      (await r.arbiter.submit(impulse(r.clock, { source: "game", context: THERE }))).reason,
-    ).toBe("ceiling");
+    expect((await r.arbiter.submit(observed(r.clock, THERE))).reason).toBe("ceiling");
     r.host.set(voiceCtx("v"), { present: false });
-    expect(
-      (await r.arbiter.submit(impulse(r.clock, { source: "game", context: voiceCtx("v") }))).reason,
-    ).toBe("denied");
-    expect((await submit("game")).verdict).toBe("accepted");
-    expect(r.host.opened.map((i) => i.source)).toContain("game");
+    expect((await r.arbiter.submit(observed(r.clock, voiceCtx("v")))).reason).toBe("denied");
+    expect((await submit()).verdict).toBe("accepted");
+    expect(r.host.opened.map((i) => i.args.reason)).toContain(OBSERVATION_REASON);
   });
 
   it("is not counted, backed off or held to quiet hours", async () => {
     // 02:00 local: quiet hours.
     const r = rig({}, new ManualClock(Date.UTC(2026, 10, 2, 18, 0, 0)));
     for (let i = 0; i < 5; i++) {
-      const d = await r.arbiter.submit(impulse(r.clock, { source: "game", context: HERE }));
+      const d = await r.arbiter.submit(observed(r.clock, HERE));
       expect(d.verdict).toBe("accepted");
       r.clock.advance(MIN);
     }
@@ -104,9 +110,10 @@ describe("floors", () => {
   it("pause, budget, consent and the channel level", async () => {
     const r = rig();
     r.env.paused = true;
-    expect(
-      await r.arbiter.submit(impulse(r.clock, { source: "game", context: HERE })),
-    ).toMatchObject({ verdict: "rejected", reason: "paused" });
+    expect(await r.arbiter.submit(observed(r.clock, HERE))).toMatchObject({
+      verdict: "rejected",
+      reason: "paused",
+    });
     // The owner's own sources are not held by the pause.
     expect(
       (await r.arbiter.submit(impulse(r.clock, { source: "command", context: HERE }))).verdict,
@@ -123,35 +130,31 @@ describe("floors", () => {
     ).toBe("budget");
     r.env.budget = "ok";
     r.env.blocked.add("bad");
-    expect(
-      (
-        await r.arbiter.submit(
-          impulse(r.clock, { source: "game", context: HERE, account: acct("bad") }),
-        )
-      ).reason,
-    ).toBe("consent");
+    expect((await r.arbiter.submit(observed(r.clock, HERE, { account: acct("bad") }))).reason).toBe(
+      "consent",
+    );
     r.host.set(THERE, { mode: "mention-only" });
-    expect(
-      (await r.arbiter.submit(impulse(r.clock, { source: "game", context: THERE }))).reason,
-    ).toBe("ceiling");
+    expect((await r.arbiter.submit(observed(r.clock, THERE))).reason).toBe("ceiling");
     r.host.set(voiceCtx("v"), { present: false });
     expect(
       (await r.arbiter.submit(impulse(r.clock, { source: "song", context: voiceCtx("v") }))).reason,
     ).toBe("denied");
   });
 
-  it("after her game was closed she cannot start one herself, people still can", async () => {
+  it("a hold stops what she does on her own, not what people ask, until it runs out", async () => {
     const r = rig();
     const start = (source: "plan" | "message") =>
-      impulse(r.clock, { source, kind: "act", capability: "game.start", context: HERE });
-    r.arbiter.gameClosed();
+      impulse(r.clock, { source, kind: "act", capability: "stream.start", context: HERE });
+    r.arbiter.hold("stream.start", "剛關台,先不要自己再開", 60 * MIN);
     const own = await r.arbiter.submit(start("plan"));
     expect(own.reason).toBe("denied");
-    expect(r.arbiter.held("game.start")).toContain("不要自己重開");
-    expect(JSON.stringify(await r.arbiter.submit(start("message")))).not.toContain("不要自己重開");
-    expect(r.arbiter.limits(null).blocked.map((b) => b.capability)).toContain("game.start");
+    expect(r.arbiter.held("stream.start")).toContain("先不要自己再開");
+    expect(JSON.stringify(await r.arbiter.submit(start("message")))).not.toContain(
+      "先不要自己再開",
+    );
+    expect(r.arbiter.limits(null).blocked.map((b) => b.capability)).toContain("stream.start");
     r.clock.advance(61 * MIN);
-    expect(r.arbiter.held("game.start")).toBeNull();
+    expect(r.arbiter.held("stream.start")).toBeNull();
   });
 });
 
@@ -159,8 +162,8 @@ describe("ordering, merging, expiry", () => {
   it("the same coalesce key merges (the newest wins)", async () => {
     const r = rig();
     r.host.busy.add("discord:g:c1");
-    const a = impulse(r.clock, { source: "game", context: HERE, coalesce_key: "comment" });
-    const b = impulse(r.clock, { source: "game", context: HERE, coalesce_key: "comment" });
+    const a = impulse(r.clock, { source: "notice", context: HERE, coalesce_key: "comment" });
+    const b = impulse(r.clock, { source: "notice", context: HERE, coalesce_key: "comment" });
     await r.arbiter.submit(a);
     await r.arbiter.submit(b);
     expect(r.arbiter.queued().map((i) => i.id)).toEqual([b.id]);

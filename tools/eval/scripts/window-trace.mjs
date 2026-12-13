@@ -6,7 +6,7 @@
 //   pnpm eval --trace t.json stage-stream-failure-unseen
 //
 // Same anonymising as the fixtures. The owner's lines are kept (the rule checks need them);
-// other people's text is dropped. Game steps are not part of it: those fixtures have code to run.
+// other people's text is dropped. Steps of code under test are not part of it: those fixtures have code to run.
 
 import {
   Anon,

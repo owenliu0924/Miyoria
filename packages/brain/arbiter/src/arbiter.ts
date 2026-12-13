@@ -138,6 +138,12 @@ const OWNER = new Set(["command", "panel", "message"]);
 /** Her own starts: the new runner's initiative (`@miyoria/brain/selfhost`), never opened here. */
 const OWN_STARTS = new Set(["plan", "agenda", "world", "followup"]);
 
+/**
+ * The reason of a `world` impulse the module raises for an observation that asks for the mic
+ * (module.ts `CLAIMING`): it is not one of her own starts, so it goes through the Floor here.
+ */
+export const OBSERVATION_REASON = "observation";
+
 const NO_FACTS: ConversationFacts = {
   mode: null,
   start_gap_ms: 0,
@@ -612,7 +618,9 @@ export class ArbiterCore implements Arbiter {
       retryAt,
       defer: false,
     });
-    if (OWN_STARTS.has(source)) return no("denied", "她自己起頭的事由新的回合跑者決定");
+    if (OWN_STARTS.has(source) && impulseReason(impulse) !== OBSERVATION_REASON) {
+      return no("denied", "她自己起頭的事由新的回合跑者決定");
+    }
     if (this.#env.paused?.()) return no("paused", "主人暫停了你的自主行動");
     const budget = this.#env.budget?.() ?? "ok";
     if (budget === "exhausted") return no("budget", "今天的能量(LLM 預算)用完了");
@@ -815,15 +823,6 @@ export class ArbiterCore implements Arbiter {
     for (const h of holds) {
       if (h.until > now) this.#blocks.push({ ...h, hard: true });
     }
-  }
-
-  /** Her game ended and she did not end it for a reason of her own: she leaves it closed. */
-  gameClosed(): void {
-    this.hold(
-      "game.start",
-      "遊戲剛被關掉了(多半是有人不想你玩),先不要自己重開,有人明確叫你開才開",
-      this.#cfg.game_hold_mins * MINUTE_MS,
-    );
   }
 
   /** A refusal of hers (`failed`: a task that failed after it ran), shown for `blocked_mins`. */

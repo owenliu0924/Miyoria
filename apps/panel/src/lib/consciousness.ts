@@ -94,10 +94,9 @@ export function steerBody(e: LogEvent): SteerBody | null {
   return null;
 }
 
-/** The body of a `thought` line: the mind's (`thought`) or the game director's (`game.director`). */
+/** The body of a `thought` line: the mind's. Lines of other (old) sources fall back to their source name. */
 export function thoughtBody(e: LogEvent): ThoughtBody | null {
   const body = rec(e.body);
-  if (e.source === "game.director") return typeof body.game === "string" ? (body as unknown as ThoughtBody) : null;
   return typeof body.thought === "string" ? (body as unknown as ThoughtBody) : null;
 }
 
@@ -112,16 +111,6 @@ export function describe(e: LogEvent): Described {
     case "thought": {
       const t = thoughtBody(e);
       if (t === null) return { title: e.source, detail: null };
-      if ("trigger" in t) {
-        const goal = text(t.goal);
-        const want = t.want ? `${t.want.item}${t.want.count > 1 ? `×${t.want.count}` : ""}` : null;
-        const held = Array.isArray(t.held) && t.held.length > 0 ? `${t.held.length} 個方法被擋` : null;
-        const extra = [want ? `要 ${want}` : null, held].filter(Boolean).join(" · ");
-        return {
-          title: text(t.commentary) ?? (goal ? `目標:${goal}` : (Array.isArray(t.trigger) ? text(t.trigger.join(" ")) : undefined) ?? e.source),
-          detail: extra ? `${e.source} · ${extra}` : e.source,
-        };
-      }
       return { title: text(t.thought) ?? text(t.error) ?? e.source, detail: e.source };
     }
     case "decision": {

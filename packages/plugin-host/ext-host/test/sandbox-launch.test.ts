@@ -298,7 +298,7 @@ describe("what goes into a job", () => {
       "/ext/bin/srv",
       "/ext/echo.mjs",
     ]);
-    expect(sandboxArgv(echoSpec({ program: "C:\\Games\\tool.exe" }))).toMatch(/this machine/u);
+    expect(sandboxArgv(echoSpec({ program: "C:\\Tools\\tool.exe" }))).toMatch(/this machine/u);
     expect(sandboxArgv(echoSpec({ runtime: "deno" }))).toMatch(/no deno/u);
   });
 
@@ -517,35 +517,6 @@ describe("the sandbox launcher", { timeout: 30_000 }, () => {
     ).rejects.toThrow(/credentials/u);
     // A computer that takes it: it goes there as before.
     const child = await launcher(new FakeClient()).launch(chosen, new AbortController().signal);
-    expect(child.where).toMatchObject({ kind: "sandbox", host: "friend-pc" });
-    child.kill();
-    await child.exited;
-  });
-
-  it("a game adapter the owner did not allow here never falls back to this machine", async () => {
-    const denied = echoSpec({
-      extension: "someone.game",
-      hostDenied: 'add "someone.game" to [modules.extensions] host_game_adapters',
-    });
-    const local = recordingLocal();
-    const key = /`someone\.game` does not start: .*host_game_adapters; no sandbox takes it/u;
-    // No computer takes plugins, no sandbox at all, a plan no computer may take: never here.
-    const busy = new FakeClient([{ host: "friend-pc", plugins: false }]);
-    await expect(
-      launcher(busy, { local }).launch(denied, new AbortController().signal),
-    ).rejects.toThrow(key);
-    await expect(
-      launcher(null, { local }).launch(denied, new AbortController().signal),
-    ).rejects.toThrow(/there is no sandbox/u);
-    await expect(
-      launcher(new FakeClient(), { local }).launch(
-        { ...denied, secrets: { MADE_KEY: "k" } },
-        new AbortController().signal,
-      ),
-    ).rejects.toThrow(/host_game_adapters; no sandbox takes it: it holds credentials/u);
-    expect(local.started).toEqual([]);
-    // A computer that takes it: it runs there like any other extension.
-    const child = await launcher(new FakeClient()).launch(denied, new AbortController().signal);
     expect(child.where).toMatchObject({ kind: "sandbox", host: "friend-pc" });
     child.kill();
     await child.exited;

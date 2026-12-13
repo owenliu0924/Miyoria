@@ -1,5 +1,5 @@
 // The work lane as far as it is left (docs/design/v4-plan.md §4.3): tasks an owner drives one step
-// at a time (the game director), the lane's daily tokens, what owners keep across restarts, and the
+// at a time, the lane's daily tokens, what owners keep across restarts, and the
 // rows tasks of the old main line left when a restart cut them.
 
 import {
@@ -63,7 +63,7 @@ function laneRig(
   const provider = new Scripted([...script]);
   const router = new LlmRouter(
     new Map([["chat", provider]]),
-    new Map([["game", [parseModelRef("chat:m")]]]),
+    new Map([["work", [parseModelRef("chat:m")]]]),
   );
   const events: TaskEvent[] = [];
   const store = options.store ?? new MemorySettingsStore();
@@ -81,26 +81,26 @@ function laneRig(
   return { lane, provider, events, store };
 }
 
-describe("a task its owner drives (the game director)", () => {
+describe("a task its owner drives", () => {
   it("keeps what it saw, what it answered and what came of it, for the next step", async () => {
-    const r = laneRig([reply('{"action":"obtain bread"}'), reply('{"action":"farm wheat"}')]);
-    const work = r.lane.open({ owner: "game.minecraft", goal: "玩 Minecraft", keep_steps: 4 });
+    const r = laneRig([reply('{"action":"read list"}'), reply('{"action":"search titles"}')]);
+    const work = r.lane.open({ owner: "ext.reader", goal: "整理新番清單", keep_steps: 4 });
     const step = (user: string) =>
       work.step({
-        system: "你在玩。",
+        system: "你在整理。",
         user,
         kept: user.slice(0, 4),
-        purpose: "game",
+        purpose: "work",
         timeout_ms: 5000,
       });
-    expect(await step("看到:草地,背包空")).toBe('{"action":"obtain bread"}');
-    work.result("obtain bread → 失敗(precondition):還缺 小麥×3");
-    await step("看到:小麥田");
+    expect(await step("看到:空白清單")).toBe('{"action":"read list"}');
+    work.result("read list → 失敗(precondition):還缺 片名×3");
+    await step("看到:片名列表");
     const messages = r.provider.requests.at(-1)?.messages ?? [];
     const text = JSON.stringify(messages);
     expect(messages[0]?.role).toBe("system");
-    expect(text).toContain("obtain bread");
-    expect(text).toContain("還缺 小麥×3");
+    expect(text).toContain("read list");
+    expect(text).toContain("還缺 片名×3");
     expect(work.transcript().map((m) => m.role)).toEqual([
       "user",
       "assistant",
@@ -108,11 +108,11 @@ describe("a task its owner drives (the game director)", () => {
       "assistant",
     ]);
     expect(r.lane.tasks()[0]).toMatchObject({
-      owner: "game.minecraft",
+      owner: "ext.reader",
       state: "running",
       steps: 2,
     });
-    work.end("done", "不玩了");
+    work.end("done", "整理好了");
     expect(r.lane.tasks()[0]?.state).toBe("done");
     expect(r.events.map((e) => e.type)).toEqual(["started", "done"]);
     await expect(step("還在嗎")).rejects.toBeInstanceOf(WorkEndedError);
@@ -120,23 +120,23 @@ describe("a task its owner drives (the game director)", () => {
 
   it("the lane's day is shared: spent, a step ends the task", async () => {
     const r = laneRig([costly(100)], { config: { daily_tokens: 100 } });
-    const work = r.lane.open({ owner: "game.minecraft", goal: "玩", keep_steps: 2 });
-    await work.step({ system: "s", user: "u", purpose: "game", timeout_ms: 5000 });
+    const work = r.lane.open({ owner: "ext.reader", goal: "整理", keep_steps: 2 });
+    await work.step({ system: "s", user: "u", purpose: "work", timeout_ms: 5000 });
     await expect(
-      work.step({ system: "s", user: "u", purpose: "game", timeout_ms: 5000 }),
+      work.step({ system: "s", user: "u", purpose: "work", timeout_ms: 5000 }),
     ).rejects.toMatchObject({ state: "out_of_budget" });
     expect(work.ended).toBe(true);
   });
 
-  it("what an owner learned outlives the process (the director's skills)", async () => {
+  it("what an owner learned outlives the process (its notes)", async () => {
     const store = new MemorySettingsStore();
     const first = laneRig([reply("x")], { store });
-    await first.lane.keep("game.minecraft", "skills", [{ target: "bread", steps: ["farm"] }]);
+    await first.lane.keep("ext.reader", "notes", [{ target: "list", steps: ["read"] }]);
     const second = laneRig([reply("x")], { store });
-    expect(await second.lane.kept("game.minecraft", "skills")).toEqual([
-      { target: "bread", steps: ["farm"] },
+    expect(await second.lane.kept("ext.reader", "notes")).toEqual([
+      { target: "list", steps: ["read"] },
     ]);
-    expect(await second.lane.kept("game.minecraft", "other")).toBeNull();
+    expect(await second.lane.kept("ext.reader", "other")).toBeNull();
   });
 });
 

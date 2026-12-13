@@ -12,8 +12,7 @@
 //   (`mask-video-rounded.png`, written into `[stage] data_dir`);
 // * the sing scene: backdrop, the frame at `SING.video`, her model at `SING.model`, the sing
 //   overlay on top. `SING` must match `--pad` / `--video-*` in apps/overlay/src/style.css;
-// * the chat scene: backdrop, her model filling the frame, the overlay;
-// * the game scene (when a `game` role is set): her model in the bottom-right corner, the overlay.
+// * the chat scene: backdrop, her model filling the frame, the overlay.
 //
 // It only ever creates and changes Miyoria's own sources. Items it places are positioned once,
 // when it adds them (`relayout` places them again). In the scenes it manages, another capture of
@@ -43,9 +42,6 @@ export const SING = {
   model: { x: 1030, y: 432, width: 1152, height: 648 },
 } as const;
 
-/** Her model in the corner of the game scene. */
-export const GAME_MODEL = { x: 1320, y: 732, width: 576, height: 324 } as const;
-
 /** The frame the layout is designed at. */
 const DESIGN_WIDTH = 1920;
 
@@ -74,8 +70,8 @@ export interface ObsSetupOptions {
   videoSource: string;
   /** Where the mask image goes (absolute). */
   maskPath: string;
-  /** Scene of each role (`[modules."stage.link".scenes] roles`); `game` may be absent. */
-  scenes: { sing: string; chat: string; game: string | null };
+  /** Scene of each role (`[modules."stage.link".scenes] roles`). */
+  scenes: { sing: string; chat: string };
   /** Place the items again even when they exist. */
   relayout: boolean;
 }
@@ -540,21 +536,6 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
     ],
   );
   hideOtherVts(chat);
-
-  // ---- game: her model in the corner over the game, the overlay
-  const game = options.scenes.game;
-  if (game !== null) {
-    ensureScene(game);
-    layout(
-      game,
-      [],
-      [
-        { source: SOURCES.model, transform: fitInto(GAME_MODEL) },
-        { source: SOURCES.overlay, transform: full },
-      ],
-    );
-    hideOtherVts(game);
-  }
   return steps;
 }
 

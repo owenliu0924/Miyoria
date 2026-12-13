@@ -79,7 +79,7 @@ export type KnowledgeSubject =
   | { type: "person"; person: PersonId }
   | { type: "guild"; platform: PlatformId; guild: string }
   | { type: "self" }
-  /** Anything she names herself ("Minecraft 建築計畫", "大家的生日"). */
+  /** Anything she names herself ("唱歌練習計畫", "大家的生日"). */
   | { type: "topic"; name: string };
 
 /** `person:<id>`, `guild:<platform>:<guild>`, `self`, `topic:<name>`. */

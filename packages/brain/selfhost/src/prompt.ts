@@ -12,7 +12,7 @@
 //               tier), the transcript was compacted or one of the slow parts reads differently
 //   6 recalled  her notebook's index and 「今天的你」 (`LifeLog`: both change within a day), what
 //               memory retrieval finds for this run (`MemoryRetrieval`), the contributors'
-//               sections (just now, elsewhere, her working notes, a game's chat, ...: everything
+//               sections (just now, elsewhere, her working notes, ...: everything
 //               but the memory contributor, the recap and the slow ones), the cause of her mood,
 //               the commitments memory pins, what people wrote in her working context, the
 //               viewers' wishes, the notices that came back, and the flagged messages the

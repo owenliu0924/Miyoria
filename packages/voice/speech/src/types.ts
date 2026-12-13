@@ -35,7 +35,7 @@ export function durationMs(audio: AudioBuf): number {
 export interface AsrHint {
   /** Expected language (`zh`, `ja`, `en`, ...); `null` = auto-detect. */
   language: string | null;
-  /** Vocabulary / context hint (names, game terms), if the model supports it. */
+  /** Vocabulary / context hint (names, song titles), if the model supports it. */
   prompt: string | null;
   /**
    * `now`: an utterance that ended, a reply waits for it; `ahead`: transcribed before the turn is

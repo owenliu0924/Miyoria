@@ -33,7 +33,7 @@ export const FloorConfigSchema = z.object({
       unanswered_backoff: z.number().min(1).default(2),
       /** The wait after the first line nobody answered. */
       backoff_base_secs: count().default(60),
-      /** More lines while she performs: announcing songs, playing a game live. */
+      /** More lines while she performs: announcing songs, hosting a party game. */
       performing_bonus: z.number().nonnegative().default(8),
     })
     .prefault({}),
@@ -105,19 +105,18 @@ export const ArbiterConfigSchema = z.object({
   stale_topic_mins: count().default(45),
   /**
    * Turns she may start in one place with no person speaking there; then she starts none until
-   * someone does (any human message or speech resets it). Besides her own starts this counts game
-   * narration and memory followups; `unanswered.ts` says exactly what counts. 0 = no limit.
+   * someone does (any human message or speech resets it). Besides her own starts this counts
+   * narration (claimed observations) and memory followups; `unanswered.ts` says exactly what
+   * counts. 0 = no limit.
    */
   max_unanswered: count().default(3),
   /** A capability that was refused or failed is shown as on hold this long. */
   blocked_mins: count().default(30),
-  /** After her game was closed, how long she may not start one on her own (0: no hold). */
-  game_hold_mins: count().default(60),
 
   // --- everything that is not an answer ---
   /**
    * Greetings and her own starts wait at least this long after she last spoke there (song
-   * announcements, game commentary, followups and notices do not).
+   * announcements, claimed observations, followups and notices do not).
    */
   after_speech_text_secs: count().default(5),
   after_speech_voice_secs: count().default(20),
@@ -137,7 +136,7 @@ export const ArbiterConfigSchema = z.object({
   // The greeting and followup producers' keys (`greeting`, `voice_join`, `followup`,
   // `friend_labels`, `voice_join_min_affinity`, `voice_join_cooldown_secs`,
   // `followup_active_secs`) are no longer read: her own starts are the new runner's.
-  /** How long a game's line stays worth saying while the place is busy. */
+  /** How long a claimed observation's line stays worth saying while the place is busy. */
   impulse_ttl_secs: count().default(120),
   /** How often followups are polled, unanswered topics settled and the state saved. */
   tick_secs: z.number().int().positive().default(30),

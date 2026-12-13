@@ -500,16 +500,11 @@ export class WorldEngine {
 
   // ---- queries --------------------------------------------------------------------------
 
-  snapshot(
-    now: number,
-    sig: Signals,
-    game: string | null,
-    activity: ActivitySnapshot | null = null,
-  ): WorldSnapshot {
+  snapshot(now: number, sig: Signals, activity: ActivitySnapshot | null = null): WorldSnapshot {
     return {
       at: toTimestamp(now),
       time: this.time(now),
-      her: this.her(game, activity),
+      her: this.her(activity),
       people: this.people(sig),
       voice_channels: this.voiceChannels(sig, now),
       channels: this.channels(now),
@@ -522,11 +517,11 @@ export class WorldEngine {
 
   /**
    * Her own situation. With the ActivityManager's snapshot (`activity`) her voice channel, the
-   * broadcast, the game and the song come from it (the one copy everyone reads); without it, from
+   * broadcast and the song come from it (the one copy everyone reads); without it, from
    * what the world saw on the bus. The OBS scene is always the one OBS reports.
    */
-  her(game: string | null, activity: ActivitySnapshot | null = null): HerStatus {
-    if (activity !== null) return this.#herFrom(game, activity);
+  her(activity: ActivitySnapshot | null = null): HerStatus {
+    if (activity !== null) return this.#herFrom(activity);
     const voice = this.#herVoice;
     let voiceName: string | null = null;
     if (voice) {
@@ -544,12 +539,11 @@ export class WorldEngine {
       golive: golive ?? [...this.#golive.values()][0] ?? null,
       streaming: this.#stage.streaming,
       scene: this.#stage.scene,
-      game,
       singing: null,
     };
   }
 
-  #herFrom(game: string | null, snapshot: ActivitySnapshot): HerStatus {
+  #herFrom(snapshot: ActivitySnapshot): HerStatus {
     const p = snapshot.presence;
     const voice = p.type === "in" ? { ...p.channel } : null;
     let voiceName: string | null = null;
@@ -571,7 +565,6 @@ export class WorldEngine {
       golive,
       streaming: b.type !== "off" && b.obs,
       scene: this.#stage.scene,
-      game: running && a.type === "game" ? (game ?? a.target) : null,
       singing: running && a.type === "singing" ? a.target : null,
     };
   }
@@ -725,7 +718,6 @@ export class WorldEngine {
     const her = view.her;
     const doing: string[] = [];
     if (her.voice) doing.push(`在語音頻道「${oneLine(her.voice_name ?? her.voice.channel, 24)}」`);
-    if (her.game) doing.push(`正在玩 ${oneLine(her.game, 32)}`);
     if (her.streaming || her.golive === "live") {
       doing.push(her.scene ? `直播中(場景:${oneLine(her.scene, 24)})` : "直播中");
     }

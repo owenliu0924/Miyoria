@@ -179,7 +179,6 @@ const ANSWERS = {
     state: "idle",
     live: false,
     in_voice: false,
-    game: null,
     today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 },
     days: [{ date: "2026-11-08", songs_sung: 0, hours_live: 0, hours_in_voice: 0 }],
   } satisfies ApiOutputs["public"]["status"],

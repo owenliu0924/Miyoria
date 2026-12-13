@@ -242,24 +242,12 @@ describe("what she is doing", () => {
   });
 
   it("reads her place like the public status", () => {
-    expect(placeOf(null, false)).toEqual({ place: "offline", game: null });
-    expect(placeOf(body(), false)).toEqual({ place: "idle", game: null });
+    expect(placeOf(null, false)).toEqual({ place: "offline" });
+    expect(placeOf(body(), false)).toEqual({ place: "idle" });
     const vc = voice(OPEN);
-    expect(placeOf(body({ presence: { type: "in", channel: vc, since: "x" } }), false).place).toBe(
-      "in_voice",
-    );
-    const game = body({
-      activity: {
-        type: "game",
-        target: "minecraft",
-        phase: "running",
-        task: null,
-        failure: null,
-        since: "x",
-      },
-    });
-    expect(placeOf(game, false)).toEqual({ place: "playing", game: "minecraft" });
-    expect(placeOf(game, true).place).toBe("singing");
+    const inVoice = body({ presence: { type: "in", channel: vc, since: "x" } });
+    expect(placeOf(inVoice, false)).toEqual({ place: "in_voice" });
+    expect(placeOf(inVoice, true).place).toBe("singing");
   });
 
   it("shows thinking only for a public turn, after a moment", () => {

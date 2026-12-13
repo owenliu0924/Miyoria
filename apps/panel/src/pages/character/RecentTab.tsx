@@ -12,7 +12,6 @@ import { contextKeyString, contextShort, fmtDateTime, fmtTime } from "@/lib/form
 
 export const JUST_NOW_KIND_LABEL: Record<JustNowKind, string> = {
   song: "唱歌",
-  game: "遊戲",
   voice: "語音",
   stream: "直播",
   notice: "通知",

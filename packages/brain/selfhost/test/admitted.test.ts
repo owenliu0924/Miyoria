@@ -1,5 +1,5 @@
-// What other modules ask her to say, on the new runner: what the Arbiter admits (a game's
-// narration, a song's announcement, a notice) is a run of the place's lane under the turn the
+// What other modules ask her to say, on the new runner: what the Arbiter admits (a song's
+// announcement, a notice, a pat) is a run of the place's lane under the turn the
 // Arbiter booked, never queued behind a run; a long task asked for in voice (the old work lane's
 // `work_start`) is a helper's job.
 
@@ -136,21 +136,32 @@ describe("what the Arbiter admits", () => {
     expect(outcomes(rig)[0]).toMatchObject({ turn, context: VC, reason: "initiative" });
   });
 
-  it("a game's urgent line holds the Floor as urgent; another claim meanwhile is busy", async () => {
+  it("an urgent line holds the Floor as urgent; another claim meanwhile is busy", async () => {
     const rig = await voiceRig({ arbiter: {} });
     rig.model.push({ events: says("哇啊!"), delay: 400 });
     const first = await desk(rig).open(
-      impulse({ source: "game", context: VC, hint: "剛剛死掉了!馬上用一兩句話反應。" }),
+      impulse({
+        source: "world",
+        context: VC,
+        hint: "有人摸了你的頭!馬上用一兩句話反應。",
+        claim: "urgent",
+      }),
     );
     expect(first.status).toBe("started");
     const turn = first.status === "started" ? first.turn : null;
     await until(() => rig.model.requests.length === 1, 3_000, "the run");
     expect(rig.sup.services.get(FloorKey)?.holder(VC)).toMatchObject({ turn, kind: "urgent" });
     const second = await desk(rig).open(
-      impulse({ source: "game", context: VC, hint: "又受傷了", attention: null }),
+      impulse({
+        source: "world",
+        context: VC,
+        hint: "又摸了一次",
+        attention: null,
+        claim: "urgent",
+      }),
     );
     expect(second).toMatchObject({ status: "busy" });
-    expect(textOf(rig.model.requests[0])).toContain("你正在玩的遊戲:剛剛死掉了!");
+    expect(textOf(rig.model.requests[0])).toContain("有人摸了你的頭!");
     await until(() => speeches(rig).length === 1, 3_000, "her line");
     expect(speeches(rig)[0]).toEqual(["哇啊!", turn]);
   });
@@ -188,7 +199,7 @@ describe("what the Arbiter admits", () => {
 
   it("her own run that has said nothing gives way", async () => {
     const rig = await Rig.create();
-    rig.model.push({ events: says("我想說…"), delay: 800 }, says("這局好險"));
+    rig.model.push({ events: says("我想說…"), delay: 800 }, says("嘿嘿"));
     rig.sup.bus.publish("mind", Events.MindReminder, {
       state: "fired",
       reminder: {
@@ -207,11 +218,11 @@ describe("what the Arbiter admits", () => {
     await until(() => rig.model.requests.length === 1, 3_000, "her own run");
     expect(textOf(rig.model.requests[0])).toContain("提醒 amy 喝水");
     const run = await desk(rig).open(
-      impulse({ source: "game", context: C1, hint: "贏了這一局", claim: "notable" }),
+      impulse({ source: "world", context: C1, hint: "有人摸了你的頭", claim: "notable" }),
     );
     expect(run.status).toBe("started");
-    await until(() => rig.sink.texts().length === 1, 3_000, "the game's line");
-    expect(rig.sink.texts()).toEqual(["這局好險"]);
+    await until(() => rig.sink.texts().length === 1, 3_000, "the admitted line");
+    expect(rig.sink.texts()).toEqual(["嘿嘿"]);
     await until(() => outcomes(rig).length === 2, 3_000, "both outcomes");
     const cut = outcomes(rig).find((o) => o.outcome.type === "cancelled");
     expect(cut?.outcome).toMatchObject({ cause: "superseded" });

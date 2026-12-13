@@ -1,6 +1,6 @@
 id = "test.stage"
 version = "0.0.1"
-kind = ["game-adapter"]
+kind = ["events"]
 runtime = "node"
 entry = "index.mjs"
 placement = "stage"

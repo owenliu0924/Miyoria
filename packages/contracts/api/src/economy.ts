@@ -87,7 +87,10 @@ export const PredictionViewSchema = z
     /** `closed`: betting ended and the result is not called yet. */
     status: z.enum(["open", "closed", "resolved", "cancelled"]),
     winner: z.string().nullable(),
-    /** How it is settled: by her, or by itself on the soup or game goal it is bound to. */
+    /**
+     * How it is settled: by her, or by itself on the soup it is bound to. `goal`: bound to a game
+     * goal of hers, before the games were removed (2026-12); none can be opened now.
+     */
     settles: z.object({ kind: z.enum(["her", "soup", "goal"]), label: z.string() }),
     /** Who settled it and how; `null` while it is open. `who`: the operator, for the owner only. */
     settled_by: PredictionSettledBySchema.nullable(),

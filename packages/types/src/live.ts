@@ -13,22 +13,14 @@ import type { AccountRef } from "./platform.js";
 import { serviceKey } from "./service-key.js";
 
 /** Where she is, as the public status says it. */
-export type LivePlace = "offline" | "idle" | "in_voice" | "live" | "playing" | "singing";
+export type LivePlace = "offline" | "idle" | "in_voice" | "live" | "singing";
 
 export interface LivePresence {
   place: LivePlace;
-  /** A game id from the config while she plays one (`minecraft`), else `null`. */
-  game: string | null;
 }
 
 /** What she is busy with this moment; the overlay's activity line. */
-export type LiveActivityKind =
-  | "thinking"
-  | "synthesizing"
-  | "tool"
-  | "game"
-  | "song_prepare"
-  | "singing";
+export type LiveActivityKind = "thinking" | "synthesizing" | "tool" | "song_prepare" | "singing";
 
 export interface LiveActivity {
   kind: LiveActivityKind;

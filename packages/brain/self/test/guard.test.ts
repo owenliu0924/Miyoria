@@ -60,10 +60,10 @@ describe("the service guard", () => {
   it("refuses what the owner's directives forbid", async () => {
     const directives = {
       filterTools: <T extends { name: string }>(tools: readonly T[]) =>
-        tools.filter((t) => t.name !== "play_game"),
+        tools.filter((t) => t.name !== "stream_start"),
     };
     const g = serviceGuard({ services: services([[DirectivesKey, directives]]) });
-    expect(await g.checkCall(call("play_game"), ctx())).toEqual(
+    expect(await g.checkCall(call("stream_start"), ctx())).toEqual(
       refuse("directive", REFUSALS.directive),
     );
     expect(await g.checkCall(call("look"), ctx())).toEqual(ALLOW);

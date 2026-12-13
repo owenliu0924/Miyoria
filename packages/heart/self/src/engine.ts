@@ -88,8 +88,6 @@ export class SelfError extends Error {
 export interface Circumstances {
   /** Her mood's energy (0..1), `null` when unknown. */
   energy: number | null;
-  /** She is playing a game. */
-  playing: boolean;
   /** She is live (OBS streaming or Discord Go Live). */
   streaming: boolean;
   /** The one she cares about most is with her (in her voice channel). */
@@ -103,7 +101,7 @@ export interface Circumstances {
   missed?: { person: string; longing: number } | null;
 }
 
-export const IDLE: Circumstances = { energy: null, playing: false, streaming: false };
+export const IDLE: Circumstances = { energy: null, streaming: false };
 
 /** Drives unmet for a while build these (0..1 each, see the header). */
 interface Pressure {
@@ -272,10 +270,6 @@ export class SelfEngine {
         d.rest += (target - d.rest) * alpha;
       }
       const s = this.config.satisfy;
-      if (c.playing) {
-        d.play -= s.playing_per_hour * hours;
-        this.#boredom -= s.playing_per_hour * hours;
-      }
       if (c.streaming) {
         d.attention -= s.streaming_per_hour * hours;
         d.rest += s.streaming_rest_per_hour * hours;

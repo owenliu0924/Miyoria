@@ -39,35 +39,6 @@ export const stack = {
     buildWhenNeeded: "Run `miyoria update --force` when it is needed",
     notBuiltOrEmpty: "Not built, or the last build failed and left an empty output",
     runUpdate: "Run `miyoria update`",
-    modJar: "Mod jar (build)",
-    notBuilt: "Not built",
-    runUpdateJdk: "Run `miyoria update` (requires JDK 21)",
-    jdkOnPath: "on PATH",
-    /** `onPath`: the major version of the `java` on PATH, when there is one. */
-    jdkMissing: (onPath: number | null) =>
-      `JDK 21 not found${onPath !== null ? ` (the java on PATH is version ${onPath})` : ""}`,
-    jdkInstall: "Install Temurin 21: winget install EclipseAdoptium.Temurin.21.JDK",
-    jdkJavaHome:
-      "Or set JAVA_HOME to a JDK 21 (`miyoria update` uses the JDK 21 it finds and does not change system settings)",
-    /** `missing`: `jdkMissing`. */
-    jdkNeededLater: (missing: string) => `${missing}; required the next time the mod changes`,
-    protocolVersion: "Mod protocol version",
-    protocolMismatch: (source: number, doc: number) =>
-      `Protocol.java says ${source} but PROTOCOL.md says ${doc}; the adapter follows the document`,
-    protocolFix: "Change both together, then run `miyoria update`",
-    protocolOk: (version: number) => `protocol ${version}`,
-    installedMod: "Installed mod",
-    noMinecraftDir: "minecraft_dir is not set; cannot compare the mod jar installed in the game",
-    minecraftDirExample:
-      '[extensions."miyoria.minecraft"] minecraft_dir = "<Prism instance>\\.minecraft"',
-    noBridgeJar: (mods: string) => `No miyoria-bridge jar in ${mods}`,
-    runUpdateCopy: "Run `miyoria update` (it asks before copying)",
-    modSame: "Same as the built jar",
-    /** `files`: the installed jars, `common.list`. */
-    modDiffers: (files: string) =>
-      `Not the current build: ${files} (a common cause of a missing adapter or task executor)`,
-    modReplace:
-      "Close the game, then run `miyoria update` (it backs up the old jar before copying)",
     // ---- temporary files ----
     tempFiles: "Temporary files",
     /** `size`: `common.mb`. */

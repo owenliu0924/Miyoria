@@ -113,15 +113,18 @@ function rulesPage(listButton: boolean): PanelPage {
           title: "建立規則",
           fields: [
             field("text", "規則內容", {
-              placeholder: "例如：不要玩 Minecraft",
+              placeholder: "例如：半夜不要唱歌",
               style: "paragraph",
             }),
             field("effect", "效果", { placeholder: "deny / require_approval / avoid / prefer" }),
             field("capability", "動作（可留空）", {
-              placeholder: "例如 game.start 或 game.*",
+              placeholder: "例如 sing.play 或 sing.*",
               required: false,
             }),
-            field("activity", "事情（可留空）", { placeholder: "例如 minecraft", required: false }),
+            field("activity", "事情（可留空）", {
+              placeholder: "例如 夜に駆ける",
+              required: false,
+            }),
             field("minutes", "有效幾分鐘（主人可留空，就是直到解除）", { required: false }),
           ],
         },
@@ -133,7 +136,7 @@ function rulesPage(listButton: boolean): PanelPage {
         style: "danger",
         ask: {
           title: "解除規則",
-          fields: [field("rule", "規則編號或規則裡的字", { placeholder: "例如 minecraft" })],
+          fields: [field("rule", "規則編號或規則裡的字", { placeholder: "例如 唱歌" })],
         },
       },
     ],
@@ -152,7 +155,6 @@ function miyoPages(): PanelPage[] {
       refresh: true,
       intro: ["用下方的選單切換分類。你看得到哪些分類，取決於你的權限。"],
       status: [
-        { path: "game status", label: "遊戲" },
         { path: "stream status", label: "直播" },
         { path: "voice golive status", label: "Go Live" },
       ],
@@ -227,41 +229,6 @@ function miyoPages(): PanelPage[] {
           label: "切換場景",
           path: "stream scene",
           ask: { title: "切換場景", fields: [field("name", "場景名稱")] },
-        },
-      ],
-    },
-    {
-      id: "game",
-      label: "遊戲",
-      description: "開始、停止與指定目標",
-      refresh: true,
-      status: [{ path: "game status", label: "遊戲" }],
-      actions: [
-        {
-          id: "start",
-          label: "開始遊戲",
-          path: "game start",
-          style: "success",
-          ask: {
-            title: "開始遊戲",
-            fields: [
-              field("game", "遊戲 id（可留空）", { required: false }),
-              field("where", "實況送到哪裡（可留空）", {
-                placeholder: "auto / voice / here / stream",
-                required: false,
-              }),
-            ],
-          },
-        },
-        { id: "stop", label: "停止遊戲", path: "game stop", style: "danger" },
-        {
-          id: "goal",
-          label: "指定目標",
-          path: "game goal",
-          ask: {
-            title: "指定目標",
-            fields: [field("text", "目標", { placeholder: "例如：去挖鐵礦", style: "paragraph" })],
-          },
         },
       ],
     },
@@ -384,11 +351,11 @@ function miyoPages(): PanelPage[] {
     {
       id: "safety",
       label: "緊急停止",
-      description: "讓她閉嘴、關台、停遊戲，或解除",
+      description: "讓她閉嘴、關台，或解除",
       refresh: true,
       intro: [
-        "按下後她立刻閉嘴、不再回話，直播、語音和遊戲都會關掉；指令與面板照常可用。",
-        "解除後她會再開口，但語音、直播和遊戲不會自動回來。",
+        "按下後她立刻閉嘴、不再回話，直播、語音和唱歌都會關掉；指令與面板照常可用。",
+        "解除後她會再開口，但語音、直播和唱歌不會自動回來。",
       ],
       status: [{ path: "admin autonomy status", label: "自主行動" }],
       actions: [
@@ -868,7 +835,7 @@ export function panelDefs(options: PanelsOptions = {}): PanelDef[] {
     {
       command: "miyo",
       title: `${her.name} 控制面板`,
-      description: "她的控制面板：語音、直播、遊戲、聊天等級與緊急停止",
+      description: "她的控制面板：語音、直播、派對遊戲、聊天等級與緊急停止",
       pages: miyoPages(),
     },
     {

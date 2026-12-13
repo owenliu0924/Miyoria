@@ -131,7 +131,7 @@ export interface DecisionRecord {
 // ---- long-term memory -------------------------------------------------------------------
 
 /**
- * `episode`: something that happened ("昨晚大家一起打 Minecraft,Owen 掉進岩漿");
+ * `episode`: something that happened ("昨晚大家一起聽歌,Owen 唱破音");
  * `fact`: about a person or the world ("Owen 喜歡拉麵"); `self_note`: her own experiences,
  * opinions and promises; `followup`: something to bring up later (has `due`).
  */

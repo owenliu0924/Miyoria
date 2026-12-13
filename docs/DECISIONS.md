@@ -56,14 +56,14 @@ Phase 0 用你朋友在 Discord 的真實錄音測(台灣腔中文、夾日英�
 1. **Module + 事件匯流排 + service registry**,module 之間不直接依賴。理由:能啟停、能熱換、測試時可以 mock。
 2. **節點主動往外連 Core**:直播機在 NAT 後面也能用,server 不需要開額外連入埠給直播機。
 3. **擴充套件跨行程**,不在 Core 行程裡載入:擴充崩潰或卡住不會拖垮整個 Core,也能用任何語言寫;JSON-RPC 讓 TS 成為一等公民。
-4. **遊戲用雙速控制**:LLM 只做高階決策與實況,即時操作交給 adapter。
+4. **遊戲用雙速控制**:LLM 只做高階決策與實況,即時操作交給 adapter。(2026-12-12 已移除,見 [archive/games.md](archive/games.md))
 5. **工具權限以觸發者為準**,好感 / 權限不能被對話修改:防 prompt injection 的核心。
 6. **記憶有隱私範圍**:跨伺服器共享人格,但不洩漏私人內容。
 7. **語音預設不存原始音訊**。
 8. **單一 CLI 多子指令**(`miyoria core|stage|chat|...`,npm 套件 `miyoria`):散佈、版本對齊都簡單;Core 與 Stage 的程式用動態 `import()` 延後載入,`init` / `config` 啟動很快。
 9. **Discord 雙帳號、單一大腦**(2026-11-01,擁有者決定並自負風險;2026-11-07 重申,見 ADR 14):bot 帳號負責文字與指令,self 帳號負責語音與 Go Live。兩條連線都不存狀態,資料全部在 Core;Scheduler 依 lane 路由動作。self 連線是可以拔掉的獨立節點,壞了只影響語音與 Go Live。
 10. **角色 = profile,模型綁在 profile 上**:Miyoria 是框架,角色是 profile(人格 + LLM + 聲音 + 模型)。所有資料從第一天就帶 `profile_id`,之後加角色不用搬資料。
-11. **Minecraft 走客戶端模組**:她開真正的 Minecraft 客戶端,Fabric 橋接模組(Java)以 Baritone(+ AltoClef)提供技能與反射,透過本機 WebSocket 給 TS adapter 用;畫面就是她的遊戲視窗。mineflayer(fork minecraft-mcp-server)當備案。LLM 只下高階目標,不直接操作底層動作。
+11. **Minecraft 走客戶端模組**:她開真正的 Minecraft 客戶端,Fabric 橋接模組(Java)以 Baritone(+ AltoClef)提供技能與反射,透過本機 WebSocket 給 TS adapter 用;畫面就是她的遊戲視窗。mineflayer(fork minecraft-mcp-server)當備案。LLM 只下高階目標,不直接操作底層動作。(2026-12-12 已移除,見 [archive/games.md](archive/games.md))
 12. **Profile = 一個完整角色**(人格 + LLM + 聲音 + Live2D);profile 內的人格段落可以在執行期修改(有版本紀錄)。LLM 的用途設定叫 `purposes`(避免跟對話 role、權限 role 混淆)。
 13. **從 Rust 改寫成 TypeScript**(2026-11):Phase 0–8 的 Rust 原型(留在 git 歷史裡)改寫成 pnpm workspace 裡的 `@miyoria/*` 套件,module id、設定鍵、事件 topic、JSON 格式與預設值都照舊,舊的測試一併移植。
     - **為什麼**:voice node、面板、overlay、SDK、擴充本來就是 TS,Core 也改成 TS 之後只剩一種語言、一套工具(型別、測試、lint)與一個 lockfile;Discord(discord.js)、MCP、OBS 的官方 / 主流函式庫都在 Node 生態;散佈變成 `pnpm dlx miyoria@latest init`,不用裝 Rust 工具鏈或下載各平台執行檔。效能瓶頸在 LLM 與語音推論(遠端 / Python worker),不在 Core。
@@ -88,7 +88,7 @@ Phase 0 用你朋友在 Discord 的真實錄音測(台灣腔中文、夾日英�
 | R6 | **人格漂移 / 記憶污染**:被使用者灌輸錯誤事實 | 人格崩壞 | facts 有來源與信心值;self memory 只能由系統寫入;Panel 可以審核 / 回滾 |
 | R7 | **範圍太大做不完** | 專案停擺 | 每個 phase 都有可以實際用的成果;先做出「會聊天的 Discord bot」,再加語音 |
 | R8 | **語音隱私與法規**:收錄他人語音 | 被檢舉、法律問題 | 公告、使用者同意、預設不存音訊、資料刪除權 |
-| R10 | **Minecraft 版本綁定**:Baritone / AltoClef 各自只支援特定版本(AltoClef 目前最高 1.21.1) | 遊戲更新後模組不能用 | 直播用的客戶端固定版本,不跟著自動更新 |
+| R10 | **Minecraft 版本綁定**:Baritone / AltoClef 各自只支援特定版本(AltoClef 目前最高 1.21.1) | 遊戲更新後模組不能用 | 直播用的客戶端固定版本,不跟著自動更新(Minecraft 擴充已於 2026-12-12 移除,見 [archive/games.md](archive/games.md)) |
 | R11 | **角色名稱用到 DeepSeek 商標** | 公開營利時可能有商標疑慮 | 個人使用沒問題;要公開營利再評估是否改名 |
 
 ## 4. 已確認(2026-11-01)
@@ -97,7 +97,7 @@ Phase 0 用你朋友在 Discord 的真實錄音測(台灣腔中文、夾日英�
 - **第一個角色**:鯨魚娘 DeepSeek-chan,有點傲嬌的少女。設定在 `profiles/deepseek-chan/`。
 - **Live2D 模型**:Kamiya_Ryoko 的免費 DeepSeek-chan 模型。可用於商業內容、可修改,但不可原樣再散佈 → 模型檔只放本機。
 - **聲音**:沒有參考音 → 用 Qwen3-TTS VoiceDesign 依描述生成,再固定成 clone 的參考音。
-- **第一款遊戲**:Minecraft,走客戶端模組路線(見 ARCHITECTURE §12.4)。
+- **第一款遊戲**:Minecraft,走客戶端模組路線。(2026-12-12 已移除,見 [archive/games.md](archive/games.md))
 - **直播平台**:目前只做 Discord;Twitch / YouTube 等做成可開關的 platform module,之後再加。
 - **說話風格**:不刻意用台灣用語;會自然夾雜 baka、hentai 這類動漫日文。
 
@@ -106,5 +106,5 @@ Phase 0 用你朋友在 Discord 的真實錄音測(台灣腔中文、夾日英�
 這些不會擋住 Phase 0 / Phase 1,但越早決定越好:
 
 1. **Server**:後端要放哪裡(VPS / 家用 server / NAS)?有沒有 GPU?
-2. **開源與授權**:只自己用就維持私有,不用選。要公開時再從 MIT / Apache-2.0(寬鬆)或 AGPL-3.0(別人改了拿去架服務也要公開)選一個。注意 Baritone 是 LGPL-3.0,Minecraft 模組散佈時要遵守。
+2. **開源與授權**:只自己用就維持私有,不用選。要公開時再從 MIT / Apache-2.0(寬鬆)或 AGPL-3.0(別人改了拿去架服務也要公開)選一個。Baritone 是 LGPL-3.0(Minecraft 模組已移除,見 [archive/games.md](archive/games.md))。
 3. **Panel 框架**:預設 React,可以接受嗎?

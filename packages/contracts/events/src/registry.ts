@@ -3,10 +3,10 @@
 // No bus, no store, no I/O: this runs in a browser bundle as well as in Core.
 //
 // A type may be a family: a pattern with wildcard words, for types built from parts
-// (`audit.<area>.<action>`, `game.<id>.<kind>`, `<owner>.task.<type>`). A `*` in the middle stands
+// (`audit.<area>.<action>`, `<owner>.task.<type>`). A `*` in the middle stands
 // for exactly one word; a `*` at the end for one word or more, as in a bus topic filter (`audit.*`
 // covers `audit.admin.memory.wipe`); a `**` anywhere for one word or more (`**.task.done` covers
-// `worklane.task.done` and `game.minecraft.task.done`). `EventRegistry.resolve` finds a type's own
+// `worklane.task.done` and `ext.acme.web.task.done`). `EventRegistry.resolve` finds a type's own
 // definition, else the most specific family that covers it.
 
 import type { z } from "zod";
@@ -132,7 +132,7 @@ export function familyCovers(pattern: string, type: string): boolean {
 /**
  * Orders two families that both cover a type, the more specific first: more fixed words, then
  * fewer words that take several, then more words, then the one whose first difference is a fixed
- * word (`game.*.*` before `*.task.*`), then by name.
+ * word (`audit.*.*` before `*.task.*`), then by name.
  */
 function moreSpecific(a: string, b: string): number {
   const wa = a.split(".");
@@ -192,7 +192,7 @@ export class EventRegistry {
 
   /**
    * The definition that governs `type`: its own, else the most specific registered family that
-   * covers it (`game.minecraft.task.done` takes `game.*.task.*` over `game.*.*`). `v` as in `get`.
+   * covers it (`audit.web.task.done` takes `audit.*.task.*` over `audit.*.*`). `v` as in `get`.
    * `null` when neither exists.
    */
   resolve(type: string, v?: number): AnyEventDefinition | null {

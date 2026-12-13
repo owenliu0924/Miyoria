@@ -210,6 +210,23 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
   // still had in it (the exchange plugin's migration 5).
   "modules.exchange",
   "character.exchange_name",
+  // Her playing games (removed 2026-12; docs/archive/games.md): the game director
+  // (`[modules.game]`, with `[modules.game.chat]`), the game adapters the owner let run on this
+  // machine, the activity manager's game start and its pick-up after a restart, the hold on
+  // `game.start` after she stopped, the facts kept about game events, what playing did to her
+  // drives, the song requests that waited while she played, and the model chain of the director.
+  "modules.game",
+  "modules.extensions.host_game_adapters",
+  ...["game_timeout_ms", "restore_grace_ms", "restore_poll_ms"].map(
+    (key) => `modules.activity.${key}`,
+  ),
+  "modules.arbiter.game_hold_mins",
+  ...["event_repeat_mins", "hazard_repeat_secs", "hazard_events", "big_damage"].map(
+    (key) => `modules.facts.${key}`,
+  ),
+  "modules.self.satisfy.playing_per_hour",
+  ...["busy_remind_secs", "busy_max_wait_mins"].map((key) => `modules.sing.${key}`),
+  "llm.purposes.game",
 ];
 
 /** The removed paths `config` still holds, in the order of `REMOVED_CONFIG_KEYS`. */

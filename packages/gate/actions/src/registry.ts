@@ -132,7 +132,7 @@ export interface InvokeOptions {
 /** How a routed call runs the capability itself (the gate already allowed it). */
 export interface DirectRun {
   signal: AbortSignal;
-  /** Replaces the parsed arguments (e.g. `game.start` without `stream`). */
+  /** Replaces the parsed arguments the capability runs with. */
   args?: unknown;
   /** Queue the run in `lane` with this priority first (e.g. behind her speech). */
   priority?: Priority;

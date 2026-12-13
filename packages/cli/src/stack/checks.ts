@@ -3,23 +3,12 @@
 // firewall or antivirus settings. What each service needs comes from its descriptor
 // (`host-checks.ts`); this file holds the findings that are not about one service.
 
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PortProbe } from "@miyoria/hostd";
 import type { Config } from "@miyoria/runtime/kernel";
-import { isJsonObject } from "@miyoria/types";
 import { t } from "../i18n/index.js";
-import {
-  buildTargets,
-  checkTarget,
-  findJdk21,
-  installedModJars,
-  minecraftModsDir,
-  modFreshness,
-  modInfo,
-  protocolVersions,
-} from "./builds.js";
+import { buildTargets, checkTarget } from "./builds.js";
 import { inRanges, parseDynamicPort, parseExcludedRanges, type Runner } from "./system.js";
 
 export type Level = "ok" | "warn" | "fail";
@@ -147,7 +136,7 @@ export async function portChecks(
 // ---- builds ------------------------------------------------------------------------------
 
 export async function buildChecks(input: DeepInput): Promise<Finding[]> {
-  const { root, config, configDir, deps } = input;
+  const { root, config, configDir } = input;
   const m = t.stack.checks;
   const findings: Finding[] = [];
   if (!root) return findings;
@@ -163,75 +152,7 @@ export async function buildChecks(input: DeepInput): Promise<Finding[]> {
       findings.push(fail(what, m.notBuiltOrEmpty, [m.runUpdate]));
     }
   }
-
-  const mod = modInfo(root);
-  if (!mod) return findings;
-  const built = modFreshness(mod);
-  if (built.state === "fresh") findings.push(ok(m.modJar, built.detail));
-  else {
-    findings.push(
-      fail(m.modJar, built.state === "missing" ? m.notBuilt : built.detail, [m.runUpdateJdk]),
-    );
-  }
-  const jdk = await findJdk21(deps.run, deps.env, deps.platform);
-  if (jdk.jdk21) findings.push(ok("JDK 21", jdk.jdk21.home ?? m.jdkOnPath));
-  else {
-    const needed = built.state !== "fresh";
-    const msg = m.jdkMissing(jdk.onPath);
-    const fix = [m.jdkInstall, m.jdkJavaHome];
-    findings.push(needed ? fail("JDK 21", msg, fix) : warn("JDK 21", m.jdkNeededLater(msg), fix));
-  }
-  const versions = protocolVersions(root);
-  if (versions.source !== null && versions.doc !== null && versions.source !== versions.doc) {
-    findings.push(
-      fail(m.protocolVersion, m.protocolMismatch(versions.source, versions.doc), [m.protocolFix]),
-    );
-  } else if (versions.source !== null) {
-    findings.push(ok(m.protocolVersion, m.protocolOk(versions.source)));
-  }
-  const mods = minecraftModsDir(config);
-  const ext = config.section("extensions");
-  const hasMc = isJsonObject(ext) && isJsonObject(ext["miyoria.minecraft"]);
-  if (!mods) {
-    if (hasMc) {
-      findings.push(warn(m.installedMod, m.noMinecraftDir, [m.minecraftDirExample]));
-    }
-  } else {
-    const installed = installedModJars(mods);
-    const jar = built.state === "missing" ? null : readFileOrNull(mod.jar);
-    if (installed.length === 0) {
-      findings.push(fail(m.installedMod, m.noBridgeJar(mods), [m.runUpdateCopy]));
-    } else if (jar) {
-      const want = sha(jar);
-      const same = installed.some((p) => {
-        const data = readFileOrNull(p);
-        return data !== null && sha(data) === want;
-      });
-      if (same) findings.push(ok(m.installedMod, m.modSame));
-      else {
-        findings.push(
-          fail(
-            m.installedMod,
-            m.modDiffers(t.common.list(installed.map((p) => p.slice(mods.length + 1)))),
-            [m.modReplace],
-          ),
-        );
-      }
-    }
-  }
   return findings;
-}
-
-function readFileOrNull(path: string): Buffer | null {
-  try {
-    return readFileSync(path);
-  } catch {
-    return null;
-  }
-}
-
-function sha(data: Buffer): string {
-  return createHash("sha256").update(data).digest("hex");
 }
 
 // ---- writable folders and temp files -----------------------------------------------------

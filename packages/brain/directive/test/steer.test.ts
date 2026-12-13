@@ -9,9 +9,8 @@ import {
   Principals,
   type Publish,
   publishTaskEvent,
-  type RegisteredTaskExecutor,
+  type SteerableTask,
   type SteerReceipt,
-  TaskExecutorsKey,
   type TaskSteer,
   toTimestamp,
 } from "@miyoria/types";
@@ -22,7 +21,9 @@ import { CTX, closeStores, ownerRule, type World, world } from "./helpers.js";
 
 afterEach(closeStores);
 
-const OWNER_ID = "game.minecraft";
+/** An executor that runs searches, steerable through its own gated capability. */
+const OWNER_ID = "ext.demo";
+const STEER_CAPABILITY = "ext.demo.steer";
 
 interface Desk {
   w: World;
@@ -35,27 +36,17 @@ interface Desk {
 async function desk(): Promise<Desk> {
   const w = await world();
   const steers: TaskSteer[] = [];
-  const executor = {
-    info: { owner: OWNER_ID, name: "Minecraft", goals: [], guide: null },
-    steer: async (s: TaskSteer) => {
-      steers.push(s);
-    },
-  } as unknown as RegisteredTaskExecutor;
-  w.services.provide("ext", TaskExecutorsKey, {
-    get: (owner) => (owner === OWNER_ID ? executor : undefined),
-    list: () => [executor],
-  });
-  // `game.act` with a steer hands it to the executor, as the real capability does.
+  // The steer capability hands the steer to the executor, as a real one does.
   w.registry.register(
     defineCapability({
-      name: "game.act",
-      summary: "在遊戲裡做事",
+      name: STEER_CAPABILITY,
+      summary: "調整進行中的搜尋",
       risk: "low",
-      args: z.looseObject({ game: z.string() }),
+      args: z.looseObject({}),
       permission: null,
       async execute(args) {
         const steer = (args as { steer?: TaskSteer }).steer;
-        if (steer !== undefined) await executor.steer?.(steer);
+        if (steer !== undefined) steers.push(steer);
         return { text: "ok", data: null };
       },
     }),
@@ -70,14 +61,23 @@ async function desk(): Promise<Desk> {
       queueMicrotask(() => service.observe(eventEnvelope("activity", definition, data, ...meta)));
     },
   });
-  // A running task that gets ore, as the executor told it.
-  service.track(OWNER_ID, { id: "t1", goal: "obtain", args: { item: "iron" }, budget_s: 240 });
+  // A running task that searches the news, as the executor told it.
+  const running: SteerableTask = { goal: "search", args: { query: "news" } };
+  service.registerRoute(OWNER_ID, {
+    capability: STEER_CAPABILITY,
+    live: (task) => (task === "t1" ? running : null),
+    args: (steer, patched) => ({
+      call: { action: patched.goal, args: patched.args },
+      steer: { id: steer.id, task: steer.task, patch: steer.patch, why: steer.why },
+    }),
+  });
+  service.track(OWNER_ID, { id: "t1", goal: "search", args: { query: "news" }, budget_s: 240 });
   const observe: Publish = (definition, data, ...meta) =>
     service.observe(eventEnvelope("ext", definition, data, ...meta));
   publishTaskEvent(observe, OWNER_ID, {
     type: "started",
     task: "t1",
-    goal: "obtain",
+    goal: "search",
     at: toTimestamp(w.now()),
   });
   return {
@@ -96,21 +96,21 @@ async function desk(): Promise<Desk> {
 describe("a steer", () => {
   it("that patches an allowed goal into a denied one is refused before the executor", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "不要挖鑽石", activity: "diamond" });
-    const receipt = await d.steer({ item: "diamond_ore" });
+    await ownerRule(d.w, { text: "不要查天氣", activity: "weather" });
+    const receipt = await d.steer({ query: "weather_tomorrow" });
     expect(receipt).toMatchObject({ status: "rejected", reason: "rule" });
-    if (receipt.status === "rejected") expect(receipt.detail).toContain("不要挖鑽石");
+    if (receipt.status === "rejected") expect(receipt.detail).toContain("不要查天氣");
     expect(d.steers).toEqual([]);
   });
 
   it("cannot hide the word in a new key, a nested value or another spelling", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "不要挖鑽石", activity: "diamond" });
+    await ownerRule(d.w, { text: "不要查天氣", activity: "weather" });
     const hidden: JsonObject[] = [
-      { goal: "DIAMOND" },
-      { plan: { steps: [{ item: "Dia mond" }] } },
-      { ｄｉａｍｏｎｄ: true },
-      { target: "dia\u200bmond_ore" },
+      { goal: "WEATHER" },
+      { plan: { steps: [{ query: "Wea ther" }] } },
+      { ｗｅａｔｈｅｒ: true },
+      { target: "wea\u200bther_today" },
     ];
     for (const patch of hidden) {
       const receipt = await d.steer(patch);
@@ -121,35 +121,47 @@ describe("a steer", () => {
 
   it("that stays inside the rules goes through, and keeps the task", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "不要挖鑽石", activity: "diamond" });
-    expect(await d.steer({ item: "gold" })).toMatchObject({ status: "accepted" });
+    await ownerRule(d.w, { text: "不要查天氣", activity: "weather" });
+    expect(await d.steer({ query: "sports" })).toMatchObject({
+      status: "accepted",
+      budget_s: 240,
+    });
     expect(d.steers).toHaveLength(1);
   });
 
-  it("of a game the owner forbade is refused whatever it asks for", async () => {
+  it("of an executor the owner forbade is refused whatever it asks for", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "不要玩 Minecraft", activity: "minecraft" });
-    expect(await d.steer({ item: "gold" })).toMatchObject({ status: "rejected", reason: "rule" });
+    await ownerRule(d.w, { text: "不要用 demo", activity: "demo" });
+    expect(await d.steer({ query: "sports" })).toMatchObject({
+      status: "rejected",
+      reason: "rule",
+    });
     expect(d.steers).toEqual([]);
   });
 
-  it("is stopped by a rule on starting the game or on acting in it", async () => {
+  it("is stopped by a rule on its steer capability", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "不准開遊戲", capability: "game.start" });
-    expect(await d.steer({ item: "gold" })).toMatchObject({ status: "rejected", reason: "rule" });
+    await ownerRule(d.w, { text: "不准調整", capability: "ext.demo.*" });
+    expect(await d.steer({ query: "sports" })).toMatchObject({
+      status: "rejected",
+      reason: "rule",
+    });
   });
 
   it("cannot wait for an approval: require_approval refuses it", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "挖金子要先問", activity: "gold" }, "require_approval");
-    expect(await d.steer({ item: "gold" })).toMatchObject({ status: "rejected", reason: "rule" });
+    await ownerRule(d.w, { text: "查體育要先問", activity: "sports" }, "require_approval");
+    expect(await d.steer({ query: "sports" })).toMatchObject({
+      status: "rejected",
+      reason: "rule",
+    });
     expect(d.steers).toEqual([]);
   });
 
   it("fails closed when the store cannot answer", async () => {
     const d = await desk();
     d.w.flaky.fail = true;
-    const receipt = await d.steer({ item: "gold" });
+    const receipt = await d.steer({ query: "sports" });
     expect(receipt).toMatchObject({ status: "rejected", reason: "rule" });
     if (receipt.status === "rejected") expect(receipt.detail).toContain("讀不到規則");
     expect(d.steers).toEqual([]);
@@ -157,15 +169,14 @@ describe("a steer", () => {
 
   it("a rule added after the steer's own check still meets the gate", async () => {
     const d = await desk();
-    await ownerRule(d.w, { text: "不要挖鑽石", activity: "diamond" });
+    await ownerRule(d.w, { text: "不要查天氣", activity: "weather" });
     // What the gate sees of a steer that went around the desk.
     const outcome = await d.w.registry.invoke({
       principal: Principals.self(CTX),
-      capability: "game.act",
+      capability: STEER_CAPABILITY,
       args: {
-        game: "minecraft",
-        call: { action: "obtain", args: { item: "diamond_ore" } },
-        steer: { id: "s1", task: "t1", patch: { item: "diamond_ore" }, why: "x", cause: "e" },
+        call: { action: "search", args: { query: "weather_tomorrow" } },
+        steer: { id: "s1", task: "t1", patch: { query: "weather_tomorrow" }, why: "x" },
       },
       why: null,
       turn: null,

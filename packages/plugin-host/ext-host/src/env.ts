@@ -89,7 +89,7 @@ export interface ExtensionEnv {
 //
 // 1. A wildcard (`PREFIX*`), whoever wrote it, never matches a name that looks like a credential.
 //    `LLM_*` in a manifest used to hand over `LLM_API_KEY`, `MIYORIA_*` every Core token. A
-//    wildcard is for an extension's settings (`MIYORIA_MC_URL`, `MIYORIA_MC_DIR`); a key or
+//    wildcard is for an extension's settings (`MIYORIA_WX_URL`, `MIYORIA_WX_DIR`); a key or
 //    token is one name, so naming it costs one line and says plainly what is handed over.
 // 2. By exact name a credential passes, unless it is one Core itself lives on (provider keys,
 //    the platform token, the service tokens: `CORE_SECRET_PREFIXES`) and only the manifest asked:
@@ -100,7 +100,7 @@ export interface ExtensionEnv {
 // A credential held back is reported by name (never its value) so the owner sees why an
 // extension misses it (`ExtensionEnvReport.held`).
 
-/** Words that make a variable name a credential (`MIYORIA_MC_TOKEN`, `OPENAI_API_KEY`). */
+/** Words that make a variable name a credential (`MIYORIA_WX_TOKEN`, `OPENAI_API_KEY`). */
 const SECRET_WORDS: ReadonlySet<string> = new Set([
   "KEY",
   "KEYS",

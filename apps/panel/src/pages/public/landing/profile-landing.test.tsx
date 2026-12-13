@@ -24,7 +24,7 @@ describe("the first character's front page", () => {
         const path = new URL(String(input), "http://panel.test").pathname;
         asked.push(path);
         if (path === "/api/auth/methods") return json({ token: true, discord: false });
-        if (path === "/api/public/status") return json({ state: "idle", live: false, in_voice: false, game: null, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
+        if (path === "/api/public/status") return json({ state: "idle", live: false, in_voice: false, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
         if (path === "/api/public/songs") return json({ playing: null, upcoming: [], recent: [] });
         return json({ error: "missing or invalid bearer token" }, 401);
       }),

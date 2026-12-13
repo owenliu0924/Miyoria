@@ -4,7 +4,7 @@
 // What each emotion does is `EMOTION_OUTPUTS` (packages/types/src/affect-outputs.ts). Here the
 // weights become numbers, with what her drives add:
 //
-// | play / boredom high           | wants a game; attention high + good mood: wants to stream |
+// | play / boredom high           | wants to play; attention high + good mood: wants to stream |
 // | rest high                     | wants to wind down, says less                            |
 // | esteem high                   | wants to show what she can do                            |
 

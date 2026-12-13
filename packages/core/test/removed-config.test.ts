@@ -1,5 +1,7 @@
+import { ActivityConfigSchema } from "@miyoria/brain/activity";
 import { AgentConfigSchema } from "@miyoria/brain/agent";
 import { MindConfigSchema } from "@miyoria/heart/mind";
+import { HostConfigSchema } from "@miyoria/plugin-host/ext-host";
 import { Config } from "@miyoria/runtime/kernel";
 import { WebConfigSchema } from "@miyoria/workspace/web";
 import { describe, expect, it } from "vitest";
@@ -153,6 +155,53 @@ plan = "high"
     ]) {
       expect(lines[0]).not.toContain(kept);
     }
+  });
+
+  it("of her games (removed 2026-12) load, are ignored and are named", () => {
+    const games = toml(`
+[llm.purposes]
+chat = ["x:y"]
+game = ["x:y"]
+[modules.game]
+decide_secs = 20
+default_game = "minecraft"
+[modules.game.chat]
+enabled = true
+[modules.extensions]
+dirs = ["extensions"]
+host_game_adapters = ["miyoria.minecraft", "miyoria.neuro"]
+[modules.activity]
+game_timeout_ms = 300000
+restore_grace_ms = 180000
+restore_poll_ms = 5000
+[modules.arbiter]
+game_hold_mins = 60
+[modules.facts]
+hazard_events = ["damage"]
+[modules.self.satisfy]
+playing_per_hour = 0.2
+[modules.sing]
+busy_remind_secs = 60
+`);
+    expect(() => assertStartConfig(games)).not.toThrow();
+    const host = HostConfigSchema.parse(games.section("modules.extensions"));
+    expect(host).not.toHaveProperty("host_game_adapters");
+    expect(host.dirs).toEqual(["extensions"]);
+    expect(ActivityConfigSchema.parse(games.section("modules.activity"))).not.toHaveProperty(
+      "game_timeout_ms",
+    );
+    expect(removedConfigKeys(games)).toEqual([
+      "modules.game",
+      "modules.extensions.host_game_adapters",
+      "modules.activity.game_timeout_ms",
+      "modules.activity.restore_grace_ms",
+      "modules.activity.restore_poll_ms",
+      "modules.arbiter.game_hold_mins",
+      "modules.facts.hazard_events",
+      "modules.self.satisfy.playing_per_hour",
+      "modules.sing.busy_remind_secs",
+      "llm.purposes.game",
+    ]);
   });
 
   it("make no warning in a file that holds none", () => {

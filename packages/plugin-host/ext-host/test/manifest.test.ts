@@ -1,50 +1,42 @@
 import { describe, expect, it } from "vitest";
-import {
-  ExtensionManifest,
-  runsOnCore,
-  validGameId,
-  validPattern,
-  validTopic,
-} from "../src/index.js";
+import { ExtensionManifest, runsOnCore, validPattern, validTopic } from "../src/index.js";
 
 const FULL = `
-id = "miyoria.minecraft"
+id = "miyoria.weather"
 version = "0.1.0"
-kind = ["game-adapter", "tools", "commands"]
-game = "minecraft"
+kind = ["tools", "commands"]
 runtime = "node"
 entry = "dist/index.js"
 placement = "stage"
 
 [permissions]
-events = ["game.*", "agent.turn.completed"]
+events = ["stage.*", "agent.turn.completed"]
 tools = true
 commands = true
-network = ["localhost:25565"]
+network = ["localhost:8080"]
 input = []
 
 [config]
 schema = "config.schema.json"
 
 [[mcp_servers]]
-name = "mc-wiki"
+name = "wx-docs"
 command = "npx"
-args = ["-y", "some-minecraft-wiki-mcp"]
+args = ["-y", "some-weather-docs-mcp"]
 `;
 
 describe("manifest", () => {
   it("parses_architecture_example", () => {
     const m = ExtensionManifest.parse(FULL);
-    expect(m.id).toBe("miyoria.minecraft");
+    expect(m.id).toBe("miyoria.weather");
     expect(m.runtime).toBe("node");
     expect(m.placement).toBe("stage");
     expect(runsOnCore(m.placement)).toBe(false);
     expect(m.permissions.events).toHaveLength(2);
     expect(m.config.schema).toBe("config.schema.json");
-    expect(m.mcp_servers[0]?.args).toEqual(["-y", "some-minecraft-wiki-mcp"]);
+    expect(m.mcp_servers[0]?.args).toEqual(["-y", "some-weather-docs-mcp"]);
     expect(m.mcp_servers[0]?.url).toBeNull();
-    expect(m.moduleId()).toBe("ext.miyoria.minecraft");
-    expect(m.gameId()).toBe("minecraft");
+    expect(m.moduleId()).toBe("ext.miyoria.weather");
     expect(m.errors()).toEqual([]);
     expect(m.warnings()).toEqual([]);
   });
@@ -67,7 +59,7 @@ describe("manifest", () => {
       runtime = "node"
       entry = "index.js"
       [permissions]
-      events = ["Game.*", "game.**"]
+      events = ["Stage.*", "stage.**"]
       input = ["mouse"]
     `);
     expect(m.errors()).toHaveLength(4);
@@ -75,26 +67,20 @@ describe("manifest", () => {
     expect(() => ExtensionManifest.parse('id = "x"')).toThrow();
   });
 
-  it("game_declaration", () => {
-    const base = 'id = "x"\nversion = "1"\nruntime = "node"\nentry = "i.js"\n';
-    let m = ExtensionManifest.parse(`${base}kind = "tools"\ngame = "mc"`);
-    expect(m.errors()).toEqual(["`game` needs kind `game-adapter`"]);
-    expect(m.gameId()).toBeNull();
-    m = ExtensionManifest.parse(`${base}kind = "game-adapter"\ngame = "Mine Craft"`);
-    expect(m.errors()).toHaveLength(1);
-    m = ExtensionManifest.parse(`${base}kind = "game-adapter"`);
+  it("an old game-adapter manifest still loads: `game` is dropped, the kind only warns", () => {
+    const m = ExtensionManifest.parse(
+      'id = "x"\nversion = "1"\nruntime = "node"\nentry = "i.js"\nkind = ["game-adapter", "tools"]\ngame = "mc"\n[permissions]\ntools = true',
+    );
     expect(m.errors()).toEqual([]);
-    expect(m.warnings()).toHaveLength(1);
-    expect(m.gameId()).toBeNull();
-    expect(validGameId("minecraft") && validGameId("ow-2")).toBe(true);
-    expect(validGameId("a.b") || validGameId("")).toBe(false);
+    expect(m.warnings()).toEqual(["unknown kind `game-adapter`"]);
+    expect(Object.hasOwn(m, "game")).toBe(false);
   });
 
   it("patterns", () => {
     expect(validPattern("*")).toBe(true);
-    expect(validPattern("game.*")).toBe(true);
+    expect(validPattern("stage.*")).toBe(true);
     expect(validPattern("agent.turn.completed")).toBe(true);
-    expect(validPattern("game*")).toBe(false);
+    expect(validPattern("stage*")).toBe(false);
     expect(validPattern("*.x")).toBe(false);
     expect(validPattern("")).toBe(false);
     expect(validTopic("ext.miyoria.hello.ping")).toBe(true);
@@ -110,7 +96,6 @@ describe("manifest", () => {
       description: null,
       icon: null,
       kind: [],
-      game: null,
       runtime: "node",
       entry: "i.js",
       placement: "core",
@@ -129,7 +114,7 @@ describe("manifest", () => {
         'runtime = "node"',
         'entry = "i.js"',
         "[env]",
-        'pass = ["MIYORIA_MC_*", "APP_URL", "*", "A*", "BAD-NAME"]',
+        'pass = ["MIYORIA_WX_*", "APP_URL", "*", "A*", "BAD-NAME"]',
       ].join("\n"),
     );
     expect(m.env.pass).toHaveLength(5);

@@ -39,7 +39,7 @@ const STATUS: PublicStatus = {
   state: "singing",
   live: true,
   in_voice: true,
-  game: null,
+ 
   today: { songs_sung: 3, hours_live: 1.5, hours_in_voice: 2 },
   days: Array.from({ length: 14 }, (_, i) => ({
     date: day(i - 13),
@@ -523,7 +523,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
 export const DEMO_LIVE_HELLO = {
   type: "hello",
   snapshot: {
-    presence: { place: "in_voice", game: null },
+    presence: { place: "in_voice" },
     activity: null,
     speaking: true,
     emotion: { name: "happy", intensity: 0.6 },

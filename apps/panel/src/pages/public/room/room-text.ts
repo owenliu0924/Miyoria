@@ -48,8 +48,6 @@ export function doingOf(state: RoomState, step: string | null, watchHref: string
       return { text: "她現在不在", link: null, singing: false };
     case "singing":
       return { text: state.detail ? `在唱〈${state.detail}〉` : "在唱歌", link: watch("去聽"), singing: true };
-    case "playing":
-      return { text: state.detail ? `在玩 ${state.detail}` : "在玩遊戲", link: watch("去看"), singing: false };
     case "live":
       return { text: "在直播", link: { label: "去看", href: watchHref }, singing: false };
     case "in_voice":

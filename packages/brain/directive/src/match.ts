@@ -2,9 +2,9 @@
 // what `filterTools` removes and what `check` refuses can not drift apart.
 //
 // A word of `scope.activity` is compared as text with everything the action is about: its
-// arguments (after any patch), what the capability maps them to, and what she is doing now. So a
-// rule on `diamond` catches a steer whose patch says `diamond_ore`. It is lexical: a rule written
-// `鑽石` does not catch `diamond`; the main line writes the word the capability uses.
+// arguments (after any patch) and what the capability maps them to. So a rule on `weather`
+// catches a steer whose patch says `weather_tomorrow`. It is lexical: a rule written `天氣` does
+// not catch `weather`; the main line writes the word the capability uses.
 
 import { capabilityMatches } from "@miyoria/gate/actions";
 import type { ContextKey, DirectiveScope } from "@miyoria/types";
@@ -17,7 +17,7 @@ const NOT_THE_ACTION = new Set(["why", "cause", "id", "task", "by", "turn"]);
 
 /**
  * What ends something. A rule never gets in the way of stopping, unless it names the capability
- * exactly: 「不要玩 Minecraft」 has to leave `game.stop` open, and `*` must not freeze her in place.
+ * exactly: 「不要唱歌」 has to leave `sing.stop` open, and `*` must not freeze her in place.
  */
 const STOPPING = /\.(?:stop|leave|cancel|leave_room)$/;
 

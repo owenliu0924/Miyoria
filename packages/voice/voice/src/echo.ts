@@ -29,7 +29,7 @@ export function containment(a: string, b: string): number {
   return hit / ga.size;
 }
 
-/** Separators of a prompt's terms (`Miyo、米優、Minecraft`, names after a space). */
+/** Separators of a prompt's terms (`Miyo、米優、點歌`, names after a space). */
 const TERM_SEPARATORS = /[、,，;；\s]+/u;
 
 /** The transcript has at least this many letters / digits before similarity is judged. */
@@ -41,7 +41,7 @@ const ECHO_COVERAGE = 0.6;
 const MIN_PROMPT_CHARS = 6;
 
 /**
- * The transcript is the ASR prompt (her names, the people in the channel, game terms) printed
+ * The transcript is the ASR prompt (her names, the people in the channel, song titles) printed
  * back, which models do when the audio holds no clear speech ("御坂10514號、v(t) = Vm·sin(ωt + φ)").
  * Judged by character-bigram similarity to the configured prompt, so it does not depend on the
  * exact terms: most of a transcript that is not short is made of the prompt's pieces, or the

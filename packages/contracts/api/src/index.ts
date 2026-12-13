@@ -23,7 +23,7 @@ import { activity, arbiter } from "./body.js";
 import { cards, cardsAdmin } from "./cards.js";
 import { channels } from "./channels.js";
 import { cluster } from "./cluster.js";
-import { game, songs, voiceControl } from "./control.js";
+import { songs, voiceControl } from "./control.js";
 import { decisions, events, llm, modules } from "./core.js";
 import { data } from "./data.js";
 import { directives } from "./directives.js";
@@ -236,10 +236,6 @@ export {
   AddSongRequestSchema,
   type ControlResult,
   ControlResultSchema,
-  type GameGoalRequest,
-  GameGoalRequestSchema,
-  type GameStartRequest,
-  GameStartRequestSchema,
   type GoLiveRequest,
   GoLiveRequestSchema,
   type JoinVoiceRequest,
@@ -1129,7 +1125,6 @@ export const contract = {
   stage,
   voice: { ...voiceMonitor, ...voiceControl },
   songs,
-  game,
   data,
   directives,
   memory,

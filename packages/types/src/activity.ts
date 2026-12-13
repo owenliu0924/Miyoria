@@ -1,13 +1,13 @@
 // ActivityManager (docs/design/v2-architecture.md §3.2): the one owner of "what she is doing
 // now". Three small state machines (presence, broadcast, activity) replace the copies in the
-// scene director, the game director, game chat, `LiveState`, world and mind.
+// scene director, `LiveState`, world and mind.
 //
 // * Every caller (her tools, commands, the panel, directors) only *requests* transitions
 //   (`ActivityManager.request`); requests are idempotent and serialized per resource.
 // * Every accepted transition has a task id (`TaskId`, see task.ts) and ends with exactly one
 //   `activity.done` / `activity.failed` (with a `TaskFailureCode`). The tool that asked returns
 //   at once ("開始了,task 7"); the outcome reaches her conversation later as a `Notice`.
-// * Cleanup is part of the machines: a game that disconnects goes to `failed`, and the scene,
+// * Cleanup is part of the machines: a broadcast that dies goes to `failed`, and the scene,
 //   the prompt and the planner all read that from the same snapshot.
 // * The scene is a pure function of the snapshot plus her timed override.
 //
@@ -18,7 +18,6 @@
 import type {
   ActivityDoneData,
   ActivityFailedData,
-  ActivityRestoreData,
   ActivitySnapshotData,
   ActivityStartedData,
   NoticeData,
@@ -66,7 +65,7 @@ export type HerBroadcast =
     };
 
 /** What she is busy with. `idle` has no phase. */
-export type ActivityType = "idle" | "chatting" | "singing" | "game" | "browse";
+export type ActivityType = "idle" | "chatting" | "singing" | "browse";
 
 export type ActivityPhase = "starting" | "running" | "stopping" | "failed";
 
@@ -79,14 +78,14 @@ export interface ActivityFailure {
 }
 
 /**
- * `chatting` (no target), `singing(song)`, `game(minecraft)`, `browse(threads)`; each with a
+ * `chatting` (no target), `singing(song)`, `browse(<site>)`; each with a
  * phase. `failed` stays until the next request (or `failed_hold_ms`) so everything sees why.
  */
 export type HerActivity =
   | { type: "idle"; since: Timestamp }
   | {
       type: Exclude<ActivityType, "idle">;
-      /** The song id, game id (`minecraft`) or the site she reads; `null` for `chatting`. */
+      /** The song id or the site she reads; `null` for `chatting`. */
       target: string | null;
       phase: ActivityPhase;
       /** The transition in flight, or the one that failed. */
@@ -133,7 +132,7 @@ export type ActivityRequest =
       type: "start";
       activity: Exclude<ActivityType, "idle">;
       target: string | null;
-      /** First goal for game / browse activities (`null`: none). */
+      /** First goal for browse activities (`null`: none). */
       goal: string | null;
     }
   /** Stop the current activity (`activity`: only if it is that one). */
@@ -218,7 +217,7 @@ export type ActivityTaskEvent = ActivityStartedData | ActivityDoneData | Activit
 
 /**
  * Something that happened that she should know about in a conversation, which is *not*
- * something someone said (AIRI's `notice`): "Minecraft 開好了", "開台失敗:OBS 沒開". The agent
+ * something someone said (AIRI's `notice`): "開台了", "開台失敗:OBS 沒開". The agent
  * shows it in her trusted self-state (it is her own state), never as a user message, and may
  * start a turn for it (through the Arbiter once it exists, `ImpulseSource` `notice`).
  */
@@ -243,43 +242,6 @@ export interface ActivityManager {
 }
 
 export const ActivityManagerKey = serviceKey<ActivityManager>("ActivityManager");
-
-// ---- after a restart ------------------------------------------------------------------------
-
-/** A game session the last run left open, as far as the log can tell. */
-export interface RestoredGame {
-  game: string;
-  /** Display name. */
-  name: string;
-  context: ContextKey | null;
-  /** When the session started. */
-  since: Timestamp;
-}
-
-/** Provided by the `facts` module: what the last run left behind (v3 §5). */
-export interface ActivityRecovery {
-  /** The session to pick up, read once when the core starts; `null`: nothing was running. */
-  game(): RestoredGame | null;
-}
-
-export const ActivityRecoveryKey = serviceKey<ActivityRecovery>("ActivityRecovery");
-
-/**
- * Provided by the `game` module: picks a session back up without starting anything. `waiting`:
- * the game cannot be reached (yet); `resumed`: a session runs now, whether it is this call's or
- * not.
- */
-export interface GameResume {
-  resume(restored: RestoredGame, signal?: AbortSignal): Promise<"resumed" | "waiting">;
-}
-
-export const GameResumeKey = serviceKey<GameResume>("GameResume");
-
-/**
- * `resumed`: it was still there and runs again. `gone`: it did not come back in time. `dropped`:
- * something else was asked for meanwhile.
- */
-export type ActivityRestore = ActivityRestoreData;
 
 /** She is in a voice channel (not joining or leaving). */
 export function inVoice(snapshot: ActivitySnapshot): ContextKey | null {

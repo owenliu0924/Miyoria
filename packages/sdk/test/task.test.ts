@@ -143,7 +143,7 @@ describe("TaskRunner", () => {
 
   it("keeps the failure codes and topic shape of the core contract", () => {
     expect(TASK_FAILURE_CODES).toContain("superseded");
-    expect(taskTopic("game.minecraft", "done")).toBe("game.minecraft.task.done");
+    expect(taskTopic("ext.acme.web", "done")).toBe("ext.acme.web.task.done");
   });
 });
 

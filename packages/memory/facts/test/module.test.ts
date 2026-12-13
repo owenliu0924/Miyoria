@@ -1,5 +1,5 @@
 // The module on a real supervisor and store: it only listens, it survives a broken log, and a
-// restart brings the projections and the open game back.
+// restart brings the projections back.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { Supervisor } from "@miyoria/runtime/kernel";
 import { type EventLogStore, SqliteStore } from "@miyoria/store";
 import {
-  ActivityRecoveryKey,
   DeliveryLedgerKey,
   EventLogKey,
   Events,
@@ -50,15 +49,9 @@ async function run(store: { events?: EventLogStore } | null, config: object = CO
 /** Lets the module's tasks run. */
 const settle = (ms = 25) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** The game director's session event, published by `game`. */
-const session = (sup: Supervisor, state: "started" | "stopped", extra: object = {}) =>
-  sup.bus.publish("game", Events.GameDirectorSession, {
-    state,
-    game: "minecraft",
-    game_name: "Minecraft",
-    context: { ...VOICE },
-    ...extra,
-  });
+/** A song cue that starts, published by `sing`. */
+const songStarted = (sup: Supervisor) =>
+  sup.bus.publish("sing", Events.SingCue, { state: "started", song: "s1", title: "夜に駆ける" });
 
 function utterance(text: string, id: string): VoiceUtterance {
   const at = toTimestamp(Date.now());
@@ -289,7 +282,7 @@ describe("after a restart", () => {
     let sup = await run(store);
     const before = sup.services.require(DeliveryLedgerKey);
     const line = before.open({
-      attention_key: "game:craft:stone_pickaxe",
+      attention_key: "song:demo",
       revision: 1,
       channel: "voice",
       context: VOICE,
@@ -297,13 +290,13 @@ describe("after a restart", () => {
     });
     before.ack(line);
     const lost = before.open({
-      attention_key: "game:night_started",
+      attention_key: "song:other",
       revision: 1,
       channel: "voice",
       context: VOICE,
       said: "天黑了",
     });
-    session(sup, "started");
+    songStarted(sup);
     await settle();
     // Killed: nothing stops in order, what was flushed is all there is.
     await sup.services.require(EventLogKey).flush();
@@ -313,13 +306,13 @@ describe("after a restart", () => {
     store = await SqliteStore.open(path);
     sup = await run(store);
     const ledger = sup.services.require(DeliveryLedgerKey);
-    expect(ledger.delivered("game:craft:stone_pickaxe", 1)?.said).toBe("石鎬好了");
+    expect(ledger.delivered("song:demo", 1)?.said).toBe("石鎬好了");
     expect(ledger.line(lost)).toMatchObject({ state: "failed", reason: "the core restarted" });
     expect(ledger.retryable().map((l) => l.line)).toEqual([lost]);
     // It was never stopped: she still knows it, from before this start.
     const context = sup.services.require(WorkingContextKey);
-    expect(context.bucket("game.session")?.entries[0]).toMatchObject({
-      text: "正在玩 Minecraft",
+    expect(context.bucket("song")?.entries[0]).toMatchObject({
+      text: "正在唱:夜に駆ける",
       restored: true,
     });
     await sup.stopAll();
@@ -355,64 +348,23 @@ describe("after a restart", () => {
     await store.close();
   });
 
-  it("finds the game a clean shutdown left open, but not one that was closed", async () => {
-    const path = join(dir, "game.db");
-    let store = await SqliteStore.open(path);
-    let sup = await run(store);
-    expect(sup.services.require(ActivityRecoveryKey).game()).toBeNull();
-    session(sup, "started");
-    await settle();
-    // What `Core.stop` publishes, then the extension and the director going down.
-    sup.bus.publish("kernel", Events.SystemShutdown, {});
-    session(sup, "stopped", { code: "crashed", reason: "擴充套件停止了" });
-    session(sup, "stopped");
-    await sup.stopAll();
-    await store.close();
-
-    store = await SqliteStore.open(path);
-    sup = await run(store);
-    expect(sup.services.require(ActivityRecoveryKey).game()).toMatchObject({
-      game: "minecraft",
-      name: "Minecraft",
-      context: VOICE,
-    });
-    session(sup, "started");
-    await settle();
-    session(sup, "stopped");
-    await settle();
-    await sup.stopAll();
-    await store.close();
-
-    store = await SqliteStore.open(path);
-    sup = await run(store);
-    expect(sup.services.require(ActivityRecoveryKey).game()).toBeNull();
-    await sup.stopAll();
-    await store.close();
-  });
-
   it("carries revisions on", async () => {
     const path = join(dir, "revisions.db");
     let store = await SqliteStore.open(path);
     let sup = await run(store);
-    const craft = () =>
-      sup.bus.publish(
-        "ext.minecraft",
-        Events.GameAdapterEvent,
-        { type: "craft_finished", data: { item: "stone_pickaxe" } },
-        { type: "game.minecraft.craft_finished" },
-      );
-    craft();
+    const fail = () => sup.bus.publish("stage", Events.StageError, { message: "斷線" });
+    fail();
     await settle();
     await sup.stopAll();
     await store.close();
     store = await SqliteStore.open(path);
     sup = await run(store);
-    craft();
+    fail();
     await settle();
     const log = sup.services.require(EventLogKey);
-    const seen = await log.query({ attention_key: "game:craft:stone_pickaxe", order: "asc" });
-    const salience = seen.map((e: LogEvent) => observationBody(e)?.observation.salience);
-    expect(salience).toEqual(["notable", "ambient"]);
+    const seen = await log.query({ attention_key: "stage:error", order: "asc" });
+    const revisions = seen.map((e: LogEvent) => observationBody(e)?.observation.revision);
+    expect(revisions).toEqual([1, 2]);
     await sup.stopAll();
     await store.close();
   });

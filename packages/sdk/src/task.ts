@@ -74,7 +74,7 @@ export function isTerminalTaskEvent(event: TaskEvent): event is Extract<TaskEven
   return event.type === "done" || event.type === "failed";
 }
 
-/** Bus topic of a task event: `<owner>.task.<type>` (`game.minecraft.task.done`). */
+/** Bus topic of a task event: `<owner>.task.<type>` (`ext.<id>.task.done`). */
 export function taskTopic(owner: string, type: TaskEventType): string {
   return `${owner}.task.${type}`;
 }
@@ -114,7 +114,7 @@ export interface TaskGoalSpec {
 
 /** What an extension says about its executor when it registers it (`ctx.tasks.register`). */
 export interface TaskExecutorInfoInput {
-  /** Display name (`Minecraft`). */
+  /** Display name. */
   name: string;
   goals: TaskGoalSpec[];
   /** How to pick goals, appended to the goal-picking prompt. */

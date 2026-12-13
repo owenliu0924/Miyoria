@@ -1,7 +1,12 @@
 // @miyoria/brain/arbiter: module `arbiter`, the one place that decides "now or not" for everything
 // that wants her to speak or act, and her ledger (docs/design/v2-architecture.md §3.3).
 
-export { ArbiterCore, type ArbiterEnv, type BudgetState } from "./arbiter.js";
+export {
+  ArbiterCore,
+  type ArbiterEnv,
+  type BudgetState,
+  OBSERVATION_REASON,
+} from "./arbiter.js";
 export {
   type ArbiterConfig,
   ArbiterConfigSchema,

@@ -376,16 +376,16 @@ token = "${STAGE_LINK_TOKEN:-}"
 # chat_burst_messages = 8        # chat_burst_secs 秒內這麼多句就算聊天室炸開(0 = 關)
 # chat_burst_secs = 20
 
-# OBS 智慧場景:每個場景的用途(chat 聊天 / game 遊戲 / brb 暫離 / starting 開場 / ending 結尾 / sing 唱歌)。
+# OBS 智慧場景:每個場景的用途(chat 聊天 / brb 暫離 / starting 開場 / ending 結尾 / sing 唱歌)。
 # 第一次看到 OBS 的場景清單時用 fast 模型從名稱判斷(沒有模型就用關鍵字),面板「直播」頁可以改;
-# 這裡寫的最優先,面板不能改。導演:開台 → 開場再到聊天、開始玩遊戲 → 遊戲、直播中沒人講話或她離開語音
+# 這裡寫的最優先,面板不能改。導演:開台 → 開場再到聊天、直播中沒人講話或她離開語音
 # → 暫離、下播 → 結尾(先停留 ending_ms 再真的停播)、唱歌 → 唱歌(放原曲 MV,唱完回到原本的場景)。
 # 她也可以自己用 stage_scene 換。
 [modules."stage.link".scenes]
 # director = true
-# roles = { chat = "聊天", game = "遊戲", brb = "暫離", starting = "開場", ending = "結尾", sing = "唱歌" }
+# roles = { chat = "聊天", brb = "暫離", starting = "開場", ending = "結尾", sing = "唱歌" }
 # transition = { name = "Fade", duration_ms = 300 }   # 每次切換用的轉場(OBS 裡的名稱)
-# transitions = { game = { name = "Stinger" } }       # 個別用途的轉場(stinger 不用給長度)
+# transitions = { sing = { name = "Stinger" } }       # 個別用途的轉場(stinger 不用給長度)
 # starting_ms = 30000        # 開場畫面停多久
 # ending_ms = 6000           # 停播前結尾畫面停多久
 # brb_after_ms = 300000      # 直播中多久沒人講話就切暫離(0 = 不切)
@@ -398,69 +398,20 @@ token = "${STAGE_LINK_TOKEN:-}"
 dirs = ["extensions"]
 # task_grace_ms = 5000      # 擴充的任務超過預算這麼久還沒回報結束,主機就判它逾時
 # 擴充只拿到白名單內的環境變數(PATH、TEMP、HOME…加上 manifest [env] pass 列的),拿不到這裡的密鑰。
-# 萬用字元(MIYORIA_MC_*)不會給看起來像密鑰的變數(名字裡有 KEY、TOKEN、SECRET、PASSWORD…),要寫完整名字;
+# 萬用字元(MY_EXT_*)不會給看起來像密鑰的變數(名字裡有 KEY、TOKEN、SECRET、PASSWORD…),要寫完整名字;
 # Core 自己的金鑰和 token(LLM_*、DISCORD_*、MIYORIA_API_TOKEN…)manifest 拿不到,只有你在 secrets 列的才給。
 # 擴充的工具都經過閘門:預設中風險(有次數上限、會記錄),成員羈絆到 work_min_bond 就能叫,你一定能叫。
 # utc_offset_minutes = 480       # 擴充排程 daily = "HH:MM" 照哪個時區(寫在 [modules.extensions])
-# host_game_adapters = ["miyoria.minecraft", "miyoria.neuro"]   # 你同意跑在這台的遊戲轉接器(預設是自家的兩個)。
-#   manifest 自己寫 kind = "game-adapter" 不算數:不在這裡的轉接器跟其他擴充一樣進沙箱,沒有沙箱就不啟動(log 寫原因)
 # 要多給一個擴充變數:
-# [extensions."miyoria.minecraft"]
-# env = { MIYORIA_MC_TOKEN = "${MC_TOKEN:-}" }   # 直接設定值
-# env_pass = ["MIYORIA_MC_*", "MIYORIA_MC_TOKEN"] # 取代 manifest 的 [env] pass
-# secrets = ["MC_API_KEY"]                       # 你同意交給它的 Core 環境變數(完整名字)
-# run_in = "host"                                # host 或 sandbox;不寫 = host_game_adapters 列的遊戲轉接器和要 input 的在主機,其他的進沙箱(有沙箱時)
-# tools."minecraft.say".risk = "high"            # 改某個工具的風險:low 直接做、medium 有次數上限、high 她先審核
+# [extensions."my.extension"]
+# env = { MY_EXT_TOKEN = "${MY_EXT_TOKEN:-}" }   # 直接設定值
+# env_pass = ["MY_EXT_*", "MY_EXT_TOKEN"]        # 取代 manifest 的 [env] pass
+# secrets = ["MY_EXT_API_KEY"]                   # 你同意交給它的 Core 環境變數(完整名字)
+# run_in = "host"                                # host 或 sandbox;不寫 = 要 input 的在主機,其他的進沙箱(有沙箱時)
+# tools."my.say".risk = "high"                  # 改某個工具的風險:low 直接做、medium 有次數上限、high 她先審核
 # 進沙箱的擴充:資料夾送到接插件的電腦(那台 host.toml [sandbox] plugins = true),程式在那裡跑,附的 MCP server 在同一個工作裡;
 # 它有密鑰(secrets 或你用完整名字給的 token)時只去 [modules.sandbox.transfer] trusted_hosts 列的電腦,沒有就在這台跑。
 # 沒有電腦接插件時也在這台跑(log 會寫原因),有電腦接了會自己搬過去。
-# minecraft_dir = 'C:\Users\<你>\AppData\Roaming\PrismLauncher\instances\<實例>\.minecraft'
-# 她要玩時自己用 Prism Launcher 開遊戲(實例 id 從 minecraft_dir 推,Prism 執行檔自動找)
-# prism_path = 'C:\Users\<你>\AppData\Local\Programs\PrismLauncher\prismlauncher.exe'
-# launch_world = "latest"      # 直接進最近玩的存檔;"" = 停在主選單
-# quit_on_stop = "launched"    # 停止玩時只關她自己開的遊戲(always / never)
-# Neuro Game SDK 橋接(extensions/neuro):開一個本機 WebSocket,讓整合了 Neuro Game SDK 的遊戲連上來,
-# 遊戲註冊的動作變成她可以選的動作。預設不開、不綁任何 port:host 的 enabled 預設是 true,所以另外用 serve 當開關。
-# 一次只接一個遊戲;遊戲傳來的文字都當資料,不是主人的指示。下面都是預設值,除了 serve
-# [extensions."miyoria.neuro"]
-# enabled = true
-# serve = false                  # true 才會開 WebSocket 伺服器
-# host = "127.0.0.1"             # 預設只有本機;改成別的位址,連得到的人都能對她的遊戲介面送資料(不要開到區網以外)
-# port = 8000                    # SDK 規格沒有規定 port,8000 是這個擴充的預設
-# games = []                     # 只接受這些遊戲名稱(startup 的 game);空 = 不限
-# character_id = "neuro"         # 回給遊戲的 characterId,只為了相容
-# display_name = "Miyoria"       # 回給遊戲的 displayName
-# result_timeout_s = 20          # 她選了動作後等遊戲回結果最久幾秒
-# force_timeout_s = 120          # 強制選擇沒人答最久留幾秒
-# force_max_attempts = 5         # 強制選擇中動作失敗,最多重試幾次
-# context_keep = 12              # 遊戲傳來的情境留最近幾則
-# max_actions = 48               # 遊戲最多註冊幾個動作
-# ping_interval_ms = 15000       # 多久 ping 一次;兩輪沒回就放掉連線
-
-# 遊戲(導演迴路)。`game start` 會先確認遊戲開著、模組連上了;沒開就請 adapter 自己開
-# (auto_launch),開不起來才拒絕並說原因。動作失敗後一陣子不給 goto / mine,逼她換方法
-# [modules.game]
-# default_game = "minecraft"
-# require_connected = true
-# auto_launch = true
-# launch_wait_secs = 240
-# failure_guard_secs = 45
-# task_budget_secs = 240     # 一個目標(任務)的預算;遊戲沒建議時用這個,不超過 max_goal_secs
-# directed_games = ["minecraft"]   # 導演只玩有目標的遊戲
-# narration_repeat_mins = 45 # 同一件事(game:craft:stone_pickaxe)說過之後多久內不再要求開口;
-#                            # 她還是知道這件事,只是不會因此開口。過了才算新的一次
-# hazard_repeat_secs = 120   # hazard_events 的同一件事:隔一陣子再遇到就算新的
-# method_repeat_limit = 2    # 同一個方法(動作加物品,例如 obtain:bread)用同一個錯誤碼連續失敗這麼多次就擱置;0 = 不擱置
-# method_hold_secs = 600     # 擱置多久(method_release = "time" 時才用來解除)
-# method_release = "changed" # 擱置的方法什麼時候可以回來。changed:要有東西變了(缺的物品進了背包、別的方法帶她到了別處)才回來,
-#                            # 回來又失敗就馬上再擱置 | time:過了 method_hold_secs 就回來(2026-11-10 之前的舊行為,要退回才用)
-# director_lane = true       # 導演的每個決定是工作線裡一個任務的步驟(每個 session 一個,有自己的紀錄:看到什麼、決定什麼、結果如何);
-#                            # false = 每個決定各自一次呼叫(退回用;工作線沒有開時也是這樣)
-# director_steps = 6         # 那個任務的紀錄留幾個決定(更舊的掉出去,她的紀錄裡還有)
-# keep_skills = true         # 她在遊戲裡學到的技能重啟後還在(skills 模組有開就存進她的技能,一個遊戲一個,否則存在設定庫)
-# hazard_events = ["damage", "hostile_near", "reflex"]
-# urgent_events = ["death", "low_health", "reflex:lava", "reflex:drowning", "reflex:suffocation", "reflex:flee"]
-#                            # 這些一定會反應:不去重、不算沒人回應(kind 或 kind:主題)
 
 # 唱歌(點歌):歌曲 worker(workers/sing,見 workers/README.md 第 9 節)用她的聲音翻唱。
 # 有人點歌她自己決定要不要唱、什麼時候唱;/queue song request 是強制(好了、她有空就唱)。
@@ -575,7 +526,7 @@ dirs = ["extensions"]
 # predictions_open = 3
 # prediction_expire_hours = 24
 # prediction_rake = 0.05      # 有人猜中時從獎池抽幾成燒掉(0 到 0.1);全部退回時不抽
-# # 自己結算的預測(海龜湯會不會被猜中、她的遊戲目標做不做得到):押注最多開幾分鐘,截止後等結果最多幾分鐘,等不到就全部退回
+# # 自己結算的預測(海龜湯會不會被猜中):押注最多開幾分鐘,截止後等結果最多幾分鐘,等不到就全部退回
 # prediction_auto_close_minutes = 5
 # prediction_auto_wait_minutes = 120
 # # 她的房間:大家一起出錢買的家具、衣服、背景(room_items = [{ id, label, kind = "furniture" | "outfit" | "background", price }])
@@ -686,16 +637,6 @@ dirs = ["extensions"]
 # lottery_time = "20:00"
 # lottery_min_buyers = 3      # 至少幾個不同的人買才開獎
 
-# 遊戲內聊天變成獨立的對話(每個世界 / 伺服器一段歷史)。玩家在 Discord 用 /me link 拿代碼,
-# 在遊戲聊天室打 `!link <代碼>` 就跟 Discord 帳號連在一起;沒連的玩家是陌生人。
-# 她在遊戲裡的回話很短、不會下指令;直播中又在語音裡時也用語音說(她可以用 game_chat_reply 自己改)
-[modules."game.chat"]
-# games = ["minecraft"]
-# world = "local"            # 這個世界 / 伺服器的名字(對話情境的 scope;頻道模式可用 "minecraft:local")
-# username = ""              # 她在遊戲裡的名字(別人提到時才知道是在叫她)
-# max_chars = 120            # 她在遊戲聊天室一句最多幾個字
-# reply = "auto"             # auto | chat | voice | both
-
 [modules.voice]
 consent = "opt-out"        # opt-out:預設收音,可用 /voice consent off 退出;opt-in:同意後才收
 barge_in = "selective"     # 有人插話時:selective(只有這回合要回的人 / 叫她名字 / 對她說實質內容才停,其他人只降音量)| stop(任何人都停)| ignore
@@ -746,7 +687,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # filler_dir = "data/voice/fillers"   # 合成好的墊話放哪(一個聲線一個資料夾)
 # filler_max_ms = 1500           # 合成出來比這更長的墊話不用
 
-# 她的行動閘門:進語音、開台、換場景、玩遊戲、私訊……不論誰要求都要過這裡(紀錄在稽核紀錄)。
+# 她的行動閘門:進語音、開台、換場景、私訊……不論誰要求都要過這裡(紀錄在稽核紀錄)。
 # 緊急暫停用 /admin autonomy pause;每個人可以用 /me privacy 拒絕私訊或被主動找
 [modules.actions]
 # paused = false                 # 一開機就是緊急停止狀態(之後以 /admin autonomy resume 的選擇為準)
@@ -786,8 +727,8 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # refresh_secs = 30          # 多久重讀一次規則;讀不到時她的動作全部擋下(停止類動作除外)
 # history_days = 30          # 結束的規則在面板留幾天
 
-# 她在做什麼(ActivityManager):語音、直播、活動(遊戲 / 唱歌)只有這一個主人。她的工具、指令、
-# 面板、導演都經過它:重複的要求不會重做、同一件事一次只做一個;工具立刻回「開始了,task …」,
+# 她在做什麼(ActivityManager):語音、直播、活動(唱歌)只有這一個主人。她的工具、指令、
+# 面板都經過它:重複的要求不會重做、同一件事一次只做一個;工具立刻回「開始了,task …」,
 # 做好或失敗(含原因,例如「開台失敗:OBS 沒開」)再通知她。開台 = Go Live + OBS 兩步;離開語音前先關台,
 # 等她把話講完才離開。
 [modules.activity]
@@ -800,10 +741,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 #                                # 要搭配 [modules.voice] golive_listen = false;OBS 一樣推 rtmp://127.0.0.1:1935/live、金鑰 miyoria
 # voice_timeout_ms = 20000       # 進 / 離開語音等確認的時間
 # speech_wait_ms = 30000         # 離開語音前最多等她把那一輪話講完多久
-# game_timeout_ms = 300000       # 遊戲最多開多久(含啟動器與載入世界)
-# failed_hold_ms = 120000        # 失敗的活動(例如遊戲斷線)留著給大家看多久
-# restore_grace_ms = 180000      # 重啟後上次沒關的遊戲最多等多久連回來,等不到就當已經關了
-# restore_poll_ms = 5000         # 重啟後多久看一次那個遊戲回來了沒
+# failed_hold_ms = 120000        # 失敗的活動(例如開台失敗)留著給大家看多久
 # notice_ttl_ms = 600000         # 通知多久後就不用再告訴她
 
 [modules.agent]
@@ -849,7 +787,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # 對話紀錄放在快取前綴裡,所以放得長也不貴。下面都是預設值
 # [modules.agent.mainline]
 # self_chars = 1600              # 「現在」裡她自己的狀態
-# data_chars = 12000             # 參考資料(世界、遊戲、筆記)合計
+# data_chars = 12000             # 參考資料(世界、筆記)合計
 # memory_lines = 20              # 每回合帶進來的記憶最多幾則(0 = 照 [modules.memory] 的 recall_limit)
 # examples_chars = 4000          # 範例對話(0 = 不放);每個 session 輪替一批,同一個 session 內不變,前綴才不會變
 # memory_recent_lines = 4        # 檢索除了她回的那句,也看它前面幾句(「好啊」本身什麼都找不到)
@@ -865,11 +803,11 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # commitment_sweep_ms = 5000     # 多久找一次逾期的承諾
 # ms_per_char = 180              # 講一個字要多久(被打斷時推算她講到哪)
 
-# 工作線(v4 §4.3):現在只給遊戲導演一步一步做決定用(它的紀錄、每天的 token 額度、它記住的技能);
+# 工作線(v4 §4.3):每個任務的紀錄和每天的 token 額度;
 # 她自己好幾步的事交給小幫手(下面的 delegate)。下面都是預設值
 # [modules.agent.work]
 # enabled = true
-# daily_tokens = 600000          # 所有任務一天(UTC)加起來最多花多少 token,遊戲導演的步驟也算在內;用完就不再啟動
+# daily_tokens = 600000          # 所有任務一天(UTC)加起來最多花多少 token;用完就不再啟動
 # result_chars = 1200            # 她的結論,主線被告知的字數
 # did_lines = 6                  # 「做了什麼」告訴主線幾行
 # keep_ended = 20                # 結束的任務留幾個給 work_list 和面板
@@ -972,7 +910,7 @@ text_chat = true           # 她在語音頻道裡時,那個頻道文字區打�
 text_aside = true          # 用說的回時,網址和程式碼改貼到語音頻道的文字區
 # text_echo = false        # true = 她用說的回時,把說的話整段也貼到語音頻道的文字區(寫完就貼,她可能還在講)
 # text_echo_text = "written"   # 貼哪一種:written = 她寫的原文;spoken = 實際念出來的(tts_translate 讓她講別的語言時是譯文;等最後一句開始念才貼)
-keep_in_voice = true       # 她在語音時,自己的事(做事的結果、遊戲實況)用說的,不發到文字頻道;回別人的話還是留在原處
+keep_in_voice = true       # 她在語音時,自己的事(做事的結果)用說的,不發到文字頻道;回別人的話還是留在原處
 direct_debounce_ms = 400   # 有人叫她(名字、她剛講完就問她)時只等這麼久
 # turn_debounce_ms = 100   # Smart Turn 判定講完時只等這麼久(turn_engine = "smart-turn" 才會用到)
 # debounce_from_speech_end = true  # 上面的等待從對方最後一個聲音算起,不是從轉錄送到才算(語音節點的靜音偵測和 ASR 本來就等了約一秒);false = 從轉錄算
@@ -1018,7 +956,7 @@ default_budget = 600       # 沒列在 budgets 的段落
 self_chars = 2000          # 她寫給自己的那份文件放進固定區塊的字數上限(不受 budgets 限制)
 # mood_style = true        # 依她的心情,在 style_note 加一句回長回短、要不要用表情回應(程式不硬切)
 save_every = 1            # 每幾個回合存一份壓縮過的實際 prompt(面板看;0 = 不存)
-# budgets = { conversation = 900, memory = 1000, knowledge = 700, lessons = 500, world = 500, game = 700, sing = 400, people = 800, examples = 2500 }
+# budgets = { conversation = 900, memory = 1000, knowledge = 700, lessons = 500, world = 500, sing = 400, people = 800, examples = 2500 }
 
 # 她的感知:誰在線、在玩什麼、誰在哪個語音頻道、各頻道熱不熱鬧。
 # 每個人都能用 /me privacy presence:off 不讓她讀自己的狀態
@@ -1113,7 +1051,7 @@ boredom_per_hour = 0.15          # 沒事做時無聊上升的速度
 
 # ---- 反思與學習(自主層階段 G)-------------------------------------------------
 
-# 對話筆記:每個頻道 / 私訊 / 語音 / 遊戲聊天,每 fold_every_messages 句或停頓 fold_idle_secs
+# 對話筆記:每個頻道 / 私訊 / 語音,每 fold_every_messages 句或停頓 fold_idle_secs
 # 秒,她就把還沒整理的對話併進自己的筆記(用途 summarizer,在背景跑,不影響語音延遲)。
 # prompt 放筆記 + 最近的原文,舊的對話被丟掉也不會忘記。
 # [modules.conversation]
@@ -1304,7 +1242,7 @@ boredom_per_hour = 0.15          # 沒事做時無聊上升的速度
 # 聊天紀錄和事件紀錄不動(用 /admin memory wipe 清除),對你的好感與印象(關係資料)也不動。
 
 # 仲裁(Arbiter):她想說話 / 做事的唯一關卡。她自己開的話題(心智迴圈 / 計畫)、唱歌報幕、
-# 遊戲實況、追問、打招呼都先到這裡;規則只有這一份(取代舊的 [modules.initiative]、心智迴圈的
+# 追問、打招呼都先到這裡;規則只有這一份(取代舊的 [modules.initiative]、心智迴圈的
 # 第二套安靜時段和 chat.start 的次數限制),而且會寫進她的帳本,讓她看得到:「你今天主動開了
 # 5 次話題,最近 3 次沒人接;下次可主動在 21:40 之後」。報幕、實況、追問不算她主動開的話題。
 # 發言權(Floor)也看這裡。有人叫她、回她、等結果和緊急的事一定拿麥;
@@ -1322,7 +1260,7 @@ boredom_per_hour = 0.15          # 沒事做時無聊上升的速度
 # per_human_line = 1             # 視窗內每句人話多給幾句
 # unanswered_backoff = 2         # 連續沒人回應,下次間隔乘以這個
 # backoff_base_secs = 60         # 第一次沒人回應後的等待
-# performing_bonus = 8           # 唱歌、直播玩遊戲時多給幾句
+# performing_bonus = 8           # 唱歌、直播時多給幾句
 [modules.arbiter]
 quiet_start_hour = 1             # 安靜時段(當地時間,含開始、不含結束;相同 = 沒有):她不自己開口,
 quiet_end_hour = 7               # 回別人、點的歌、事情的結果不受影響
@@ -1339,15 +1277,14 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # reply_window_voice_secs = 300
 # stale_topic_mins = 45          # 沒人接的話題列給她看多久(這段時間內不再提)
 # max_unanswered = 3             # 同一個地方她自己開口幾次都沒有人說話,就先安靜,任何人說話(打字或語音,
-#                                # 不必叫她)就恢復。遊戲實況和記憶追問也算;回話、報幕、notice、答應的結果、
+#                                # 不必叫她)就恢復。記憶追問也算;回話、報幕、notice、答應的結果、
 #                                # 緊急事件和有人要求的目標不受影響,她自己的動作也照做。0 = 不限
 # after_speech_text_secs = 5     # 打招呼和她自己開話題,至少等她講完這麼久
 # after_speech_voice_secs = 20
-# game_hold_mins = 60            # 遊戲被關掉後,她這麼久內不能自己重開(有人明確叫她開可以;0 = 不鎖)
 # disabled_contexts = []         # 這些頻道她不主動說話(discord:<guild>:<channel> 或頻道 id)
 # backoff_decay_hours = 24       # 沒人接的加倍間隔,每隔這麼多小時沒有新的沒人接就忘掉一次加倍
 # blocked_mins = 30              # 被拒絕或失敗的能力,這麼久內顯示為暫停
-# impulse_ttl_secs = 120         # 遊戲的話在地方忙的時候,多久內還值得說
+# impulse_ttl_secs = 120         # 一句話在地方忙的時候,多久內還值得說
 # tick_secs = 30                 # 多久結算一次沒人接的話題、存狀態
 # retry_ms = 3000                # 地方正忙(回合進行中、她的話排著)時,衝動多久重試一次
 # max_queued = 50                # 排隊的衝動最多幾個(最舊、最低優先的先丟)
@@ -1669,7 +1606,7 @@ password = "${OBS_PASSWORD:-}"
 # song_video_resync_ms = 300         # 跟歌差超過就 seek
 # replay_buffer = true               # 直播時自動開 OBS 的重播緩衝,精華才存得到
 
-# 回放紀錄(v2 §4):把她聽到、看到的事件(訊息、語音轉錄、在線狀態、遊戲 / 唱歌事件)逐行寫進
+# 回放紀錄(v2 §4):把她聽到、看到的事件(訊息、語音轉錄、在線狀態、唱歌事件)逐行寫進
 # <dir>/<日期>.jsonl,之後用 `pnpm replay <檔案>` 拿假模型重播,看回合、Arbiter 與活動狀態的決策。
 # 紀錄裡有大家說的話,所以預設關閉,只存在這台電腦上。
 [modules.replay]
@@ -1712,10 +1649,6 @@ record = false
 # bucket_chars = 400             # 一筆最多幾個字
 # answer_window_secs = 60        # 她講完多久內有人開口算回應她
 # line_ack_timeout_secs = 300    # 一句話多久沒有送達確認就算失敗
-# event_repeat_mins = 45         # 同一件遊戲事件隔多久算新的一次;和 [modules.game] narration_repeat_mins 保持一致
-# hazard_repeat_secs = 120       # 同上,hazard_events 用;和 [modules.game] hazard_repeat_secs 保持一致
-# hazard_events = ["damage", "hostile_near", "reflex"]
-# big_damage = 6                 # 一次掉這麼多血算值得注意(Minecraft 一顆心是 2)
 
 # 內容安全(V3 §16):不依賴模型的輸出審查,加上對聊天輸入的防線。每一句她要說出口的話(回覆、備援模型、
 # 翻譯、送進 TTS 前)都過一次本機規則,文字和 <voice> 分開檢查,不需要網路。被擋的整句換成 filtered_line
@@ -1723,7 +1656,7 @@ record = false
 # 事件 moderation.block 只記規則和長度,不記內容。預設規則保守:仇恨、涉及未成年的性內容、
 # 鼓勵自殺或自殘、個資(電話、住址、身分證、卡號、公開 IP)、洩漏金鑰與管理員 token。
 # 罵人、髒話、黑色幽默和動漫用語不在預設擋的範圍。環境變數裡名稱像 *_TOKEN / *_SECRET / *_API_KEY / *_PASSWORD 的值會自動保護。
-# 輸入端:聊天、語音、遊戲聊天和工具結果都會檢查。mark = 放進資料區並附提醒,rate_limit = retry_after_ms 內不開回合,
+# 輸入端:聊天、語音和工具結果都會檢查。mark = 放進資料區並附提醒,rate_limit = retry_after_ms 內不開回合,
 # ignore = 完全不進她的 context。主人由權限系統判定(不看名字),不會被限流或忽略。[modules.moderation] enabled = false 整個關掉。
 [modules.moderation]
 # filtered_line = "Filtered."    # 被擋的文字改顯示這句

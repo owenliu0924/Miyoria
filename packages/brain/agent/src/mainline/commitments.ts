@@ -44,7 +44,7 @@ export function isTalkPromise(what: string): boolean {
   return TALK_WHAT.test(what);
 }
 
-/** `game.start` and `game_start` name the same thing. */
+/** `stream.start` and `stream_start` name the same thing. */
 function sameTool(a: string, b: string): boolean {
   return a.replaceAll(".", "_") === b.replaceAll(".", "_");
 }

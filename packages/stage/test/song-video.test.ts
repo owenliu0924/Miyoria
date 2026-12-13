@@ -361,7 +361,7 @@ describe("the director's sing scene", () => {
   }
 
   it("goes to the sing scene at once and back to the scene before it", async () => {
-    const t = await director(["Talk", "Game", "Camera", "Karaoke"], { sing: "Karaoke" });
+    const t = await director(["Talk", "Camera", "Karaoke"], { sing: "Karaoke" });
     t.show("Camera"); // the owner's own scene, no role
     t.d.onSong(true);
     await vi.advanceTimersByTimeAsync(10);
@@ -375,22 +375,23 @@ describe("the director's sing scene", () => {
     t.d.stop();
   });
 
-  it("after a song during which a game started, goes where she is now", async () => {
-    const t = await director(["Talk", "Game", "Sing MV"]);
+  it("after a song during which she went live, goes where she is now", async () => {
+    const t = await director(["Talk", "Camera", "Sing MV"]);
+    t.show("Camera"); // the owner's own scene, no role
     t.d.onSong(true);
     await vi.advanceTimersByTimeAsync(10);
     expect(t.switches, "found by keyword").toEqual(["role:sing"]);
-    t.d.onGame(true);
-    await vi.advanceTimersByTimeAsync(30_000);
+    t.d.onGoLive("g1", "live");
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(t.switches, "the song keeps the scene").toEqual(["role:sing"]);
     t.d.onSong(false);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(t.switches).toEqual(["role:sing", "role:game"]);
+    expect(t.switches).toEqual(["role:sing", "role:chat"]);
     t.d.stop();
   });
 
   it("leaves the scene alone without a sing scene, or when someone moved away", async () => {
-    const none = await director(["Talk", "Game", "Camera"]);
+    const none = await director(["Talk", "Camera"]);
     none.show("Camera");
     none.d.onSong(true);
     await vi.advanceTimersByTimeAsync(200_000);
@@ -399,10 +400,10 @@ describe("the director's sing scene", () => {
     expect(none.switches).toEqual([]);
     none.d.stop();
 
-    const moved = await director(["Talk", "Game", "Karaoke"], { sing: "Karaoke" });
+    const moved = await director(["Talk", "Camera", "Karaoke"], { sing: "Karaoke" });
     moved.d.onSong(true);
     await vi.advanceTimersByTimeAsync(10);
-    moved.show("Game"); // the owner switched during the song
+    moved.show("Camera"); // the owner switched during the song
     moved.d.onSong(false);
     await vi.advanceTimersByTimeAsync(200_000);
     expect(moved.switches).toEqual(["role:sing"]);

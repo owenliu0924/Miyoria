@@ -8,6 +8,7 @@ export const PURPOSE_LABEL: Record<string, string> = {
   fast: "快速判斷",
   summarizer: "摘要",
   review: "自我審查",
+  // Kept for old call records.
   game: "遊戲",
   vision: "看圖",
   translate: "翻譯",
@@ -26,6 +27,7 @@ export const MODULE_LABEL: Record<string, string> = {
   actions: "動作審核",
   stage: "舞台",
   voice: "語音",
+  // Kept for old call records.
   game: "遊戲",
 };
 

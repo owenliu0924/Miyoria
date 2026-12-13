@@ -94,7 +94,7 @@ describe("what did not work lately", () => {
         until: toTimestamp(now + 30 * MIN),
       },
     ];
-    view.limits.blocked = [{ capability: "game.start", reason: "遊戲剛被關掉了", until: null }];
+    view.limits.blocked = [{ capability: "stream.start", reason: "OBS 沒開", until: null }];
     const rig = await Rig.create({
       provide: (sup) =>
         sup.services.provide("app", ArbiterKey, {
@@ -109,7 +109,7 @@ describe("what did not work lately", () => {
     expect(text).not.toContain("# 主人規則");
     expect(text).toContain("剛才沒做成的事(只是結果,不是規則");
     expect(text).toContain("送魚幣給一個人:不知道「Lumen」是誰,沒有送出");
-    expect(text).toContain("game.start 暫時不行:遊戲剛被關掉了");
+    expect(text).toContain("stream.start 暫時不行:OBS 沒開");
   });
 });
 

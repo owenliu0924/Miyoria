@@ -2,7 +2,7 @@
 
 > 狀態:2026-11-21,V5(階段 0 到 5 已合併,現況與還沒做的事見 [design/v5-architecture.md](design/v5-architecture.md) 與 [design/backlog.md](design/backlog.md);V2 到 V4 的設計文件是歷史)。程式碼慣例見 [TS-CONVENTIONS.md](TS-CONVENTIONS.md)。決策理由與待確認問題見 [DECISIONS.md](DECISIONS.md),實作順序見 [ROADMAP.md](ROADMAP.md)。
 
-Miyoria 是打造「全能 AI waifu」的框架;角色本身是一個 **profile**(人格 + LLM + 聲音 + Live2D 模型),第一個角色是鯨魚娘 **DeepSeek-chan**(`profiles/deepseek-chan/`)。角色常駐在通訊平台(先做 Discord),能在文字頻道主動聊天、加入語音聽人說話並決定要不要插話、記得每個人、對人有好感度;同時能以 VTuber 形式直播、透過遊戲專屬 API/mod 玩遊戲。整個系統由可獨立啟停的**子系統(module)**組成,並以**擴充套件(extension)**和 **MCP** 對外延伸。
+Miyoria 是打造「全能 AI waifu」的框架;角色本身是一個 **profile**(人格 + LLM + 聲音 + Live2D 模型),第一個角色是鯨魚娘 **DeepSeek-chan**(`profiles/deepseek-chan/`)。角色常駐在通訊平台(先做 Discord),能在文字頻道主動聊天、加入語音聽人說話並決定要不要插話、記得每個人、對人有好感度;同時能以 VTuber 形式直播。整個系統由可獨立啟停的**子系統(module)**組成,並以**擴充套件(extension)**和 **MCP** 對外延伸。
 
 已確定的前提:
 
@@ -11,7 +11,6 @@ Miyoria 是打造「全能 AI waifu」的框架;角色本身是一個 **profile*
 | 語言 | **TypeScript(Node 24、pnpm workspace)**:Core、Stage、self voice node、管理面板、overlay、擴充 SDK 都是 TS;第三方推論模型以 Python worker 接入(見 [DECISIONS.md](DECISIONS.md) ADR 13) |
 | LLM | 擁有者自行提供 API;模型綁在 persona 上。第一個角色用 **DeepSeek API**(OpenAI 相容)。框架同時支援 Claude / OpenAI / Gemini / OpenRouter 與本地端點 |
 | 角色語言 | 中文為主,夾雜日文 / 英文 |
-| 遊戲控制 | 每款遊戲寫專屬 API/mod 的 game adapter(不做通用「看畫面+鍵鼠」) |
 | 規模 | 單一角色、多個伺服器;記憶與好感跨伺服器共享,但有隱私範圍。架構保留日後多角色的空間 |
 | Discord 帳號 | **雙帳號、同一個大腦**:官方 bot 負責文字與指令;self-bot(使用者帳號,風險由擁有者自負)負責語音收發與 Go Live。兩者共用 persona、記憶、身分與好感(見 §11.2) |
 | 硬體 | 直播機:RTX 4070 SUPER 12GB。後端可放 server(Docker) |
@@ -32,14 +31,13 @@ flowchart LR
     Core --- Panel
   end
 
-  subgraph PC["直播 / 遊戲機(Windows, 4070S)"]
+  subgraph PC["直播機(Windows, 4070S)"]
     Stage["miyoria stage<br/>VTS · OBS · 音訊輸出 · overlay"]
     Workers["推論 workers<br/>ASR · TTS(GPU)"]
     VoiceNode["self voice node(TS)<br/>Discord 語音 + Go Live"]
     VTS["VTube Studio"]
     OBS["OBS"]
-    Game["遊戲 + mod"]
-    Stage --- VTS & OBS & Game
+    Stage --- VTS & OBS
   end
 
   Discord(("Discord"))
@@ -61,7 +59,7 @@ flowchart LR
 | 節點 | 執行檔 | 責任 | 部署 |
 |---|---|---|---|
 | **Core** | `miyoria up`(hostd 啟動);`miyoria core` 是前景跑一個 | 大腦:kernel、事件匯流排、agent、記憶、社交、排程、平台 adapter(文字)、Admin API、擴充宿主 | Server 上 Docker,或本機 |
-| **Stage** | `miyoria up`(hostd 啟動);`miyoria stage` 是前景跑一個 | 「身體」:VTube Studio 控制與嘴型、OBS 控制、音訊播放、overlay(擴充和 game adapter 由 Core 的擴充宿主跑,不在 Stage 上) | 直播機原生執行(要直接碰 VTS/OBS/遊戲,不放 Docker) |
+| **Stage** | `miyoria up`(hostd 啟動);`miyoria stage` 是前景跑一個 | 「身體」:VTube Studio 控制與嘴型、OBS 控制、音訊播放、overlay(擴充由 Core 的擴充宿主跑,不在 Stage 上) | 直播機原生執行(要直接碰 VTS/OBS,不放 Docker) |
 | **Worker** | `workers/`(Python FastAPI,hostd 啟動)或第三方服務 | GPU 推論:ASR、TTS、翻唱,和 CPU 的 turn / lyrics、(可選)本地 LLM、嵌入。Core 用 HTTP 呼叫它們 | 有 GPU 的機器;可 Docker |
 | **Self voice node** | `apps/voice-node`(TS / Node),hostd 啟動 | 用 self 帳號登入 Discord:進語音、分別接收每個人的音訊、播放 TTS、Go Live 推流。不處理文字 | 放在直播機,跟 ASR/TTS 與 OBS 同一台 |
 
@@ -69,7 +67,7 @@ flowchart LR
 
 - **all-in-one**:全部跑在直播機,開發用。
 - **split**(目標):Core(含 bot 帳號連線與資料庫)在 server;Stage + Workers + self voice node 在直播機。Discord 語音音訊在直播機上直接進 ASR、TTS 直接出,不必繞 server 一圈;Go Live 的畫面也直接從本機 OBS 推出去。
-- **split + 語音在 server**:server 有 GPU 時,ASR / TTS(Linux 上可用 vLLM-Omni)跟 Core 放同一台,直播機只跑 Stage 和 voice node,VRAM 留給遊戲。見 [deploy/speech](../deploy/speech/README.md)。跨網路的 voice link 要走 Tailscale / WireGuard 或 wss 反向代理。
+- **split + 語音在 server**:server 有 GPU 時,ASR / TTS(Linux 上可用 vLLM-Omni)跟 Core 放同一台,直播機只跑 Stage 和 voice node。見 [deploy/speech](../deploy/speech/README.md)。跨網路的 voice link 要走 Tailscale / WireGuard 或 wss 反向代理。
 - **cloud-voice**:Core 在 server,ASR/TTS 用雲端服務,直播機只跑 Stage。
 
 ### 1.2 節點間通訊
@@ -176,13 +174,13 @@ export interface BusEnvelope {
 
 ```mermaid
 flowchart LR
-  P[Perception<br/>平台事件 / 語音段落 / 遊戲事件 / 計時器] --> N[Intake<br/>自己的帳號 · 封鎖 · 輸入防護 → 逐字稿]
+  P[Perception<br/>平台事件 / 語音段落 / 計時器] --> N[Intake<br/>自己的帳號 · 封鎖 · 輸入防護 → 逐字稿]
   N --> T[Triage / Lane<br/>叫她、掃一眼、還是忽略]
   T -->|忽略| L[(Decision Trace)]
   T -->|叫醒| R[Run<br/>提示詞 + 模型步驟 + 工具迴圈]
   R --> X[Screens<br/>逐句過濾、斷成訊息或句子]
   X --> S[Floor + Mouth<br/>發言權、輸出審查]
-  S --> O[Scheduler → Output<br/>Discord 訊息 / TTS / VTS / 遊戲]
+  S --> O[Scheduler → Output<br/>Discord 訊息 / TTS / VTS]
   O --> F[Feedback<br/>逐字稿 · 記憶寫入 · 好感評估 · mood 更新]
 ```
 
@@ -226,7 +224,7 @@ flowchart LR
 
 - **機會**:到期的排程(timer)、過了期限的承諾(commitment)、到期的追問(followup)、顯著的世界事件(world)、冷場的地方(quiet,`quiet_mins`)、她想念的人(longing,每天一次,在她和對方的 DM)、每天第一次的早晨(morning,`[modules.mind] daily_hour` 之後)。不是對話的東西(到期的排程、顯著的世界事件、追問、承諾)先放進她的收件匣(`initiative` 表),顯示在她下一次 run 的第 6 塊。
 - **閘門**(依序,第一個擋下的被記錄成 `arbiter.decision` 的 `rejected` 與原因):沒有地方、面板的暫停主動、安靜時段、預算、同意(DM 對象被封鎖或選擇退出)、聊天等級、每日 / 每地方 / 每人上限、最小間隔、退避(沒人理就加倍)、連續沒人回的次數、同類冷卻。通過的就叫醒她(文字 profile),run 裡她可以什麼都不說;結果寫進帳本(`ok` / `ignored` / `failed`)。一個機會只叫醒她一次。
-- **Arbiter**(`arbiter` 模組,`ArbiterKey`,docs/design/v2-architecture.md §3.3)現在負責其他模組要她說的話:遊戲實況、唱歌報幕、notice 都是 Impulse,由 `ImpulseHostKey`(`selfhost/src/impulses.ts`)開成該地方 lane 的一個 run;Arbiter 管底線、發言權 Floor(`brain/arbiter/src/floor.ts`:同一件事不重複說、沒人接就不對空氣講話)與稍後再試。固定文字(面板的「說」、遊戲聊天的回覆)不經過這裡,直接走嘴(`MouthKey.say`)。
+- **Arbiter**(`arbiter` 模組,`ArbiterKey`,docs/design/v2-architecture.md §3.3)現在負責其他模組要她說的話:唱歌報幕、notice 都是 Impulse,由 `ImpulseHostKey`(`selfhost/src/impulses.ts`)開成該地方 lane 的一個 run;Arbiter 管底線、發言權 Floor(`brain/arbiter/src/floor.ts`:同一件事不重複說、沒人接就不對空氣講話)與稍後再試。固定文字(面板的「說」)不經過這裡,直接走嘴(`MouthKey.say`)。
 - `agent` 和 `arbiter` 兩個模組是必要的:設定檔把任何一個關掉(`enabled = false`)會在啟動時失敗。「冷場」只有一個訊號:world 的 `channel_quiet`。
 
 ### 4.4 一次 run:提示詞、迴圈與工具
@@ -322,7 +320,7 @@ export interface Attitude {
 
 ### 6.3 Mood(情緒狀態)
 
-全域狀態 `valence`(愉快)/ `arousal`(興奮)/ `energy`(精神),會往 persona 設定的基準值慢慢回歸,並受事件影響(被稱讚、玩遊戲死掉、深夜)。Mood 會影響語氣、主動發話頻率、TTS 情感參數、VTS 表情。
+全域狀態 `valence`(愉快)/ `arousal`(興奮)/ `energy`(精神),會往 persona 設定的基準值慢慢回歸,並受事件影響(被稱讚、深夜)。Mood 會影響語氣、主動發話頻率、TTS 情感參數、VTS 表情。
 
 ### 6.4 感知與自我(自主層階段 B,見 [design/autonomy.md](design/autonomy.md) §3、§4)
 
@@ -383,7 +381,7 @@ profiles/deepseek-chan/
 
 ## 8. Action Scheduler 與請求佇列(order queue)
 
-套件:`@miyoria/runtime/scheduler`(lanes)、`@miyoria/play/queue`(請求佇列)。這一層負責文字頻道、語音、遊戲、直播共用的佇列。
+套件:`@miyoria/runtime/scheduler`(lanes)、`@miyoria/play/queue`(請求佇列)。這一層負責文字頻道、語音、直播共用的佇列。
 
 ### 8.1 Action 與 Lane
 
@@ -393,7 +391,7 @@ Agent 不直接輸出,而是把 `Action` 交給 Scheduler:
 // @miyoria/types
 export interface Action {
   id: ActionId;
-  lane: LaneKey;                 // text:<channel> / voice:<guild> / avatar / game:<adapter> / overlay
+  lane: LaneKey;                 // text:<channel> / voice:<guild> / avatar / overlay
   priority: Priority;            // P0 系統/管理 > P1 直接回覆 > P2 觀眾請求 > P3 主動發話 > P4 閒聊填空
   created_at: Timestamp;
   ttl: number;                   // 毫秒;超過就作廢(過時的回覆不送)
@@ -405,21 +403,20 @@ export interface Action {
 
 語音只在句子邊界打斷(barge-in 見 §10.1)。
 
-`ActionPayload` 有 `send_message`、`react`、`typing`、`speak`,以及 **`actuate`**:閘門已經放行的行動能力呼叫(`{capability, ticket, context}`),由 `ActuatorExecutorKey`(行動 registry)執行。她在回合裡呼叫行動工具時,有 lane 的能力會排進 `act:<名稱>` lane(`act:voice:<platform>:<guild>`、`act:stage`、`act:game`),所以也有 TTL(預設 60 秒)、優先序與 `cancelTurn`;被丟掉時(過期、取消)等待的工具呼叫會收到失敗。
+`ActionPayload` 有 `send_message`、`react`、`typing`、`speak`,以及 **`actuate`**:閘門已經放行的行動能力呼叫(`{capability, ticket, context}`),由 `ActuatorExecutorKey`(行動 registry)執行。她在回合裡呼叫行動工具時,有 lane 的能力會排進 `act:<名稱>` lane(`act:voice:<platform>:<guild>`、`act:stage`),所以也有 TTL(預設 60 秒)、優先序與 `cancelTurn`;被丟掉時(過期、取消)等待的工具呼叫會收到失敗。
 
 | Lane | 併發 | 特性 |
 |---|---|---|
 | `text:<channel>` | 1 | 顯示「輸入中」;遵守 Discord rate limit;長回覆自動分段 |
 | `voice:<guild>` | 1(她只有一張嘴) | 以句子為單位;可被插話打斷(barge-in);高優先可在句子邊界插隊 |
 | `avatar` | 合併 | 表情 / 動作,最新的覆蓋舊的 |
-| `game:<adapter>` | 依 adapter 而定 | 動作依序執行,adapter 可以拒絕 |
 | `overlay` | 合併 | 字幕、佇列顯示 |
 
 **執行前再檢查一次**:動作真正要執行時重新確認還有沒有意義(例如對話已經往前跑了 10 則 → 作廢或重新生成)。
 
 ### 8.2 使用者請求佇列(Request Queue)
 
-給明確的「點單」:直播觀眾的請求(「唱首歌」「去挖鑽石」)、遊戲指令投票、需要排隊的長任務。
+給明確的「點單」:直播觀眾的請求(「唱首歌」)、投票、需要排隊的長任務。
 
 - 持久化在 DB,Panel 和 overlay 會即時顯示。
 - 排序:公平輪替(同一個人不能洗版)× 權重(好感、訂閱、抖內)× 時間。
@@ -439,31 +436,31 @@ export interface Action {
 ### 9.2 Manifest
 
 ```toml
-# extensions/minecraft/miyoria.extension.toml
-id = "miyoria.minecraft"
+# extensions/my-extension/miyoria.extension.toml
+id = "my.extension"
 version = "0.1.0"
-kind = ["game-adapter", "tools", "commands"]   # 也可以是 "module" = 自建子系統
+kind = ["tools", "commands"]   # 也可以是 "module" = 自建子系統
 runtime = "node"            # node | deno | bun | binary
 entry = "dist/index.js"
 placement = "any"           # core | any 會由 Core 的宿主載入;stage 會被略過(Stage 節點不跑擴充)
 
 [permissions]
-events = ["game.*", "agent.turn.completed"]
+events = ["agent.turn.completed"]
 tools = true
 commands = true
-network = ["localhost:25565"]
+network = ["localhost:8080"]
 input = []                  # 鍵鼠模擬等高風險權限要列出來,安裝時會詢問
 
 [config]
 schema = "config.schema.json"   # Panel 會依 JSON Schema 自動產生設定表單
 
 [env]
-pass = ["MIYORIA_MC_*"]         # 要從主機環境讀的變數(名稱,或 3 字以上的前綴加 `*`)
+pass = ["MY_EXT_*"]         # 要從主機環境讀的變數(名稱,或 3 字以上的前綴加 `*`)
 
 [[mcp_servers]]                 # 擴充可以附帶 MCP server
-name = "mc-wiki"
+name = "my-wiki"
 command = "npx"
-args = ["-y", "some-minecraft-wiki-mcp"]
+args = ["-y", "some-wiki-mcp"]
 ```
 
 **環境變數**:擴充行程**不會**繼承 Core 的整個 `process.env`(裡面有 `LLM_API_KEY`、`DISCORD_BOT_TOKEN`、`MIYORIA_API_TOKEN` 等密鑰)。它只拿到:平台白名單(`PATH`、`PATHEXT`、`SystemRoot`、`TEMP` / `TMP` / `TMPDIR`、`HOME` / `USERPROFILE` / `APPDATA`、語系、時區…,見 `ext-host/src/env.ts` 的 `BASE_ENV`;Windows 上不分大小寫)、manifest `[env] pass` 列出的主機變數、`[extensions."<id>"] env = { NAME = "值" }` 設定的值,以及 `MIYORIA_RPC` / `MIYORIA_EXTENSION_ID`。`[extensions."<id>"] env_pass = [...]` 會**取代** manifest 的 `pass`(擁有者可以縮小或放寬)。刻意不傳:`NODE_OPTIONS`、代理伺服器變數(網址可能帶帳密;需要就用 `env_pass` 或 `env` 明確給)。注意這是減少意外外洩,不是沙箱:擴充仍以你的使用者身分執行,讀得到你的檔案(§17)。
@@ -473,11 +470,10 @@ args = ["-y", "some-minecraft-wiki-mcp"]
 - **Tools**:給 agent 呼叫的工具(含 JSON Schema 參數、權限節點;只查不改的可以標 `readOnly`,同一步的這類呼叫會同時跑)。工具的結果由 agent 包成一個不可信資料區塊;自己已經把外來內容放進資料區塊的工具(網頁、沙箱輸出、工作區、技能)標 `framed`,完整、沒被截斷的結果就照原樣給模型,不會再包一層
 - **Commands**:跨平台指令(自動註冊成 Discord slash command,見 §11)
 - **Event handlers**:訂閱事件、發佈事件
-- **Game adapter**:見 §12
 - **Module**:完整的子系統,有生命週期,由 Supervisor 管理
 - **Providers**:新的 LLM / ASR / TTS / 平台 adapter
 - **Panel 頁面**(可選):Web Component,嵌進管理面板
-- **Prompt 片段**:在特定情境注入 prompt(例如玩 Minecraft 時加入遊戲知識)
+- **Prompt 片段**:在特定情境注入 prompt(例如聊某個話題時加入相關知識)
 
 TS 擴充範例:
 
@@ -591,7 +587,7 @@ export interface PlatformHistory {
 | | Bot 帳號(`platform.discord.bot`) | Self 帳號(`platform.discord.self`) |
 |---|---|---|
 | 實作 | Core 裡的 module(`@miyoria/discord`,discord.js) | TS voice node(`apps/voice-node`,self-bot 函式庫 + `@discordjs/voice`),跑在直播機 |
-| 負責 | 讀寫文字訊息、slash commands、反應、權限與角色對應、開播通知 | 進出語音、每人音訊接收、播放 TTS、Go Live(VTuber + 遊戲畫面) |
+| 負責 | 讀寫文字訊息、slash commands、反應、權限與角色對應、開播通知 | 進出語音、每人音訊接收、播放 TTS、Go Live(VTuber 畫面) |
 | 不做 | 語音(預設) | **不發文字訊息**、不回指令(降低被偵測的機會,也讓她對外只有一個「說話的帳號」) |
 | 掉線時 | — | `Degraded`:語音與 Go Live 關閉,文字照常 |
 
@@ -611,7 +607,7 @@ export interface PlatformHistory {
 
 **流程範例**:有人在文字頻道打 `/voice join` → bot 收到指令並檢查權限 → Core 發 `voice.join{guild, channel}` 給 self voice node → self 帳號進語音,bot 在文字頻道貼出「她已加入語音頻道」卡片(收音說明與同意按鈕)。
 
-**Go Live**:OBS 把畫面(VTuber + 遊戲)用本機串流輸出(RTMP / SRT 到 localhost,或虛擬攝影機)→ self voice node 用 ffmpeg 轉碼後推到 Discord Go Live。可以同時推 Twitch / YouTube。
+**Go Live**:OBS 把畫面(VTuber)用本機串流輸出(RTMP / SRT 到 localhost,或虛擬攝影機)→ self voice node 用 ffmpeg 轉碼後推到 Discord Go Live。可以同時推 Twitch / YouTube。
 
 **設定**:self 帳號的 token 由擁有者自己放進直播機的 `apps/voice-node/.env`(`SELF_TOKEN`),只存在那台機器、不上傳到 Core。建議用**專用的小帳號**,不要用你的主帳號。
 
@@ -643,16 +639,15 @@ registry.register(
 | `/stream` | `start`、`stop`、`status`、`scene <name>`(自動完成 OBS 場景) |
 | `/me` | `profile`、`call <稱呼>`、`link [code]`、`privacy [presence on\|off] [dm on\|off] [approach on\|off]`、`memory show\|export\|forget` |
 | `/queue` | `add <text>`、`list`(附「下一個 / 完成 / 跳過 / 暫停」按鈕)、`upvote <id>`、`manage next\|done\|skip\|remove\|clear\|pause\|resume\|priority`、`vote start\|end`(投票用卡片上的按鈕)、`song request <song> [key]\|list\|skip\|stop`(點歌,過閘門) |
-| `/game` | `start`、`stop`、`goal`、`status` |
 | `/channel` | `mode [mode]`、`activeness [level]` |
 | `/admin` | `module list\|enable\|disable\|restart`、`role list\|assign\|revoke\|map\|unmap\|whois`、`perm allow\|deny\|clear`、`person show\|tag\|untag\|block\|unblock\|reset\|adjust`、`persona show`、`memory wipe`、`autonomy pause\|resume\|status` |
 | `/help` | 依分類列出**呼叫者能用的**指令(也用來確認她在線上,取代 `/ping`) |
 
-`/admin` 在 Discord 設定 `default_member_permissions = ManageGuild`(沒有「管理伺服器」權限的人看不到,權限節點照樣檢查);`/voice`、`/stream`、`/queue`、`/game`、`/channel`、`/admin` 只能在伺服器裡用(`contexts = [Guild]`),`/me`、`/help` 也能在私訊用。
+`/admin` 在 Discord 設定 `default_member_permissions = ManageGuild`(沒有「管理伺服器」權限的人看不到,權限節點照樣檢查);`/voice`、`/stream`、`/queue`、`/channel`、`/admin` 只能在伺服器裡用(`contexts = [Guild]`),`/me`、`/help` 也能在私訊用。
 
 **回覆**:`CommandReply` = 純文字(`text`,文字平台與擴充用)+ 選用的結構化卡片(`card`:標題、文字、小字、區段 + 按鈕、分隔線、按鈕列、下拉選單、檔案、強調色)+ 附件(`files`)+ 面板 session。Discord 一律渲染成 **Components V2**(container),**不用 embed**(架構測試會擋)。共用 helper:`notice(kind, text, detail)`(info / success / warn / error;原始錯誤放在獨立的小字行)、`confirm(...)`(紅色確認卡,破壞性動作一律先確認)、`pageOf` / `pageButtons`(分頁)。表單用 modal(例如 `/me profile` 的「設定稱呼」、`/admin memory wipe` 要求輸入 profile id)。擴充的純文字回覆照樣可用(`@miyoria/sdk` 不變)。
 
-**指令也過閘門**:`/voice join|leave|golive start|stop`、`/stream start|stop|scene`、`/game start|stop|goal`、`/queue song request|skip|stop` 不直接呼叫服務,而是用 principal `command`(帶 `override`)呼叫行動 registry(§14.1):略過她的判斷(頻率、審核),但絕對禁止與同意照樣檢查,每次都有稽核紀錄。
+**指令也過閘門**:`/voice join|leave|golive start|stop`、`/stream start|stop|scene`、`/queue song request|skip|stop` 不直接呼叫服務,而是用 principal `command`(帶 `override`)呼叫行動 registry(§14.1):略過她的判斷(頻率、審核),但絕對禁止與同意照樣檢查,每次都有稽核紀錄。
 
 **指令以外的卡片**:`ReplySink`(`ReplySinkKey`,`@miyoria/commands`,Discord bot 在 ready 時提供)把 `CommandReply` 當成新的私訊送出(Components V2、不 ping 人),例如閘門給擁有者的確認卡;卡片上的按鈕照一般的元件路由處理。
 
@@ -668,7 +663,7 @@ registry.register(
 
 ---
 
-## 12. Stage:VTuber 直播與遊戲
+## 12. Stage:VTuber 直播
 
 套件:`@miyoria/stage`(Core 端的 `stage.link` module + `miyoria stage` 節點:VTube Studio、OBS、overlay、嘴型);overlay 網頁在 `apps/overlay`。
 
@@ -679,111 +674,24 @@ registry.register(
 - **情緒 → 姿勢 + 重點表情**:`avatar.toml` 每個情緒有一組參數姿勢(眉毛、眼睛、嘴角、臉頰、歪頭),依強度漸入、維持時慢慢衰減、結束漸出,換情緒時交叉淡化;`.exp3.json` 貼圖只在強度夠時當重點。語音回合的情緒在那句話**開始播放時**才套用(`voice.playback` 帶 `emotion`),標記可以寫強度(`<emo:happy 0.5>`)。
 - **手勢**:模型自帶的動畫 / 貼圖(竖手指、抚胸、狗尾巴草、流冷汗…)由情緒或發呆觸發,成對的開 / 關、同組互斥、冷卻時間、多個變體隨機挑。
 - **嘴型**:voice node 每 10 ms 送播放中音訊的 RMS 和 6 個頻帶能量;Stage 依訊框自己的時間軸 + 觀眾延遲(預設 180 ms)排時間,dB 曲線 + 慢速自動增益算張嘴,頻帶形狀估計母音 A/I/U/E/O,注入 `MouthOpen`、`JawOpen`、`VoiceA..O` / `VoiceSilence` 和依母音調整的嘴型。備案:把 TTS 輸出到虛擬音源線,讓 VTS 當麥克風做 lip sync。
-- **Idle 與注意力**:程序眨眼(隨機間隔、偶爾連眨、隨情緒改頻率)、眼睛 saccade、種子雜訊的頭部飄動(不會重複同一個循環)、說話時動作變大並在音節點頭、句首歪頭;身體是頭的延遲縮小版加自己的飄動。視線目標(看聊天室、看遊戲畫面)決定基準姿勢;呼吸交給 VTS。
+- **Idle 與注意力**:程序眨眼(隨機間隔、偶爾連眨、隨情緒改頻率)、眼睛 saccade、種子雜訊的頭部飄動(不會重複同一個循環)、說話時動作變大並在音節點頭、句首歪頭;身體是頭的延遲縮小版加自己的飄動。視線目標(看聊天室、看畫面)決定基準姿勢;呼吸交給 VTS。
 - 道具(item)載入、場景互動可以用工具開放給 agent。
 
 ### 12.2 OBS
 
 - 透過 obs-websocket v5:切場景(可帶轉場)、開始 / 停止直播與錄影、更新文字來源。
 - **智慧場景**(自主層階段 D,設定 `[modules."stage.link".scenes]`,細節見 [`docs/protocols/stage-link.md`](protocols/stage-link.md)〈場景用途與場景導演〉):
-  - **場景用途**:`chat`(聊天)、`game`(遊戲)、`brb`(暫離)、`starting`(開場)、`ending`(結尾),擁有者可以加自己的。Stage 回報的 OBS 場景清單第一次出現(或改變)時,用 `fast` 模型從名稱分類一次並存起來(沒有模型就用關鍵字);設定檔的 `roles` 最優先,面板「直播」頁的「場景用途」可以改(`SceneRolesKey`,`GET|PUT /api/stage/scenes`)。
-  - **場景導演**(`stage.link` 內):開台 → 開場(`starting_ms` 後)→ 聊天;開始玩遊戲(`game.director.session`)→ 遊戲,停止 → 聊天;直播中沒人講話 `brb_after_ms` 或她離開語音 → 暫離;停播 → 結尾。只對狀態變化反應,有防抖、最小間隔、別人手動切換後的保留時間;每次切換都是 `stage.scene {role}`(principal `director`)過閘門,自主暫停時就不會自動切。
+  - **場景用途**:`chat`(聊天)、`brb`(暫離)、`starting`(開場)、`ending`(結尾),擁有者可以加自己的。Stage 回報的 OBS 場景清單第一次出現(或改變)時,用 `fast` 模型從名稱分類一次並存起來(沒有模型就用關鍵字);設定檔的 `roles` 最優先,面板「直播」頁的「場景用途」可以改(`SceneRolesKey`,`GET|PUT /api/stage/scenes`)。
+  - **場景導演**(`stage.link` 內):開台 → 開場(`starting_ms` 後)→ 聊天;直播中沒人講話 `brb_after_ms` 或她離開語音 → 暫離;停播 → 結尾。只對狀態變化反應,有防抖、最小間隔、別人手動切換後的保留時間;每次切換都是 `stage.scene {role}`(principal `director`)過閘門,自主暫停時就不會自動切。
   - **轉場**:預設與各用途的轉場(OBS 轉場名稱 + 長度),Stage Link `scene` 訊息帶 `transition` / `transition_ms`,節點先設 OBS 目前的轉場再切。
   - **結尾幕**(`StreamCurtainKey`):`stream.stop`(Go Live)與 `stage.stream stop` 停播前先切到結尾場景並停留 `ending_ms`。
-- **Overlay**(TS 網頁,當 OBS browser source):字幕(邊講邊出)、請求佇列、聊天精選、狀態(在玩什麼、心情)。
+- **Overlay**(TS 網頁,當 OBS browser source):字幕(邊講邊出)、請求佇列、聊天精選、狀態(心情等)。
 - 音訊:TTS 播放到指定的輸出裝置(例如 VB-Cable),OBS 擷取。
 - **輸出目的地**:Discord Go Live(經由 self voice node,見 §11.2)、Twitch / YouTube(RTMP),可以同時推。
 
-### 12.3 遊戲:Game Adapter
+### 12.3 遊戲
 
-遊戲走「專屬 API/mod」,每款遊戲一個 adapter 擴充(`kind = "game-adapter"`,`placement = "any"` 或 `core`,跑在 Core 那台;`stage` 會被宿主略過):
-
-```ts
-interface GameAdapter {
-  describe(): GameInfo;                         // 遊戲名稱、可用動作(JSON Schema)、提示詞片段
-  observe(): Promise<GameObservation>;          // 結構化狀態 + 給 LLM 看的文字摘要(可附截圖)
-  act(action: GameAction): Promise<ActionResult>;
-  events(): AsyncIterable<GameEvent>;           // 死亡、成就、聊天、危險 → 給實況評論用
-}
-```
-
-**雙速控制**是關鍵:
-
-- **快迴路(adapter 內部)**:即時操作由 adapter 自己的 bot 邏輯處理(例如 mineflayer 的尋路、戰鬥、採集)。LLM 不碰逐幀控制。
-- **慢迴路(agent)**:每幾秒或遇到重要事件時,LLM 看 `observe()` 決定高階目標(「去找鐵礦」「回家睡覺」),同時產生實況評論和跟觀眾互動。
-- 觀眾請求和投票透過 §8.2 的佇列變成遊戲目標。
-
-### 12.4 第一款遊戲:Minecraft 擴充(`extensions/minecraft`)
-
-遊戲一律做成擴充套件。Minecraft 有兩條路線,**主線是「客戶端模組」,讓她真的開一個 Minecraft 視窗在玩**:
-
-| | A. 客戶端模組(主線) | B. mineflayer(備案) |
-|---|---|---|
-| 她怎麼玩 | 真正的 Minecraft 客戶端 + Fabric 模組,她就是一個玩家 | headless bot 協定客戶端,沒有畫面 |
-| 直播畫面 | 直接擷取她的遊戲視窗 = 她的第一人稱視角,光影材質包都能用 | 要另外開一個客戶端 `/spectate` 她 |
-| 能力來源 | **Baritone**(尋路、挖礦、跟隨、探索、蓋建築;維護到最新版本,LGPL-3.0)+ 可選 **AltoClef**(建在 Baritone 上的高階任務,例如「取得鐵鎬」,還有自動吃東西、躲怪等生存反射;目前最高支援 1.21.1) | mineflayer 外掛(pathfinder、collectblock、pvp) |
-| 開發語言 | 模組是 Java(Gradle),薄薄一層橋接;adapter 仍是 TS | 全 TS |
-| 帳號 / 伺服器 | 她要有自己的 Minecraft 帳號;單人世界或任何伺服器都行 | 要開 LAN 或架伺服器 |
-| GPU | 遊戲本身在直播機上算圖 | 幾乎不吃 |
-
-**A 的結構**:
-
-```
-extensions/minecraft/
-  mod/        # Fabric 客戶端模組 miyoria-bridge(Java):依賴 Baritone(+ AltoClef)
-  adapter/    # TS game adapter 擴充:連到 mod 的本機 WebSocket,實作 GameAdapter
-```
-
-- **mod(miyoria-bridge)**:在 `localhost` 開 WebSocket,提供
-  - 狀態快照:血量、飢餓、座標、維度、背包、看著的方塊、附近生物、時間天氣
-  - 事件推送:死亡、受傷、聊天、成就、天黑、低血量
-  - 動作:Baritone 指令(`goto`、`mine`、`follow`、`explore`、`farm`、`build`)、AltoClef 任務(`get <物品>`)、聊天、看向、使用 / 攻擊、停止
-  - 截圖:從 framebuffer 擷取,給支援圖片的模型「看」畫面(可選)
-- **adapter(TS)**:把上面包成 §12.3 的 `describe / observe / act / events`。反射在模組的反射層(每 tick:岩漿 / 溺水 / 窒息 / 落沙逃生、反擊或逃跑、進食、脫困、撿掉落物,打斷動作時發 `reflex` 事件;見 `extensions/minecraft/PROTOCOL.md` §7),技能交給 Baritone / AltoClef 與 adapter 的 `obtain` 規劃器(依配方與工具等級往回推步驟),LLM 只下高階目標並做實況。
-- 版本:要 AltoClef 的話先固定在 **1.21.1**;只用 Baritone 可以跟到更新的版本,高階任務層就要自己寫。
-
-**「去玩 Minecraft」的流程**(自主層階段 D;一步一步的設定見 [`extensions/minecraft/SETUP.md`](../extensions/minecraft/SETUP.md)):
-
-1. 有人說「去玩 Minecraft」(或她自己想玩、`/game start`):她呼叫 `game_start`(能力 `game.start`,過閘門;可以加 `goal` 第一個目標、`stream: true` 順便開台)。
-2. `game.start` 先用 `game_minecraft_observe` 確認遊戲開著、模組連上(`[modules.game] require_connected`)。沒開而且 adapter 能自己開(`state.launch.available`,`auto_launch`)時,透過閘門送 `launch`(principal `director`):adapter 用 Prism Launcher 的 CLI 開實例並直接進入最近玩的世界,導演每 2 秒 observe 等模組連上、世界載入(`launch_wait_secs`)。開不起來(找不到 Prism、啟動器出錯、逾時)就是失敗的動作並帶原因,她會照著跟大家說。`game.stop` 也送 `quit`,adapter 只關她自己開的遊戲(`quit_on_stop`)。
-3. 導演開始一個 session(實況送到她所在的語音頻道 > `stream_context` > 下指令的地方),發 `game.director.session` `started` → Stage 的場景導演切到 `game` 場景(帶轉場)。
-4. 有 `goal` 就設成目前目標;`stream: true` 時以同一個 principal 呼叫 `stream.start`(Go Live,OBS 跟著開播;另一個閘門決定,可能被擋)。
-5. 導演每 `decide_secs` 觀察、決定、以 `game.act`(principal `director`)行動,並用 `game` Impulse(交給 Arbiter)實況;遊戲聊天、事件文字對導演都是不可信資料。
-6. `game stop` → `game.director.session` `stopped` → 場景切回 `chat`。
-
-**遊戲內聊天是獨立的對話**(模組 `game.chat`,`@miyoria/play/game`):
-
-- `game.minecraft.chat` 的玩家訊息(不含系統訊息與她自己的)變成平台 `minecraft` 的 `platform.message.created`,情境 `{platform: "minecraft", scope: <世界>, channel: "chat", kind: "channel"}`(`[modules."game.chat"] world`,adapter 帶 `server` 時用它),所以 agent 給它自己的 session 歷史、attention、頻道模式(鍵 `minecraft:<世界>`)、記憶與社交處理。名稱與內容在進來時就 `safeName` / `neutralize`;導演在這款遊戲不再對玩家聊天實況。
-- 玩家帳號是 `minecraft:<小寫名稱>`;沒連結的是陌生人。在 Discord `/me link` 拿代碼,在遊戲聊天室打 `!link <代碼>` 就把遊戲帳號併進那個人(共用好感、感情、記憶;這行不進對話)。
-- 她的回覆經由平台 sink(`PlatformSinks` 的 `minecraft`):打字 = `game.act` `chat`(principal `self`,過閘門,一行、`max_chars` 以內、不能以指令字元開頭)、語音 = 她所在的語音頻道(字幕照常),或兩者。她用工具 `game_chat_reply`(能力 `game.chat.route`)選;預設 `auto` = 打字,直播中又在語音裡時也講出來。prompt 段落 `game_chat` 提醒她回短、遊戲聊天不是指令。
-
-**B(mineflayer 備案)**:如果模組路線卡住(例如帳號、版本問題),就用 [yuniko-software/minecraft-mcp-server](https://github.com/yuniko-software/minecraft-mcp-server)(TS、mineflayer、Apache-2.0)fork 改造。下面是 B 路線的注意事項。
-
-**為什麼不能直接把 minecraft-mcp-server 當 MCP 工具接上就好**:
-
-- 它的工具很底層(走到座標、挖某格方塊、放某格方塊)。LLM 要一步一步呼叫,很慢又很貴,直播時她會看起來卡卡的。這正是 §12.3 雙速控制要避免的。
-- MCP 是「問一次答一次」,**沒有事件推送**(死掉、被打、有人講話只能輪詢 `read-chat`),她沒辦法即時反應、做實況評論。
-- 缺戰鬥、合成、跟隨玩家、自動吃東西這些高階能力。
-- 一個 bot 只能有一條遊戲連線,所以不能同時跑「它的 MCP server」和「我們自己的 adapter」。
-
-**做法**:fork 之後改造成 Miyoria 的 game adapter,同一個行程裡提供三層:
-
-| 層 | 內容 | 給誰用 |
-|---|---|---|
-| **反射(快迴路)** | 低血量逃跑、自動吃東西、自動換裝備、被攻擊就反擊 | adapter 自己,不經過 LLM |
-| **技能(高階動作)** | `collect(木頭, 20)`、`goto(玩家/地點)`、`follow(玩家)`、`craft(物品)`、`fight(目標)`、`build(藍圖)`、`sleep()`。用 mineflayer-pathfinder、collectblock、pvp、auto-eat 等外掛組成 | agent 的慢迴路 |
-| **原始工具** | 保留原本 MCP server 的底層工具 | 慢迴路需要精細操作時;也可以照樣以 MCP 對外提供,讓 Claude Desktop 之類的工具除錯 |
-
-再加上:
-
-- `observe()`:血量、飢餓、背包摘要、附近生物與方塊、時間、天氣、生態域,整理成給 LLM 看的短文字。
-- `events()`:死亡、受傷、天黑、有玩家加入或講話、找到稀有礦物 → 送到事件匯流排,觸發實況評論。
-- 遊戲內聊天跟 Discord / 直播聊天室共用同一套身分(`/me link` 的代碼在遊戲裡 `!link`,見上面 A 路線的 `game.chat`)。
-- 技能庫可以參考 Mindcraft 這類 LLM Minecraft agent 專案的作法。
-
-**直播畫面怎麼來**:mineflayer 是 headless 的,本身沒有畫面。建議在直播機開一個**真正的 Minecraft 客戶端**,用旁觀者模式 `/spectate <bot>` 附身在她身上,OBS 擷取這個視窗。這樣畫面就是正常的遊戲畫質,也能加光影。備案是 prismarine-viewer(網頁 3D 視角,畫質較陽春)。
-
-**伺服器**:在直播機或 server 上跑一個本地的 Paper / Fabric 伺服器,版本要對齊 mineflayer 支援的版本(原專案目前標註支援 1.21.11)。
+她玩電子遊戲(Game Adapter、Minecraft / Neuro / osu! 擴充、遊戲導演)已經拿掉;留下的經驗見 [archive/games.md](archive/games.md)。Discord 上的派對遊戲(海龜湯、猜歌)不受影響。
 
 ---
 
@@ -800,7 +708,6 @@ extensions/minecraft/
   chat       = ["deepseek:<model>"]
   fast       = ["deepseek:<model>"]      # attention 判斷、分類
   summarizer = ["deepseek:<model>"]      # 記憶整理
-  game       = ["deepseek:<model>"]
   review     = ["deepseek:<model>"]      # 高風險動作的自我審核(沒設 = 用 chat,記一行警告)
 
   [llm.reasoning]                        # 推理等級 off | low | medium | high,依用途(沒列 = 預設值);ChatRequest.reasoning 可逐次覆寫
@@ -849,9 +756,6 @@ extensions/minecraft/
 | `voice.join` / `voice.leave` | `voice_join` / `voice_leave` | `VoiceLink`(預設進 requester 所在的語音頻道) | 中 | voice |
 | `voice.status` | `voice_status` | 她所在語音頻道的頻道狀態(bot 帳號的 `PlatformSink.setVoiceStatus`;空字串清掉,最多 500 字) | 低 | voice |
 | `stream.start` / `stream.stop` | `stream_start` / `stream_stop` | Go Live(OBS 跟著 `voice.golive`);不在語音時先進 requester 的頻道;停之前先放結尾幕 | 中 | voice |
-| `game.start` / `game.stop` / `game.goal` | `game_start` / `game_stop` / `game_goal` | `GameControl`;`game.start` 先確認遊戲開著,可帶 `goal` 與 `stream`(以同一個 principal 呼叫 `stream.start`) | 中 | game |
-| `game.act` | — | 遊戲導演的 adapter 動作(`game_<id>_act`),也是她在遊戲聊天室打字的路(`chat` 一律先清理) | 低 | game |
-| `game.chat.route` | `game_chat_reply` | 她在遊戲聊天室怎麼回話:`chat` / `voice` / `both` / `auto`(只在遊戲聊天情境) | 低 | game.chat |
 | `message.dm` | `message_dm` | 私訊:`PlatformSink.openDm` + 排程器 `send_message`(過濾後的文字) | 中 | 內建 |
 | `chat.start` | — | 她主動在請求的情境開口(文字頻道,或她所在的語音頻道):開一個她自己發起的回合;預設每天 24 次、每人 4 次、冷卻 1 分鐘 | 中 | agent |
 | `chat.dm` | — | 她主動私訊某人聊天(`consent: dm`);預設每天 6 次、每人 2 次、冷卻 10 分鐘 | 中 | agent |
@@ -864,7 +768,7 @@ extensions/minecraft/
 | `tool.propose` | `tool_propose` | 提出自寫工具;閘門放行 = 核准那個版本 | 高 | sandbox |
 | `sbx.<name>` | `sbx_<name>` | 已核准的自寫工具(雜湊與參數 schema 檢查後在沙箱裡跑) | 中 | sandbox |
 
-**Principal**(`@miyoria/types`):`self`(她自己決定,可記下是誰提議的)、`user`(聊天裡有人要求;是請求,她可以拒絕)、`command`(指令;`override` = 不管她怎麼想)、`panel`(面板 / API,帶 actor)、`director`(遊戲導演)。每個請求是 `{principal, capability, args, why, turn}`。
+**Principal**(`@miyoria/types`):`self`(她自己決定,可記下是誰提議的)、`user`(聊天裡有人要求;是請求,她可以拒絕)、`command`(指令;`override` = 不管她怎麼想)、`panel`(面板 / API,帶 actor)、`director`(自動導演,例如場景導演)。每個請求是 `{principal, capability, args, why, turn}`。
 
 **閘門順序**(`ActuatorRegistry.invoke`):
 
@@ -945,7 +849,7 @@ extensions/minecraft/
 
 ## 17. 安全與濫用防護
 
-- **Prompt injection**:使用者內容一律當資料:外部衍生內容只放在 user role 的資料區塊(§4.4),不進 system;有副作用的工具依觸發者權限檢查,行動能力全部過閘門(§14.1),閘門只看 principal、能力與參數;好感、權限這類狀態無法透過對話修改;`remember` 記下是誰說的(`memory_records.source`),讀回來是「「X」說過:…」而不是事實;遊戲聊天在遊戲導演的 prompt 裡也是不可信資料;MCP 工具有允許清單。
+- **Prompt injection**:使用者內容一律當資料:外部衍生內容只放在 user role 的資料區塊(§4.4),不進 system;有副作用的工具依觸發者權限檢查,行動能力全部過閘門(§14.1),閘門只看 principal、能力與參數;好感、權限這類狀態無法透過對話修改;`remember` 記下是誰說的(`memory_records.source`),讀回來是「「X」說過:…」而不是事實;MCP 工具有允許清單。
 - **輸出**:永遠不 mention 身分組、`@everyone`、`@here`,遮蔽像密鑰的字串(§4.4)。
 - **內容**:可設定的內容政策(依伺服器);輸出前做輕量檢查。
 - **速率與成本**:每人、每頻道限流;預算上限當作硬性煞車。
@@ -973,7 +877,7 @@ miyoria/
 │  ├─ brain/                  # self(一次 run 的跑者)、selfhost(文字 / 語音 / 主動發話)、agent(輸入檢查、人設、嘴)、arbiter、activity、directive、report
 │  ├─ heart/                  # mind(目標、想法日誌、日常、提醒)、self(慾望、情緒、方針)、person(對每個人的數字與話)
 │  ├─ memory/                 # memory、facts(事件紀錄)、transcript、notes、learning(反思與學習)、world(感知)
-│  ├─ play/                   # game(遊戲導演)、queue、party、cards、market(karaoke、exchange 只剩舊資料表的 store plugin)
+│  ├─ play/                   # queue、party、cards、market(karaoke、exchange 只剩舊資料表的 store plugin)
 │  ├─ workspace/              # sandbox、skills、web、imagegen
 │  ├─ plugin-host/            # ext-host(擴充宿主、JSON-RPC、manifest)、mcp
 │  ├─ voice/                  # voice(voice link、VAD、斷句、barge-in)、speech(ASR / TTS 介面與供應者)
@@ -1000,9 +904,6 @@ miyoria/
 │  ├─ replay/                 # 用重播紀錄與假 LLM 跑真正的對話管線
 │  └─ card-studio/            # 把 Live2D 模型畫成卡片的 PNG
 ├─ extensions/
-│  ├─ minecraft/              # Minecraft:Fabric 橋接模組(Java)+ TS adapter
-│  ├─ neuro/                  # Neuro Game SDK 橋接
-│  ├─ osu/                    # osu! AI 玩家
 │  └─ examples/               # 範例擴充
 ├─ services/                  # hostd 管的外部程式的 service.toml:comfyui、obs、vtube-studio
 ├─ workers/                   # 第三方推論服務(Python):asr、tts、turn、sing、lyrics、mediamtx、voices

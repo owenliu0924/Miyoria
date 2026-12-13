@@ -23,7 +23,6 @@
 import type { ServiceLookup } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
-  type ActivityRestore,
   type ActivitySnapshot,
   type ActivityTaskEvent,
   type ArbiterDecision,
@@ -35,8 +34,6 @@ import {
   type EventLog,
   type EventPayload,
   Events,
-  gameEventKey,
-  gameGoalKey,
   type Handle,
   HandleDirectoryKey,
   holdsBack,
@@ -51,7 +48,6 @@ import {
   type JsonObject,
   type JsonValue,
   type MindThoughtBody,
-  NOTED_GAME_EVENTS,
   type Notice,
   parseSongCue,
   parseSongPrepare,
@@ -72,19 +68,10 @@ import {
 } from "@miyoria/types";
 import type { FactsConfig } from "./config.js";
 import { TOOL_SOURCE, TURN_SOURCE } from "./envelope.js";
-import {
-  GAME_SESSION_SOURCE,
-  LIFECYCLE_SOURCE,
-  parseContext,
-  RESTORE_KEY_PREFIX,
-  SHUTDOWN_KEY,
-} from "./recovery.js";
+import { LIFECYCLE_SOURCE, SHUTDOWN_KEY } from "./recovery.js";
 import type { RevisionBook } from "./revisions.js";
 
-/** A death is always a new one, however soon after the last. */
-const ALWAYS_NEW = new Set(["death"]);
-const URGENT_GAME_EVENTS = new Set(["death", "low_health"]);
-/** Events that end a task or a goal the same way every time: no state to compare. */
+/** Events that end a task the same way every time: no state to compare. */
 const NO_REPEAT = 0;
 /** Correlations remembered (message ids, impulses, turns, tasks). */
 const MEMORY = 2_000;
@@ -272,8 +259,6 @@ export class BusFacts {
       this.#initiative(env, env.data);
     } else if (is(Events.SystemModuleState, env)) {
       this.#moduleState(env, env.data);
-    } else if (is(Events.ActivityRestored, env)) {
-      this.#restore(env, env.data);
     } else if (is(Events.ActivityChanged, env)) {
       this.#activity(env, env.data);
     } else if (
@@ -348,15 +333,6 @@ export class BusFacts {
       case Events.SingPrepare.type:
         this.#songPrepare(env, payload);
         return;
-      case Events.GameDirectorSession.type:
-        this.#gameSession(env, data);
-        return;
-      case Events.GameDirectorGoal.type:
-        this.#gameGoal(env, data);
-        return;
-      case Events.GameDirectorDecision.type:
-        this.#log.append({ kind: "thought", source: "game.director", body: data });
-        return;
       default:
         break;
     }
@@ -364,11 +340,6 @@ export class BusFacts {
     if (task !== null) {
       const parsed = parseTaskEvent(payload);
       if (parsed !== null) this.#task(env, task.owner, parsed);
-      return;
-    }
-    const game = /^game\.([^.]+)\.(.+)$/.exec(topic);
-    if (game !== null && game[1] !== "director" && game[1] !== "chat") {
-      this.#gameEvent(env, game[1] as string, game[2] as string, data);
     }
   }
 
@@ -815,16 +786,6 @@ export class BusFacts {
     });
   }
 
-  #restore(env: BusEnvelope, restore: ActivityRestore): void {
-    this.#observe(env, {
-      source: LIFECYCLE_SOURCE,
-      key: `${RESTORE_KEY_PREFIX}${restore.game}`,
-      revision: 1,
-      salience: "ambient",
-      summary: `上次沒關的 ${restore.game}:${restore.outcome}`,
-    });
-  }
-
   // ---- stage and songs ----------------------------------------------------------------------
 
   #golive(env: BusEnvelope, data: JsonObject): void {
@@ -892,101 +853,6 @@ export class BusFacts {
       buckets: idle
         ? [{ op: "leave", writer: "song.prepare" }]
         : [{ op: "replace-self", writer: "song.prepare", owner: env.source, untrusted: true }],
-    });
-  }
-
-  // ---- games --------------------------------------------------------------------------------
-
-  #gameSession(env: BusEnvelope, data: JsonObject): void {
-    const game = typeof data.game === "string" ? data.game : null;
-    if (game === null) return;
-    const name = typeof data.game_name === "string" ? data.game_name : game;
-    const key = `game:session:${game}`;
-    const started = data.state === "started";
-    const failed = typeof data.code === "string";
-    this.#observe(env, {
-      source: GAME_SESSION_SOURCE,
-      key,
-      revision: this.#revisions.state(key, String(data.state), timestampMs(env.at)).revision,
-      salience: started || failed ? "notable" : "ambient",
-      summary: started ? `正在玩 ${name}` : `不玩 ${name} 了`,
-      context: parseContext(data.context),
-      buckets: started
-        ? [{ op: "replace-self", writer: "game.session", owner: env.source, untrusted: true }]
-        : [
-            { op: "leave", writer: "game.session" },
-            { op: "leave", writer: `game.${game}` },
-            { op: "leave", writer: `game.${game}.task` },
-          ],
-    });
-  }
-
-  #gameGoal(env: BusEnvelope, data: JsonObject): void {
-    const goal = typeof data.goal === "string" ? data.goal : "";
-    const reached = data.status === "done";
-    const key =
-      typeof data.attention_key === "string" ? data.attention_key : gameGoalKey(goal, null);
-    const at = timestampMs(env.at);
-    this.#observe(env, {
-      source: "game.director",
-      key,
-      revision: this.#revisions.event(key, at, this.#config.event_repeat_mins * 60_000).revision,
-      salience: reached ? "notable" : "ambient",
-      summary: reached ? `完成目標:${goal}` : `目標沒做成:${goal}`,
-      cause: typeof data.task === "string" ? (this.#tasks.get(data.task) ?? null) : null,
-      buckets: [
-        {
-          op: "append-self",
-          writer: `game.${typeof data.game === "string" ? data.game : "unknown"}`,
-          owner: env.source,
-          untrusted: true,
-        },
-      ],
-    });
-  }
-
-  /** §6: decided here, by rules. First time, a big drop in health, death: never each tick. */
-  #gameSalience(
-    kind: string,
-    data: JsonObject | null,
-    important: boolean,
-    fresh: boolean,
-  ): Salience {
-    if (URGENT_GAME_EVENTS.has(kind)) return "urgent";
-    if (!fresh) return "ambient";
-    if (kind === "damage") {
-      return typeof data?.amount === "number" && data.amount >= this.#config.big_damage
-        ? "notable"
-        : "ambient";
-    }
-    if (kind === "advancement" || important || NOTED_GAME_EVENTS.includes(kind)) return "notable";
-    return "ambient";
-  }
-
-  #gameEvent(env: BusEnvelope, game: string, topicKind: string, payload: JsonObject): void {
-    const kind = typeof payload.type === "string" ? payload.type : topicKind;
-    const data = isJsonObject(payload.data) ? payload.data : null;
-    const key = gameEventKey(kind, data);
-    const { hazard_events: hazards, hazard_repeat_secs: hazardSecs } = this.#config;
-    const repeat = ALWAYS_NEW.has(kind)
-      ? NO_REPEAT
-      : hazards.includes(kind)
-        ? hazardSecs * 1000
-        : this.#config.event_repeat_mins * 60_000;
-    const { revision, fresh } = this.#revisions.event(key, timestampMs(env.at), repeat);
-    const salience = this.#gameSalience(kind, data, payload.important === true, fresh);
-    const text = typeof data?.text === "string" ? data.text : null;
-    const verdict = text === null ? null : this.#inspect(null, text, "game_chat", null, null);
-    this.#observe(env, {
-      source: `game.${game}`,
-      key,
-      revision,
-      salience,
-      summary: text === null ? kind : `${text}${noted(verdict)}`,
-      buckets:
-        salience === "ambient"
-          ? []
-          : [{ op: "append-self", writer: `game.${game}`, owner: env.source, untrusted: true }],
     });
   }
 }

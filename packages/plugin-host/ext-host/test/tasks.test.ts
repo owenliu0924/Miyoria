@@ -103,7 +103,7 @@ async function wire(graceMs = 50): Promise<Wired> {
     {
       protocol: 2,
       host: { name: "miyoria", version: "0" },
-      extension: { id: "t", version: "0", dir: "/", game: null },
+      extension: { id: "t", version: "0", dir: "/" },
       config: {},
       permissions: { events: [], tools: false, commands: false, network: [], input: [] },
     },
@@ -112,7 +112,7 @@ async function wire(graceMs = 50): Promise<Wired> {
   expect(init.contributions.executor.name).toBe("Fake");
   proxy = new ProxyExecutor(
     peer,
-    { owner: "game.fake", name: "Fake", goals: [], guide: null },
+    { owner: "ext.fake", name: "Fake", goals: [], guide: null },
     { callTimeoutMs: 500, graceMs, publish: (e) => published.push(e) },
   );
   const w: Wired = {
@@ -222,7 +222,7 @@ describe("ProxyExecutor", () => {
     const published: TaskEvent[] = [];
     const proxy = new ProxyExecutor(
       host,
-      { owner: "game.fake", name: "Fake", goals: [], guide: null },
+      { owner: "ext.fake", name: "Fake", goals: [], guide: null },
       { callTimeoutMs: 500, graceMs: 30, publish: (e) => published.push(e) },
     );
     const started = Date.now();
@@ -267,12 +267,12 @@ describe("ProxyExecutor", () => {
 
   it("registry: one executor per owner", () => {
     const registry = new TaskExecutorRegistry();
-    const a = { info: { owner: "game.x" } } as unknown as ProxyExecutor;
-    const b = { info: { owner: "game.x" } } as unknown as ProxyExecutor;
+    const a = { info: { owner: "ext.x" } } as unknown as ProxyExecutor;
+    const b = { info: { owner: "ext.x" } } as unknown as ProxyExecutor;
     registry.register(a);
     expect(() => registry.register(b)).toThrow(/already registered/);
     registry.unregister(b);
-    expect(registry.get("game.x")).toBe(a);
+    expect(registry.get("ext.x")).toBe(a);
     registry.unregister(a);
     expect(registry.list()).toEqual([]);
   });
@@ -282,7 +282,7 @@ describe("the contract and the core agree on the task contract", () => {
   it("has the same failure codes, topics and JSON shapes", async () => {
     expect([...EXT_TASK_FAILURE_CODES]).toEqual([...TASK_FAILURE_CODES]);
     expect([...EXT_STEER_OUTCOMES]).toEqual([...STEER_OUTCOMES]);
-    expect(sdkTaskTopic("game.minecraft", "failed")).toBe(taskTopic("game.minecraft", "failed"));
+    expect(sdkTaskTopic("ext.weather", "failed")).toBe(taskTopic("ext.weather", "failed"));
     expect(isTaskSpec(spec("a"))).toBe(true);
     expect(ExtTaskSpecSchema.safeParse(spec("a")).success).toBe(true);
     // Events produced by the SDK runner parse as core `TaskEvent`s unchanged.

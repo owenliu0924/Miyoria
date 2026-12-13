@@ -30,7 +30,6 @@ export function useHerNow(): { tone: Tone; label: string; detail?: string } {
   const state = mind.data ? mindState(mind.data) : null;
   if (mind.data?.paused) return state ?? { tone: "warning", label: "已緊急停止" };
   if (her?.singing) return { tone: "brand", label: "唱歌中", detail: her.singing };
-  if (her?.game) return { tone: "brand", label: "遊戲中", detail: her.game };
   if (stage.data?.speaking) return { tone: "brand", label: "說話中" };
   if (her?.voice) return { tone: "success", label: "在語音", detail: her.voice_name ?? undefined };
   return state ?? { tone: "neutral", label: "—" };
@@ -42,7 +41,6 @@ const STEP_LABELS: Record<EmergencyStep["step"], string> = {
   song: "唱歌",
   stream: "直播",
   voice: "語音",
-  game: "遊戲",
   resume: "解除",
 };
 
@@ -53,7 +51,7 @@ function reportEmergency(view: MindView): void {
     const steps = failed.map((s) => `${STEP_LABELS[s.step]}(${s.detail})`).join("、");
     notify.warn(`${view.paused ? "已緊急停止" : "解除時"},但這些沒有成功:${steps}`);
   } else if (view.paused) {
-    notify.ok("已緊急停止:她閉嘴了,直播、語音和遊戲都關了");
+    notify.ok("已緊急停止:她閉嘴了,直播和語音都關了");
   } else {
     notify.ok("已解除緊急停止");
   }
@@ -75,7 +73,7 @@ function EmergencySteps({ report }: { report: EmergencyReport }) {
 }
 
 /**
- * The one button of §16: she shuts up, the stream ends, she leaves voice and the game stops; or the
+ * The one button of §16: she shuts up, the stream ends and she leaves voice; or the
  * stop is lifted. One click either way; the Core needs `owner.autonomy.approve`. The Core answers
  * step by step, so what did not work is shown and not just "done".
  */
@@ -107,8 +105,8 @@ export function EmergencyStop({ className }: { className?: string }) {
       </TooltipTrigger>
       <TooltipContent>
         {paused
-          ? "解除後她會再開口,語音、直播和遊戲不會自動回來"
-          : "她立刻閉嘴、不再回話,直播、語音和遊戲都關掉;指令和面板仍可操作"}
+          ? "解除後她會再開口,語音和直播不會自動回來"
+          : "她立刻閉嘴、不再回話,直播和語音都關掉;指令和面板仍可操作"}
         {paused && report !== null && <EmergencySteps report={report} />}
       </TooltipContent>
     </Tooltip>
@@ -129,7 +127,7 @@ function Cell({ label, tone, pulse, children }: { label: string; tone?: Tone; pu
 
 const Quiet = ({ children }: { children: ReactNode }) => <span className="font-normal text-foreground/80">{children}</span>;
 
-/** Her live state on the picture: mind, voice, stream, scene, song, game, queue. */
+/** Her live state on the picture: mind, voice, stream, scene, song, queue. */
 export function NowStrip() {
   const mind = useMind();
   const world = useWorld();
@@ -196,9 +194,6 @@ export function NowStrip() {
         ) : (
           <Quiet>{preparing > 0 ? `準備中 ${preparing} 首` : "沒有在唱"}</Quiet>
         )}
-      </Cell>
-      <Cell label="遊戲" tone={w?.her.game ? "brand" : undefined}>
-        {w?.her.game ?? <Quiet>沒有在玩</Quiet>}
       </Cell>
       <Cell label="佇列" tone={queue.data?.paused ? "warning" : undefined}>
         {queue.data ? (

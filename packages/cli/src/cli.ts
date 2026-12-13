@@ -810,7 +810,6 @@ export function commands(): CommandSpec {
         options: [
           { name: "no-pull", help: t.cli.cmd.update.noPull },
           { name: "force", help: t.cli.cmd.update.force },
-          { name: "skip-mod", help: t.cli.cmd.update.skipMod },
           { name: "dry-run", help: t.cli.cmd.update.dryRun },
           { name: "no-restart", help: t.cli.cmd.update.noRestart },
           hostConfigOption(),
@@ -821,17 +820,12 @@ export function commands(): CommandSpec {
             {
               noPull: flag(ctx, "no-pull"),
               force: flag(ctx, "force"),
-              skipMod: flag(ctx, "skip-mod"),
               dryRun: flag(ctx, "dry-run"),
               noRestart: flag(ctx, "no-restart"),
               ...optionalString("hostConfig", str(ctx, "host-config")),
             },
             {
-              ...update.defaultUpdateDeps(async (message) => {
-                if (ctx.yes) return true;
-                if (!isInteractive()) return false;
-                return interactivePrompter().confirm(message, false);
-              }),
+              ...update.defaultUpdateDeps(),
               services: serviceDepsOf(ctx),
             },
           ),

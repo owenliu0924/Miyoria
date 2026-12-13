@@ -1,11 +1,10 @@
-// Live controls the panel runs through the actuator gate (principal `panel`), like the `/voice`,
-// `/queue song` and `/game` commands do from Discord: her voice channel and Go Live, the song set
-// list, and the game director. Every change is audited; the gate decides, nothing bypasses it.
+// Live controls the panel runs through the actuator gate (principal `panel`), like the `/voice` and
+// `/queue song` commands do from Discord: her voice channel and Go Live, and the song set list.
+// Every change is audited; the gate decides, nothing bypasses it.
 
 import { z } from "zod";
 import { TimestampSchema } from "../../wire/src/index.js";
 import { route } from "./route.js";
-import { ContextKeyInSchema } from "./shared.js";
 
 /** What a control route's capability said it did. */
 export const ControlResultSchema = z.object({ text: z.string() }).meta({ id: "ApiControlResult" });
@@ -100,24 +99,6 @@ export const StopSongRequestSchema = z
   .meta({ id: "ApiStopSongRequest" });
 export type StopSongRequest = z.input<typeof StopSongRequestSchema>;
 
-/** Body of `POST /api/game/start`. */
-export const GameStartRequestSchema = z
-  .object({
-    game: z.string().min(1).max(64).nullish(),
-    goal: z.string().min(1).max(200).nullish(),
-    stream: z.boolean().nullish(),
-    /** Where to play; the voice channel she is in when left out. */
-    context: ContextKeyInSchema.nullish(),
-  })
-  .meta({ id: "ApiGameStartRequest" });
-export type GameStartRequest = z.input<typeof GameStartRequestSchema>;
-
-/** Body of `POST /api/game/goal`. */
-export const GameGoalRequestSchema = z
-  .object({ text: z.string().min(1).max(200) })
-  .meta({ id: "ApiGameGoalRequest" });
-export type GameGoalRequest = z.input<typeof GameGoalRequestSchema>;
-
 // ---- the routes -------------------------------------------------------------------------
 
 /**
@@ -165,23 +146,4 @@ export const songs = {
     .route({ method: "POST", path: "/api/songs/stop" })
     .input(z.object({ body: StopSongRequestSchema }))
     .output(SongsAnswerSchema),
-};
-
-export const game = {
-  /** `409` without a place to play: she is not in a voice channel and no `context` is given. */
-  start: route
-    .meta({ audience: "admin", permission: null })
-    .route({ method: "POST", path: "/api/game/start" })
-    .input(z.object({ body: GameStartRequestSchema }))
-    .output(ControlResultSchema),
-  /** No body. */
-  stop: route
-    .meta({ audience: "admin", permission: null })
-    .route({ method: "POST", path: "/api/game/stop" })
-    .output(ControlResultSchema),
-  goal: route
-    .meta({ audience: "admin", permission: null })
-    .route({ method: "POST", path: "/api/game/goal" })
-    .input(z.object({ body: GameGoalRequestSchema }))
-    .output(ControlResultSchema),
 };

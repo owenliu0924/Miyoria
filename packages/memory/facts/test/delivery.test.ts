@@ -16,7 +16,7 @@ import { EventLogService } from "../src/log.js";
 const T0 = Date.UTC(2026, 10, 7, 12);
 const VOICE: ContextKey = { platform: "discord", scope: "g", channel: "v", kind: "voice" };
 const TEXT: ContextKey = { platform: "discord", scope: "g", channel: "c", kind: "channel" };
-const KEY = "game:craft:stone_pickaxe";
+const KEY = "demo:craft:stone_pickaxe";
 
 let now = T0;
 const clock = { now: () => now };
@@ -270,8 +270,8 @@ describe("after a restart", () => {
     const first = new EventLogService(options);
     const before = await ledgerOn(first);
     before.ack(before.open(line()));
-    before.undelivered(before.open(line({ attention_key: "game:night_started" })), "interrupted");
-    const lost = before.open(line({ attention_key: "game:advancement:x" }));
+    before.undelivered(before.open(line({ attention_key: "demo:night_started" })), "interrupted");
+    const lost = before.open(line({ attention_key: "demo:advancement:x" }));
     now += 1000;
     speech(first, "Amy", VOICE);
     await first.flush();
@@ -281,7 +281,7 @@ describe("after a restart", () => {
     await second.project(after, { since: toTimestamp(T0 - 1000) });
     expect(after.delivered(KEY, 1)?.answered_by).toEqual(["Amy"]);
     expect(after.mayClaim({ attention_key: KEY, revision: 1, salience: "notable" })).toBe(false);
-    expect(after.retryable().map((l) => l.attention_key)).toEqual(["game:night_started"]);
+    expect(after.retryable().map((l) => l.attention_key)).toEqual(["demo:night_started"]);
     // The line in flight has nobody left to answer for it: what the module does on start.
     expect(after.line(lost)?.state).toBe("pending");
     after.expire(0, "the core restarted");

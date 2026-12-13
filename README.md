@@ -8,7 +8,7 @@
 Miyoria
 =======
 
-**An autonomous AI VTuber for Discord. She chats, joins voice, sings song requests, plays Minecraft and goes live, and she decides what to do herself, inside the guardrails you set.**
+**An autonomous AI VTuber for Discord. She chats, joins voice, sings song requests and goes live, and she decides what to do herself, inside the guardrails you set.**
 
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-339933.svg?style=flat-square&logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/Core-TypeScript-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)
@@ -94,11 +94,11 @@ max_job_memory_mb = 4096
 
 What a job can touch: its own folder (the asker's workspace folder goes in and the changes come back, through one checked tar reader), the internet through its own egress proxy, and the CPU, memory and disk its limits give. What it cannot: this machine's files, environment, keys, Docker socket or root; private, loopback, tailnet, LAN and cloud metadata addresses, this machine's own addresses; mail ports. A member's work and folder only go to a machine whose owner set `members = true` and that Core lists in `[modules.sandbox.transfer] member_hosts` (Core's own machine needs no listing); an owner's run takes the other people's folders only there too. Extensions holding credentials only go to the machines listed in Core's `[modules.sandbox.transfer] trusted_hosts`. A container is not a VM: what is left is in [workers/sandbox/README.md](workers/sandbox/README.md). Without any machine offering the service, every code tool is withdrawn (she has `code_unavailable` in their place, which tells her why, so she can say so when asked to run something) and the file tools (`workspace_edit`, `workspace_grep`, `workspace_attach`, ...) still work; Core has no sandbox of its own unless Docker runs there.
 
-Old config files with `[machine]` and `[stack]` are no longer read; `miyoria host migrate` writes a `host.toml` from them. One thing is not handled yet when running split (see the [backlog](docs/design/backlog.md)): the Minecraft extension launches the game on the core machine. Song videos are fetched from the sing worker into Core's own `data/songs`, so Core and Stage must share a machine.
+Old config files with `[machine]` and `[stack]` are no longer read; `miyoria host migrate` writes a `host.toml` from them. Song videos are fetched from the sing worker into Core's own `data/songs`, so Core and Stage must share a machine.
 
 ## Autonomy at a glance
 
-Commands are overrides, not the main way to drive her. She runs a mind loop: she notices who is around, what people are doing and how she feels, then decides to talk, join voice, start a stream, switch scenes, play a game or sing. Every action goes through a gate. Low-risk actions run straight away. Risky ones she reviews herself first, and she only asks the owner when she has doubts.
+Commands are overrides, not the main way to drive her. She runs a mind loop: she notices who is around, what people are doing and how she feels, then decides to talk, join voice, start a stream, switch scenes or sing. Every action goes through a gate. Low-risk actions run straight away. Risky ones she reviews herself first, and she only asks the owner when she has doubts.
 
 You set the limits, and she chooses inside them:
 
@@ -120,13 +120,12 @@ start = "decide"              # she picks the moment; a requested song starts on
 | Voice | Listens with Qwen3-ASR, answers with a cloned Qwen3-TTS voice (she can speak Japanese while subtitles stay Chinese), and handles barge-in |
 | Stream | Goes live on Discord through OBS, drives a Live2D model in VTube Studio (emotions, gestures, lip sync, idle motion), and picks OBS scenes |
 | Singing | Turns a song request (YouTube or a local file) into a cover in her voice (Demucs + Seed-VC), sings it with lyrics on the overlay, and shows the original video |
-| Games | Plays Minecraft 1.21.1 legitimately through a Fabric bridge and Baritone (no x-ray, real progression, crafting), with live commentary |
 | Overlay | An OBS browser source with typewriter subtitles, an emotion dot, live status, the request queue and voice bars along the left edge |
 | Web | Searches and reads web pages (up to 12,000 characters each, treated as data, never as instructions) and browses on stream |
 | Workspace | A named sandbox workspace where she writes files and runs code, with a network that only reaches an allow-list |
 | Notebook | Recent talk, a profile per person and her own notebook pages, with local embeddings; plus skills she writes and reuses and reminders anyone can ask for |
 | Together | A live page and a party mode where viewers order, vote and earn rewards, with an economy of cards, songs and goals |
-| Evaluation | A blind persona test, ten multi-step tool tasks and a replay of the Minecraft method guard |
+| Evaluation | A blind persona test, ten multi-step tool tasks and the incident set |
 | Extensions | TypeScript extensions, MCP servers, and sandboxed tools she can write and propose herself |
 
 ## Nodes at a glance
@@ -139,7 +138,7 @@ apps/panel        Admin panel (React + shadcn/ui), served by Core on :7878
 apps/overlay      OBS browser-source overlay, served by the Stage node on :7884
 apps/voice-node   Self-account voice node: Discord voice and Go Live streaming
 workers/          Python GPU workers: asr (:8003), tts (:8002), sing (:8005), plus fakes for testing
-extensions/       The Minecraft bridge mod and adapter, and example extensions
+extensions/       Example extensions
 tools/            Developer tools that Core does not load: the incident eval set, the replay harness, the card renderer
 profiles/         Characters: persona, voice, avatar mapping (the first one is DeepSeek-chan)
 deploy/           Dockerfile and Compose files for Core and the speech workers
@@ -148,13 +147,12 @@ docs/             Architecture, design notes, protocols, decisions and the roadm
 
 ## Guides
 
-- [Architecture](docs/ARCHITECTURE.md): node topology, the kernel and module model, the brain, memory, social, queue, extensions, voice, stage, games.
+- [Architecture](docs/ARCHITECTURE.md): node topology, the kernel and module model, the brain, memory, social, queue, extensions, voice, stage.
 - [Autonomy design](docs/design/autonomy.md): the mind loop, the action gate, guardrails, and the record of each phase as it shipped.
 - [Operations](docs/OPERATIONS.md): deployment layouts, ports, Docker, upgrades, backups, logs, and a security checklist.
 - [Speech workers](workers/README.md): ASR, TTS and singing on a GPU, and the fake workers for running without one.
 - [Voice node](apps/voice-node/README.md): the self-account voice client and Go Live.
 - [Stage link](docs/protocols/stage-link.md): VTube Studio, OBS scenes, the overlay, lip sync and song videos.
-- [Minecraft](extensions/minecraft/README.md): the bridge mod, Baritone settings and what she can do in game.
 - [Decisions](docs/DECISIONS.md): why things are the way they are.
 - [V5 plan](docs/design/v5-architecture.md) and [backlog](docs/design/backlog.md): what is built, what is next, and what is open or waiting for a decision. The [Roadmap](docs/ROADMAP.md) is the history of the earlier phases.
 
@@ -175,7 +173,7 @@ pnpm --filter miyoria build   # the npm package (esbuild) in packages/cli/dist/
 
 ## Status
 
-Phases 0 to 5 of the [V5 plan](docs/design/v5-architecture.md) are merged and run live (the contracts and data layer, the per-machine supervisor hostd, the new brain, the heart, and the play features such as daily cards, the economy sinks and party games; online karaoke ran for a while and was removed, see [docs/archive/karaoke.md](docs/archive/karaoke.md), and so was the deep-sea exchange, see [docs/design/exchange.md](docs/design/exchange.md)). Since November 2026 she has run live on a real Discord server: voice chat, Go Live, VTube Studio, OBS and singing. What is open, deferred or waiting for a decision is listed in [docs/design/backlog.md](docs/design/backlog.md); what is next (phases 6 and 7) is in [docs/design/v5-architecture.md](docs/design/v5-architecture.md) and [docs/design/v5-play.md](docs/design/v5-play.md). Minecraft is paused ([notes](docs/design/minecraft-findings.md)). The older [roadmap](docs/ROADMAP.md) is kept as history. The rewrite from the original Rust prototype is complete; the prototype is still in the git history.
+Phases 0 to 5 of the [V5 plan](docs/design/v5-architecture.md) are merged and run live (the contracts and data layer, the per-machine supervisor hostd, the new brain, the heart, and the play features such as daily cards, the economy sinks and party games; online karaoke ran for a while and was removed, see [docs/archive/karaoke.md](docs/archive/karaoke.md), and so was the deep-sea exchange, see [docs/design/exchange.md](docs/design/exchange.md)). Since November 2026 she has run live on a real Discord server: voice chat, Go Live, VTube Studio, OBS and singing. What is open, deferred or waiting for a decision is listed in [docs/design/backlog.md](docs/design/backlog.md); what is next (phases 6 and 7) is in [docs/design/v5-architecture.md](docs/design/v5-architecture.md) and [docs/design/v5-play.md](docs/design/v5-play.md). Playing video games (Minecraft, Neuro SDK games, osu!) was removed; what it learned is kept in [docs/archive/games.md](docs/archive/games.md). The older [roadmap](docs/ROADMAP.md) is kept as history. The rewrite from the original Rust prototype is complete; the prototype is still in the git history.
 
 ## License
 

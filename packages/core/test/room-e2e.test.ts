@@ -120,8 +120,6 @@ function config(db: string, api: number, stub: string): string {
     "sing",
     "live",
     "mcp",
-    "game",
-    "game.chat",
     "market",
     "extensions",
     "eval",

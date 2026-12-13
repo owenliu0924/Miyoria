@@ -48,12 +48,8 @@ export {
 export * as Events from "./bus-events.js";
 export type {
   ActionOutcomePayload,
-  DirectorTracePayload,
-  GameSkillPayload,
   GateDecisionPayload,
-  GoalEndPayload,
   LlmBudgetPayload,
-  MoodNudgePayload,
 } from "./bus-payloads.js";
 export {
   type AnyEventDefinition,
@@ -176,7 +172,6 @@ export {
 export {
   CHAT_DM,
   CHAT_START,
-  type DirectorThoughtBody,
   type Intent,
   type IntentOutcome,
   type IntentStatus,
@@ -401,17 +396,7 @@ export {
 
 // ---- v3 contracts (docs/design/v3-architecture.md) --------------------------------------------
 
-export {
-  type GoalAction,
-  gameEventKey,
-  gameEventSubject,
-  gameGoalKey,
-  gameRemarkKey,
-  keyLetters,
-  NOTED_GAME_EVENTS,
-  similarLines,
-  topicKey,
-} from "./attention.js";
+export { keyLetters, similarLines, topicKey } from "./attention.js";
 export {
   type BucketMode,
   type BucketWrite,
@@ -512,26 +497,20 @@ export {
   type ActivityManager,
   ActivityManagerKey,
   type ActivityPhase,
-  type ActivityRecovery,
-  ActivityRecoveryKey,
   type ActivityRequest,
   type ActivityRequestType,
   type ActivityResource,
-  type ActivityRestore,
   type ActivitySnapshot,
   type ActivityTask,
   type ActivityTaskEvent,
   type ActivityTransition,
   type ActivityType,
-  type GameResume,
-  GameResumeKey,
   type HerActivity,
   type HerBroadcast,
   type HerPresence,
   inVoice,
   isLive,
   type Notice,
-  type RestoredGame,
   requestResource,
   runningActivity,
   type SceneOverride,
@@ -678,7 +657,6 @@ export {
   TurnSilencerKey,
 } from "./emergency.js";
 export { EXCHANGE_REASONS, type ExchangeReason } from "./exchange.js";
-export { type GameTaskOutcome, parseGameOutcome } from "./game-outcome.js";
 export {
   assignHandle,
   ephemeralHandlesIn,
@@ -982,7 +960,6 @@ export {
   taskTopic,
 } from "./task.js";
 export {
-  gameTaskOwner,
   isStructuredStateLike,
   isTaskSpec,
   isTaskSteer,

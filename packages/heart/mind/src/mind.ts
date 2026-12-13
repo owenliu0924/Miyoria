@@ -62,7 +62,7 @@ function short(text: string, max: number): string {
   return c.length > max ? `${c.slice(0, max).join("")}…` : c.join("");
 }
 
-/** The activity running in a snapshot payload (`game:minecraft`), or `null`. */
+/** The activity running in a snapshot payload (`singing:夜に駆ける`), or `null`. */
 function runningOf(payload: JsonValue): { type: string; target: string | null } | null {
   if (!isJsonObject(payload) || !isJsonObject(payload.activity)) return null;
   try {

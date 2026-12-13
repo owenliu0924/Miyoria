@@ -45,7 +45,7 @@ export function parseBudgetState(s: string): BudgetState {
   throw new ParseError(`unknown budget state \`${v}\``);
 }
 
-/** Her actual voice / stream / game state, for the situation (so she never claims otherwise). */
+/** Her actual voice / stream state, for the situation (so she never claims otherwise). */
 export function herStatusHint(her: HerStatus): string {
   const voice =
     her.voice === null ? "不在語音頻道" : `在語音頻道 ${her.voice_name ?? her.voice.channel}`;
@@ -55,8 +55,7 @@ export function herStatusHint(her: HerStatus): string {
       : her.streaming
         ? "OBS 正在直播"
         : "沒有在直播";
-  const game = her.game === null ? "沒有在玩遊戲" : `正在玩 ${her.game}`;
-  return `你現在${voice}、${live}、${game}。`;
+  return `你現在${voice}、${live}。`;
 }
 
 /** Topics listed at most. */

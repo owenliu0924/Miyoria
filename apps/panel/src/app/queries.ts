@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { isApiError } from "@/api/http";
 import type { DecisionsQuery, E2eRecord, FactEventsQuery, LlmCallsQuery, LlmThinkingQuery, MemoryQuery, ModuleAction, PeopleQuery } from "@/api/types";
-import type { AddDirectiveRequest, AdjustPersonRequest, UpdatePersonRequest,ClusterInviteRequest, ArbiterVerdict, AssignRoleRequest, ChannelLevelsView, DataCategoryId, GameStartRequest, LotPlanRequest, ModuleInfo, QueueState, RemoveMappingRequest, RoleMapping, SaveSettingsRequest, SayRequest, SceneRolesState, SettleRequest, SongsState, StageState, StreamAction, TurnOutcomeKind, UpdateMemoryRequest, UpsertRoleRequest, WalletAdjustRequest } from "@miyoria/contracts/api";
+import type { AddDirectiveRequest, AdjustPersonRequest, UpdatePersonRequest,ClusterInviteRequest, ArbiterVerdict, AssignRoleRequest, ChannelLevelsView, DataCategoryId, LotPlanRequest, ModuleInfo, QueueState, RemoveMappingRequest, RoleMapping, SaveSettingsRequest, SayRequest, SceneRolesState, SettleRequest, SongsState, StageState, StreamAction, TurnOutcomeKind, UpdateMemoryRequest, UpsertRoleRequest, WalletAdjustRequest } from "@miyoria/contracts/api";
 import type { ApiInputs } from "@miyoria/contracts/api";
 import type { ContextKey, Timestamp } from "@miyoria/contracts/wire";
 import { type EvalData, loadEvalData } from "@/lib/eval-data";
@@ -859,7 +859,7 @@ export function useSongMutations() {
   };
 }
 
-/** Voice, Go Live and the game change what `world`, `voice` and `stage` report. */
+/** Voice and Go Live change what `world`, `voice` and `stage` report. */
 export function useLiveControls() {
   const api = useApi();
   const qc = useQueryClient();
@@ -876,9 +876,6 @@ export function useLiveControls() {
       mutationFn: ({ action, guild }: { action: StreamAction; guild?: string }) => api.rpc.voice.goLive({ body: { action, guild: guild ?? null } }),
       onSuccess: refresh,
     }),
-    gameStart: useMutation({ mutationFn: (req: GameStartRequest) => api.rpc.game.start({ body: req }), onSuccess: refresh }),
-    gameStop: useMutation({ mutationFn: () => api.rpc.game.stop(), onSuccess: refresh }),
-    gameGoal: useMutation({ mutationFn: (text: string) => api.rpc.game.goal({ body: { text } }), onSuccess: refresh }),
   };
 }
 

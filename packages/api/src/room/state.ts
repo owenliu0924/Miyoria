@@ -2,8 +2,8 @@
 // per account, which `GET /api/member/room` and the stream's `state` both go through, so the two
 // never say different things.
 //
-// Nothing here is new information about her: the status follows `publicStatus` (singing, a game,
-// live, in voice, but never which channel), her mood is one word of an emotion that is about nobody
+// Nothing here is new information about her: the status follows `publicStatus` (singing, live,
+// in voice, but never which channel), her mood is one word of an emotion that is about nobody
 // or about this person (never her missing someone else), and her face is the one of her last line
 // in this room.
 
@@ -25,7 +25,7 @@ import {
   toTimestamp,
 } from "@miyoria/types";
 import { loadMemberOf, type MemberContext } from "../member.js";
-import { gameName, isPlaying, songText } from "../public.js";
+import { songText } from "../public.js";
 import { quotaKey } from "../quota.js";
 import type { ApiState } from "../state.js";
 import type { Watch } from "../watch.js";
@@ -94,12 +94,6 @@ function doing(
     return { doing: "singing", detail: songText(state, singer.playing()?.song?.title) };
   }
   const activity = snapshot?.activity;
-  if (isPlaying(activity)) {
-    return {
-      doing: "playing",
-      detail: activity?.type === "game" ? gameName(activity.target) : null,
-    };
-  }
   if (snapshot?.broadcast.type === "live") return { doing: "live", detail: null };
   if (snapshot?.presence.type === "in") return { doing: "in_voice", detail: null };
   if (activity?.type === "browse") return { doing: "browsing", detail: null };

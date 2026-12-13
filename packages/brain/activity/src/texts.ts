@@ -1,5 +1,5 @@
 // What she reads about transitions: the tool answers and the notices (zh-TW; she says it in her
-// own words). Specifics (`detail`) may contain untrusted names (games, channels).
+// own words). Specifics (`detail`) may contain untrusted names (songs, sites, channels).
 
 import type { ActivityRequest, TaskFailureCode, TransitionResult } from "@miyoria/types";
 
@@ -11,16 +11,10 @@ export function shortTask(id: string): string {
 const ACTIVITY_NAMES: Readonly<Record<string, string>> = {
   chatting: "聊天",
   singing: "唱歌",
-  game: "遊戲",
   browse: "逛網路",
 };
 
-function gameName(target: string | null): string {
-  if (target === null || target === "") return "遊戲";
-  return target.length <= 1 ? target.toUpperCase() : target[0]?.toUpperCase() + target.slice(1);
-}
-
-/** What the request is about, as a noun phrase ("開台", "Minecraft"). */
+/** What the request is about, as a noun phrase ("開台", "開始逛網路"). */
 export function what(request: ActivityRequest): string {
   switch (request.type) {
     case "ensure_voice":
@@ -32,9 +26,7 @@ export function what(request: ActivityRequest): string {
     case "stop_live":
       return "關台";
     case "start":
-      return request.activity === "game"
-        ? `開始玩 ${gameName(request.target)}`
-        : `開始${ACTIVITY_NAMES[request.activity] ?? request.activity}`;
+      return `開始${ACTIVITY_NAMES[request.activity] ?? request.activity}`;
     case "stop":
       return request.activity === null
         ? "停止目前的活動"
@@ -47,7 +39,7 @@ export function what(request: ActivityRequest): string {
 }
 
 /** Notice text when the task is done. */
-export function doneText(request: ActivityRequest, detail: string, name: string | null): string {
+export function doneText(request: ActivityRequest, detail: string): string {
   switch (request.type) {
     case "ensure_voice":
       return "進語音頻道了。";
@@ -58,11 +50,9 @@ export function doneText(request: ActivityRequest, detail: string, name: string 
     case "stop_live":
       return "關台了。";
     case "start":
-      return request.activity === "game"
-        ? `${name ?? gameName(request.target)} 開好了,已經開始玩。`
-        : `${what(request)}了。`;
+      return `${what(request)}了。`;
     case "stop":
-      return name !== null ? `停止玩 ${name} 了。` : "停下來了。";
+      return "停下來了。";
     case "scene_override":
     case "clear_override":
       return `${what(request)}了。`;
@@ -74,7 +64,6 @@ export function failedText(
   request: ActivityRequest,
   code: TaskFailureCode,
   detail: string,
-  name: string | null,
 ): string {
   const why = detail === "" ? CODE_TEXT[code] : detail;
   switch (request.type) {
@@ -82,28 +71,9 @@ export function failedText(
       return `開台失敗:${why}`;
     case "stop_live":
       return `關台失敗:${why}`;
-    case "start":
-      return request.activity === "game"
-        ? `${name ?? gameName(request.target)} 沒有開成:${why}`
-        : `${what(request)}失敗:${why}`;
     default:
       return `${what(request)}失敗:${why}`;
   }
-}
-
-/** A game that ended by itself (`disconnected`, `crashed`). */
-export function endedText(
-  name: string,
-  code: TaskFailureCode | null,
-  reason: string | null,
-): string {
-  const why =
-    code === "disconnected"
-      ? "遊戲被關掉或斷線了(可能是有人關的,不是要你重開)"
-      : code === "crashed"
-        ? "遊戲的擴充套件當掉了"
-        : (reason ?? "遊戲停止了");
-  return `${name} 結束了:${why}。場景已經切回來。`;
 }
 
 export const CODE_TEXT: Readonly<Record<TaskFailureCode, string>> = {

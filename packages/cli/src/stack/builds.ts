@@ -1,16 +1,13 @@
-// What `miyoria update` rebuilds and `doctor --deep` compares: the SDK, extension `dist`, the panel,
-// the overlay and the Minecraft mod jar. "Stale" means a source file is newer than the newest
-// output file.
+// What `miyoria update` rebuilds and `doctor --deep` compares: the SDK, extension `dist`, the panel
+// and the overlay. "Stale" means a source file is newer than the newest output file.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { Config } from "@miyoria/runtime/kernel";
 import { isJsonObject } from "@miyoria/types";
 import { t } from "../i18n/index.js";
-import type { Runner } from "./system.js";
 
-const SKIP_DIRS = new Set(["node_modules", "dist", "dist.next", "build", ".gradle", ".git", "out"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", "dist.next", "build", ".git", "out"]);
 
 /** Newest modification time (ms) of any file under the paths; 0 when there is none. */
 export function newestMtime(paths: readonly string[]): number {
@@ -262,144 +259,4 @@ export function buildTargets(root: string, configDir: string, config: Config): B
 
 export function checkTarget(t: BuildTarget): Freshness {
   return freshness(t.sources, t.outputs, t.marker);
-}
-
-// ---- Minecraft mod -----------------------------------------------------------------------
-
-export interface ModInfo {
-  dir: string;
-  version: string;
-  /** The jar Gradle produces. */
-  jar: string;
-  sources: string[];
-}
-
-export function modInfo(root: string): ModInfo | null {
-  const dir = join(root, "extensions", "minecraft", "mod");
-  if (!existsSync(join(dir, "build.gradle"))) return null;
-  let version = "0.1.0";
-  try {
-    const m = /^mod_version\s*=\s*(\S+)/m.exec(
-      readFileSync(join(dir, "gradle.properties"), "utf8"),
-    );
-    if (m?.[1]) version = m[1];
-  } catch {
-    // keep the default
-  }
-  return {
-    dir,
-    version,
-    jar: join(dir, "build", "libs", `miyoria-bridge-${version}.jar`),
-    sources: [
-      join(dir, "src"),
-      join(dir, "build.gradle"),
-      join(dir, "gradle.properties"),
-      join(dir, "settings.gradle"),
-    ],
-  };
-}
-
-export function modFreshness(mod: ModInfo): Freshness {
-  return freshness(mod.sources, [mod.jar], mod.jar);
-}
-
-/** `<minecraft_dir>/mods` from `[extensions."miyoria.minecraft"] minecraft_dir`, when set. */
-export function minecraftModsDir(config: Config): string | null {
-  const section = config.section("extensions");
-  const own = isJsonObject(section) ? section["miyoria.minecraft"] : undefined;
-  const dir = isJsonObject(own) ? own.minecraft_dir : undefined;
-  return typeof dir === "string" && dir.trim() !== "" ? join(dir, "mods") : null;
-}
-
-/** The bridge jars in a `mods` folder. */
-export function installedModJars(modsDir: string): string[] {
-  try {
-    return readdirSync(modsDir)
-      .filter((n) => /^miyoria-bridge.*\.jar$/i.test(n) && !/sources/i.test(n))
-      .map((n) => join(modsDir, n));
-  } catch {
-    return [];
-  }
-}
-
-/** Protocol number in `Protocol.java` and in `PROTOCOL.md`'s title; both must agree. */
-export function protocolVersions(root: string): { source: number | null; doc: number | null } {
-  const read = (path: string) => {
-    try {
-      return readFileSync(path, "utf8");
-    } catch {
-      return "";
-    }
-  };
-  const java = read(
-    join(root, "extensions/minecraft/mod/src/main/java/dev/miyoria/bridge/protocol/Protocol.java"),
-  );
-  const doc = read(join(root, "extensions/minecraft/PROTOCOL.md"));
-  const source = /int\s+VERSION\s*=\s*(\d+)/.exec(java)?.[1];
-  const title = /\(protocol\s+(\d+)/i.exec(doc)?.[1];
-  return { source: source ? Number(source) : null, doc: title ? Number(title) : null };
-}
-
-// ---- JDK ---------------------------------------------------------------------------------
-
-export interface Jdk {
-  home: string | null;
-  major: number;
-}
-
-/** `java -version` prints to stderr: `version "21.0.3"` or the old `"1.8.0_422"`. */
-export function parseJavaMajor(text: string): number | null {
-  const m = /version "(\d+)(?:\.(\d+))?/.exec(text);
-  if (!m) return null;
-  const first = Number(m[1]);
-  return first === 1 ? Number(m[2]) : first;
-}
-
-async function javaMajor(run: Runner, exe: string): Promise<number | null> {
-  const r = await run(exe, ["-version"], { timeoutMs: 15_000 });
-  return r.missing || r.timedOut ? null : parseJavaMajor(`${r.stderr}\n${r.stdout}`);
-}
-
-export interface JdkReport {
-  /** The default `java` on PATH (what Gradle would use without JAVA_HOME). */
-  onPath: number | null;
-  /** A JDK 21 that was found: JAVA_HOME, or one of the usual install folders. */
-  jdk21: Jdk | null;
-}
-
-function jdkFolders(platform: NodeJS.Platform): string[] {
-  if (platform !== "win32") return ["/usr/lib/jvm", join(homedir(), ".sdkman/candidates/java")];
-  const programs = [process.env.ProgramFiles ?? "C:\\Program Files"];
-  const names = ["Eclipse Adoptium", "Java", "Microsoft", "Zulu", "Amazon Corretto", "BellSoft"];
-  return [
-    ...programs.flatMap((p) => names.map((n) => join(p, n))),
-    join(homedir(), ".gradle", "jdks"),
-  ];
-}
-
-export async function findJdk21(
-  run: Runner,
-  env: Record<string, string | undefined> = process.env,
-  platform: NodeJS.Platform = process.platform,
-  folders: readonly string[] = jdkFolders(platform),
-): Promise<JdkReport> {
-  const exe = platform === "win32" ? "java.exe" : "java";
-  const onPath = await javaMajor(run, "java");
-  const homes: string[] = [];
-  if (env.JAVA_HOME?.trim()) homes.push(env.JAVA_HOME);
-  for (const folder of folders) {
-    try {
-      for (const name of readdirSync(folder)) {
-        if (/(^|[^\d])21([^\d]|$)/.test(name)) homes.push(join(folder, name));
-      }
-    } catch {
-      // folder not installed
-    }
-  }
-  for (const home of homes) {
-    const java = join(home, "bin", exe);
-    if (!existsSync(java)) continue;
-    if ((await javaMajor(run, java)) === 21) return { onPath, jdk21: { home, major: 21 } };
-  }
-  return { onPath, jdk21: null };
 }

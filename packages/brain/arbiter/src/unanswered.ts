@@ -3,9 +3,9 @@
 // `heard`). Whether she may talk now is the Floor's (floor.ts), which counts from the
 // DeliveryLedger.
 //
-// The other rules on her own starts (caps, gaps, backoff) only look at `isSelfInitiated`, but in
-// the run of 2026-11-07 that was a few of her 83 self-started turns: nearly all were game
-// commentary, which is why this rule has its own, wider definition.
+// The other rules on her own starts (caps, gaps, backoff) only look at `isSelfInitiated`, but
+// narration (observations that claimed the mic) has her talking with nobody asking just as much,
+// which is why this rule has its own, wider definition.
 
 import {
   type AccountRef,
@@ -26,8 +26,8 @@ const MEMORY_FOLLOWUP = "followup";
  * narration (`attention`) and memory followups. Only these are stopped by `max_unanswered`, and
  * only turns of these add to the count.
  *
- * Never: answers, commands and the panel, songs, notices, results someone waits for, urgent game
- * events and requested goals (no `attention`), greetings (someone just arrived).
+ * Never: answers, commands and the panel, songs, notices, results someone waits for, impulses
+ * without `attention`, greetings (someone just arrived).
  */
 export function startsTalk(impulse: Impulse): boolean {
   if (isSelfInitiated(impulse.source) || (impulse.attention ?? null) !== null) return true;

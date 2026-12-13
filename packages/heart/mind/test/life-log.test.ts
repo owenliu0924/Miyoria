@@ -113,25 +113,22 @@ describe("her life log", () => {
     expect(pointOf("economy.give", {})).toBeNull();
   });
 
-  it("times games and songs from the activity snapshot; a launch that failed at once is nothing", () => {
+  it("times songs from the activity snapshot; a launch that failed at once is nothing", () => {
     const c = clock();
     const b = book(c);
-    b.observe(activity("game", "minecraft", T0));
+    b.observe(activity("singing", "夜に駆ける", T0));
     c.advance(30 * MIN);
     // Still running: the tally already counts it.
-    expect(b.tally().get("game")).toMatchObject({ count: 1, minutes: 30 });
+    expect(b.tally().get("sing")).toMatchObject({ count: 1, minutes: 30 });
     c.advance(50 * MIN);
-    b.observe(activity("singing", "夜に駆ける", c.now()));
-    c.advance(4 * MIN);
     b.observe(activity("idle", null, c.now()));
-    b.observe(activity("game", "osu", c.now()));
+    b.observe(activity("singing", "別首", c.now()));
     c.advance(20_000);
     b.observe(activity("idle", null, c.now()));
     expect(b.today().map((e) => [e.activity, e.what, e.minutes])).toEqual([
-      ["game", "minecraft", 80],
-      ["sing", "唱了〈夜に駆ける〉", 4],
+      ["sing", "唱了〈夜に駆ける〉", 80],
     ]);
-    expect(b.tally().get("game")).toMatchObject({ count: 1, minutes: 80 });
+    expect(b.tally().get("sing")).toMatchObject({ count: 1, minutes: 80 });
   });
 
   it("counts single acts by the table's minutes", () => {
@@ -192,6 +189,7 @@ describe("今天的她", () => {
     const text = renderToday(
       [
         entry({ what: "查了「A」" }),
+        // A row of the retired `game` activity, still in the log of an earlier day.
         entry({ activity: "game", what: "minecraft", minutes: 80, capability: "game.start" }),
         entry({ what: "查了「B」" }),
         entry({ what: "查了「C」" }),

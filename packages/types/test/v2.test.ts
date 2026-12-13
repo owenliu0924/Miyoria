@@ -110,28 +110,28 @@ describe("activity", () => {
       since: "2026-11-04T11:59:00.000Z",
     },
     activity: {
-      type: "game",
-      target: "minecraft",
+      type: "singing",
+      target: "song-1",
       phase: "running",
       task: null,
       failure: null,
       since: "2026-11-04T11:30:00.000Z",
     },
     override: null,
-    scene: "遊戲",
+    scene: "唱歌",
   };
 
   it("helpers read the snapshot", () => {
     expect(isLive(snapshot)).toBe(true);
-    expect(runningActivity(snapshot)).toEqual({ type: "game", target: "minecraft" });
+    expect(runningActivity(snapshot)).toEqual({ type: "singing", target: "song-1" });
     const failed: ActivitySnapshot = {
       ...snapshot,
       activity: {
-        type: "game",
-        target: "minecraft",
+        type: "singing",
+        target: "song-1",
         phase: "failed",
         task: "T2",
-        failure: { code: "disconnected", detail: "遊戲斷線", at: snapshot.at },
+        failure: { code: "disconnected", detail: "唱歌 worker 斷線", at: snapshot.at },
         since: snapshot.at,
       },
     };
@@ -142,17 +142,17 @@ describe("activity", () => {
     expect(requestResource({ type: "leave_voice" })).toBe("presence");
     expect(requestResource({ type: "stop_live" })).toBe("broadcast");
     expect(
-      requestResource({ type: "start", activity: "game", target: "minecraft", goal: null }),
+      requestResource({ type: "start", activity: "singing", target: "song-1", goal: null }),
     ).toBe("activity");
   });
 
   it("task topics", () => {
-    expect(taskTopic("game.minecraft", "done")).toBe("game.minecraft.task.done");
-    expect(parseTaskTopic("game.minecraft.task.failed")).toEqual({
-      owner: "game.minecraft",
+    expect(taskTopic("ext.acme.web", "done")).toBe("ext.acme.web.task.done");
+    expect(parseTaskTopic("ext.acme.web.task.failed")).toEqual({
+      owner: "ext.acme.web",
       type: "failed",
     });
-    expect(parseTaskTopic("game.minecraft.death")).toBeNull();
+    expect(parseTaskTopic("ext.acme.web.page")).toBeNull();
     expect(isTaskFailureCode("timeout")).toBe(true);
     expect(isTaskFailureCode("失敗")).toBe(false);
   });
@@ -162,7 +162,7 @@ describe("arbiter", () => {
   it("only plan and agenda are her own initiative", () => {
     expect(isSelfInitiated("plan")).toBe(true);
     expect(isSelfInitiated("agenda")).toBe(true);
-    for (const s of ["song", "game", "followup", "notice", "message"] as const) {
+    for (const s of ["song", "followup", "notice", "message"] as const) {
       expect(isSelfInitiated(s)).toBe(false);
     }
   });
@@ -201,14 +201,14 @@ describe("goals", () => {
     closed_at: null,
     close_reason: null,
   };
-  const probe = { now: NOW, online: (h: string) => h === "Owen", ended: ["game:minecraft"] };
+  const probe = { now: NOW, online: (h: string) => h === "Owen", ended: ["singing:song-1"] };
 
   it("whenever is never due; the others fire on their condition", () => {
     expect(goalDue(goal, probe)).toBe(false);
     expect(triggerFires({ kind: "when_online", person: "Owen" }, probe)).toBe(true);
     expect(triggerFires({ kind: "when_online", person: "御坂" }, probe)).toBe(false);
     expect(triggerFires({ kind: "at", time: "2026-11-04T11:00:00.000Z" }, probe)).toBe(true);
-    expect(triggerFires({ kind: "after_activity", activity: "game:minecraft" }, probe)).toBe(true);
+    expect(triggerFires({ kind: "after_activity", activity: "singing:song-1" }, probe)).toBe(true);
     const online = { ...goal, trigger: { kind: "when_online", person: "Owen" } } as const;
     expect(goalDue(online, probe)).toBe(true);
     expect(goalDue({ ...online, expires: "2026-11-04T11:00:00.000Z" }, probe)).toBe(false);

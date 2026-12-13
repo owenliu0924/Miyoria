@@ -22,8 +22,7 @@ import type { Timestamp } from "./time.js";
 
 /**
  * Where an impulse comes from. Only `plan` and `agenda` are her own initiative (they count
- * toward "主動開話題" and the unanswered streak); songs, game commentary, followups and notices
- * never do.
+ * toward "主動開話題" and the unanswered streak); songs, followups and notices never do.
  */
 export const IMPULSE_SOURCES = [
   /** A message / utterance that addressed her or that she may join (the agent). */
@@ -36,8 +35,6 @@ export const IMPULSE_SOURCES = [
   "followup",
   /** An activity / task outcome she should hear about (`Notice`). */
   "notice",
-  /** Game commentary (the game director). */
-  "game",
   /** A song announcement or song request (sing). */
   "song",
   /** A greeting or reaction to a world change (someone came online / joined voice). */
@@ -68,7 +65,7 @@ export type ImpulseKind = "speak" | "act";
  * said, a new occurrence counts as one.
  */
 export interface ImpulseAttention {
-  /** Stable content key, e.g. `game:craft:stone_pickaxe`. */
+  /** Stable content key, e.g. `topic:<normalized>`. */
   key: string;
   repeat_after_ms: number;
   /** The revision of the thing (§6), when an observation says it. V2 goes by the time alone. */
@@ -166,7 +163,7 @@ export interface LedgerLimits {
   quiet_hours: { start_hour: number; end_hour: number; active: boolean } | null;
   /** Autonomy paused by the owner. */
   paused: boolean;
-  /** Capabilities on hold and why (`game.start`: "Minecraft 沒開"), with when it may work. */
+  /** Capabilities on hold and why (`stream.start`: "OBS 沒開"), with when it may work. */
   blocked: { capability: string; reason: string; until: Timestamp | null }[];
   /**
    * What did not work lately: a task that failed after the gate let it run (a name that named

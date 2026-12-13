@@ -49,8 +49,6 @@ describe("every line of hers is reviewed", () => {
   it("`filterOutgoing` only runs behind `screen`: nothing calls it on its own", () => {
     expect(using(/\bfilterOutgoing\(/)).toEqual(
       [
-        // `sanitizeGameChat`: only ever given what `safeOutgoing` let through (checked below).
-        "packages/play/game/src/chat-text.ts",
         // The one that calls it, after `screen`.
         "packages/types/src/moderation.ts",
         // Its definition.
@@ -96,7 +94,6 @@ describe("every line of hers is reviewed", () => {
         // The terminal: the owner's own console, nobody else reads it.
         "packages/core/src/cli-platform.ts",
         "packages/discord/src/sink.ts",
-        "packages/play/game/src/chat.ts",
         // Her room on the member site: reviewed in `send` like Discord.
         "packages/api/src/room/sink.ts",
       ].sort(),
@@ -128,29 +125,11 @@ describe("every line of hers is reviewed", () => {
     );
     const her = read("packages/voice/voice/src/her-voice.ts");
     expect(her).toContain('this.#review(text, "tts")');
-    for (const file of ["packages/gate/actions/src/builtin.ts", "packages/play/game/src/chat.ts"]) {
-      const text = read(file);
-      expect(text.indexOf("safeOutgoing("), file).toBeGreaterThan(-1);
-      expect(text.indexOf("mouth.say("), file).toBeGreaterThan(-1);
-      expect(text.indexOf("safeOutgoing("), file).toBeLessThan(text.lastIndexOf("mouth.say("));
-    }
-  });
-
-  it("game chat is sanitized only after the review", () => {
-    expect(using(/\bsanitizeGameChat\(/)).toEqual(
-      [
-        "packages/play/game/src/actions.ts",
-        "packages/play/game/src/chat-text.ts",
-        "packages/play/game/src/chat.ts",
-      ].sort(),
-    );
-    const act = bodyOf(read("packages/play/game/src/actions.ts"), "export function safeActCall(");
-    expect(act.indexOf("safeOutgoing(")).toBeLessThan(act.indexOf("sanitizeGameChat("));
-    const chat = read("packages/play/game/src/chat.ts");
-    const deliver = bodyOf(chat, "async deliver(");
-    expect(deliver.indexOf("this.#safe(")).toBeGreaterThan(-1);
-    expect(deliver.indexOf("this.#safe(")).toBeLessThan(deliver.indexOf("this.#type("));
-    expect(bodyOf(chat, "async #link(")).toContain("this.#safe(");
+    const file = "packages/gate/actions/src/builtin.ts";
+    const text = read(file);
+    expect(text.indexOf("safeOutgoing("), file).toBeGreaterThan(-1);
+    expect(text.indexOf("mouth.say("), file).toBeGreaterThan(-1);
+    expect(text.indexOf("safeOutgoing("), file).toBeLessThan(text.lastIndexOf("mouth.say("));
   });
 });
 
@@ -180,7 +159,7 @@ describe("everything people write is judged", () => {
       [
         "packages/brain/agent/src/runtime.ts",
         "packages/memory/facts/src/bus.ts",
-        // Players' answers in the voice channel's chat: judged before they reach a game.
+        // Players' answers in the voice channel's chat: judged before they reach a party game.
         "packages/play/party/src/module.ts",
       ].sort(),
     );
@@ -192,15 +171,6 @@ describe("everything people write is judged", () => {
       }[file] as string;
       expect(read(path), path).toContain("inspectInput(");
     }
-  });
-
-  it("the publishers that know more than the bus judge it themselves", () => {
-    const chat = bodyOf(read("packages/play/game/src/chat.ts"), "#onChat(");
-    expect(chat.indexOf("inspectInput(")).toBeGreaterThan(-1);
-    expect(chat.indexOf("inspectInput(")).toBeLessThan(
-      chat.indexOf("Events.PlatformMessageCreated"),
-    );
-    expect(chat).toContain('source: "game_chat"');
   });
 
   it("what tools bring back is outside content", () => {

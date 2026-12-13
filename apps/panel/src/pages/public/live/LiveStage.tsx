@@ -29,19 +29,14 @@ export const RETRY_VIDEO_MS = 20_000;
 
 const PLACE: Record<LivePlace, { label: string; tone: Tone; pulse?: boolean }> = {
   singing: { label: "她在唱歌", tone: "brand", pulse: true },
-  playing: { label: "她在玩遊戲", tone: "success" },
   live: { label: "她在直播", tone: "brand", pulse: true },
   in_voice: { label: "她在語音頻道", tone: "success" },
   idle: { label: "她現在閒著", tone: "neutral" },
   offline: { label: "她現在不在", tone: "neutral" },
 };
 
-const GAMES: Record<string, string> = { minecraft: "Minecraft" };
-
 export function placeLabel(now: LiveSnapshot): string {
-  const { place, game } = now.presence;
-  if (place === "playing" && game) return `她在玩 ${GAMES[game] ?? game}`;
-  return PLACE[place].label;
+  return PLACE[now.presence.place].label;
 }
 
 /** What a pat came back with, in her page's words. */

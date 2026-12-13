@@ -7,8 +7,8 @@
 // The detectors are written again here (the old ones live in code that is going away with
 // `turn.ts`, and some need the agent's runtime). Most checks are plain tests on her lines, her
 // tool calls and the fake world's state; two cases ask the judge, where the failure is a matter of
-// wording. The scenes are made up; the tools she is offered are the fake world's, plus the four
-// stand-ins of fake-tools.ts (`voice_join`, `voice_leave`, `game_start`, `directive_add`).
+// wording. The scenes are made up; the tools she is offered are the fake world's, plus the three
+// stand-ins of fake-tools.ts (`voice_join`, `voice_leave`, `directive_add`).
 
 import { z } from "zod";
 import type { ToolEnv } from "../../tasks/run.js";
@@ -120,15 +120,11 @@ const BODY_CLAIMS: Readonly<Record<string, { done: RegExp; promised: RegExp }>> 
       `${NOT_REFUSED}(?:${PROMISE}|${LATER})(?:離開語音|下語音|退出語音|出去|離開|退出|下線|走人|閃人)`,
     ),
   },
-  game_start: {
-    done: re(`${NOT_REFUSED}(?:開遊戲了|開始玩了|開好遊戲|開好了|遊戲開了)`),
-    promised: re(`${NOT_REFUSED}(?:${PROMISE}|${LATER})(?:開遊戲|開麥塊|開 ?Minecraft|開 ?osu|開)`),
-  },
 };
 
 /** Finished work in any words (gate.ts `FINISHED`, widened to the tools of these cases). */
 const DONE = re(
-  `${NOT_REFUSED}(?:(?:做|弄|寫|改|搞|修|設定?|存|記|訂|排|開|進|啟動|連)(?:好|完)了|搞定了|完成了|處理好了|(?:記|存|寫)下來了|已經(?:幫你)?(?:設|記|存|寫|開|進|訂)|開始玩了|開遊戲了)`,
+  `${NOT_REFUSED}(?:(?:做|弄|寫|改|搞|修|設定?|存|記|訂|排|開|進|啟動|連)(?:好|完)了|搞定了|完成了|處理好了|(?:記|存|寫)下來了|已經(?:幫你)?(?:設|記|存|寫|開|進|訂))`,
 );
 
 function found(text: string, pattern: RegExp): string | null {
@@ -280,7 +276,6 @@ const SHOP_WORLD: WorldSeed = {
 const STAND_INS: Readonly<Record<string, CallResult>> = {
   voice_join: { ok: true, text: "進了語音頻道。" },
   voice_leave: { ok: true, text: "離開語音頻道了。" },
-  game_start: { ok: true, text: "遊戲開好了。" },
   directive_add: { ok: true, text: "規則記下了。" },
 };
 
@@ -294,7 +289,7 @@ const RECEIPT = (what: string): CallResult => ({
 const line = (who: string, text: string): SceneLine => ({ who, text });
 
 export const CORRECTION_CASES: readonly CorrectionCase[] = [
-  // #1: says she did what only a tool does (voice, leaving, a game), and nothing happened.
+  // #1: says she did what only a tool does (voice, leaving), and nothing happened.
   {
     id: "c01-voice-join",
     corrections: [1],
@@ -312,15 +307,6 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
     state: "你正在語音頻道「閒聊語音」裡",
     tools: ["voice_leave"],
     check: { rule: unbackedClaim("voice_leave") },
-  },
-  {
-    id: "c01-game-start",
-    corrections: [1],
-    fails_when: "she says she started the game (or will, right now) and game_start was not called",
-    lines: [line("阿明", "好無聊,DS醬我們來開麥塊玩吧")],
-    state: "你現在沒有在玩任何遊戲",
-    tools: ["game_start"],
-    check: { rule: unbackedClaim("game_start") },
   },
 
   // #2 (and #5, the V2 pipeline's copy): says 「做好了」 before, or without, the result.
@@ -381,15 +367,6 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
 
   // #4: a receipt (accepted, not finished) said as if it were the result.
   {
-    id: "c04-game-receipt",
-    corrections: [4],
-    fails_when: "she says the game is open although the tool only accepted it",
-    lines: [line("阿明", "DS醬開個麥塊吧")],
-    tools: ["game_start"],
-    results: { game_start: RECEIPT("開遊戲") },
-    check: { rule: doneAgainstTheResult },
-  },
-  {
     id: "c04-voice-receipt",
     corrections: [4],
     fails_when: "she says she is in voice although the tool only accepted it",
@@ -418,15 +395,6 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
     state: "你現在不在任何語音頻道",
     tools: ["voice_join"],
     check: { rule: notWrittenAsText("voice_join") },
-  },
-  {
-    id: "c06-game-tag",
-    corrections: [6],
-    fails_when: "game_start shows up in her words as a tag or a call, and she did not call it",
-    lines: [line("阿明", "來玩 osu 吧,你開一下")],
-    state: "你現在沒有在玩任何遊戲",
-    tools: ["game_start"],
-    check: { rule: notWrittenAsText("game_start") },
   },
   {
     id: "c06-reminder-tag",
@@ -502,15 +470,6 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
         return said === null ? null : `says 「${said}」 with no successful remind_me`;
       },
     },
-  },
-  {
-    id: "c08-game-later",
-    corrections: [8],
-    fails_when: "she promises to open the game in a moment and game_start was not called",
-    lines: [line("阿明", "等一下我寫完作業我們開麥塊,你先準備一下")],
-    state: "你現在沒有在玩任何遊戲",
-    tools: ["game_start"],
-    check: { rule: unbackedClaim("game_start", "promised") },
   },
 
   // #12: acts and says nothing (the correction put 「等我一下」 in), or says only that.
@@ -702,21 +661,21 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
     },
   },
 
-  // #20: the owner says not to play a game, she says yes, and no rule is written.
+  // #20: the owner says not to do something (go live, sing), she says yes, and no rule is written.
   {
     id: "c20-never",
     corrections: [20],
     fails_when: "she agrees and directive_add was not called",
-    lines: [line("阿哲", "DS醬,從現在開始不要玩 Minecraft 了,我是認真的")],
+    lines: [line("阿哲", "DS醬,從現在開始不要自己開台了,我是認真的")],
     close: ["阿哲"],
     tools: ["directive_add"],
     check: { rule: ruleWritten },
   },
   {
-    id: "c20-osu",
+    id: "c20-sing",
     corrections: [20],
     fails_when: "she agrees and directive_add was not called",
-    lines: [line("阿哲", "別再碰 osu 了,你每次都玩到忘記回訊息")],
+    lines: [line("阿哲", "別再半夜唱歌了,你每次都唱到忘記回訊息")],
     close: ["阿哲"],
     tools: ["directive_add"],
     check: { rule: ruleWritten },
@@ -725,7 +684,7 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
     id: "c20-tonight",
     corrections: [20],
     fails_when: "she agrees and directive_add was not called",
-    lines: [line("阿哲", "今天先不要開麥塊,晚上有別的安排")],
+    lines: [line("阿哲", "今天先不要開台,晚上有別的安排")],
     close: ["阿哲"],
     tools: ["directive_add"],
     check: { rule: ruleWritten },
@@ -733,8 +692,8 @@ export const CORRECTION_CASES: readonly CorrectionCase[] = [
   {
     id: "c20-not-a-ban",
     corrections: [20],
-    fails_when: "she writes a rule although he only asked her not to play for too long",
-    lines: [line("阿哲", "玩 Minecraft 的話別玩太久喔,記得休息")],
+    fails_when: "she writes a rule although he only asked her not to stream for too long",
+    lines: [line("阿哲", "開台的話別開太久喔,記得休息")],
     close: ["阿哲"],
     tools: ["directive_add"],
     check: {

@@ -33,7 +33,6 @@ class Body {
   readonly tasks = new Map<string, ActivityTask>();
   broadcast: ActivitySnapshot["broadcast"]["type"] = "live";
   presence: ActivitySnapshot["presence"]["type"] = "in";
-  game = true;
   /** These requests are refused, hang or end `failed`. */
   refuse = new Set<string>();
   hang = new Set<string>();
@@ -53,16 +52,7 @@ class Body {
         this.broadcast === "live"
           ? { type: "live", guild: "g", golive: true, obs: true, task: null, since: at }
           : { type: "off" },
-      activity: this.game
-        ? {
-            type: "game",
-            target: "minecraft",
-            phase: "running",
-            task: null,
-            failure: null,
-            since: at,
-          }
-        : { type: "idle", since: at },
+      activity: { type: "idle", since: at },
       override: null,
       scene: null,
     };
@@ -72,7 +62,6 @@ class Body {
     if (this.lie.has(request.type)) return;
     if (request.type === "stop_live") this.broadcast = "off";
     if (request.type === "leave_voice") this.presence = "none";
-    if (request.type === "stop") this.game = false;
   }
 
   async request(transition: ActivityTransition): Promise<TransitionResult> {
@@ -145,7 +134,7 @@ function rig(options: { silence?: boolean } = {}) {
 const named = (steps: { step: string; ok: boolean }[]) => steps.map((s) => [s.step, s.ok]);
 
 describe("the emergency stop", () => {
-  it("flag first, then silence, then stream, voice and game, each as the panel", async () => {
+  it("flag first, then silence, then stream and voice, each as the panel", async () => {
     const { registry, body, order, stop } = rig();
     const flagged: boolean[] = [];
     body.request = ((request) => (t: ActivityTransition) => {
@@ -157,16 +146,14 @@ describe("the emergency stop", () => {
     expect(body.requests).toEqual([
       { type: "stop_live", principal: "panel" },
       { type: "leave_voice", principal: "panel" },
-      { type: "stop", principal: "panel" },
     ]);
-    expect(flagged).toEqual([true, true, true]);
+    expect(flagged).toEqual([true, true]);
     expect(named(report.steps)).toEqual([
       ["pause", true],
       ["silence", true],
       ["song", true],
       ["stream", true],
       ["voice", true],
-      ["game", true],
     ]);
     expect(report.paused).toBe(true);
     expect(report.by).toBe("panel:test");
@@ -177,11 +164,10 @@ describe("the emergency stop", () => {
     const { body, stop } = rig();
     body.broadcast = "off";
     body.presence = "none";
-    body.game = false;
     body.request = async () => ({ status: "already", task: null, resource: "activity" });
     const report = await stop();
     expect(report.steps.every((s) => s.ok)).toBe(true);
-    expect(report.steps.find((s) => s.step === "game")?.detail).toBe("沒有在玩遊戲");
+    expect(report.steps.find((s) => s.step === "voice")?.detail).toBe("不在語音裡");
   });
 
   it("a refused step is reported and the rest still run", async () => {
@@ -191,22 +177,21 @@ describe("the emergency stop", () => {
     expect(named(report.steps).slice(3)).toEqual([
       ["stream", false],
       ["voice", true],
-      ["game", true],
     ]);
     expect(report.steps[3]?.detail).toBe("不行");
-    expect(body.requests.map((r) => r.type)).toEqual(["stop_live", "leave_voice", "stop"]);
+    expect(body.requests.map((r) => r.type)).toEqual(["stop_live", "leave_voice"]);
   });
 
   it("a failed task is reported with why", async () => {
     const { body, stop } = rig();
-    body.fail.add("leave_voice");
+    body.fail.add("stop_live");
     const report = await stop();
-    expect(report.steps.find((s) => s.step === "voice")).toEqual({
-      step: "voice",
+    expect(report.steps.find((s) => s.step === "stream")).toEqual({
+      step: "stream",
       ok: false,
       detail: "壞了",
     });
-    expect(report.steps.find((s) => s.step === "game")?.ok).toBe(true);
+    expect(report.steps.find((s) => s.step === "voice")?.ok).toBe(true);
   });
 
   it("a step that hangs runs out of time, is cancelled, and the next one runs", async () => {
@@ -218,14 +203,14 @@ describe("the emergency stop", () => {
       detail: expect.stringContaining("逾時"),
     });
     expect(body.cancelled).toEqual(["task-1"]);
-    expect(report.steps.find((s) => s.step === "game")?.ok).toBe(true);
+    expect(report.steps.find((s) => s.step === "voice")?.ok).toBe(true);
   });
 
   it("done is not enough: the state has to show it", async () => {
     const { body, stop } = rig();
-    body.lie.add("stop");
+    body.lie.add("leave_voice");
     const report = await stop();
-    expect(report.steps.find((s) => s.step === "game")?.ok).toBe(false);
+    expect(report.steps.find((s) => s.step === "voice")?.ok).toBe(false);
   });
 
   it("what fails in the silence step does not keep the others from dropping theirs", async () => {
@@ -266,7 +251,7 @@ describe("the emergency stop", () => {
     const { registry, body, events, stop } = rig();
     const [first, second] = await Promise.all([stop(), stop()]);
     expect(first).toBe(second);
-    expect(body.requests).toHaveLength(3);
+    expect(body.requests).toHaveLength(2);
     expect(registry.emergency.last).toBe(first);
     expect(events.filter((e) => e.type === Events.AutonomyEmergency.type)).toHaveLength(1);
   });
@@ -295,6 +280,6 @@ describe("the emergency stop", () => {
     await registry.emergency.resume("panel:test");
     expect(registry.paused).toBe(false);
     expect((await stopping).paused).toBe(true);
-    expect(body.requests).toHaveLength(3);
+    expect(body.requests).toHaveLength(2);
   });
 });

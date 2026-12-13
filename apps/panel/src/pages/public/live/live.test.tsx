@@ -21,7 +21,7 @@ import { contentBox, spotAt } from "./touch";
 import { LiveStage, RETRY_VIDEO_MS } from "./LiveStage";
 
 const NOW: LiveSnapshot = {
-  presence: { place: "in_voice", game: null },
+  presence: { place: "in_voice" },
   activity: null,
   speaking: false,
   emotion: { name: "neutral", intensity: 0 },
@@ -226,7 +226,7 @@ describe("the live stage", () => {
       type: "hello",
       snapshot: {
         ...NOW,
-        presence: { place: "singing", game: null },
+        presence: { place: "singing" },
         activity: { kind: "singing", label: "正在唱", detail: "春日影", progress: null },
       },
     });

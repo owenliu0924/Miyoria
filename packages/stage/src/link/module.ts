@@ -54,9 +54,6 @@ import {
 } from "./link.js";
 import { SceneRoles, SceneRolesKey } from "./scenes.js";
 
-/** Topic of the game director's session events (`{state: "started" | "stopped", game}`). */
-export const GAME_SESSION_TOPIC = Events.GameDirectorSession.type;
-
 /** WebSocket path of the endpoint. */
 export const STAGE_LINK_PATH = "/stage-link";
 
@@ -64,8 +61,8 @@ const GOLIVE_STATES: readonly GoLiveState[] = ["starting", "live", "stopped", "f
 
 /**
  * Feeds one bus event to the scene director. With the ActivityManager her situation comes from
- * its snapshots (`activity.changed`) and the director ignores the raw voice / Go Live / game /
- * song events below.
+ * its snapshots (`activity.changed`) and the director ignores the raw voice / Go Live / song
+ * events below.
  */
 function direct(director: SceneDirector, env: Envelope): void {
   if (is(Events.ActivityChanged, env)) {
@@ -92,8 +89,6 @@ function direct(director: SceneDirector, env: Envelope): void {
     if (topic === VOICE_GOLIVE_TOPIC) {
       const state = GOLIVE_STATES.find((s) => s === data.state);
       if (state) director.onGoLive(typeof data.guild === "string" ? data.guild : "", state);
-    } else if (topic === GAME_SESSION_TOPIC) {
-      director.onGame(data.state === "started", typeof data.game === "string" ? data.game : null);
     } else if (topic === Events.SingCue.type) {
       const cue = parseSongCue(payload);
       if (cue?.state === "started") director.onSong(true);
@@ -276,7 +271,6 @@ export class StageLinkModule implements Module {
       Events.VoiceUpcoming.type,
       Events.SingPrepare.type,
       VOICE_GOLIVE_TOPIC,
-      GAME_SESSION_TOPIC,
       Events.ActivityChanged.type,
       Events.VoiceJoined.type,
       Events.VoiceLeft.type,
@@ -358,7 +352,6 @@ export class StageLinkModule implements Module {
           clip(highlights.onEvent(env, ctx.clock.now()));
           direct(director, env);
           activity.onEvent(env, ctx.clock.now());
-          if (env.type === GAME_SESSION_TOPIC) continue;
           if (env.type === Events.ActivityChanged.type) continue;
           if (env.type === VOICE_GOLIVE_TOPIC) {
             followGoLive(env.data as JsonValue);

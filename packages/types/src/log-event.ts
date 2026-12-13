@@ -54,7 +54,7 @@ export interface LogEvent {
   id: string;
   at: Timestamp;
   kind: LogEventKind;
-  /** What wrote it: `voice.asr`, `game.minecraft`, `plan`, ... */
+  /** What wrote it: `voice.asr`, `stage`, `plan`, ... */
   source: string;
   /** The event that caused this one (`null`: nothing in the log did). */
   cause: string | null;
@@ -151,7 +151,7 @@ export interface Observation {
   /** Default true: she knows, and that is all. */
   silent: boolean;
   salience: Salience;
-  /** The same thing always has the same key (`game:craft:stone_pickaxe`). */
+  /** The same thing always has the same key (`topic:<normalized>`). */
   attention_key: string;
   /** Goes up by one only when the thing really changed. */
   revision: number;

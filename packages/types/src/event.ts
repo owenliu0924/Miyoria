@@ -65,7 +65,7 @@ export type EventMeta = Partial<
   now?: number;
 };
 
-/** Whether a definition's type is a family pattern (`**.task.done`, `game.*.*`). */
+/** Whether a definition's type is a family pattern (`**.task.done`, `ext.**`). */
 export type IsEventFamily<Type extends string> = Type extends `${string}*${string}` ? true : false;
 
 /**

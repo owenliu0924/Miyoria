@@ -18,7 +18,7 @@ import type { Timestamp } from "./time.js";
 /** What the main line asks for. */
 export interface SteerRequest {
   steer: TaskSteer;
-  /** The executor's topic prefix (`game.minecraft`, `sing`): where the task runs. */
+  /** The executor's topic prefix (`ext.<id>`, `sing`): where the task runs. */
   owner: string;
   /** Who asks. Only `Principals.self` is the main line; any other kind is refused. */
   principal: Principal;

@@ -222,7 +222,7 @@ export class RpcPeer {
         this.#pending.delete(id);
       };
       // A caller that gives up tells the other side, so stale work stops there too (a late
-      // game action never lands after she was told it failed).
+      // action never lands after she was told it failed).
       const cancel = () => {
         if (this.#policy.cancelStale && !this.#closed) this.tryNotify(CANCEL_METHOD, { id });
       };

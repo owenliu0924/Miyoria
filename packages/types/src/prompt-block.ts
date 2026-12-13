@@ -5,7 +5,7 @@
 //   [system] her own state (trusted): mood line, what she is   rendered from the blackboard
 //            doing, her policy, relevant goals, Arbiter limits  (Affect / Activity / Ledger)
 //   [user]   data block (untrusted, with source labels)        memories, card contents,
-//                                                              game chat, web, image captions
+//                                                              web, image captions
 //   [history]
 //
 // Contributors keep implementing `PromptContributor` (prompt.ts). A section they return may be

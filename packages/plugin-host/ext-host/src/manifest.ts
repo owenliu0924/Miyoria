@@ -9,9 +9,6 @@ import { isCoreSecret } from "./env.js";
 /** File name of an extension manifest. */
 export const MANIFEST_FILE = "miyoria.extension.toml";
 
-/** Kind of extensions that own a `game.<id>.*` namespace. */
-export const GAME_ADAPTER_KIND = "game-adapter";
-
 /** Contribution kinds the host knows about. Unknown kinds only warn. */
 export const KNOWN_KINDS: readonly string[] = [
   "module",
@@ -19,7 +16,6 @@ export const KNOWN_KINDS: readonly string[] = [
   "commands",
   "events",
   "prompt",
-  "game-adapter",
   "provider",
   "panel",
 ];
@@ -35,7 +31,7 @@ export function runsOnCore(placement: Placement): boolean {
 
 /** Declared permissions. The host grants at most these. */
 export interface Permissions {
-  /** Topic patterns the extension may subscribe to and publish on (`"game.*"`, `"*"`). */
+  /** Topic patterns the extension may subscribe to and publish on (`"stage.*"`, `"*"`). */
   events: string[];
   /** May register tools for the agent. */
   tools: boolean;
@@ -95,10 +91,10 @@ const ManifestSchema = z.object({
   version: z.string(),
   name: z.string().nullable().default(null),
   description: z.string().nullable().default(null),
-  /** The icon of its card on the panel: a lucide icon name in kebab case (`gamepad-2`). */
+  /** The icon of its card on the panel: a lucide icon name in kebab case (`cloud-sun`). */
   icon: z
     .string()
-    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "a lucide icon name in kebab case, like `gamepad-2`")
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "a lucide icon name in kebab case, like `cloud-sun`")
     .max(40)
     .nullable()
     .default(null),
@@ -107,7 +103,6 @@ const ManifestSchema = z.object({
     .union([z.string(), z.array(z.string())])
     .default([])
     .transform((k) => (typeof k === "string" ? [k] : k)),
-  game: z.string().nullable().default(null),
   runtime: z.enum(["node", "deno", "bun", "binary"]),
   entry: z.string(),
   placement: z.enum(["core", "stage", "any"]).default("core"),
@@ -129,8 +124,8 @@ const ManifestSchema = z.object({
  *
  * ```toml
  * [env]
- * pass = ["MIYORIA_MC_URL", "MIYORIA_MC_*", "MIYORIA_MC_TOKEN"]   # exact names, or a prefix ending in `*`
- * secrets = ["MC_API_KEY"]    # credentials it would like; only the owner grants them
+ * pass = ["MIYORIA_WX_URL", "MIYORIA_WX_*", "MIYORIA_WX_TOKEN"]   # exact names, or a prefix ending in `*`
+ * secrets = ["WX_API_KEY"]    # credentials it would like; only the owner grants them
  * ```
  *
  * A wildcard never passes a credential (a name with `KEY`, `TOKEN`, `SECRET`, ...): name it
@@ -177,7 +172,7 @@ export class ManifestParseError extends Error {
 }
 
 export class ExtensionManifest {
-  /** Globally unique id, e.g. `"miyoria.minecraft"`. */
+  /** Globally unique id, e.g. `"miyoria.weather"`. */
   id: string;
   version: string;
   /** Human-readable name; defaults to the id. */
@@ -187,11 +182,6 @@ export class ExtensionManifest {
   icon: string | null;
   /** What the extension contributes. */
   kind: string[];
-  /**
-   * Game id of a `game-adapter` extension (e.g. `"minecraft"`). Only that extension may publish
-   * under `game.<id>.*` and register `game.<id>.*` tools.
-   */
-  game: string | null;
   runtime: Runtime;
   /** Entry point relative to the extension directory (script or binary). */
   entry: string;
@@ -209,7 +199,6 @@ export class ExtensionManifest {
     this.description = data.description;
     this.icon = data.icon;
     this.kind = data.kind;
-    this.game = data.game;
     this.runtime = data.runtime;
     this.entry = data.entry;
     this.placement = data.placement;
@@ -252,11 +241,6 @@ export class ExtensionManifest {
     return this.name ?? this.id;
   }
 
-  /** The game id this extension owns, when it is a declared game adapter. */
-  gameId(): string | null {
-    return this.game !== null && this.kind.includes(GAME_ADAPTER_KIND) ? this.game : null;
-  }
-
   /** Supervisor module id of this extension: `ext.<id>`. */
   moduleId(): string {
     return `ext.${this.id}`;
@@ -272,16 +256,6 @@ export class ExtensionManifest {
     }
     if (this.version.trim() === "") errors.push("version is empty");
     if (this.entry.trim() === "") errors.push("entry is empty");
-    if (this.game !== null) {
-      if (!validGameId(this.game)) {
-        errors.push(
-          `game \`${this.game}\` must be 1-32 chars of lowercase letters, digits, \`-\` or \`_\``,
-        );
-      }
-      if (!this.kind.includes(GAME_ADAPTER_KIND)) {
-        errors.push(`\`game\` needs kind \`${GAME_ADAPTER_KIND}\``);
-      }
-    }
     for (const pattern of this.permissions.events) {
       if (!validPattern(pattern)) errors.push(`invalid event pattern \`${pattern}\``);
     }
@@ -318,11 +292,6 @@ export class ExtensionManifest {
       if (!KNOWN_KINDS.includes(kind)) warnings.push(`unknown kind \`${kind}\``);
     }
     if (this.kind.length === 0) warnings.push("no `kind` declared");
-    if (this.kind.includes(GAME_ADAPTER_KIND) && this.game === null) {
-      warnings.push(
-        `kind \`${GAME_ADAPTER_KIND}\` without \`game\`: it cannot publish game events`,
-      );
-    }
     if (this.kind.includes("tools") && !this.permissions.tools) {
       warnings.push("kind `tools` without `permissions.tools = true`");
     }
@@ -347,11 +316,6 @@ export class ExtensionManifest {
     }
     return warnings;
   }
-}
-
-/** Game ids: 1-32 lowercase ASCII letters, digits, `-`, `_` (one topic segment). */
-export function validGameId(id: string): boolean {
-  return /^[a-z0-9_-]{1,32}$/.test(id);
 }
 
 /** Extension ids: lowercase ASCII letters, digits, `.`, `-`, `_`. */

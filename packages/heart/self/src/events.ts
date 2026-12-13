@@ -107,6 +107,7 @@ export function eventEffects(kind: AffectEventKind, c: RuleContext): Effect[] {
       return [emo("pride", S.weak), emo("joy", S.weak), drive("esteem", -0.1)];
     case "task_failed":
       return [emo("frustration", S.weak)];
+    // `game_won` and `game_lost` are no longer produced; kept for rows already in the database.
     case "game_won":
       return [emo("joy", S.medium), emo("pride", S.medium), drive("esteem", -0.2)];
     case "game_lost":
@@ -199,7 +200,7 @@ export function socialEffects(kind: string, c: RuleContext): Effect[] | null {
 }
 
 /**
- * How an absolute nudge from a game or an extension (`self.feel`, already a number, never from
+ * How an absolute nudge from an extension (`self.feel`, already a number, never from
  * the LLM) reads as a step: the nearest of the shared strengths.
  */
 export function strengthOf(amount: number): AppraisalStrength {

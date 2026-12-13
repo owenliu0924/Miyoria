@@ -58,7 +58,6 @@ const WORLD: WorldView = {
     golive: null,
     streaming: true,
     scene: "Gaming",
-    game: "Minecraft",
   },
   people: [
     {
@@ -253,7 +252,6 @@ describe("Inner", () => {
     expect(within(agenda).getByText("過期")).toBeInTheDocument();
 
     expect(await screen.findByText("直播中")).toBeInTheDocument();
-    expect(screen.getByText("玩 Minecraft")).toBeInTheDocument();
     expect(screen.getByText("在語音「雜談」")).toBeInTheDocument();
     expect(screen.getByText("星期一 晚上 20:00")).toBeInTheDocument();
   });

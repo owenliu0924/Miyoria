@@ -14,7 +14,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CommandRegistry, CommandRegistryKey, Invocation, Permissions } from "@miyoria/commands";
 import { defineEvent } from "@miyoria/contracts/events";
-import { GatedToolsKey } from "@miyoria/gate/actions";
 import { type ToolContext, ToolRegistry, ToolRegistryKey } from "@miyoria/llm/tools";
 import {
   Config,
@@ -85,8 +84,7 @@ afterEach(async () => {
 async function harness(dirs: string[], extra = "", subscribe?: string): Promise<Harness> {
   const init = extra.includes("init_timeout_ms") ? "" : "init_timeout_ms = 5000\n";
   const config = Config.fromToml(
-    // The fixture game adapter runs here as the owner's own would (`host_game_adapters`).
-    `[modules.extensions]\ndirs = [${dirs.map((d) => JSON.stringify(d)).join(", ")}]\n${init}call_timeout_ms = 400\nshutdown_grace_ms = 500\nhost_game_adapters = ["test.game"]\n${extra}`,
+    `[modules.extensions]\ndirs = [${dirs.map((d) => JSON.stringify(d)).join(", ")}]\n${init}call_timeout_ms = 400\nshutdown_grace_ms = 500\n${extra}`,
   );
   const bus = new EventBus();
   const sub = subscribe === undefined ? null : bus.subscribe(subscribe);
@@ -306,8 +304,6 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     expect(await publish("platform.message.created")).toBe("refused: -32001");
     // Task events come from `task.event`, even in the extension's own namespace.
     expect(await publish("ext.test.fixture.task.done")).toBe("refused: -32001");
-    // `game.*` is granted, but only a declared adapter may publish game events.
-    expect(await publish("game.fake.death")).toBe("refused: -32001");
   });
 
   it("refuses an extension that speaks another protocol, saying which side is older", async () => {
@@ -328,51 +324,15 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     expect(h.tools.isEmpty).toBe(true);
   });
 
-  it("game_adapter_owns_its_namespace", async () => {
-    const GAME = "ext.test.game";
-    let h = await harness([join(FIXTURES, "game-ext")]);
-    await waitState(h, GAME, "running", 5000);
-    // The declared game id reaches the extension in `initialize`. The adapter's `game_*` tools
-    // are gated: never in the chat turns' tool registry, only in the one capabilities use.
-    expect(h.tools.names()).not.toContain("game_fake_id");
-    const gated = h.sup.services.get(GatedToolsKey);
-    expect(gated?.names()).toContain("game_fake_id");
-    const tool = gated?.get("game_fake_id");
-    expect(await tool?.call(toolCtx(), {})).toBe("fake");
-
-    const publish = (type: string, data?: JsonValue) =>
-      call(h, "try_publish", data === undefined ? { type } : { type, data });
-    expect(await publish("game.fake.death")).toBe("ok");
-    expect(await publish("game.fake.goal.reached")).toBe("ok");
-    expect(await publish("ext.test.game.status")).toBe("ok");
-    expect(await publish("game.other.death")).toBe("refused: -32001");
-    expect(await publish("game.fake")).toBe("refused: -32001");
-    expect(await publish("game.fake.task.done")).toBe("refused: -32001");
-    expect(await publish("custom.ok.x")).toBe("refused: -32001");
-    // A game event is checked against its schema (`{type, data?, important?}`).
-    expect(await publish("game.fake.death", { important: "yes" })).toBe("refused: -32602");
-    await h.sup.stopAll();
-
-    // Tools in another game's namespace are refused.
-    const extra = '[extensions."test.game"]\ndynamic = true\ndynamic_name = "game.other.act"';
-    h = await harness([join(FIXTURES, "game-ext")], extra, "ext.test.game.register_result");
-    await waitState(h, GAME, "running", 5000);
-    const env = await recvWithin(h.sub as Subscription, 3000);
-    if (!env) throw new Error("no register result");
-    expect(payload(env).ok).toBe(false);
-    expect(payload(env).code).toBe(-32001);
-    expect(h.tools.isEmpty).toBe(true);
-  });
-
   it("task_executor_round_trips_and_every_task_ends_with_a_code", async () => {
-    const GAME = "ext.test.game";
-    const extra = 'task_grace_ms = 100\n[extensions."test.game"]\nexecutor = true';
-    const h = await harness([join(FIXTURES, "game-ext")], extra, "game.fake.task.*");
-    await waitState(h, GAME, "running", 5000);
-    const exec = h.sup.services.get(TaskExecutorsKey)?.get("game.fake");
-    if (!exec) throw new Error("no executor registered for game.fake");
+    const EXEC = "ext.test.exec";
+    const extra = 'task_grace_ms = 100\n[extensions."test.exec"]\nexecutor = true';
+    const h = await harness([join(FIXTURES, "exec-ext")], extra, "ext.test.exec.task.*");
+    await waitState(h, EXEC, "running", 5000);
+    const exec = h.sup.services.get(TaskExecutorsKey)?.get(EXEC);
+    if (!exec) throw new Error(`no executor registered for ${EXEC}`);
     expect(exec.info).toMatchObject({
-      owner: "game.fake",
+      owner: EXEC,
       name: "Fixture",
       guide: "just a fixture",
     });
@@ -389,15 +349,15 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
       return { topic: env.type, payload: env.data as JsonObject };
     };
 
-    // Done, published on `game.fake.task.*`; the extension's late `failed` is dropped.
+    // Done, published on `ext.test.exec.task.*`; the extension's late `failed` is dropped.
     await exec.start({ id: "t1", goal: "echo", args: { n: 1 }, budget_s: 5 });
-    expect((await next()).topic).toBe("game.fake.task.started");
+    expect((await next()).topic).toBe("ext.test.exec.task.started");
     expect(await next()).toMatchObject({
-      topic: "game.fake.task.progress",
+      topic: "ext.test.exec.task.progress",
       payload: { progress: 0.5 },
     });
     expect(await next()).toMatchObject({
-      topic: "game.fake.task.done",
+      topic: "ext.test.exec.task.done",
       payload: { type: "done", task: "t1", detail: 'echo {"n":1}', data: { n: 1 } },
     });
 
@@ -405,7 +365,7 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     await exec.start({ id: "t2", goal: "hang", args: {}, budget_s: 0.2 });
     expect((await next()).payload).toMatchObject({ type: "started", task: "t2" });
     expect(await next()).toMatchObject({
-      topic: "game.fake.task.failed",
+      topic: "ext.test.exec.task.failed",
       payload: { task: "t2", code: "timeout" },
     });
 
@@ -419,8 +379,8 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     await exec.start({ id: "t4", goal: "crash", args: {}, budget_s: 30 });
     expect((await next()).payload).toMatchObject({ type: "started", task: "t4" });
     expect((await next()).payload).toMatchObject({ type: "failed", task: "t4", code: "crashed" });
-    await waitState(h, GAME, "failed", 5000);
-    expect(h.sup.services.get(TaskExecutorsKey)?.get("game.fake")).toBeUndefined();
+    await waitState(h, EXEC, "failed", 5000);
+    expect(h.sup.services.get(TaskExecutorsKey)?.get(EXEC)).toBeUndefined();
     await expect(
       exec.start({ id: "t5", goal: "echo", args: {}, budget_s: 5 }),
     ).rejects.toMatchObject({ code: "disconnected" });
@@ -516,31 +476,17 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     expect(h.tools.isEmpty).toBe(true);
   });
 
-  it("a prompt fragment needs the tools grant, but for a game adapter's own game", async () => {
-    let h = await harness(
+  it("a prompt fragment needs the tools grant", async () => {
+    const h = await harness(
       [join(FIXTURES, "no-perms")],
       '[extensions."test.noperms"]\ndynamic = true\ndynamic_prompt = "facts"',
       "ext.test.noperms.register_result",
     );
     await waitState(h, "ext.test.noperms", "running", 5000);
-    let env = await recvWithin(h.sub as Subscription, 3000);
+    const env = await recvWithin(h.sub as Subscription, 3000);
     if (!env) throw new Error("no register result");
     expect(payload(env)).toMatchObject({ ok: false, code: -32001 });
     expect(h.prompts.all()).toEqual([]);
-    await h.sup.stopAll();
-
-    // The owner took the tools away from the game adapter: its own game's prompt still goes in.
-    h = await harness(
-      [join(FIXTURES, "game-ext")],
-      '[extensions."test.game"]\ndynamic = true\ndynamic_prompt = "game.fake"\n' +
-        '[extensions."test.game".permissions]\ntools = false',
-      "ext.test.game.register_result",
-    );
-    await waitState(h, "ext.test.game", "running", 5000);
-    env = await recvWithin(h.sub as Subscription, 3000);
-    if (!env) throw new Error("no register result");
-    expect(payload(env)).toMatchObject({ ok: true });
-    expect(h.prompts.all().map((c) => c.key)).toEqual(["ext.test.game.game.fake"]);
   });
 
   it("bundled MCP servers and HTTP tools follow the tools grant", () => {
@@ -584,7 +530,7 @@ describe("ext host end to end", { timeout: 30_000 }, () => {
     const d = discover(config, ".");
     expect(d.modules.map((m) => [m.module.manifest.id, m.enabled])).toEqual([
       ["extensions", true],
-      ["ext.test.game", true],
+      ["ext.test.exec", true],
       ["ext.test.noperms", false],
       ["ext.test.fixture", true],
     ]);

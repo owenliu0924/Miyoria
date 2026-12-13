@@ -1,23 +1,12 @@
-// `miyoria update`: pull, install, and rebuild what changed (SDK, extension `dist`, panel, overlay,
-// Minecraft mod jar). Rebuilds are decided by file times, so an unchanged tree does nothing.
-// Replacing the installed mod jar backs the old one up first and asks (`--yes` skips the question).
-// Then the services (docs/design/v5-hostd.md §9): every enabled Python service whose install record
+// `miyoria update`: pull, install, and rebuild what changed (SDK, extension `dist`, panel,
+// overlay). Rebuilds are decided by file times, so an unchanged tree does nothing. Then the services (docs/design/v5-hostd.md §9): every enabled Python service whose install record
 // differs from the lock, the extras or the descriptor is synced again, and every running service
 // that was synced or whose folder changed in the pull is restarted, one at a time through the
 // guard. A guarded service that is busy is reported and left running. Last, the model files of
 // `[[install.files]]` that are missing or wrong are listed with sizes and licences and, after one
 // question (`--yes` skips it), downloaded.
 
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  unlinkSync,
-} from "node:fs";
+import { existsSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { HOST_ERROR_CODE, type HostServiceList } from "@miyoria/contracts/host";
 import {
@@ -28,18 +17,8 @@ import {
   loadCatalog,
   servicesChangedBy,
 } from "@miyoria/hostd";
-import type { Config } from "@miyoria/runtime/kernel";
 import { t } from "../i18n/index.js";
-import {
-  type BuildTarget,
-  buildTargets,
-  checkTarget,
-  findJdk21,
-  installedModJars,
-  minecraftModsDir,
-  modFreshness,
-  modInfo,
-} from "../stack/builds.js";
+import { type BuildTarget, buildTargets, checkTarget } from "../stack/builds.js";
 import { repoRoot } from "../stack/config.js";
 import { defaultRunner, type Runner, tailLines } from "../stack/system.js";
 import { bold, dim, fail, note, ok, println, section, warn } from "../ui.js";
@@ -74,8 +53,6 @@ export interface UpdateOptions {
   force?: boolean;
   /** Only say what would run. */
   dryRun?: boolean;
-  /** Do not build or install the Minecraft mod. */
-  skipMod?: boolean;
   /** Sync the environments, but restart nothing. */
   noRestart?: boolean;
   /** `--host-config`: the host.toml of this machine (default: next to the config file). */
@@ -84,22 +61,17 @@ export interface UpdateOptions {
 
 export interface UpdateDeps {
   run: Runner;
-  /** Asked before replacing the installed mod jar. */
-  confirm: (message: string) => Promise<boolean>;
   env: Record<string, string | undefined>;
   platform: NodeJS.Platform;
-  now: () => Date;
   /** The installer's seams for the services part (tests), and the download question. */
   services?: ServiceDeps;
 }
 
-export function defaultUpdateDeps(confirm: UpdateDeps["confirm"]): UpdateDeps {
+export function defaultUpdateDeps(): UpdateDeps {
   return {
     run: defaultRunner,
-    confirm,
     env: process.env,
     platform: process.platform,
-    now: () => new Date(),
   };
 }
 
@@ -268,104 +240,6 @@ export async function buildTarget(target: BuildTarget, deps: UpdateDeps): Promis
   }
   ok(t.update.built(target.label));
   return true;
-}
-
-function timestamp(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
-
-function sameFile(a: string, b: string): boolean {
-  try {
-    return readFileSync(a).equals(readFileSync(b));
-  } catch {
-    return false;
-  }
-}
-
-async function updateMod(
-  root: string,
-  config: Config,
-  deps: UpdateDeps,
-  options: UpdateOptions,
-): Promise<boolean> {
-  const mod = modInfo(root);
-  if (!mod) return true;
-  let good = true;
-  const state = modFreshness(mod);
-  if (options.force || state.state !== "fresh") {
-    if (options.dryRun) {
-      note(t.update.wouldBuildMod);
-    } else {
-      const jdk = await findJdk21(deps.run, deps.env, deps.platform);
-      if (!jdk.jdk21?.home) {
-        fail(t.update.modNoJdk(t.stack.checks.jdkMissing(jdk.onPath)));
-        println(dim(t.update.modJdkFix));
-        return false;
-      }
-      note(t.update.buildingMod(jdk.jdk21.home));
-      const gradle = deps.platform === "win32" ? "gradlew.bat" : "./gradlew";
-      const r = await deps.run(gradle, ["build"], {
-        cwd: mod.dir,
-        env: { ...deps.env, JAVA_HOME: jdk.jdk21.home },
-        timeoutMs: 20 * 60_000,
-      });
-      if (r.code !== 0 || !existsSync(mod.jar)) {
-        fail(t.update.modBuildFailed);
-        for (const l of failureTail(r.stdout, r.stderr)) println(l);
-        return false;
-      }
-      ok(t.update.modBuilt);
-    }
-  } else {
-    ok(t.update.modCurrent);
-  }
-
-  const mods = minecraftModsDir(config);
-  if (!mods) return good;
-  if (options.dryRun) {
-    note(t.update.wouldCopyMod(mods));
-    return good;
-  }
-  if (!existsSync(mod.jar)) return good;
-  const installed = installedModJars(mods);
-  if (installed.length === 1 && sameFile(installed[0] as string, mod.jar)) {
-    ok(t.update.modSame);
-    return good;
-  }
-  const backupDir = join(dirname(mods), "miyoria-backup", timestamp(deps.now()));
-  const what =
-    installed.length === 0
-      ? t.update.askCopy(basename(mod.jar), mods)
-      : t.update.askReplace(
-          basename(mod.jar),
-          mods,
-          t.common.list(installed.map((p) => basename(p))),
-          backupDir,
-        );
-  if (!(await deps.confirm(what))) {
-    warn(t.update.modNotConfirmed);
-    return good;
-  }
-  try {
-    if (installed.length > 0) {
-      mkdirSync(backupDir, { recursive: true });
-      for (const p of installed) copyFileSync(p, join(backupDir, basename(p)));
-    }
-    copyFileSync(mod.jar, join(mods, basename(mod.jar)));
-    // Two bridge jars would both claim the mod id; the old ones are in the backup.
-    for (const p of installed) {
-      if (basename(p) !== basename(mod.jar)) unlinkSync(p);
-    }
-    ok(t.update.modUpdated(installed.length > 0 ? backupDir : null));
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    fail(
-      t.update.copyFailed(code ?? (error as Error).message, code === "EBUSY" || code === "EPERM"),
-    );
-    good = false;
-  }
-  return good;
 }
 
 /**
@@ -605,8 +479,6 @@ export async function run(
     }
     if (!(await buildTarget(target, deps))) failures++;
   }
-
-  if (!options.skipMod && !(await updateMod(root, config, deps, options))) failures++;
 
   failures += await updateServices(
     configPath,

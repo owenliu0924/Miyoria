@@ -54,17 +54,6 @@ export const FactsConfigSchema = z.object({
   answer_window_secs: z.number().positive().default(60),
   /** A line that got no answer from the outside for this long failed. */
   line_ack_timeout_secs: z.number().positive().default(300),
-  /**
-   * A game event again after this long is a new revision of it. Keep it equal to
-   * `[modules.game] narration_repeat_mins` until the narration stop-gap is gone.
-   */
-  event_repeat_mins: z.number().positive().default(45),
-  /** The same for `hazard_events` (`[modules.game] hazard_repeat_secs`). */
-  hazard_repeat_secs: z.number().positive().default(120),
-  /** Game events that come and go instead of happening once. */
-  hazard_events: z.array(z.string()).default(["damage", "hostile_near", "reflex"]),
-  /** Damage at or above this in one hit is notable (a Minecraft heart is 2). */
-  big_damage: z.number().positive().default(6),
 });
 
 export type FactsConfig = z.output<typeof FactsConfigSchema>;

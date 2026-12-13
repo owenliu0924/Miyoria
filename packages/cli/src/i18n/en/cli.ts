@@ -214,7 +214,6 @@ export const cli = {
       help: "Update Miyoria: pull, install dependencies, rebuild what changed and restart changed services one at a time",
       noPull: "Skip git pull",
       force: "Rebuild everything, changed or not",
-      skipMod: "Do not build or install the Minecraft mod",
       dryRun: "List what would be done without doing it",
       noRestart: "Sync environments without restarting any service",
     },

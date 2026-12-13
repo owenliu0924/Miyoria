@@ -108,7 +108,7 @@ export const FactsObservationSaid = defineEvent({
   tier: "long",
 });
 
-/** An ambient observation (presence, state ticks, game hazards). Folded after 14 days. */
+/** An ambient observation (presence, state ticks, extension events). Folded after 14 days. */
 export const FactsObservationAmbient = defineEvent({
   type: "facts.observation.ambient",
   v: 1,

@@ -27,7 +27,6 @@ import { SingerKey, type SongEntry, songGuild } from "@miyoria/sing";
 import { knownNames, type SettingsStore } from "@miyoria/store";
 import {
   ActivityManagerKey,
-  type ActivitySnapshot,
   accountRefString,
   type Envelope,
   Events,
@@ -483,37 +482,22 @@ function songLine(state: ApiState, e: SongEntry): PublicSong {
   };
 }
 
-/** A game id from the config; anything else is not shown. */
-export function gameName(target: string | null): string | null {
-  return target !== null && /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(target) ? target : null;
-}
-
-export function isPlaying(activity: ActivitySnapshot["activity"] | undefined): boolean {
-  return (
-    activity?.type === "game" && (activity.phase === "starting" || activity.phase === "running")
-  );
-}
-
 /** `GET /api/public/status`. */
 export function publicStatus(state: ApiState): PublicStatus {
   const snapshot = state.optional(ActivityManagerKey)?.snapshot();
   const singer = state.optional(SingerKey);
-  const activity = snapshot?.activity;
-  const playing = isPlaying(activity);
   const live = snapshot?.broadcast.type === "live";
   const inVoice = snapshot?.presence.type === "in";
   let now: PublicState = "idle";
   if (!snapshot && !singer) now = "offline";
   // Singing once her voice is out, not while she says her opening line.
   else if (singer?.singing()) now = "singing";
-  else if (playing) now = "playing";
   else if (live) now = "live";
   else if (inVoice) now = "in_voice";
   return {
     state: now,
     live,
     in_voice: inVoice,
-    game: playing && activity?.type === "game" ? gameName(activity.target) : null,
     today: state.publicSide.stats.view(state.now()),
     days: state.publicSide.stats.days(state.now()),
   };

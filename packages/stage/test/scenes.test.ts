@@ -13,7 +13,7 @@ import {
 import { ToolRegistry } from "@miyoria/llm/tools";
 import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import { MemorySettingsStore } from "@miyoria/store";
-import { type JsonObject, Principals } from "@miyoria/types";
+import { type ActivitySnapshot, type JsonObject, Principals } from "@miyoria/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyByKeywords,
@@ -37,7 +37,7 @@ import {
 } from "../src/index.js";
 import { FakeObs } from "./common.js";
 
-const SCENES = ["Just Chatting", "Gameplay", "BRB", "Starting Soon", "Ending", "Camera"];
+const SCENES = ["Just Chatting", "Browsing", "BRB", "Starting Soon", "Ending", "Camera"];
 
 class FnProvider implements ChatProvider {
   readonly name = "fn";
@@ -81,14 +81,14 @@ describe("scene roles", () => {
   it("classifies by keywords without an LLM", () => {
     expect(classifyByKeywords(SCENES)).toEqual({
       chat: "Just Chatting",
-      game: "Gameplay",
+      browse: "Browsing",
       brb: "BRB",
       starting: "Starting Soon",
       ending: "Ending",
     });
-    expect(classifyByKeywords(["雜談", "遊戲畫面", "休息一下", "開場", "下播"])).toEqual({
+    expect(classifyByKeywords(["雜談", "逛網頁", "休息一下", "開場", "下播"])).toEqual({
       chat: "雜談",
-      game: "遊戲畫面",
+      browse: "逛網頁",
       brb: "休息一下",
       starting: "開場",
       ending: "下播",
@@ -98,10 +98,10 @@ describe("scene roles", () => {
 
   it("only takes listed scenes from the model's answer", () => {
     const answer =
-      'ok:\n```json\n{"chat":"just chatting","game":"Gameplay","brb":"Nope","starting":null,"evil":"Camera"}\n```';
+      'ok:\n```json\n{"chat":"just chatting","browse":"Browsing","brb":"Nope","starting":null,"evil":"Camera"}\n```';
     expect(parseClassification(answer, SCENES)).toEqual({
       chat: "Just Chatting",
-      game: "Gameplay",
+      browse: "Browsing",
     });
     expect(() => parseClassification("no json here", SCENES)).toThrow(/not a JSON object/);
   });
@@ -110,7 +110,7 @@ describe("scene roles", () => {
     const provider = new FnProvider(() =>
       JSON.stringify({
         chat: "Camera",
-        game: "Gameplay",
+        browse: "Browsing",
         brb: "BRB",
         starting: null,
         ending: "Ending",
@@ -125,14 +125,14 @@ describe("scene roles", () => {
     expect(req?.json_mode).toBe(true);
     // The names are data in the prompt.
     expect(req?.messages[1]?.content).toContain('<data source="obs"');
-    expect(req?.messages[1]?.content).toContain("- Gameplay");
+    expect(req?.messages[1]?.content).toContain("- Browsing");
     expect(r.resolve("chat")).toBe("Camera");
     expect(r.resolve("starting")).toBeNull();
     expect(r.view().classified_by).toBe("llm");
     expect(await store.get("_global", SCENE_ROLES_KEY)).toMatchObject({
       scenes: SCENES,
       by: "llm",
-      auto: { chat: "Camera", game: "Gameplay" },
+      auto: { chat: "Camera", browse: "Browsing" },
     });
 
     // The same list (in any order) is not classified again, also after a restart.
@@ -143,7 +143,7 @@ describe("scene roles", () => {
     again.observe(SCENES);
     await again.idle();
     expect(provider.requests).toHaveLength(1);
-    expect(again.resolve("game")).toBe("Gameplay");
+    expect(again.resolve("browse")).toBe("Browsing");
 
     // A changed list is.
     again.observe([...SCENES, "Intermission"]);
@@ -157,7 +157,7 @@ describe("scene roles", () => {
     r.observe(SCENES);
     await r.idle();
     expect(r.view().classified_by).toBe("heuristic");
-    expect(r.resolve("game")).toBe("Gameplay");
+    expect(r.resolve("browse")).toBe("Browsing");
   });
 
   it("the panel overrides the classification and config overrides both", async () => {
@@ -169,7 +169,6 @@ describe("scene roles", () => {
     expect(r.resolve("intermission")).toBe("BRB");
     expect(r.roles()).toEqual([
       "chat",
-      "game",
       "brb",
       "starting",
       "ending",
@@ -200,27 +199,27 @@ describe("scene roles", () => {
     // Cleared: back to the classification. Stored for the next start.
     await r.set("chat", null);
     expect(r.resolve("chat")).toBe("Just Chatting");
-    await r.set("game", "Camera");
+    await r.set("browse", "Camera");
     const next = roles(config(), { store });
     await next.load();
     next.observe(SCENES);
     await next.idle();
-    expect(next.resolve("game")).toBe("Camera");
-    expect(next.roleOf("Gameplay")).toBeNull();
-    expect(next.roleOf("Camera")).toBe("game");
+    expect(next.resolve("browse")).toBe("Camera");
+    expect(next.roleOf("Browsing")).toBeNull();
+    expect(next.roleOf("Camera")).toBe("browse");
   });
 
   it("picks the role's transition, else the default", () => {
     const r = roles(
       config({
         transition: { name: "Fade", duration_ms: 300 },
-        transitions: { game: { name: "Stinger", duration_ms: null } },
+        transitions: { sing: { name: "Stinger", duration_ms: null } },
       }),
     );
-    expect(r.transition("game")).toEqual({ name: "Stinger", duration_ms: null });
+    expect(r.transition("sing")).toEqual({ name: "Stinger", duration_ms: null });
     expect(r.transition("chat")).toEqual({ name: "Fade", duration_ms: 300 });
     expect(r.transition(null)).toEqual({ name: "Fade", duration_ms: 300 });
-    expect(roles().transition("game")).toBeNull();
+    expect(roles().transition("sing")).toBeNull();
   });
 });
 
@@ -253,10 +252,10 @@ describe("stage.scene through the gate", () => {
     const r = roles(config({ transition: { name: "Fade", duration_ms: 250 } }));
     r.observe(SCENES);
     await r.idle();
-    expect(sceneTarget({ role: "game" }, link, r)).toMatchObject({
+    expect(sceneTarget({ role: "browse" }, link, r)).toMatchObject({
       ok: true,
-      scene: "Gameplay",
-      role: "game",
+      scene: "Browsing",
+      role: "browse",
     });
     expect(sceneTarget({ name: "brb" }, link, r)).toMatchObject({
       ok: true,
@@ -282,9 +281,9 @@ describe("stage.scene through the gate", () => {
     const invoke = (principal: ReturnType<typeof Principals.director>, args: JsonObject) =>
       registry.invoke({ principal, capability: "stage.scene", args, why: "test", turn: null });
 
-    const out = await invoke(Principals.director(null), { role: "game" });
+    const out = await invoke(Principals.director(null), { role: "browse" });
     expect(out.status).toBe("done");
-    expect(calls).toEqual([{ name: "Gameplay", transition: { name: "Fade", duration_ms: 250 } }]);
+    expect(calls).toEqual([{ name: "Browsing", transition: { name: "Fade", duration_ms: 250 } }]);
     expect((await invoke(Principals.director(null), { role: "nothing" })).status).toBe("denied");
     expect((await invoke(Principals.director(null), {})).status).toBe("denied");
 
@@ -345,6 +344,27 @@ async function ms(n: number): Promise<void> {
   await vi.advanceTimersByTimeAsync(n);
 }
 
+/**
+ * The ActivityManager's snapshot with her reading the web or not (and live or not). From the
+ * first one on, the director ignores the bus inputs (`onGoLive`, `onVoice`, `onSong`).
+ */
+function browsing(on: boolean, live = false): ActivitySnapshot {
+  const since = new Date().toISOString();
+  return {
+    version: 1,
+    at: since,
+    presence: { type: "none" },
+    broadcast: live
+      ? { type: "live", guild: "g1", golive: true, obs: true, task: null, since }
+      : { type: "off" },
+    activity: on
+      ? { type: "browse", target: "鯨魚的資料", phase: "running", task: null, failure: null, since }
+      : { type: "idle", since },
+    override: null,
+    scene: null,
+  };
+}
+
 describe("scene director", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -352,20 +372,6 @@ describe("scene director", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-  });
-
-  it("gives a game with a role of its own (threads) that scene, others the game scene", async () => {
-    const t = await rig({ roles: { threads: "Camera" } });
-    t.director.onGame(true, "threads");
-    await ms(1_600);
-    expect(t.switches).toEqual(["threads"]);
-    expect(t.scene()).toBe("Camera");
-    // Another game without a scene of its own: the game scene.
-    t.director.onGame(true, "minecraft");
-    await ms(10_000); // past the minimum gap between automatic switches
-    expect(t.switches).toEqual(["threads", "game"]);
-    expect(t.scene()).toBe("Gameplay");
-    t.director.stop();
   });
 
   it("a stage that connects late still gets the sing scene", async () => {
@@ -383,38 +389,38 @@ describe("scene director", () => {
     t.director.stop();
   });
 
-  it("does nothing at boot and follows a game session", async () => {
+  it("does nothing at boot and follows her web browsing", async () => {
     const t = await rig();
     await ms(60_000);
     expect(t.switches).toEqual([]);
-    t.director.onGame(true);
+    t.director.onSnapshot(browsing(true));
     await ms(1_000);
     expect(t.switches, "debounced").toEqual([]);
     await ms(600);
-    expect(t.switches).toEqual(["game"]);
-    expect(t.scene()).toBe("Gameplay");
-    t.director.onGame(false);
+    expect(t.switches).toEqual(["browse"]);
+    expect(t.scene()).toBe("Browsing");
+    t.director.onSnapshot(browsing(false));
     await ms(10_000);
-    expect(t.switches).toEqual(["game", "chat"]);
+    expect(t.switches).toEqual(["browse", "chat"]);
     expect(t.scene()).toBe("Just Chatting");
     t.director.stop();
   });
 
   it("never flaps: quick changes coalesce, switches keep their distance", async () => {
     const t = await rig();
-    t.director.onGame(true);
+    t.director.onSnapshot(browsing(true));
     await ms(500);
-    t.director.onGame(false);
+    t.director.onSnapshot(browsing(false));
     await ms(500);
-    t.director.onGame(true);
+    t.director.onSnapshot(browsing(true));
     await ms(2_000);
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     // Stopping right after: waits for `min_switch_ms` (8 s) since the last switch.
-    t.director.onGame(false);
+    t.director.onSnapshot(browsing(false));
     await ms(3_000);
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     await ms(6_000);
-    expect(t.switches).toEqual(["game", "chat"]);
+    expect(t.switches).toEqual(["browse", "chat"]);
     t.director.stop();
   });
 
@@ -438,33 +444,33 @@ describe("scene director", () => {
   });
 
   it("falls back to chat without a starting scene", async () => {
-    const t = await rig({}, ["Talk", "Game"]);
-    t.show("Game");
+    const t = await rig({}, ["Talk", "Camera"]);
+    t.show("Camera");
     t.director.onGoLive("g1", "starting");
     await ms(10);
     expect(t.switches).toEqual(["chat"]);
     t.director.stop();
   });
 
-  it("going live while playing without a starting scene keeps the game scene", async () => {
-    const t = await rig({}, ["Talk", "Game"]);
-    t.director.onGame(true);
+  it("going live while browsing without a starting scene keeps the browse scene", async () => {
+    const t = await rig({}, ["Talk", "Browsing"]);
+    t.director.onSnapshot(browsing(true));
     await ms(2_000);
-    expect(t.switches).toEqual(["game"]);
-    t.director.onGoLive("g1", "starting");
+    expect(t.switches).toEqual(["browse"]);
+    t.director.onSnapshot(browsing(true, true));
     await ms(60_000);
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     t.director.stop();
   });
 
   it("stays out of the way after a manual switch", async () => {
     const t = await rig({ manual_hold_ms: 60_000 });
     t.show("Camera");
-    t.director.onGame(true);
+    t.director.onSnapshot(browsing(true));
     await ms(30_000);
     expect(t.switches).toEqual([]);
     await ms(31_000);
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     t.director.stop();
   });
 
@@ -490,10 +496,10 @@ describe("scene director", () => {
     t.director.onVoice("discord:g1:voice:v1", true);
     await ms(10_000);
     expect(t.switches).toEqual(["brb", "chat", "brb", "chat"]);
-    // Playing is never brb.
-    t.director.onGame(true);
+    // Browsing is never brb.
+    t.director.onSnapshot(browsing(true, true));
     await ms(500_000);
-    expect(t.switches.at(-1)).toBe("game");
+    expect(t.switches.at(-1)).toBe("browse");
     t.director.stop();
   });
 
@@ -517,7 +523,7 @@ describe("scene director", () => {
   });
 
   it("the curtain does not wait without an ending scene, when not live or when refused", async () => {
-    const none = await rig({}, ["Talk", "Game"]);
+    const none = await rig({}, ["Talk", "Camera"]);
     none.show("Talk", true);
     await expect(none.director.close()).resolves.toBeUndefined();
     expect(none.switches).toEqual([]);
@@ -539,14 +545,14 @@ describe("scene director", () => {
   it("a refused switch (paused autonomy) is not retried in a loop", async () => {
     const t = await rig();
     t.allow.value = false;
-    t.director.onGame(true);
+    t.director.onSnapshot(browsing(true));
     await ms(60_000);
     expect(t.switches).toEqual([]);
     t.allow.value = true;
-    t.director.onGame(false);
-    t.director.onGame(true);
+    t.director.onSnapshot(browsing(false));
+    t.director.onSnapshot(browsing(true));
     await ms(2_000);
-    expect(t.switches).toEqual(["game"]);
+    expect(t.switches).toEqual(["browse"]);
     t.director.stop();
   });
 });

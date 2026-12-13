@@ -75,7 +75,7 @@ const SELF: SelfView = {
 const WORLD: WorldView = {
   at: AT,
   time: { local: "2026-11-02 20:00", weekday: 1, weekend: false, part_of_day: "晚上", utc_offset_minutes: 480 },
-  her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null, game: null, singing: "小幸運" },
+  her: { voice: null, voice_name: null, golive: null, streaming: false, scene: null, singing: "小幸運" },
   people: [],
   voice_channels: [],
   channels: [],
@@ -188,14 +188,14 @@ describe("Inner: goals", () => {
   });
 
   it("describes every kind of trigger", () => {
-    expect(triggerText({ kind: "after_activity", activity: "game:minecraft" })).toBe("game:minecraft 結束後");
+    expect(triggerText({ kind: "after_activity", activity: "singing" })).toBe("singing 結束後");
     expect(triggerText({ kind: "whenever" })).toBe("有空就做");
     expect(triggerText({ kind: "at", time: AT })).toMatch(/之後$/);
   });
 });
 
 describe("Inner: what she is doing", () => {
-  it("shows the song she is singing next to the game and the stream", async () => {
+  it("shows the song she is singing next to the stream", async () => {
     serve();
     renderRoute("/inner");
     expect(await screen.findByText("唱 小幸運")).toBeInTheDocument();

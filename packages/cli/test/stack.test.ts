@@ -2,7 +2,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   utimesSync,
@@ -15,7 +14,7 @@ import { Config } from "@miyoria/runtime/kernel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseArgs } from "../src/cli.js";
 import * as update from "../src/commands/update.js";
-import { freshness, parseJavaMajor } from "../src/stack/builds.js";
+import { freshness } from "../src/stack/builds.js";
 import { buildChecks, type DeepDeps, type DeepInput, portChecks } from "../src/stack/checks.js";
 import { offloadUrls, repoRoot, stackConfig, startOrder } from "../src/stack/config.js";
 import { buildPlan } from "../src/stack/plan.js";
@@ -166,12 +165,6 @@ describe("system parsing", () => {
     });
     expect(Object.keys(env).sort()).toEqual(["CUDA_VISIBLE_DEVICES", "HF_HOME", "PATH"]);
   });
-
-  it("parses_java_versions", () => {
-    expect(parseJavaMajor('openjdk version "21.0.3" 2024-04-16')).toBe(21);
-    expect(parseJavaMajor('java version "1.8.0_422"')).toBe(8);
-    expect(parseJavaMajor("nope")).toBeNull();
-  });
 });
 
 describe("freshness", () => {
@@ -252,38 +245,24 @@ describe("doctor --deep: builds", () => {
     expect(contracts).toBeLessThan(sdk);
   });
 
-  it("flags_a_stale_extension_dist_and_a_stale_mod_jar_with_the_update_fix", async () => {
+  it("flags_a_stale_extension_dist_with_the_update_fix", async () => {
     sdkFiles();
     write(
-      "extensions/minecraft/adapter/miyoria.extension.toml",
-      'id = "miyoria.minecraft"\nruntime = "node"\nentry = "dist/index.js"',
+      "extensions/weather/miyoria.extension.toml",
+      'id = "acme.weather"\nruntime = "node"\nentry = "dist/index.js"',
     );
     write(
-      "extensions/minecraft/adapter/package.json",
-      '{"name":"@miyoria/ext-minecraft","scripts":{"build":"tsc"}}',
+      "extensions/weather/package.json",
+      '{"name":"@acme/ext-weather","scripts":{"build":"tsc"}}',
       500,
     );
-    write("extensions/minecraft/adapter/src/index.ts", "x", 10);
-    write("extensions/minecraft/adapter/dist/index.js", "x", 300);
-    write("extensions/minecraft/mod/build.gradle", "", 500);
-    write("extensions/minecraft/mod/gradle.properties", "mod_version=0.1.0", 500);
-    write("extensions/minecraft/mod/src/main/Foo.java", "x", 5);
-    write("extensions/minecraft/mod/build/libs/miyoria-bridge-0.1.0.jar", "old", 200);
-    const mods = join(dir, "mc", "mods");
-    write("mc/mods/miyoria-bridge-0.1.0.jar", "older", 900);
-    const toml = `[extensions."miyoria.minecraft"]\nminecraft_dir = '${join(dir, "mc")}'\n`;
-    const jdkRun: Runner = async (cmd) =>
-      cmd === "java" ? { ...NONE, stderr: 'java version "1.8.0_422"' } : NONE;
-    const f = await buildChecks(input(toml, fakeDeps({ run: jdkRun })));
-    const ext = f.find((x) => x.what.includes("miyoria.minecraft"));
+    write("extensions/weather/src/index.ts", "x", 10);
+    write("extensions/weather/dist/index.js", "x", 300);
+    const toml = `[extensions."acme.weather"]\nenabled = true\n`;
+    const f = await buildChecks(input(toml, fakeDeps({})));
+    const ext = f.find((x) => x.what.includes("acme.weather"));
     expect(ext?.level).toBe("fail");
     expect(ext?.fix?.[0]).toContain("miyoria update");
-    expect(f.find((x) => x.what === "Mod jar (build)")?.level).toBe("fail");
-    const jdk = f.find((x) => x.what === "JDK 21");
-    expect(jdk?.level).toBe("fail");
-    expect(jdk?.detail).toContain("8");
-    expect(f.find((x) => x.what === "Installed mod")?.level).toBe("fail");
-    expect(existsSync(mods)).toBe(true);
   });
 });
 
@@ -374,10 +353,10 @@ describe("update", () => {
     return join(dir, "miyoria.toml");
   }
 
-  function deps(
-    handler: (c: Call) => RunResult | undefined,
-    confirm: update.UpdateDeps["confirm"] = async () => true,
-  ): { d: update.UpdateDeps; calls: Call[] } {
+  function deps(handler: (c: Call) => RunResult | undefined): {
+    d: update.UpdateDeps;
+    calls: Call[];
+  } {
     const calls: Call[] = [];
     const run: Runner = async (command, args, o) => {
       const call = { command, args, env: o?.env };
@@ -386,13 +365,7 @@ describe("update", () => {
     };
     return {
       calls,
-      d: {
-        run,
-        confirm,
-        env: { PATH: "/bin" },
-        platform: "win32",
-        now: () => new Date(2026, 10, 7, 12, 0, 0),
-      },
+      d: { run, env: { PATH: "/bin" }, platform: "win32" },
     };
   }
 
@@ -462,7 +435,7 @@ describe("update", () => {
       if (c.args.includes("vite")) write("apps/panel/dist.next/index.html", "NEW");
       return undefined;
     });
-    await update.run(config, { noPull: true, force: true, skipMod: true }, d);
+    await update.run(config, { noPull: true, force: true }, d);
     expect(calls[0]?.args).toEqual(["install"]);
     expect(calls.map((c) => c.args.join(" "))).toEqual(
       expect.arrayContaining(["--filter @miyoria/sdk build"]),
@@ -477,80 +450,6 @@ describe("update", () => {
     await update.run(config, { dryRun: true, noPull: true }, d);
     expect(calls).toEqual([]);
     expect(out.join("")).toContain("Would build Admin panel");
-  });
-
-  function modRepo() {
-    const config = repo(`[extensions."miyoria.minecraft"]\nminecraft_dir = '${join(dir, "mc")}'\n`);
-    write("extensions/minecraft/mod/build.gradle", "", 900);
-    write("extensions/minecraft/mod/gradle.properties", "mod_version=0.1.0", 900);
-    write("extensions/minecraft/mod/src/Foo.java", "x", 800);
-    write("extensions/minecraft/mod/build/libs/miyoria-bridge-0.1.0.jar", "NEWJAR", 100);
-    write("mc/mods/miyoria-bridge-0.0.9.jar", "OLDJAR", 5000);
-    write("mc/mods/other-mod.jar", "KEEP", 5000);
-    return config;
-  }
-
-  it("asks_before_replacing_the_mod_jar_and_backs_the_old_one_up", async () => {
-    const config = modRepo();
-    const asked: string[] = [];
-    const { d } = deps(
-      () => undefined,
-      async (m) => {
-        asked.push(m);
-        return true;
-      },
-    );
-    await update.run(config, { noPull: true }, d);
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toContain("backed up");
-    const mods = join(dir, "mc", "mods");
-    expect(readdirSync(mods).sort()).toEqual(["miyoria-bridge-0.1.0.jar", "other-mod.jar"]);
-    expect(readFileSync(join(mods, "miyoria-bridge-0.1.0.jar"), "utf8")).toBe("NEWJAR");
-    const backup = join(dir, "mc", "miyoria-backup", "20261107-120000");
-    expect(readFileSync(join(backup, "miyoria-bridge-0.0.9.jar"), "utf8")).toBe("OLDJAR");
-  });
-
-  it("leaves_the_installed_jar_alone_without_confirmation", async () => {
-    const config = modRepo();
-    const { d } = deps(
-      () => undefined,
-      async () => false,
-    );
-    await update.run(config, { noPull: true }, d);
-    expect(readdirSync(join(dir, "mc", "mods")).sort()).toEqual([
-      "miyoria-bridge-0.0.9.jar",
-      "other-mod.jar",
-    ]);
-    expect(existsSync(join(dir, "mc", "miyoria-backup"))).toBe(false);
-    expect(out.join("")).toContain("--yes");
-  });
-
-  it("builds_a_stale_mod_with_the_jdk_21_it_found_and_not_with_the_default_java", async () => {
-    const config = modRepo();
-    write("extensions/minecraft/mod/src/Foo.java", "changed", 2);
-    const jdk = join(dir, "jdk21");
-    write("jdk21/bin/java.exe", "");
-    const { d, calls } = deps((c) => {
-      if (c.command.endsWith("java.exe")) return { ...NONE, stderr: 'openjdk version "21.0.3"' };
-      if (c.command === "java") return { ...NONE, stderr: 'java version "1.8.0_422"' };
-      return undefined;
-    });
-    d.env = { PATH: "/bin", JAVA_HOME: jdk };
-    await update.run(config, { noPull: true }, d);
-    const gradle = calls.find((c) => c.command === "gradlew.bat");
-    expect(gradle?.args).toEqual(["build"]);
-    expect(gradle?.env?.JAVA_HOME).toBe(jdk);
-  });
-
-  it("explains_a_missing_jdk_instead_of_building_with_java_8", async () => {
-    const config = modRepo();
-    write("extensions/minecraft/mod/src/Foo.java", "changed", 2);
-    const { d, calls } = deps((c) =>
-      c.command === "java" ? { ...NONE, stderr: 'java version "1.8.0_422"' } : undefined,
-    );
-    await expect(update.run(config, { noPull: true }, d)).rejects.toThrow(/did not complete/);
-    expect(calls.some((c) => c.command === "gradlew.bat")).toBe(false);
-    expect(out.join("")).toContain("JDK 21");
   });
 
   it("points_a_packaged_install_at_the_package_manager_and_still_runs_the_services_part", async () => {
@@ -574,10 +473,9 @@ describe("command line", () => {
     expect(upArgs.ctx.args).toEqual(["asr", "core"]);
     expect(upArgs.ctx.options).toMatchObject({ foreground: true, timeout: "30" });
     expect(parseArgs(["up", "--no-wait"]).ctx.options["no-wait"]).toBe(true);
-    expect(parseArgs(["update", "--no-pull", "--force", "--skip-mod"]).ctx.options).toMatchObject({
+    expect(parseArgs(["update", "--no-pull", "--force"]).ctx.options).toMatchObject({
       "no-pull": true,
       force: true,
-      "skip-mod": true,
     });
     expect(parseArgs(["doctor", "--deep"]).ctx.options.deep).toBe(true);
     expect(parseArgs(["doctor"]).ctx.options.deep).toBeUndefined();

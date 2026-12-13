@@ -1,6 +1,7 @@
 // Capabilities: the actions she can take, each registered once with a risk tier, an argument
-// schema and an executor. Every caller (her tools, slash commands, the panel, the game
-// director) goes through `ActuatorRegistry.invoke`, which runs the gate first.
+// schema and an executor. Every caller (her tools, slash commands, the panel, the
+// ActivityManager's implied steps) goes through `ActuatorRegistry.invoke`, which runs the gate
+// first.
 
 import type { CommandReply, ReplyFile } from "@miyoria/commands";
 import type { ImagePart } from "@miyoria/llm/llm";
@@ -151,7 +152,7 @@ export interface Capability<A = unknown> {
   lane?(args: A, principal: Principal): LaneKey | null;
   /**
    * The ActivityManager transitions this request stands for (v2 §3.2; `voice.join` →
-   * `ensure_voice`, `game.start` → `start`, ...). When the app runs an ActivityManager (it
+   * `ensure_voice`, `stream.start` → `ensure_live`, ...). When the app runs an ActivityManager (it
    * installs itself as the registry's `ActivityRouter`), a call the gate allowed is handed to it
    * instead of executing here: the manager serializes it with everything else that touches the
    * same resource, answers idempotently, and runs `execute` itself as a step of its task.

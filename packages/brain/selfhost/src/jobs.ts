@@ -2,7 +2,7 @@
 //
 // Her tools. `delegate` (core), `delegate_list`, `delegate_cancel` and `delegate_read` are
 // registered for the new runner only. They replace the old work lane's `work_start`, `work_list`
-// and `work_steer`; the lane itself stays only for the game director's driven tasks.
+// and `work_steer`; the lane itself stays only for tasks an owner drives step by step.
 //
 // Results. A job that ends wakes the place that started it as a `result`, with the job's id,
 // kind, goal, who asked and summary as the data of the wake (the runner frames it). A job a

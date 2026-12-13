@@ -18,7 +18,7 @@
 //   run that speaks;
 // - a glance (triage said one is due) waits for the same quiet; results wait until nothing runs,
 //   nobody is talking and her last speech has played;
-// - what the Arbiter admitted (a game's narration, a song's announcement, a notice) starts at once
+// - what the Arbiter admitted (a song's announcement, a notice, a pat) starts at once
 //   in that same quiet or is answered `busy` (the Arbiter tries again), never queued; a run she
 //   started herself that has handed nothing to the mouth gives way to it. One with a window
 //   (`until`: a song's opening) that has handed nothing to the mouth when the window is over is

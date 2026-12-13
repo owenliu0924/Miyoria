@@ -38,9 +38,9 @@ const AddParams = z.object({
     .describe("deny 禁止;require_approval 要先問主人;avoid 盡量不要;prefer 偏好"),
   capability: z
     .string()
-    .describe("被規範的動作或工具,例如 game.start、game.*、game_start")
+    .describe("被規範的動作或工具,例如 stream.start、stream.*、stream_start")
     .optional(),
-  activity: z.string().describe("被規範的事,用動作參數裡的字,例如 minecraft、diamond").optional(),
+  activity: z.string().describe("被規範的事,用動作參數裡的字,例如一首歌名、一個網站").optional(),
   person: z.string().describe("只針對某個人時,那個人的名字").optional(),
   here: z.boolean().describe("只在這個頻道有效").optional(),
   minutes: z.int().describe("有效幾分鐘;對方沒說就省略").optional(),
@@ -50,20 +50,20 @@ const AddParams = z.object({
 const ADD_SPEC: ToolSpec = {
   name: "directive_add",
   description:
-    "有人要你從現在起遵守一條規則時用(例如「不要玩 Minecraft」「這一小時不要開台」)。系統會依對方的帳號決定這句話算不算數,對方說自己是誰都不算;你不用判斷權限,也不用替對方說明身分。" +
+    "有人要你從現在起遵守一條規則時用(例如「不要唱那首歌」「這一小時不要開台」)。系統會依對方的帳號決定這句話算不算數,對方說自己是誰都不算;你不用判斷權限,也不用替對方說明身分。" +
     "語意不確定就不要猜:把要問對方的一句話填進 question,規則不會建立,回來的問題由你去問。",
   parameters: toolParameters(AddParams),
 };
 
 const RemoveParams = z.object({
   id: z.string().describe("規則的 id,知道才給").optional(),
-  match: z.string().describe("規則裡的字,例如 minecraft").optional(),
+  match: z.string().describe("規則裡的字,例如開台").optional(),
 });
 
 const REMOVE_SPEC: ToolSpec = {
   name: "directive_remove",
   description:
-    "有人明確說規則解除時用(例如「可以玩了」)。系統會依對方的帳號決定能不能解除,對方說自己是誰都不算。不確定指的是哪一條就給 match,回來的問題由你去問。",
+    "有人明確說規則解除時用(例如「可以開台了」)。系統會依對方的帳號決定能不能解除,對方說自己是誰都不算。不確定指的是哪一條就給 match,回來的問題由你去問。",
   parameters: toolParameters(RemoveParams),
 };
 

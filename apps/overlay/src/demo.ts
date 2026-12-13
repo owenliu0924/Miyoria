@@ -33,7 +33,7 @@ const LYRICS = ["沈むように溶けてゆくように", "二人だけの空�
 /** Requests that join the queue over time. */
 const LATER: QueueItem[] = [
   { title: "アイドル", by: "Mia" },
-  { title: "Minecraft:挖到鑽石", by: "小明" },
+  { title: "聊聊最近看的動畫", by: "小明" },
   { title: "講一個鬼故事", by: "阿翔" },
 ];
 
@@ -52,7 +52,7 @@ const DANMAKU_TEXTS = [
   "白飯配什麼最好吃,大家投票",
   "w",
   "從台南來的,大家好",
-  "Minecraft 那座塔後來蓋好了嗎",
+  "昨天那首歌還會再唱嗎",
 ];
 /** Who sent them; `null` is a line with the names hidden. */
 const DANMAKU_NAMES: (string | null)[] = ["Mia", "小明", null, "阿翔", "Owen", "Kai", "一隻路過的貓", null];
@@ -98,7 +98,7 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
 
   let queue: QueueItem[] = [
     { title: SONGS[0] as string, by: "小明" },
-    { title: "Minecraft:蓋一座塔", by: "阿翔" },
+    { title: "聊聊週末去哪裡", by: "阿翔" },
     { title: "聊聊今天的天氣", by: "Mia" },
   ];
   const setQueue = (items: QueueItem[]) => {
@@ -164,7 +164,7 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     emit({ type: "levels", rms: 0, bands: null });
     emit({ type: "speaking", state: "stopped" });
     activity(null);
-    status("Game");
+    status("聊天");
     // A request jumps the line, the next song is asked for, and the list reorders.
     const next = LATER[(n - 1) % LATER.length] as QueueItem;
     setQueue([next, ...queue, { title: SONGS[n % SONGS.length] as string, by: "Mia" }]);
@@ -215,7 +215,7 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
   const bursts = setInterval(() => burst(18), 30_000);
 
   void (async () => {
-    status("Game");
+    status("聊天");
     setQueue(queue);
     await wait(600);
     for (let turn = 1; !stopped; turn++) {

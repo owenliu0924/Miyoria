@@ -167,7 +167,7 @@ export type ExtGoalDeclIn = z.input<typeof ExtGoalDeclSchema>;
 /** An extension's task executor (`tasks.register`, `contributions.executor`). */
 export const ExtExecutorDeclSchema = z
   .object({
-    /** Display name (`Minecraft`). */
+    /** Display name. */
     name: z.string().min(1).max(EXT_LIMITS.EXECUTOR_NAME_MAX_LENGTH),
     goals: z.array(ExtGoalDeclSchema).max(EXT_LIMITS.EXECUTOR_GOALS_MAX).default([]),
     /** How to pick goals, appended to the goal-picking prompt. */

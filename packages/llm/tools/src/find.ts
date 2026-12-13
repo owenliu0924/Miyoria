@@ -78,7 +78,6 @@ const GROUP_WORDS: Readonly<Record<string, readonly string[]>> = {
   economy: ["金幣", "魚幣", "錢", "錢包", "商店", "經濟"],
   party: ["派對", "派對遊戲"],
   sing: ["唱歌", "歌", "點歌"],
-  game: ["遊戲"],
   stream: ["直播", "開台"],
   voice: ["語音"],
   memory: ["記憶", "回憶"],
@@ -180,13 +179,11 @@ const Params = z.object({
   query: z
     .string()
     .describe(
-      "想做的事或工具的關鍵字,中文或英文都可以,例如「檔案」「跑程式」「排程」「金幣」「game」",
+      "想做的事或工具的關鍵字,中文或英文都可以,例如「檔案」「跑程式」「排程」「金幣」「直播」",
     ),
   group: z
     .string()
-    .describe(
-      "只找某一類,例如 workspace、code、schedule、mcp、extension、economy、party、sing、game",
-    )
+    .describe("只找某一類,例如 workspace、code、schedule、mcp、extension、economy、party、sing")
     .optional(),
 });
 

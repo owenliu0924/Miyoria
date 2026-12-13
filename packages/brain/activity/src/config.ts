@@ -29,16 +29,10 @@ export const ActivityConfigSchema = z.object({
   voice_timeout_ms: z.number().int().positive().default(20_000),
   /** Leaving waits for the turn that asked to finish speaking, at most this long. */
   speech_wait_ms: z.number().int().nonnegative().default(30_000),
-  /** How long a game may take to start (the launch and world load included). */
-  game_timeout_ms: z.number().int().positive().default(300_000),
   /** A failed activity stays visible (`failed(reason)`) this long, or until the next request. */
   failed_hold_ms: z.number().int().nonnegative().default(120_000),
   /** How long a notice stays worth telling her. */
   notice_ttl_ms: z.number().int().positive().default(600_000),
-  /** How long a game the last run left open may take to be reachable again before it counts as closed. */
-  restore_grace_ms: z.number().int().positive().default(180_000),
-  /** How often such a game is looked for. */
-  restore_poll_ms: z.number().int().positive().default(5_000),
   /** How long an executor may take to accept a steer (a change of a running task's goal). */
   steer_timeout_ms: z.number().int().positive().default(10_000),
   /**

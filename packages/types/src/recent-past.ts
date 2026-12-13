@@ -53,8 +53,6 @@ export interface PlaceRef {
 export type JustNowKind =
   /** She sang, or started to. */
   | "song"
-  /** A game started or ended, a goal was reached. */
-  | "game"
   /** She joined or left voice, or who was there changed. */
   | "voice"
   | "stream"

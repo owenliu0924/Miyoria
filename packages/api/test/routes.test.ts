@@ -175,7 +175,7 @@ function catalog(): ExtensionCatalog {
       'entry = "index.mjs"',
     ].join("\n"),
   );
-  const granted = { tools: true, commands: false, events: ["game.*"], network: [], input: [] };
+  const granted = { tools: true, commands: false, events: ["song.*"], network: [], input: [] };
   return new ExtensionCatalog([
     { spec: { manifest, dir: "extensions/demo", granted }, enabled: true },
   ]);
@@ -792,7 +792,7 @@ describe("routes", () => {
     expect([ext?.id, ext?.name, ext?.version]).toEqual(["demo", "Demo", "0.2.1"]);
     expect(ext?.module).toBe("ext.demo");
     expect([ext?.enabled, ext?.state]).toEqual([true, "running"]);
-    expect(ext?.permissions).toEqual(["tools", "events:game.*"]);
+    expect(ext?.permissions).toEqual(["tools", "events:song.*"]);
 
     ext = await c.extensionAction("demo", "disable");
     expect([ext.enabled, ext.state]).toEqual([false, "disabled"]);
@@ -886,7 +886,7 @@ describe("routes", () => {
       vts: true,
       obs: true,
       scene: "Talk",
-      scenes: ["Talk", "Game"],
+      scenes: ["Talk", "Camera"],
       hotkeys: ["Wave", "Blush"],
       overlay_url: "http://127.0.0.1:7884/overlay/",
       obs_collection: "我的場景",
@@ -905,7 +905,7 @@ describe("routes", () => {
     const c = adminCalls(h.base, TOKEN);
     const stage = await c.stage();
     expect(stage.node).toBe("stage-pc");
-    expect(stage.scenes).toEqual(["Talk", "Game"]);
+    expect(stage.scenes).toEqual(["Talk", "Camera"]);
     expect(stage.expressions).toEqual(["Wave", "Blush"]);
     expect(stage.overlay_url).toBe("http://127.0.0.1:7884/overlay/");
     expect(stage.obs_warning).toBe("OBS 不在「Miyoria」這份場景集合上(現在是「我的場景」)");
@@ -931,26 +931,26 @@ describe("routes", () => {
       router: () => undefined,
       signal: new AbortController().signal,
     });
-    roles.observe(["Just Chatting", "Gameplay", "Bye"]);
+    roles.observe(["Just Chatting", "Browsing", "Bye"]);
     await roles.idle();
     h.sup.services.provide("stage.link", SceneRolesKey, roles);
     const c = adminCalls(h.base, TOKEN);
     const view = await c.sceneRoles();
-    expect(view.scenes).toEqual(["Just Chatting", "Gameplay", "Bye"]);
+    expect(view.scenes).toEqual(["Just Chatting", "Browsing", "Bye"]);
     expect(view.classified_by).toBe("heuristic");
-    expect(view.roles.find((r) => r.role === "game")).toMatchObject({
-      scene: "Gameplay",
+    expect(view.roles.find((r) => r.role === "browse")).toMatchObject({
+      scene: "Browsing",
       source: "auto",
     });
 
-    const set = await c.setSceneRole("chat", "Gameplay");
+    const set = await c.setSceneRole("chat", "Browsing");
     expect(set.roles.find((r) => r.role === "chat")).toMatchObject({
-      scene: "Gameplay",
+      scene: "Browsing",
       source: "panel",
       auto: "Just Chatting",
     });
     await audited(h, "stage.scene_role");
-    expect(await statusOf(c.setSceneRole("ending", "Gameplay")), "set in config").toBe(400);
+    expect(await statusOf(c.setSceneRole("ending", "Browsing")), "set in config").toBe(400);
     expect(await statusOf(c.setSceneRole("chat", "Nope"))).toBe(400);
     const cleared = await c.setSceneRole("chat", null);
     expect(cleared.roles.find((r) => r.role === "chat")?.source).toBe("auto");

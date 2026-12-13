@@ -15,7 +15,7 @@
 - [ ] 階段 5 剩下的:生圖卡等模型選定([design/v5-play.md](design/v5-play.md))
 - [x] 階段 6 很多地方(PR #96 到 #99,2026-11-22):profile、Space / Room、每個 Space 的設定、檔案網域、伺服器推送
 - [x] 階段 7 能做事的 agent(PR #123,2026-11-27):工作區、沙盒、瀏覽器、擴充工具、排程([design/v6-agent.md](design/v6-agent.md));沙盒還沒有機器
-- [ ] 階段 8 身體(她玩遊戲):設計在 [design/v6-body.md](design/v6-body.md),還沒開始;Minecraft 暫停,筆記在 [design/minecraft-findings.md](design/minecraft-findings.md)
+- [x] ~~階段 8 身體(她玩遊戲)~~:2026-12-12 整塊移除(Minecraft、Neuro、osu! 擴充和遊戲導演),留下的經驗在 [archive/games.md](archive/games.md);設計文件 [design/v6-body.md](design/v6-body.md) 留作歷史
 
 ## 歷史:V5 之前的階段清單
 
@@ -104,7 +104,7 @@
 ## Phase 5:擴充系統 + MCP
 
 - [x] `@miyoria/plugin-host/ext-host`:manifest、JSON-RPC over stdio、每個擴充是一個可啟停的 module、權限、熱重載(`miyoria ext dev`)
-- [x] `@miyoria/sdk`(TS):tools / commands / events / prompt / storage / game adapter
+- [x] `@miyoria/sdk`(TS):tools / commands / events / prompt / storage / game adapter(game adapter 於 2026-12-12 移除)
 - [x] `miyoria ext new / list / install / validate / dev`;範例 `extensions/examples/hello`
 - [x] `@miyoria/plugin-host/mcp`:MCP client(`@modelcontextprotocol/sdk`)、允許 / 禁止清單、權限、重連;可選唯讀 MCP server
 - [ ] WASM 擴充(可選)
@@ -124,6 +124,8 @@
 **完成條件**:她能以 VTuber 樣子開播,講話時嘴型、表情同步,讀直播聊天室並回應。
 
 ## Phase 7:遊戲
+
+> 2026-12-12:「她玩電子遊戲」這一整塊已移除(Game adapter 協定、Minecraft 模組和 adapter、遊戲導演、`/game start / stop / goal / status`、`[modules.game]`),程式不在了。下面是當時的清單,勾選狀態停在當時;留下的經驗見 [archive/games.md](archive/games.md)。唱歌、點歌佇列等不是遊戲的項目仍在。
 
 - [x] Game adapter 協定:`game = "<id>"` 的擴充擁有 `game.<id>.*` 命名空間
 - [x] `extensions/minecraft/mod`:Fabric 1.21.1 橋接模組(Baritone + 可選 AltoClef),`gradlew build` 通過
@@ -145,7 +147,7 @@
 - [x] 歌單在 Core 重開後還在(settings store),接回 worker 的工作
 - [ ] 實測:在真的 Discord 語音 + VTS + Go Live(`GOLIVE_AUDIO=true`)唱一首,含 `唱歌` 場景的影片同步、獨佔顯示卡的整段流程
 
-**完成條件**:她能直播玩 Minecraft,邊玩邊實況,觀眾可以點單、投票影響她的行動。(待實測)
+**完成條件**:她能直播玩 Minecraft,邊玩邊實況,觀眾可以點單、投票影響她的行動。(待實測;遊戲部分已於 2026-12-12 移除,沒有做到)
 
 ## Phase 8:強化與維運
 
@@ -177,10 +179,10 @@ Phase 0–8 先用 Rust 寫成原型(留在 git 歷史裡),之後整個改寫成
 - [x] 階段 3:ActivityManager(presence / broadcast / activity 狀態機、task id、notice)
 - [x] 階段 4:情緒與關係(遞減、互斥、一人一卡)
 - [x] 階段 5:計畫與日程(Appraise / Plan / Reflect、Goal agenda、日計畫)
-- [x] 階段 6:遊戲任務契約(task id + 原因碼)
+- [x] 階段 6:遊戲任務契約(task id + 原因碼)(遊戲部分於 2026-12-12 移除,任務契約本身還在)
 - [x] 回放測試(`tools/replay`)、面板的活動 / 帳本 / 情緒 / 目標 / prompt 檢視
 - [ ] 實測並對照 §4 的驗收指標(語音 p50 < 2.5 s、文字 p50 < 3 s、被叫開口率 > 70%、主動被擋率 < 20%)
-- [ ] Minecraft 換方法(另外討論)
+- [ ] ~~Minecraft 換方法(另外討論)~~(2026-12-12 Minecraft 已移除)
 - [ ] 決定中日雙語語音是否保留;speculative 生成;Silero VAD
 
 ## v4(程式已合進 `main`)
@@ -202,4 +204,4 @@ v4 新增的模組(設定見 `miyoria.example.toml`):
 
 ## 後續可以考慮
 
-更多遊戲 adapter、Telegram / LINE adapter、唱歌進階(和聲、即時翻唱、自己寫詞)、記憶視覺化、她自己寫日記 / 發社群貼文、影像理解(看觀眾貼的圖)、vLLM-Omni 的 WebSocket 文字串流輸入(邊生成邊合成)。
+Telegram / LINE adapter、唱歌進階(和聲、即時翻唱、自己寫詞)、記憶視覺化、她自己寫日記 / 發社群貼文、影像理解(看觀眾貼的圖)、vLLM-Omni 的 WebSocket 文字串流輸入(邊生成邊合成)。

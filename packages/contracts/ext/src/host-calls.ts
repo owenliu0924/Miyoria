@@ -17,7 +17,7 @@ export type ExtEventsTopicsParams = z.output<typeof ExtEventsTopicsParamsSchema>
  */
 export const ExtEventsPublishParamsSchema = z
   .object({
-    /** Dotted event type: `ext.<id>.<name>`, or `game.<game>.<name>` for a game adapter. */
+    /** Dotted event type: `ext.<id>.<name>`. */
     type: z.string(),
     /** The payload. */
     data: JsonValueSchema.default(null),

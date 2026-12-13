@@ -43,22 +43,10 @@ export interface LaunchSpec {
   secrets: Readonly<Record<string, string>>;
   runIn: "host" | "sandbox";
   /**
-   * The owner wrote `run_in` for it (not the default of its kind): a launcher that cannot put it
-   * there refuses instead of running it somewhere else. Missing: the default.
+   * The owner wrote `run_in` for it (not the default, `defaultRunIn`): a launcher that cannot put
+   * it there refuses instead of running it somewhere else. Missing: the default.
    */
   runInChosen?: boolean;
-  /**
-   * Why it may not run on this machine even when no sandbox takes it (a game adapter the owner
-   * did not allow here, `runPlacement`): with `runIn = "sandbox"`, a launcher that cannot put it
-   * in one refuses with this instead of running it here. Missing: it may run here.
-   */
-  hostDenied?: string;
-}
-
-/** The refusal of a launcher that would have had to run `spec` here against `hostDenied`. */
-export function hostDeniedError(spec: LaunchSpec, why: string): LaunchError | null {
-  if (spec.runIn === "host" || spec.hostDenied === undefined) return null;
-  return new LaunchError(`\`${spec.extension}\` does not start: ${spec.hostDenied}; ${why}`);
 }
 
 export interface ExtensionLauncher {
@@ -139,14 +127,11 @@ function childOf(child: ChildProcessWithoutNullStreams): ChildLike {
 
 /**
  * Today's way: a process on this machine, without a shell, with exactly `env` plus the granted
- * secrets. `runIn` is not looked at, there is nowhere else to run here, except that one with
- * `hostDenied` does not start at all.
+ * secrets. `runIn` is not looked at: there is nowhere else to run here.
  */
 export function localLauncher(platform: NodeJS.Platform = process.platform): ExtensionLauncher {
   const start = async (spec: LaunchSpec, signal: AbortSignal): Promise<ChildLike> => {
     if (signal.aborted) throw new LaunchError(`starting \`${spec.extension}\`: aborted`);
-    const denied = hostDeniedError(spec, "this install has no sandbox to run it in");
-    if (denied !== null) throw denied;
     const program = resolveProgram(spec.program, spec.env, platform);
     const shell = needsShell(program, platform);
     const child = spawn(

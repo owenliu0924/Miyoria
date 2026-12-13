@@ -23,7 +23,6 @@ const TASK_CAPABILITIES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/唱|歌|sing/i, ["sing.play"]],
   [/開台|開播|直播|stream/i, ["stream.start"]],
   [/語音|voice/i, ["voice.join"]],
-  [/麥塊|minecraft|我的世界|遊戲|game/i, ["game.start"]],
   [/私訊|\bdm\b/i, ["message.dm"]],
   [/表情|臉紅|愛心眼|expression/i, ["stage.expression"]],
   [/場景|scene/i, ["stage.scene"]],

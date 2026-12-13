@@ -264,12 +264,14 @@ describe("tools in the loop", () => {
     let ran = false;
     const guard: Guard = {
       checkCall: async ({ entry }) =>
-        entry.name === "play_game" ? refuse("directive", REFUSALS.directive) : ALLOW,
+        entry.name === "stream_start" ? refuse("directive", REFUSALS.directive) : ALLOW,
       checkLine: async () => ALLOW,
     };
-    const r = await rig([calls([{ name: "play_game" }]), say("主人說不行,那就不玩了")], { guard });
+    const r = await rig([calls([{ name: "stream_start" }]), say("主人說不行,那就不開了")], {
+      guard,
+    });
     r.tools.register(
-      fakeTool("play_game", "開始了", {
+      fakeTool("stream_start", "開始了", {
         effect: "act",
         call: () => {
           ran = true;
@@ -277,7 +279,7 @@ describe("tools in the loop", () => {
         },
       }),
     );
-    r.line("Owen", "@她 來玩 Minecraft");
+    r.line("Owen", "@她 開台吧");
     const result = await r.run();
     expect(ran).toBe(false);
     const tool = r.model.requests[1]?.messages.find((m) => m.role === "tool");
@@ -287,11 +289,11 @@ describe("tools in the loop", () => {
       expect.objectContaining({
         type: "refusal",
         what: "call",
-        name: "play_game",
+        name: "stream_start",
         code: "directive",
       }),
     );
-    expect(r.outlet.texts()).toEqual(["主人說不行,那就不玩了"]);
+    expect(r.outlet.texts()).toEqual(["主人說不行,那就不開了"]);
   });
 
   it("an unknown or unoffered tool is refused with the way to find it; find_tools adds it at the end", async () => {
@@ -830,8 +832,8 @@ describe("the kept screens", () => {
     });
     r.line("Owen", "@她 是不是身體的關係?");
     await r.run();
-    // Each refused line has the fixed one said in its place (the game decides how often it gives
-    // one); what she wrote is never sent, and the transcript has what was said.
+    // Each refused line has the fixed one said in its place (the party game decides how often it
+    // gives one); what she wrote is never sent, and the transcript has what was said.
     expect(r.outlet.texts()).toEqual(["很接近了喔", "很接近了!", "很接近了!"]);
     expect(promptText(r.model.requests[1])).toContain("有 2 行沒有送出去:說出了湯底的字");
     const said = r.transcript

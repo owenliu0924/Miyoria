@@ -24,7 +24,7 @@ function slowCore(publicSite = true) {
       if (path === "/api/auth/methods") return json({ token: true, discord: true });
       if (path === "/api/auth/session") return session;
       if (path === "/api/public/status" && publicSite) {
-        return json({ state: "idle", live: false, in_voice: false, game: null, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
+        return json({ state: "idle", live: false, in_voice: false, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
       }
       if (path === "/api/public/songs") return json({ playing: null, upcoming: [], recent: [] });
       return json({ error: "missing or invalid bearer token" }, 401);

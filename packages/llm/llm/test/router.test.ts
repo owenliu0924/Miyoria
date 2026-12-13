@@ -447,14 +447,14 @@ describe("LlmRouter metrics", () => {
         pricing: new Map([["a:m", pricing({ input_per_mtok: 1, output_per_mtok: 2 })]]),
       },
     );
-    const stream = await r.stream("game", req());
+    const stream = await r.stream("vision", req());
     expect(stream.model).toBe("a:m");
     expect((await collectResponse(stream)).text).toBe("hi");
     // 100 ms to the headers, the tool call delta, then the reasoning delta.
     expect(stream.firstTokenMs).toBe(200);
 
     const m = llmMetrics(registry);
-    const labels = { model: "a:m", purpose: "game" };
+    const labels = { model: "a:m", purpose: "vision" };
     expect(m.calls.get(labels)).toBe(1);
     expect(m.tokens.get({ ...labels, type: "prompt" })).toBe(1000);
     expect(m.tokens.get({ ...labels, type: "completion" })).toBe(200);
@@ -464,9 +464,9 @@ describe("LlmRouter metrics", () => {
     );
     const text = registry.render();
     expect(text).toContain(
-      'miyoria_llm_first_token_seconds_bucket{model="a:m",purpose="game",le="0.25"} 1',
+      'miyoria_llm_first_token_seconds_bucket{model="a:m",purpose="vision",le="0.25"} 1',
     );
-    expect(text).toContain('miyoria_llm_first_token_seconds_sum{model="a:m",purpose="game"} 0.2');
+    expect(text).toContain('miyoria_llm_first_token_seconds_sum{model="a:m",purpose="vision"} 0.2');
   });
 
   it("first token of a fallback includes the failed model for the caller, not the histogram", async () => {

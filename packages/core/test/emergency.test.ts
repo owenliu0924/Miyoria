@@ -49,25 +49,6 @@ const VOICE: ContextKey = { platform: "discord", scope: GUILD, channel: "vc1", k
 /** The schema of a capability that takes anything (this package has no `zod` of its own). */
 const noArgs = { safeParse: (data: unknown) => ({ success: true, data }) } as never;
 
-/** What the bus would say once a capability had its effect. */
-class World implements Module {
-  readonly manifest = defineManifest("world.fake", "fake world");
-  ctx: ModuleContext | null = null;
-
-  async start(ctx: ModuleContext): Promise<void> {
-    this.ctx = ctx;
-  }
-
-  session(state: "started" | "stopped"): void {
-    this.ctx?.publish(Events.GameDirectorSession, {
-      state,
-      game: "minecraft",
-      game_name: "Minecraft",
-      context: { ...VOICE },
-    });
-  }
-}
-
 class Tts implements TtsProvider {
   readonly name = "fake-tts";
 
@@ -114,7 +95,6 @@ async function serve(node: Node, answerLeave = true): Promise<string[]> {
 }
 
 async function rig() {
-  const world = new World();
   const ran: string[] = [];
   const h = await Harness.start(
     {},
@@ -122,7 +102,6 @@ async function rig() {
       [new CommandsModule({ owners: ["discord:1"] }), null],
       [new ActionsModule("DeepSeek-chan"), { emergency_step_ms: 1000 }],
       [new ActivityModule(), null],
-      [world, null],
       [new FakeSpeech(), null],
       [new SchedulerModule(), null],
       [new VoiceModule("deepseek-chan", deepseekVoice()), { barge_in: "ignore" }],
@@ -135,14 +114,13 @@ async function rig() {
       services.provide("app", MouthKey, { owns: () => true, say: async () => undefined });
       registry.register(
         defineCapability({
-          name: "game.stop",
-          summary: "stops the game",
+          name: "stage.wave",
+          summary: "waves at the camera",
           risk: "low",
           args: noArgs,
           permission: null,
           async execute() {
-            ran.push("game.stop");
-            world.session("stopped");
+            ran.push("stage.wave");
             return "ok";
           },
         }),
@@ -161,14 +139,13 @@ async function rig() {
   const link = h.link();
   await waitUntil(() => link.participants(GUILD).length === 1);
   node.sendJson({ type: "golive", guild: GUILD, state: "live" });
-  world.session("started");
   const manager = h.services.require(ActivityManagerKey);
   await waitUntil(() => {
     const s = manager.snapshot();
-    return s.presence.type === "in" && s.broadcast.type !== "off" && s.activity.type === "game";
+    return s.presence.type === "in" && s.broadcast.type !== "off";
   });
   const registry = h.services.require(ActuatorRegistryKey);
-  return { h, world, ran, node, manager, registry };
+  return { h, ran, node, manager, registry };
 }
 
 const lane = voiceLane("discord", GUILD);
@@ -176,7 +153,7 @@ const line = (text: string, turn = newId()) =>
   newAction(lane, "direct", { type: "speak", context: VOICE, text, emotion: null }, { turn });
 
 describe("the stop, for real", () => {
-  it("cuts her off mid-sentence, drops what was queued, and ends stream, voice and game", async () => {
+  it("cuts her off mid-sentence, drops what was queued, and ends stream and voice", async () => {
     const { h, node, registry, manager, ran } = await rig();
     const actions = h.services.require(ActionSinkKey);
     await actions.submit(line("第一句說很久"));
@@ -195,27 +172,26 @@ describe("the stop, for real", () => {
       ["song", true],
       ["stream", true],
       ["voice", true],
-      ["game", true],
     ]);
-    expect(ran).toEqual(["game.stop"]);
+    expect(ran).toEqual([]);
     const snapshot = manager.snapshot();
     expect(snapshot.broadcast.type).toBe("off");
     expect(snapshot.presence.type).toBe("none");
-    expect(snapshot.activity.type).not.toBe("game");
     expect(registry.emergency.last).toBe(report);
   });
 
   it("the tools she would use herself are refused while it is on; the panel's are not", async () => {
-    const { registry } = await rig();
+    const { registry, ran } = await rig();
     await registry.setPaused(true);
-    const request = { capability: "game.stop", args: {}, why: null, turn: null };
+    const request = { capability: "stage.wave", args: {}, why: null, turn: null };
     const hers = await registry.invoke({ ...request, principal: Principals.self(VOICE) });
     expect(hers).toMatchObject({ status: "denied", decision: { stage: "pause" } });
     const panel = await registry.invoke({ ...request, principal: Principals.panel("test") });
     expect(panel.status).toBe("done");
+    expect(ran).toEqual(["stage.wave"]);
   });
 
-  it("a step that fails is told, the game still stops", async () => {
+  it("a step that fails is told, and the stop holds", async () => {
     const { registry, manager, node } = await rig();
     const [report] = await Promise.all([
       registry.emergency.stop("panel:test", "test"),
@@ -226,8 +202,7 @@ describe("the stop, for real", () => {
       ok: false,
       detail: expect.stringContaining("逾時"),
     });
-    expect(report.steps.find((s) => s.step === "game")?.ok).toBe(true);
-    expect(manager.snapshot().activity.type).not.toBe("game");
+    expect(manager.snapshot().broadcast.type).toBe("off");
     expect(registry.paused).toBe(true);
   });
 

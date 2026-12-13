@@ -1,10 +1,10 @@
-// What other modules ask her to say, on the new runner: the Arbiter's `ImpulseHost` (a game's
-// narration, a song's announcement, a notice).
+// What other modules ask her to say, on the new runner: the Arbiter's `ImpulseHost` (a song's
+// announcement, a notice, something that happened in the world).
 //
 // The Arbiter still decides whether and when: its floors, the Floor's claims, and retrying a
 // place that is busy, most urgent first. What it admits is a run of the place's lane, as the turn
-// the Arbiter books: the voice channel she is in when it is news of hers (a game, a song, a
-// notice) and she is in voice on that server, else the place it names. The lane starts it at once
+// the Arbiter books: the voice channel she is in when it is news of hers (a song, a notice) and
+// she is in voice on that server, else the place it names. The lane starts it at once
 // or answers `busy` (never queued behind a run), as the old coordinator did; a claim that cuts
 // into her speech there does so first (`Agent.yieldTo`, the Floor's interrupt level). What expires
 // within seconds (a song's opening, which the song does not wait for) cannot wait for the
@@ -71,7 +71,7 @@ export class ImpulseDesk implements ImpulseHost {
     const target = impulse.target.context;
     if (target === null) return refused("denied", "沒有地方可以說");
     const source = impulse.source;
-    const hers = source === "game" || source === "song" || source === "notice";
+    const hers = source === "song" || source === "notice";
     const context = hers ? agent.ownLinesContext(target) : target;
     if (context.kind === "voice" && !agent.inVoice(context)) {
       return refused("denied", "不在那個語音頻道");
@@ -82,11 +82,9 @@ export class ImpulseDesk implements ImpulseHost {
     const wake = (): Wake | null => {
       if (source === "notice") return this.#notices(context);
       const what =
-        source === "game"
-          ? ADMITTED_NOTES.game(hint)
-          : source === "song"
-            ? ADMITTED_NOTES.song(hint)
-            : ADMITTED_NOTES.other(hint === "" ? impulse.why : hint);
+        source === "song"
+          ? ADMITTED_NOTES.song(hint)
+          : ADMITTED_NOTES.other(hint === "" ? impulse.why : hint);
       return what.trim() === "" ? null : { kind: "world", what, claim };
     };
     const turn = newId();

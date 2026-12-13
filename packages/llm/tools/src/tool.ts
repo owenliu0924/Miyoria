@@ -19,8 +19,8 @@ export interface ToolContext {
   /** Author of the message that triggered the turn. */
   account: AccountRef;
   /**
-   * On whose behalf the call runs: `user` (the author asked) in reactive turns, `director` for
-   * the game director. Capability tools pass it to the gate.
+   * On whose behalf the call runs: `user` (the author asked) in reactive turns, `director` (kept
+   * for old rows, nothing runs on it now). Capability tools pass it to the gate.
    */
   principal: Principal;
   /**

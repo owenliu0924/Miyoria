@@ -272,6 +272,6 @@ cache another module's service across its restarts.
 Biome (`biome.json`): 2-space indent, 100 columns, double quotes, trailing commas, organized
 imports, recommended rules plus `noExplicitAny`, `useImportType`, `noFloatingPromises`. Run
 `pnpm format` before committing. The packages that were written before the rest of the TS workspace (`apps/panel`,
-`apps/overlay`, `apps/voice-node`, `packages/sdk`, `extensions/minecraft/adapter`,
+`apps/overlay`, `apps/voice-node`, `packages/sdk`,
 `extensions/examples/hello`) are lint-only with their
 current violations switched off (see the override); new packages get the full rules.

@@ -1,7 +1,7 @@
 // Her life of her own (docs/design/v4-plan.md §8.1, §8.2): the things she can do when nobody
 // needs her, each tied to a capability, and who decides which one fits now.
 //
-// 2026-11-10: the owner's complaint was that she only plays games or sings and "is not
+// 2026-11-10: the owner's complaint was that she only sings and "is not
 // autonomous". The cause (§2.8) was that her wants led nowhere else: `explore` had no capability
 // at all, and nothing pushed her to the web, a diary or code. Every row here names the
 // capabilities that do it; a row whose capability is not registered (the party games, the
@@ -40,7 +40,7 @@ export interface LifeActivity {
   hours: readonly [number, number] | null;
   /** The least energy it takes (0..1). */
   minEnergy: number;
-  /** At most this share of her waking day (`[modules.mind] game_share` replaces it for games). */
+  /** At most this share of her waking day. */
   share: number;
   /** At most this many times a day; `null`: no count. */
   perDay: number | null;
@@ -136,22 +136,6 @@ export const LIFE_ACTIVITIES: readonly LifeActivity[] = [
     perDay: 3,
     cooldownMins: 120,
     actMinutes: 10,
-    generic: true,
-  },
-  {
-    id: "game",
-    label: "玩遊戲",
-    does: "Minecraft,之後的 osu 和其他",
-    leaves: "精華片段;遊戲裡的進度",
-    capabilities: ["game.start"],
-    wants: ["play"],
-    people: "any",
-    hours: null,
-    minEnergy: 0.25,
-    share: 0.35,
-    perDay: null,
-    cooldownMins: 30,
-    actMinutes: 30,
     generic: true,
   },
   {
@@ -275,13 +259,11 @@ export interface LifeSituation {
   done: ReadonlyMap<LifeActivityId, LifeTally>;
   /** How long she has been up today, minutes. */
   awakeMinutes: number;
-  /** `[modules.mind] game_share`. */
-  gameShare: number;
   /** Why she may not use `capability` on her own now (owner rules, holds), `null`: she may. */
   held(capability: string): string | null;
   /** The LLM budget is `ok` (else nothing optional is suggested). */
   budgetOk: boolean;
-  /** What she is doing now (`game`, `singing`, `browse`), `null`: nothing in particular. */
+  /** What she is doing now (`singing`, `browse`), `null`: nothing in particular. */
   doing: string | null;
 }
 
@@ -305,8 +287,8 @@ function inHours(hours: readonly [number, number] | null, hour: number): boolean
 }
 
 /** The share of her day a row may take. */
-export function shareOf(activity: LifeActivity, gameShare: number): number {
-  return activity.id === "game" ? gameShare : activity.share;
+export function shareOf(activity: LifeActivity): number {
+  return activity.share;
 }
 
 function hm(minutes: number): string {
@@ -318,18 +300,17 @@ function hm(minutes: number): string {
 
 /**
  * Why she has had enough of `activity` today (share of her waking day, times a day), `null`: she
- * has not. The variety rule of §8.2, games capped hardest.
+ * has not. The variety rule of §8.2.
  */
 export function overShare(
   activity: LifeActivity,
   tally: LifeTally,
   awakeMinutes: number,
-  gameShare: number,
 ): string | null {
   if (activity.perDay !== null && tally.count >= activity.perDay) {
     return `今天已經${activity.label} ${tally.count} 次了`;
   }
-  const share = shareOf(activity, gameShare);
+  const share = shareOf(activity);
   if (share >= 1) return null;
   const allowed = Math.max(awakeMinutes, 60) * share;
   if (tally.minutes >= allowed) {
@@ -354,12 +335,9 @@ export function unfit(
     return { reason: "沒有人在" };
   }
   if (activity.people === "group" && s.voicePeople < 2) return { reason: "語音裡不到兩個人" };
-  if (activity.id === "game" && s.doing === "game") return { reason: "已經在玩了" };
-  if (activity.id === "practice" && (s.doing === "singing" || s.doing === "game")) {
-    return { reason: "GPU 在忙" };
-  }
+  if (activity.id === "practice" && s.doing === "singing") return { reason: "GPU 在忙" };
   const tally = s.done.get(activity.id) ?? NO_TALLY;
-  const over = overShare(activity, tally, s.awakeMinutes, s.gameShare);
+  const over = overShare(activity, tally, s.awakeMinutes);
   if (over !== null) return { reason: over };
   if (tally.last !== null && s.now - tally.last < activity.cooldownMins * 60_000) {
     return { reason: "剛做過" };
@@ -371,7 +349,7 @@ export function unfit(
 function fitOf(activity: LifeActivity, s: LifeSituation): { fit: number; why: string } {
   const tally = s.done.get(activity.id) ?? NO_TALLY;
   if (tally.count === 0) return { fit: 1, why: "今天還沒做過" };
-  const share = shareOf(activity, s.gameShare);
+  const share = shareOf(activity);
   const used = share >= 1 ? 0 : tally.minutes / (Math.max(s.awakeMinutes, 60) * share);
   return {
     fit: round2(Math.max(0.2, 0.8 * (1 - used))),

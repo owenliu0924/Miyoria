@@ -66,7 +66,7 @@ describe("audit entries", () => {
   it("are typed after their action, a command's words joined by dots", () => {
     expect(auditType("module.disable")).toBe("audit.module.disable");
     expect(auditType("admin memory wipe")).toBe("audit.admin.memory.wipe");
-    expect(auditType("  gate.game.act ")).toBe("audit.gate.game.act");
+    expect(auditType("  gate.stream.start ")).toBe("audit.gate.stream.start");
     expect(auditType("a..b")).toBe("audit.a.b");
     expect(auditType("")).toBe("audit.unnamed");
   });

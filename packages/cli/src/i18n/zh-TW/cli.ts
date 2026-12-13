@@ -198,7 +198,6 @@ export const cli: typeof en = {
       help: "更新 Miyoria：pull、安裝相依套件、重建有變更的部分，並逐一重新啟動有變更的服務",
       noPull: "不執行 git pull",
       force: "無論是否有變更，全部重建",
-      skipMod: "不建置也不安裝 Minecraft mod",
       dryRun: "只列出將執行的動作，不實際執行",
       noRestart: "同步環境，但不重新啟動任何服務",
     },

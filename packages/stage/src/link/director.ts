@@ -1,7 +1,7 @@
 // The scene director: switches OBS to the scene of her current situation.
 //
 //   going live           → starting (for `starting_ms`), then chat
-//   a game starts        → game;  the game stops → chat
+//   she reads the web    → browse;  she stops → chat
 //   live, nobody talking for `brb_after_ms`, or she left voice → brb (back when it ends)
 //   she sings a song     → sing (its video plays there); the song ends → back to the scene
 //                          before it, unless her situation changed meanwhile (then what fits)
@@ -11,10 +11,10 @@
 // Which scene fits is a pure function (`scene-rule.ts`): f(presence, broadcast, activity, her
 // override) plus the few windows only the stage knows. With the ActivityManager the director
 // reads her situation from its snapshot (`onSnapshot`), the one copy everyone else reads too;
-// without it, from the bus events as before (`onGoLive`, `onGame`, `onVoice`, `onSong`).
+// without it, from the bus events as before (`onGoLive`, `onVoice`, `onSong`).
 //
 // A role without a scene is skipped for the next one that fits (going live without a starting
-// scene goes to chat, or stays on the game scene while she plays).
+// scene goes to chat, or to the browse scene while she reads the web).
 //
 // It only reacts to changes (it never "corrects" the scene at boot), coalesces changes within
 // `debounce_ms`, keeps `min_switch_ms` between switches and stays out of the way for
@@ -85,7 +85,7 @@ export class SceneDirector implements StreamCurtain, SceneRule {
   #obsStreaming = false;
   readonly #voices = new Set<string>();
 
-  /** Bumped when her situation changes (a game, going live or off); see `onSong`. */
+  /** Bumped when her situation changes (browsing, going live or off); see `onSong`. */
   #situation = 0;
   /** When the song started: the scene shown and the situation. */
   #beforeSong: { scene: string | null; situation: number } | null = null;
@@ -213,12 +213,6 @@ export class SceneDirector implements StreamCurtain, SceneRule {
     if (first && this.desired()?.urgent === true) this.#schedule(true);
   }
 
-  /** A game session started or stopped (`game`: its id, for a scene of its own). */
-  onGame(playing: boolean, game: string | null = null): void {
-    if (this.#managed) return;
-    this.#apply({ ...this.#facts, playing, game: playing ? game : null });
-  }
-
   /** Her voice node joined (`true`) or left (`false`) voice channel `id`. */
   onVoice(id: string, joined: boolean): void {
     if (this.#managed) return;
@@ -262,11 +256,7 @@ export class SceneDirector implements StreamCurtain, SceneRule {
     const prev = this.#facts;
     this.#facts = next;
     if (prev.live !== next.live) this.#liveChanged(next.live);
-    if (
-      prev.playing !== next.playing ||
-      prev.game !== next.game ||
-      prev.browsing !== next.browsing
-    ) {
+    if (prev.browsing !== next.browsing) {
       this.#situation += 1;
       this.#memory.returnTo = null;
       this.#memory.ended = false;
@@ -469,7 +459,7 @@ export class SceneDirector implements StreamCurtain, SceneRule {
       const after = this.#config.brb_after_ms;
       if (
         after > 0 &&
-        !this.#facts.playing &&
+        !this.#facts.browsing &&
         !away(this.#facts, this.#memory, this.#config, now)
       ) {
         times.push(this.#memory.lastActivity + after);

@@ -757,7 +757,7 @@ describe("identity v3 (members who acted) on a v2 database", () => {
         type: "facts.observation",
         at: 600,
         space: "s2",
-        data: { origin: { topic: "game.x", event: { data: { participants: [] } } } },
+        data: { origin: { topic: "ext.x", event: { data: { participants: [] } } } },
       });
 
       const before = counts(db);

@@ -1,5 +1,5 @@
 // A fake outside world for the manager: capabilities that change it and publish what the real
-// modules publish (`voice.joined`, `voice.golive`, `stage.status`, `game.director.session`), with
+// modules publish (`voice.joined`, `voice.golive`, `stage.status`), with
 // knobs for slow and failing steps.
 
 import type { ActionResult } from "@miyoria/gate/actions";
@@ -40,8 +40,6 @@ export const tick = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
 export interface FakeOptions {
   /** Delay of each world reaction (ms). */
   latency?: number;
-  /** `game.start` takes this long (the launch). */
-  launchMs?: number;
   obs?: boolean;
   stage?: boolean;
   config?: Partial<ActivityConfig>;
@@ -52,7 +50,6 @@ export class FakeWorld implements ActivityPort {
   readonly events: PublishedEvent[] = [];
   readonly service: ActivityService;
   latency: number;
-  launchMs: number;
   /** Fail the next call of these capabilities with this error. */
   readonly failNext = new Map<string, Error>();
   /** Go Live reports `failed` instead of `live`. */
@@ -63,8 +60,6 @@ export class FakeWorld implements ActivityPort {
   liveNeedsObs = false;
   /** Go Live stays `starting`, whatever OBS does. */
   goliveHangs = false;
-  /** The director publishes `game.director.session` when a game starts. */
-  sessionEvent = true;
   /** Capabilities that are not registered. */
   readonly missing = new Set<string>();
   /** Run primary steps through the routed call's executor (router tests). */
@@ -82,14 +77,10 @@ export class FakeWorld implements ActivityPort {
   readonly calledAt = new Map<string, number>();
   obs: boolean;
   stage: boolean;
-  session: string | null = null;
   scene: string | null = null;
-  /** Started game sessions (to catch double starts). */
-  starts = 0;
 
   constructor(options: FakeOptions = {}) {
     this.latency = options.latency ?? 5;
-    this.launchMs = options.launchMs ?? 20;
     this.obs = options.obs ?? true;
     this.stage = options.stage ?? true;
     this.service = new ActivityService({
@@ -250,66 +241,9 @@ export class FakeWorld implements ActivityPort {
         this.scene = String(args.name ?? args.role ?? "?");
         return { text: `switched to ${this.scene}`, data: null };
       }
-      case "game.start": {
-        const game = String(args.game);
-        if (this.session !== null)
-          throw Object.assign(new Error(`已經在玩 ${this.session}`), { name: "GameError" });
-        await new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(resolve, this.launchMs);
-          call.signal.addEventListener(
-            "abort",
-            () => {
-              clearTimeout(timer);
-              reject(call.signal.reason);
-            },
-            { once: true },
-          );
-        });
-        this.session = game;
-        this.starts += 1;
-        if (this.sessionEvent)
-          this.emit(Events.GameDirectorSession, {
-            state: "started",
-            game,
-            game_name: game === "minecraft" ? "Minecraft" : game,
-            context: null,
-          });
-        return {
-          text: `她開始玩 ${game} 了`,
-          data: {
-            session: {
-              game,
-              game_name: game === "minecraft" ? "Minecraft" : game,
-              context: null,
-            },
-          },
-        };
-      }
-      case "game.stop": {
-        const game = this.session;
-        if (game === null)
-          throw Object.assign(new Error("她目前沒有在玩遊戲。"), { name: "GameError" });
-        this.session = null;
-        this.emit(Events.GameDirectorSession, { state: "stopped", game, game_name: game });
-        return { text: `她已停止玩 ${game}。`, data: null };
-      }
       default:
         throw new StepError("precondition", `unknown capability ${call.capability}`);
     }
-  }
-
-  /** The game disconnects on its own (the director ends the session). */
-  disconnect(): void {
-    const game = this.session;
-    if (game === null) return;
-    this.session = null;
-    this.emit(Events.GameDirectorSession, {
-      state: "stopped",
-      game,
-      game_name: "Minecraft",
-      reason: "遊戲斷線了",
-      code: "disconnected",
-    });
   }
 
   transition(

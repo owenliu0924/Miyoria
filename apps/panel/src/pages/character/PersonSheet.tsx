@@ -104,7 +104,7 @@ export function RelationshipEditor({ profile }: { profile: PersonProfile }) {
           <Input id={`${id}-call`} value={shown.callName} placeholder={profile.person.display_name} onChange={(e) => change("callName", e.target.value)} />
         </Field>
         <Field label="標籤" htmlFor={`${id}-tags`}>
-          <Input id={`${id}-tags`} value={shown.tags} placeholder="常客, Minecraft" onChange={(e) => change("tags", e.target.value)} />
+          <Input id={`${id}-tags`} value={shown.tags} placeholder="常客, 愛聽歌" onChange={(e) => change("tags", e.target.value)} />
         </Field>
       </div>
       {TEXTS.map((t) => (

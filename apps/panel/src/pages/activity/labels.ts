@@ -5,7 +5,6 @@ export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
   idle: "閒著",
   chatting: "聊天",
   singing: "唱歌",
-  game: "玩遊戲",
   browse: "逛網站",
 };
 
@@ -125,6 +124,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   agenda: "目標",
   followup: "跟進",
   notice: "通知",
+  // Kept for old ledger rows.
   game: "遊戲旁白",
   song: "歌",
   world: "周遭變化",

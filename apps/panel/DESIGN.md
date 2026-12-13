@@ -174,7 +174,7 @@ Navigation is four levels, each visible at once:
 - Page: `Page` is the content surface, 28 px padding (16 px on phones), `--stage-gap` (32 px)
   between blocks. `Page rail={...}` adds the right rail (19.5 rem, under the content below 1180 px).
   A rail holds things to act on, and only pages with real content for it have one: 總覽 (needs
-  attention, voice, say, spend, modules), 直播 (voice, say, game, channel levels). Rail blocks are
+  attention, voice, say, spend, modules), 直播 (voice, say, channel levels). Rail blocks are
   split by hairlines.
 - Rows: hairlines, `--row-y` vertical padding, no horizontal inset, so rows align with block titles.
 - Chart blocks (`ChartBlock`): title 13 muted, headline value 24 semibold with its unit and one
@@ -501,8 +501,8 @@ through `useAdminSpace`). Icons: lucide 16 px.
 data. Charts: a skeleton at the chart's height → one line ("這個 Core 還沒有趨勢資料") →
 plot; refetches keep the previous render. Mutations report through Sonner; dialogs close only
 on success. Disabled controls say why in a tooltip (read-only account, OBS/VTS not connected,
-she is not in voice). Disruptive controls confirm (stop streaming, leave voice, Go Live, stop
-the game, cancel every song); routine ones act at once (scene, expression, queue order,
+she is not in voice). Disruptive controls confirm (stop streaming, leave voice, Go Live,
+cancel every song); routine ones act at once (scene, expression, queue order,
 mute a channel), and so does 緊急停止.
 
 ## Motion

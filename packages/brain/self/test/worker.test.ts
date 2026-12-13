@@ -198,7 +198,6 @@ describe("the worker", () => {
       ["share", "say", "files"],
       ["buy_item", "spend", "economy"],
       ["voice_join", "act", "voice"],
-      ["game_start", "act", "game"],
       ["stream_start", "act", "stream"],
       ["channel_activeness", "act", "chat"],
       ["remind_me", "act", "schedule"],

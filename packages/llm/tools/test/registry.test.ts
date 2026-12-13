@@ -199,7 +199,6 @@ const CATALOG: ToolListing[] = [
   ["sing_start", "唱一首已經準備好的歌(在你所在的語音頻道)。", "sing", "act"],
   ["sing_request", "準備一首歌給你唱,有人點歌的時候用。", "sing", "act"],
   ["party_start", "在語音頻道開一場派對遊戲,你當主持人。", "party", "act"],
-  ["game_start", "開始玩遊戲(例如 Minecraft)。", "game", "act"],
   ["stream_start", "開直播 / 開台:在語音頻道 Go Live。", "stream", "act"],
   ["recall", "在你的長期記憶裡搜尋回憶。", "memory", "read"],
 ].map(([name, description, group, effect]) => ({
@@ -233,15 +232,13 @@ describe("searching tools", () => {
     expect(names("sing")).toEqual(["sing_request", "sing_start"]);
     expect(names("economy")).toEqual(["check_coins", "give_coins", "place_bet"]);
     expect(names("派對遊戲")[0]).toBe("party_start");
-    // 「遊戲」 is in the party tool's description too, but far behind the game group.
-    expect(names("想玩遊戲")).toEqual(["game_start"]);
-    expect(names("遊戲")).toEqual(["game_start"]);
+    expect(names("想玩遊戲")).toEqual(["party_start"]);
+    expect(names("遊戲")).toEqual(["party_start"]);
     expect(names("直播")).toEqual(["stream_start"]);
     // No description here has 「唱歌」 as one word: the group's words and the two characters do.
     expect(names("唱歌")).toEqual(["sing_request", "sing_start"]);
     // One character of a word is not a match.
     expect(names("歌手")).toEqual([]);
-    expect(names("START game")[0]).toBe("game_start");
   });
 
   it("never returns an always-on tool, stays in the group and within the limit", () => {
@@ -347,7 +344,7 @@ describe("find_tools", () => {
   it("names the groups when nothing matches, and loads nothing", async () => {
     const reg = registry();
     const none = await reg.run(FIND_TOOLS, ctx(), { query: "qwerty" });
-    expect(none.text).toBe("沒有找到符合的工具。可以找的類別:economy、game、party、sing、stream");
+    expect(none.text).toBe("沒有找到符合的工具。可以找的類別:economy、party、sing、stream");
     expect((await reg.run(FIND_TOOLS, ctx(), {})).text).toContain("query");
     expect(reg.loaded.loaded(SESSION)).toEqual([]);
   });

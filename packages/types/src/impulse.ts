@@ -1,7 +1,7 @@
 // Building impulses, and the seam between the Arbiter and whoever opens her turns.
 //
 // * `newImpulse`: the one way sources build an `Impulse` (arbiter.ts). Speak impulses carry the
-//   legacy initiative reason (`song_start`, `game`, `action_result`, ...) in `args.reason`, so
+//   legacy initiative reason (`song_start`, `action_result`, ...) in `args.reason`, so
 //   the turn she opens reads the same as an `agent.initiative` turn did.
 // * `ImpulseHost` (provided by the agent): the Arbiter asks it for the conversation facts its
 //   floors need (channel level, whether she is there, when she last spoke) and hands it every
@@ -37,8 +37,8 @@ export interface ImpulseInput {
   capability?: string | null;
   args?: JsonObject;
   /**
-   * Default: `request` for songs, notices, followups and game commentary (someone waits for
-   * it or it belongs to what is going on), `initiative` for her own wishes and greetings.
+   * Default: `request` for songs, notices and followups (someone waits for it or it belongs to
+   * what is going on), `initiative` for her own wishes and greetings.
    */
   priority?: Priority;
   /** How long it stays meaningful (ms from `now`). */
@@ -68,7 +68,6 @@ export function defaultImpulsePriority(source: ImpulseSource): Priority {
     case "notice":
     case "followup":
     case "song":
-    case "game":
       return "request";
     case "plan":
     case "agenda":
@@ -126,8 +125,6 @@ export function claimOf(impulse: Impulse): FloorClaimKind {
       return "result";
     case "followup":
       return impulseReason(impulse) === "followup" ? "wish" : "result";
-    case "game":
-      return (impulse.attention ?? null) === null ? "urgent" : "notable";
     case "world":
       return "notable";
     case "plan":

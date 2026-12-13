@@ -73,7 +73,7 @@ describe("reasoning levels", () => {
     expect(r.reasoningFor("chat", request())).toBe("off");
     expect(r.reasoningFor("review", request())).toBe("medium");
     expect(r.reasoningFor("reflect", request())).toBe("high");
-    expect(r.reasoningFor("game", request())).toBe("off");
+    expect(r.reasoningFor("vision", request())).toBe("off");
   });
 
   it("config_section_parses_levels", () => {

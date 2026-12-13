@@ -1,10 +1,10 @@
 // What she is doing (docs/design/v5-contracts.md §3, K12a): the ActivityManager's whole body state
-// on every change, the lifecycle of each transition task it runs, and how a game session the last
-// run left open was settled. Each type is the bus topic it is published on, and its payload is that
-// event's data.
+// on every change and the lifecycle of each transition task it runs. Each type is the bus topic it
+// is published on, and its payload is that event's data. (`activity.restore`, how a game session
+// the last run left open was settled, went with the games in 2026-12: docs/archive/games.md.)
 //
-// Kept 90 days (`short`). The snapshot and the restore are her own state (`self`); a transition
-// task was asked for somewhere, so the session decides.
+// Kept 90 days (`short`). The snapshot is her own state (`self`); a transition task was asked for
+// somewhere, so the session decides.
 
 import { z } from "zod";
 import {
@@ -24,7 +24,7 @@ export const ActivityResourceSchema = z
 
 /** What she can be busy with besides nothing. */
 export const BusyActivityTypeSchema = z
-  .enum(["chatting", "singing", "game", "browse"])
+  .enum(["chatting", "singing", "browse"])
   .meta({ id: "EventsBusyActivityType" });
 
 export const ActivityPhaseSchema = z
@@ -86,7 +86,7 @@ export const HerActivitySchema = z
     z.object({ type: z.literal("idle"), since: TimestampSchema }),
     z.object({
       type: BusyActivityTypeSchema,
-      /** The song, the game (`minecraft`) or the site she reads; `null` for `chatting`. */
+      /** The song or the site she reads; `null` for `chatting`. */
       target: z.string().nullable(),
       phase: ActivityPhaseSchema,
       /** The transition in flight, or the one that failed. */
@@ -145,7 +145,7 @@ export const ActivityRequestSchema = z
       type: z.literal("start"),
       activity: BusyActivityTypeSchema,
       target: z.string().nullable(),
-      /** First goal for game and browse activities. */
+      /** First goal for browse activities. */
       goal: z.string().nullable(),
     }),
     z.object({ type: z.literal("stop"), activity: BusyActivityTypeSchema.nullable() }),
@@ -195,15 +195,6 @@ export const ActivityFailedSchema = z
   .meta({ id: "EventsActivityFailed" });
 export type ActivityFailedData = z.output<typeof ActivityFailedSchema>;
 
-/**
- * A game session the last run left open was settled: `activity.restore`. `resumed`: it runs again;
- * `gone`: it did not come back in time; `dropped`: something else was asked for meanwhile.
- */
-export const ActivityRestoreSchema = z
-  .object({ game: z.string(), outcome: z.enum(["resumed", "gone", "dropped"]) })
-  .meta({ id: "EventsActivityRestore" });
-export type ActivityRestoreData = z.output<typeof ActivityRestoreSchema>;
-
 export const ActivityChanged = defineEvent({
   type: "activity.changed",
   v: 1,
@@ -233,19 +224,10 @@ export const ActivityFailed = defineEvent({
   tier: "short",
 });
 
-export const ActivityRestored = defineEvent({
-  type: "activity.restore",
-  v: 1,
-  data: ActivityRestoreSchema,
-  scope: "self",
-  tier: "short",
-});
-
 /** Every activity type. */
 export const ACTIVITY_EVENTS = [
   ActivityChanged,
   ActivityStarted,
   ActivityDone,
   ActivityFailed,
-  ActivityRestored,
 ] as const;

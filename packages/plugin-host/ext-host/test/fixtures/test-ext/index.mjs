@@ -6,7 +6,6 @@ let buffer = Buffer.alloc(0);
 let nextId = 1;
 const pending = new Map();
 let extId = "";
-let game = null;
 
 function send(message) {
   const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", ...message }), "utf8");
@@ -75,7 +74,6 @@ async function onRequest(method, params) {
   switch (method) {
     case "initialize": {
       extId = params.extension.id;
-      game = params.extension.game ?? null;
       const config = params.config ?? {};
       if (config.hang_init) return NEVER;
       // The protocol it answers with: 2, or `speaks` (`"none"` leaves the field out, as protocol 1 did).
@@ -130,9 +128,6 @@ async function onRequest(method, params) {
                   { name: "risky.do", description: "Needs a review", risk: "high" },
                   { name: "schedule.try", description: "Calls schedule.* with its arguments" },
                 ]
-              : []),
-            ...(game
-              ? [{ name: `game.${game}.id`, description: "Echoes the declared game id" }]
               : []),
           ],
           commands: [
@@ -205,8 +200,6 @@ async function onRequest(method, params) {
       switch (name) {
         case "echo.say":
           return { content: `echo: ${args.text} from ${context.account.id}` };
-        case `game.${game}.id`:
-          return String(game);
         case "slow.wait":
           return NEVER;
         case "crash.now":

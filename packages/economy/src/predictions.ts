@@ -13,7 +13,7 @@
 //   herself.
 // * Who settles it, written on the prediction (`settled_by`) and in the audit:
 //   - `auto`: a prediction opened on something she runs whose result the system sees itself
-//     (`prediction-watch.ts`: a turtle soup guessed or not, a game goal of hers done or not). Its
+//     (`prediction-watch.ts`: a turtle soup guessed or not). Its
 //     options are fixed by that, betting closes within `prediction_auto_close_minutes`, and she
 //     cannot call it by hand. Nothing anyone types settles one.
 //   - `her`: she calls the result of one of her own with her tool.
@@ -43,6 +43,7 @@ import { mayTakePart, spaceName, spaceToOpen } from "./spaces.js";
 import { BET_CUT_REASON, BET_RAKE_REASON, EconomyError } from "./types.js";
 import type {
   BetResult,
+  PredictionBindKind,
   PredictionSettledBy,
   PredictionSourceKind,
   PredictionView,
@@ -77,9 +78,9 @@ export const AUTO_OPTIONS: Readonly<Record<PredictionSourceKind, readonly [strin
 /** What settles an automatic prediction: the thing it is bound to when it opened. */
 export interface PredictionSource {
   kind: PredictionSourceKind;
-  /** The soup's session id, or the goal as the game director put it. */
+  /** The soup's session id (a `goal` row of before: the goal as it was named). */
   ref: string;
-  /** The game: `soup`, or the game director's game id. */
+  /** The game: `soup` (a `goal` row of before: the id of the game it was in). */
   game: string;
   /** What it settles on, for people (`這碗海龜湯`, `目標「蓋房子」`). */
   label: string;
@@ -188,7 +189,7 @@ export class PredictionDesk {
 
   /**
    * She opens a prediction people can stake on for `minutes`. With `settle_by` it is bound to the
-   * soup or game goal of hers going on now (`context`: where she is, to tell soups apart) and
+   * soup going on now (`context`: where she is, to tell soups apart) and
    * settles by itself; its options are then fixed by that and the ones given are not used. It
    * belongs to the server of `context` (with none, the primary): only that server's members see it
    * and may bet, and `predictions_open` counts per server.
@@ -197,7 +198,7 @@ export class PredictionDesk {
     question: string;
     options: readonly string[];
     minutes: number;
-    settle_by?: PredictionSourceKind | null;
+    settle_by?: PredictionBindKind | null;
     context?: ContextKey | null;
   }): Promise<PredictionView> {
     const c = this.e.config;
@@ -207,12 +208,7 @@ export class PredictionDesk {
     if (kind !== null) {
       source = this.watch.bind(kind, req.context ?? null);
       if (source === null) {
-        throw new EconomyError(
-          409,
-          kind === "soup"
-            ? "現在沒有正在玩的海龜湯可以讓預測自己結算"
-            : "現在看不到她在做的遊戲目標,沒辦法讓預測自己結算",
-        );
+        throw new EconomyError(409, "現在沒有正在玩的海龜湯可以讓預測自己結算");
       }
     }
     const options = source ? [...AUTO_OPTIONS[source.kind]] : req.options.map((o) => o.trim());

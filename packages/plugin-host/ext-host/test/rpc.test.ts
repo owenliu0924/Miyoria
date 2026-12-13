@@ -19,8 +19,8 @@ import {
 
 describe("protocol", () => {
   it("tool_names", () => {
-    expect(validToolName("game.minecraft.act")).toBe(true);
-    expect(registryToolName("game.minecraft.act")).toBe("game_minecraft_act");
+    expect(validToolName("weather.now.today")).toBe(true);
+    expect(registryToolName("weather.now.today")).toBe("weather_now_today");
     expect(validToolName("has space")).toBe(false);
     expect(validToolName("")).toBe(false);
   });

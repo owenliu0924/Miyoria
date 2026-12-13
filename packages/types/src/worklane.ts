@@ -1,6 +1,6 @@
 // The work lane (docs/design/v4-plan.md §4.3): the second of the two lanes. The main line must stay
 // short and answer people; anything that takes many steps (a question across three sources, a
-// small program in her workspace, a game session) runs here instead, as a task with its own
+// small program in her workspace) runs here instead, as a task with its own
 // transcript, its own tools and its own budget, off the Floor.
 //
 // A task never speaks (§3 item 7, §15): it has no mouth and no tool that says something to
@@ -14,9 +14,10 @@
 //   the model with tools in a loop until it answers without calling one, gives up, is stopped or
 //   runs out of budget. Its events are `worklane.task.*` (`taskTopic(WORK_OWNER, …)`), so it is in
 //   her "what I am doing" state like any other task.
-// * Tasks an owner drives step by step (`WorkLane.open`): the game director. The owner decides
-//   when to think and what each step does; the lane keeps the transcript (what it saw, what it
-//   tried, what came of it), counts the tokens and shows the task.
+// * Tasks an owner drives step by step (`WorkLane.open`). The owner decides when to think and what
+//   each step does; the lane keeps the transcript (what it saw, what it tried, what came of it),
+//   counts the tokens and shows the task. Its one user was the game director, removed 2026-12
+//   (docs/archive/games.md); nothing opens one now.
 
 import type { JsonValue } from "./json.js";
 import type { ContextKey } from "./platform.js";
@@ -47,7 +48,7 @@ export type WorkState = "queued" | "running" | WorkEnd;
 /** One task as the main line, the panel and her state see it. */
 export interface WorkTaskView {
   id: string;
-  /** `worklane` for the main line's tasks, the owner of a driven task (`game.minecraft`). */
+  /** `worklane` for the main line's tasks, the owner of a driven task. */
   owner: string;
   /** What it is for, in her words. */
   goal: string;

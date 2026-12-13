@@ -1,5 +1,5 @@
 // What the manager sees of the outside world, from the bus: where her voice account is, the Go
-// Live and OBS state, the game session and the song. Only the manager's state machines read
+// Live and OBS state and the song. Only the manager's state machines read
 // these; everyone else reads the `ActivitySnapshot` built from them.
 
 import {
@@ -8,10 +8,8 @@ import {
   Events,
   is,
   isJsonObject,
-  isTaskFailureCode,
   type JsonObject,
   parseSongCue,
-  type TaskFailureCode,
   type TurnId,
 } from "@miyoria/types";
 
@@ -19,8 +17,6 @@ import {
 export const GOLIVE_TOPIC = Events.VoiceGoLive.type;
 /** `stage.status` (published by `stage.link`). */
 export const STAGE_STATUS_TOPIC = Events.StageStatus.type;
-/** `game.director.session` (published by the game director). */
-export const GAME_SESSION_TOPIC = Events.GameDirectorSession.type;
 
 /** `gate.decision` (published by the actuator registry): her own web calls mean she is browsing. */
 export const GATE_DECISION_TOPIC = Events.GateDecision.type;
@@ -36,17 +32,16 @@ export const FACT_TOPICS = [
   Events.VoiceParticipants.type,
   GOLIVE_TOPIC,
   STAGE_STATUS_TOPIC,
-  GAME_SESSION_TOPIC,
   Events.SingCue.type,
   Events.AgentTurnStarted.type,
   Events.AgentTurnCompleted.type,
 ] as const;
 
 /**
- * Where executors publish their task events (`game.<id>.task.*`, `ext.<id>.task.*`): the manager
- * follows them to know which tasks are live and how a steer went.
+ * Where executors publish their task events (`ext.<id>.task.*`): the manager follows them to know
+ * which tasks are live and how a steer went.
  */
-export const TASK_EVENT_TOPICS = ["game.*", "ext.*"] as const;
+export const TASK_EVENT_TOPICS = ["ext.*"] as const;
 
 export type GoLiveFact = "starting" | "live" | "stopped" | "failed";
 
@@ -65,45 +60,10 @@ export interface StageFact {
   scene: string | null;
 }
 
-export interface SessionFact {
-  game: string;
-  name: string;
-  context: ContextKey | null;
-}
-
-/**
- * The session a `game.start` step's result says it started (`data.session`: `game`,
- * `game_name`, `context`), or `null`.
- */
-export function startedSession(data: unknown): SessionFact | null {
-  if (!isJsonObject(data)) return null;
-  const session = data.session;
-  if (!isJsonObject(session)) return null;
-  const game = str(session.game);
-  if (game === null) return null;
-  return { game, name: str(session.game_name) ?? game, context: contextOf(session.context) };
-}
-
-/** How the last session ended (when the director said why). */
-export interface SessionEnd {
-  game: string;
-  name: string;
-  code: TaskFailureCode | null;
-  reason: string | null;
-}
-
 const TURN_MEMORY = 200;
 
 function str(value: unknown): string | null {
   return typeof value === "string" ? value : null;
-}
-
-function contextOf(value: unknown): ContextKey | null {
-  if (!isJsonObject(value)) return null;
-  const { platform, scope, channel, kind } = value;
-  if (typeof platform !== "string" || typeof channel !== "string") return null;
-  if (kind !== "channel" && kind !== "thread" && kind !== "dm" && kind !== "voice") return null;
-  return { platform, scope: typeof scope === "string" ? scope : null, channel, kind };
 }
 
 /** The observed facts, updated from bus events. */
@@ -114,9 +74,6 @@ export class Facts {
   /** The last Go Live state per guild, including `stopped` / `failed` (for waiters). */
   readonly goliveLast = new Map<string, GoLiveState>();
   stage: StageFact = { connected: false, obs: false, streaming: false, scene: null };
-  session: SessionFact | null = null;
-  /** Set by the `stopped` session event (read and cleared by the manager). */
-  sessionEnd: SessionEnd | null = null;
   song: string | null = null;
   readonly #turns = new Map<TurnId, "running" | "done">();
 
@@ -180,22 +137,6 @@ export class Facts {
           streaming: obs ? data.streaming === true : this.stage.streaming,
           scene: str(data.scene),
         };
-        return true;
-      }
-      case GAME_SESSION_TOPIC: {
-        const game = str(data.game);
-        if (game === null) return false;
-        const name = str(data.game_name) ?? game;
-        if (data.state === "started") {
-          this.session = { game, name, context: contextOf(data.context) };
-          this.sessionEnd = null;
-        } else if (data.state === "stopped") {
-          this.session = null;
-          const code = isTaskFailureCode(data.code) ? data.code : null;
-          this.sessionEnd = { game, name, code, reason: str(data.reason) };
-        } else {
-          return false;
-        }
         return true;
       }
       case Events.SingCue.type: {

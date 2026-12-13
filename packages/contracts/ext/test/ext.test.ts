@@ -61,11 +61,11 @@ describe("constants", () => {
 });
 
 describe("the handshake", () => {
-  it("reads initialize params, with `game` optional on the wire", () => {
+  it("reads initialize params, and drops a `game` an older host still sends", () => {
     const params = {
       protocol: 2,
       host: { name: "miyoria", version: "0.1.0" },
-      extension: { id: "miyoria.hello", version: "0.1.0", dir: "/x", game: null },
+      extension: { id: "miyoria.hello", version: "0.1.0", dir: "/x" },
       config: { greeting: "哈囉" },
       permissions: {
         events: ["agent.turn.completed"],
@@ -76,10 +76,8 @@ describe("the handshake", () => {
       },
     };
     expect(ExtInitializeParamsSchema.parse({ ...params, future: 1 })).toEqual(params);
-    const { game: _game, ...noGame } = params.extension;
-    expect(ExtInitializeParamsSchema.parse({ ...params, extension: noGame }).extension.game).toBe(
-      null,
-    );
+    const older = { ...params, extension: { ...params.extension, game: null } };
+    expect(ExtInitializeParamsSchema.parse(older).extension).toEqual(params.extension);
     expect(ExtInitializeParamsSchema.safeParse({ ...params, config: [] }).success).toBe(false);
     expect(ExtInitializeParamsSchema.safeParse({ ...params, protocol: 1.5 }).success).toBe(false);
   });
@@ -246,7 +244,7 @@ describe("what the extension sends", () => {
       key: null,
     });
     const full = {
-      type: "game.mc.death",
+      type: "ext.x.death",
       data: { type: "death", important: true },
       turn: "01JC0000000000000000000000",
       parent: "01JC0000000000000000000001",

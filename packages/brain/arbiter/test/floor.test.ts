@@ -119,7 +119,7 @@ beforeEach(() => {
 });
 
 function impulse(input: Partial<Parameters<typeof newImpulse>[0]>): Impulse {
-  return newImpulse({ source: "game", context: ROOM, ttlMs: MIN, why: "", ...input }, rig.now);
+  return newImpulse({ source: "notice", context: ROOM, ttlMs: MIN, why: "", ...input }, rig.now);
 }
 
 describe("claim order", () => {
@@ -143,9 +143,6 @@ describe("claim order", () => {
     expect(claimOf(impulse({ source: "followup", reason: "action_result" }))).toBe("result");
     expect(claimOf(impulse({ source: "followup", reason: "followup" }))).toBe("wish");
     expect(claimOf(impulse({ source: "plan" }))).toBe("wish");
-    expect(claimOf(impulse({ source: "game" }))).toBe("urgent");
-    const narration = { key: "game:x", repeat_after_ms: 1 };
-    expect(claimOf(impulse({ source: "game", attention: narration }))).toBe("notable");
     expect(claimOf(impulse({ source: "world" }))).toBe("notable");
     expect(claimOf(impulse({ claim: "urgent", source: "world" }))).toBe("urgent");
   });
@@ -198,7 +195,7 @@ describe("budget", () => {
       cause: null,
       context: ROOM,
       person: null,
-      body: { tool: "game_goal" },
+      body: { tool: "web_search" },
     });
     rig.floor.apply({
       id: newId(),
@@ -395,7 +392,7 @@ describe("budget", () => {
 });
 
 describe("what was said is not claimed again", () => {
-  const attention = { key: "game:craft:stone_pickaxe", repeat_after_ms: 45 * MIN };
+  const attention = { key: "topic:new-song-cover", repeat_after_ms: 45 * MIN };
 
   it("the same revision is a repeat from the moment a turn takes it", () => {
     expect(rig.floor.repeated(attention)).toBe(false);

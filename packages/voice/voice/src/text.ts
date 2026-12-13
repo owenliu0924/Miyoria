@@ -176,11 +176,11 @@ function looksLikeTag(body: string): boolean {
   return /^[A-Za-z]/.test(b) && !b.includes("<") && TAG_CHAR.test(b);
 }
 
-/** Separators of an ASR hint's terms (`Miyo、米優、Minecraft`, names after a space). */
+/** Separators of an ASR hint's terms (`Miyo、米優、點歌`, names after a space). */
 const HINT_SEPARATORS = /[、,，;；\s]+/u;
 
 /**
- * The transcript only repeats the ASR hint (her names, game terms, the people in the channel):
+ * The transcript only repeats the ASR hint (her names, song titles, the people in the channel):
  * some models (Qwen3-ASR) print their context back when the audio holds no clear speech. True
  * when it has at least three terms and most of them are hint terms.
  */

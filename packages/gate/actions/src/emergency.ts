@@ -1,12 +1,12 @@
-// The emergency stop (docs/design/v3-architecture.md §16). One button: she shuts up, the stream ends
-// and the game stops. In this order:
+// The emergency stop (docs/design/v3-architecture.md §16). One button: she shuts up and the stream
+// ends. In this order:
 //
 // 1. `pause`: the flag every output path reads. From here on the gate lets only commands and the
 //    panel act, the scheduler sends nothing of hers and the voice sink says nothing.
 // 2. `silence`: turns in flight end, queued lines are dropped, speech stops mid-sentence.
-// 3. `song`, `stream`, `voice`, `game`: each as a `panel` principal, the broadcast, the voice channel
-//    and the game through the ActivityManager, and each waits until the manager's state shows it
-//    happened: a task that says "done" with the stream still up is not done.
+// 3. `song`, `stream`, `voice`: each as a `panel` principal, the song through the singer, the
+//    broadcast and the voice channel through the ActivityManager, and each waits until the state
+//    shows it happened: a task that says "done" with the stream still up is not done.
 //
 // A step that fails or hangs does not stop the ones after it. The result of each goes back to
 // whoever pressed the button, and pressing it again runs them all again.
@@ -127,15 +127,6 @@ export class EmergencyStop {
         over: (s) => s.presence.type === "none",
         idle: "不在語音裡",
         done: "已離開語音",
-      }),
-    );
-    steps.push(
-      await this.#transition("game", limit, principal, {
-        request: { type: "stop", activity: "game" },
-        // A game that failed stays in the state for a while so everyone sees why: it is over.
-        over: (s) => s.activity.type !== "game" || s.activity.phase === "failed",
-        idle: "沒有在玩遊戲",
-        done: "遊戲已停止",
       }),
     );
     return this.#report(by, true, steps);

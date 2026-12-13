@@ -91,10 +91,10 @@ describe("經濟 / 預測、房間", () => {
     const open: PredictionView = {
       id: "P1",
       space: null,
-      question: "她這場 Minecraft 會怎麼死?",
+      question: "她今晚第一首會唱哪首?",
       options: [
-        { label: "岩漿", staked: 300, backers: 3, multiplier: 1.7 },
-        { label: "餓死", staked: 100, backers: 1, multiplier: 5.1 },
+        { label: "小幸運", staked: 300, backers: 3, multiplier: 1.7 },
+        { label: "晴天", staked: 100, backers: 1, multiplier: 5.1 },
       ],
       total: 400,
       closes_at: new Date(Date.now() + 3_600_000).toISOString(),
@@ -107,26 +107,26 @@ describe("經濟 / 預測、房間", () => {
     const done: PredictionView = {
       ...open,
       id: "P0",
-      question: "osu 幾分",
+      question: "她今晚唱幾首",
       status: "resolved",
-      winner: "岩漿",
-      options: [{ label: "岩漿", staked: 50, backers: 1, multiplier: 1 }],
+      winner: "小幸運",
+      options: [{ label: "小幸運", staked: 50, backers: 1, multiplier: 1 }],
       total: 50,
-      settled_by: { by: "auto", note: "她做到了目標「蓋房子」", at: "2026-11-08T04:00:00Z", who: null },
+      settled_by: { by: "auto", note: "她唱完了「小幸運」", at: "2026-11-08T04:00:00Z", who: null },
     };
     mockFetch((_m, u) => (u.pathname === "/api/economy/predictions" ? { body: { currency: "魚幣", predictions: [open, done] } } : undefined));
     renderRoute("/economy?tab=predictions");
     const list = await screen.findByRole("list", { name: "預測" });
-    const first = within(list).getByText("她這場 Minecraft 會怎麼死?").closest("li") as HTMLElement;
+    const first = within(list).getByText("她今晚第一首會唱哪首?").closest("li") as HTMLElement;
     expect(within(first).getByText("可以下注")).toBeInTheDocument();
     expect(first).toHaveTextContent("池 400 魚幣");
-    expect(within(first).getByText("岩漿")).toBeInTheDocument();
-    const second = within(list).getByText("osu 幾分").closest("li") as HTMLElement;
+    expect(within(first).getByText("小幸運")).toBeInTheDocument();
+    const second = within(list).getByText("她今晚唱幾首").closest("li") as HTMLElement;
     expect(within(second).getByText("已結算")).toBeInTheDocument();
     expect(within(second).getByText(/猜中/)).toBeInTheDocument();
     // How each settles, and who settled the one that is done.
     expect(first).toHaveTextContent("她公布結果");
-    expect(second).toHaveTextContent("自動結算 · 她做到了目標「蓋房子」");
+    expect(second).toHaveTextContent("自動結算 · 她唱完了「小幸運」");
     expect(within(second).queryByRole("button", { name: /結算為/ })).toBeNull();
   });
 
