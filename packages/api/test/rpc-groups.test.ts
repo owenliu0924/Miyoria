@@ -91,7 +91,19 @@ const CASES: Case[] = [
     audience: "member",
   },
   { name: "pictures.mine", method: "GET", path: "/api/member/pictures", audience: "member" },
-  post("pictures.draw", "/api/member/pictures/draw", { key: "key-00001" }),
+  post("pictures.draw", "/api/member/pictures/draws", { key: "key-00001", count: 10 }),
+  {
+    name: "pictures.history",
+    method: "GET",
+    path: "/api/member/pictures/history",
+    audience: "member",
+  },
+  {
+    name: "pictures.open",
+    method: "POST",
+    path: "/api/member/pictures/copies/c1/open",
+    audience: "member",
+  },
   post("pictures.exchange", "/api/member/pictures/exchange", { picture: "a", want: "b" }),
   {
     name: "pictures.moment",
@@ -152,7 +164,29 @@ const DRAWN = {
   picture: PICTURE,
   charged: 15,
   balance: 5,
-} satisfies ApiOutputs["pictures"]["draw"];
+} satisfies ApiOutputs["pictures"]["exchange"];
+const MINE = {
+  open: true,
+  price: 15,
+  per_day: 5,
+  left: 4,
+  to4: null,
+  to5: 29,
+  balance: null,
+  pictures: [{ ...PICTURE, count: 1, last_at: "2026-12-22T03:00:00.000Z" }],
+  drawing: [
+    {
+      serial: "MYR-AAAA-BBBB-CCCC",
+      stars: 0,
+      created_at: "2026-12-22T03:00:00.000Z",
+      started_at: null,
+      ahead: 1,
+    },
+  ],
+  ready: [{ serial: "MYR-AAAA-BBBB-DDDD", picture: PICTURE }],
+  featured: PICTURE,
+  slots: [{ id: "p2", stars: 3, kind: "trip", number: 2, owned: false }],
+} satisfies ApiOutputs["pictures"]["mine"];
 const STARS = [{ stars: 3 as const, percent: 100, shown: "100.00" }];
 
 const WORDS = {
@@ -344,19 +378,19 @@ const ANSWERS = {
     ],
     series: [{ id: "cats", name: "貓咪系列", title: "貓奴" }],
   } satisfies ApiOutputs["cards"]["catalogue"],
-  "pictures.mine": {
-    open: true,
-    price: 15,
-    per_day: 5,
-    left: 4,
-    to4: null,
-    to5: 29,
-    balance: null,
-    pictures: [{ ...PICTURE, count: 1, last_at: "2026-12-22T03:00:00.000Z" }],
-    drawing: [{ serial: "MYR-AAAA-BBBB-CCCC", stars: 0, created_at: "2026-12-22T03:00:00.000Z" }],
-    slots: [{ id: "p2", stars: 3, kind: "trip", number: 2, owned: false }],
-  } satisfies ApiOutputs["pictures"]["mine"],
-  "pictures.draw": DRAWN,
+  "pictures.mine": MINE,
+  "pictures.open": MINE,
+  "pictures.draw": {
+    cards: [{ serial: "MYR-AAAA-BBBB-CCCC", stars: 3, picture: PICTURE, is_new: true }],
+    charged: 15,
+    balance: 5,
+    mine: MINE,
+  } satisfies ApiOutputs["pictures"]["draw"],
+  "pictures.history": {
+    cards: [
+      { serial: "MYR-AAAA-BBBB-CCCC", stars: 5, title: null, got_at: "2026-12-22T03:00:00.000Z" },
+    ],
+  } satisfies ApiOutputs["pictures"]["history"],
   "pictures.exchange": DRAWN,
   "pictures.moment": {
     id: "m1",
@@ -420,7 +454,7 @@ function pathOf(c: Case): string {
   if (c.name === "public.card") return "/api/public/card/:serial";
   if (c.name === "cards.one") return "/api/member/card/:serial";
   if (c.name === "cards.setTitle") return "/api/member/cards/titles/:series";
-  return c.path.replace("/moments/m1", "/moments/:id");
+  return c.path.replace("/moments/m1", "/moments/:id").replace("/copies/c1", "/copies/:serial");
 }
 
 describe("the answers", () => {
@@ -461,6 +495,8 @@ describe("the answers", () => {
     pictures: {
       mine: os.pictures.mine.handler(answer("pictures.mine")),
       draw: os.pictures.draw.handler(answer("pictures.draw")),
+      history: os.pictures.history.handler(answer("pictures.history")),
+      open: os.pictures.open.handler(answer("pictures.open")),
       exchange: os.pictures.exchange.handler(answer("pictures.exchange")),
       moment: os.pictures.moment.handler(answer("pictures.moment")),
       buyMoment: os.pictures.buyMoment.handler(answer("pictures.buyMoment")),

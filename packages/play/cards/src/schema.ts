@@ -342,6 +342,8 @@ export const cardsCopy = sqliteTable(
     created_at: micros().notNull(),
     /** The request's key, once per person: asked again, the answer is this copy. */
     draw_key: text(),
+    /** When its person first looked at the picture she drew for them; `null`: not yet. */
+    opened_at: micros(),
   },
   (t) => [
     index("cards_copy_person_idx").on(t.person_id, t.created_at),

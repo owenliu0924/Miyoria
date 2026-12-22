@@ -766,6 +766,8 @@ describe("the route table", () => {
       "GET /api/member/me",
       "GET /api/member/pictures",
       "GET /api/member/pictures/:id/image",
+      "GET /api/member/pictures/featured/image",
+      "GET /api/member/pictures/history",
       "GET /api/member/pictures/moments/:id",
       "GET /api/member/quests",
       "GET /api/member/session",
@@ -788,7 +790,8 @@ describe("the route table", () => {
       "POST /api/member/github/unlink",
       "POST /api/member/live/pat",
       "POST /api/member/market/lottery",
-      "POST /api/member/pictures/draw",
+      "POST /api/member/pictures/copies/:serial/open",
+      "POST /api/member/pictures/draws",
       "POST /api/member/pictures/exchange",
       "POST /api/member/pictures/moments/:id/buy",
       "POST /api/member/screen",
@@ -810,6 +813,7 @@ describe("the route table", () => {
           .replace(":series", "")
           .replace(/^\/api\/member\/gifts\/:id\/(confirm|cancel|picture)$/, "")
           .replace("/api/member/pictures/:id/image", "")
+          .replace(/^\/api\/member\/pictures\/copies\/:serial\/open$/, "")
           .replace(/^\/api\/member\/pictures\/moments\/:id(\/buy)?$/, "")
           .replace(/^\/api\/member\/files\/:id(\/(keep|visibility|download))?$/, "")
           .includes(":"),
@@ -2379,8 +2383,8 @@ describe("the picture cards", () => {
       );
     }
   }
-  const draw = (r: Rig, cookie: string, key: string) =>
-    r.post("/api/member/pictures/draw", cookie, { key });
+  const draw = (r: Rig, cookie: string, key: string, count?: number) =>
+    r.post("/api/member/pictures/draws", cookie, { key, ...(count ? { count } : {}) });
   const owner = (r: Rig, method: "GET" | "PATCH" | "POST", path: string, json?: unknown) =>
     raw(r.base, method, path, { token: TOKEN, ...(json === undefined ? {} : { json }) });
 
@@ -2398,6 +2402,8 @@ describe("the picture cards", () => {
       balance: 0,
       pictures: [],
       drawing: [],
+      ready: [],
+      featured: null,
       slots: [],
     });
     r.fund(ALICE, 20);
@@ -2413,23 +2419,30 @@ describe("the picture cards", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.body).toEqual({
-      serial: expect.stringMatching(/^MYR-/),
-      stars: 3,
-      picture: {
-        id: "nap",
-        stars: 3,
-        title: "午睡",
-        kind: "daily",
-        number: 1,
-        happened_at: null,
-        face_x: 0.5,
-        face_y: 0.35,
-      },
+      cards: [
+        {
+          serial: expect.stringMatching(/^MYR-/),
+          stars: 3,
+          picture: {
+            id: "nap",
+            stars: 3,
+            title: "午睡",
+            kind: "daily",
+            number: 1,
+            happened_at: null,
+            face_x: 0.5,
+            face_y: 0.35,
+          },
+          is_new: true,
+        },
+      ],
       charged: 15,
       balance: 5,
+      // The page after the draw comes with it.
+      mine: (await r.get("/api/member/pictures", cookie)).body,
     });
     expect((await draw(r, cookie, "key-00001")).body).toMatchObject({
-      serial: (res.body as { serial: string }).serial,
+      cards: (res.body as { cards: unknown[] }).cards,
       charged: 0,
     });
     expect((await draw(r, cookie, "key-00002")).status).toBe(402);
@@ -2446,7 +2459,7 @@ describe("the picture cards", () => {
         { id: "party", stars: 4, kind: "daily", number: 1, owned: false },
       ],
     });
-    expect(page.text).not.toContain("SECRET");
+    expect(JSON.stringify((page.body as { slots: unknown }).slots)).not.toContain("SECRET");
     expect((await r.get("/api/public/pictures/odds")).body).toMatchObject({
       open: true,
       stars: [{ shown: "75.00" }, { shown: "20.00" }, { shown: "5.00" }],
@@ -2465,12 +2478,77 @@ describe("the picture cards", () => {
     expect([dave.status, dave.body]).toEqual([403, { error: "她還不認識你,先和她說說話吧" }]);
     const cookie = await r.login("alice");
     r.fund(ALICE, 100);
-    const path = "/api/member/pictures/draw";
+    const path = "/api/member/pictures/draws";
     expect((await r.post(path, cookie, { key: "key-00001" }, false)).status).toBe(403);
-    for (const json of [{}, { key: "x" }, { key: "key-00001", person: r.people.get(BOB) }]) {
+    for (const json of [
+      {},
+      { key: "x" },
+      { key: "key-00001", person: r.people.get(BOB) },
+      { key: "key-00001", count: 3 },
+    ]) {
       expect((await r.post(path, cookie, json)).status).toBe(422);
     }
     expect(r.purse.charges).toEqual([]);
+  });
+
+  it("are drawn ten at once for ten times the price, or not at all", async () => {
+    const r = await rig();
+    const cookie = await r.login("alice");
+    await add(r, "nap", 3, { title: "午睡" });
+    r.fund(ALICE, 149);
+    expect((await draw(r, cookie, "key-00010", 10)).status).toBe(402);
+    r.fund(ALICE, 11);
+    r.cardStore.pictures.draw = (
+      (original) => (input) =>
+        original({ ...input, random: () => 0 })
+    )(r.cardStore.pictures.draw.bind(r.cardStore.pictures));
+    const res = await draw(r, cookie, "key-00010", 10);
+    const body = res.body as { cards: { serial: string; is_new: boolean }[]; balance: number };
+    expect(res.body).toMatchObject({ charged: 150, balance: 10, mine: { balance: 10 } });
+    // Ten of the one picture there is: only the first is new.
+    expect(body.cards.map((c) => c.is_new)).toEqual([true, ...Array(9).fill(false)]);
+    const again = await draw(r, cookie, "key-00010", 10);
+    expect(again.body).toMatchObject({ charged: 0, cards: body.cards });
+    const history = await r.get("/api/member/pictures/history", cookie);
+    expect((history.body as { cards: { serial: string }[] }).cards.map((c) => c.serial)).toEqual(
+      body.cards.map((c) => c.serial).reverse(),
+    );
+  });
+
+  it("tell of a finished five-star picture until its person looked at it", async () => {
+    const r = await rig();
+    await add(r, "OWN", 5, { kind: "own", person: r.people.get(ALICE) as PersonId });
+    give(r, ALICE, "OWN", 1, 5);
+    const [alice, bob] = [await r.login("alice"), await r.login("bob")];
+    const ready = async () =>
+      ((await r.get("/api/member/pictures", alice)).body as { ready: unknown[] }).ready;
+    expect(await ready()).toMatchObject([{ serial: `${ALICE}-OWN-0`, picture: { id: "OWN" } }]);
+    const open = (cookie: string) =>
+      r.post(`/api/member/pictures/copies/${ALICE}-OWN-0/open`, cookie, {});
+    // Nobody else can put it away, or learn that it is there.
+    expect((await open(bob)).body).toMatchObject({ ready: [], pictures: [] });
+    expect(await ready()).toHaveLength(1);
+    expect((await open(alice)).body).toMatchObject({ ready: [], pictures: [{ id: "OWN" }] });
+    expect(await ready()).toEqual([]);
+  });
+
+  it("show the newest of the pool before anyone has it, and only that one", async () => {
+    const r = await rig();
+    await add(r, "nap", 3);
+    await add(r, "party", 4);
+    await add(r, "SECRET", 3, { state: "review" });
+    r.tables.plugin(probe).db.run("UPDATE cards_picture SET created_at = rowid * 1000");
+    const alice = await r.login("alice");
+    const featured = (of: string, cookie?: string) =>
+      r.get(`/api/member/pictures/featured/image?of=${of}`, cookie);
+    expect((await r.get("/api/member/pictures", alice)).body).toMatchObject({
+      featured: { id: "party" },
+    });
+    expect((await featured("party", alice)).status).toBe(200);
+    expect((await featured("nap", alice)).status).toBe(404);
+    expect((await featured("SECRET", alice)).status).toBe(404);
+    expect((await featured("party")).status).toBe(401);
+    expect((await r.get("/api/member/pictures/party/image", alice)).status).toBe(404);
   });
 
   it("are exchanged three spare ones for one they lack", async () => {
@@ -2995,7 +3073,7 @@ describe("the wallet", () => {
     );
     await r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const draw = (who: string) => r.spend("/api/member/pictures/draw", who, { key: "key-00001" });
+    const draw = (who: string) => r.spend("/api/member/pictures/draws", who, { key: "key-00001" });
     expect((await draw(cookie)).body).toMatchObject({ charged: 15, balance: 85 });
     expect((await draw(cookie)).body).toMatchObject({ charged: 0 });
     expect(await r.balanceOf(ALICE)).toBe(85);

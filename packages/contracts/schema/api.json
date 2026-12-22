@@ -4452,6 +4452,19 @@
         "key": {
           "type": "string",
           "pattern": "^[\\w:.-]{8,128}$"
+        },
+        "count": {
+          "default": 1,
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 10
+            }
+          ]
         }
       },
       "required": [
@@ -4517,6 +4530,85 @@
         "picture",
         "charged",
         "balance"
+      ]
+    },
+    "ApiDrawnPictures": {
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "serial": {
+                "type": "string"
+              },
+              "stars": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 0
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 3
+                      },
+                      {
+                        "type": "number",
+                        "const": 4
+                      },
+                      {
+                        "type": "number",
+                        "const": 5
+                      }
+                    ]
+                  }
+                ]
+              },
+              "picture": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ApiCardPicture"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "is_new": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "serial",
+              "stars",
+              "picture",
+              "is_new"
+            ]
+          }
+        },
+        "charged": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "balance": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "mine": {
+          "$ref": "#/$defs/ApiMemberPictures"
+        }
+      },
+      "required": [
+        "cards",
+        "charged",
+        "balance",
+        "mine"
       ]
     },
     "ApiDriveName": {
@@ -9832,14 +9924,55 @@
               },
               "created_at": {
                 "type": "string"
+              },
+              "started_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ahead": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "serial",
               "stars",
-              "created_at"
+              "created_at",
+              "started_at",
+              "ahead"
             ]
           }
+        },
+        "ready": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "serial": {
+                "type": "string"
+              },
+              "picture": {
+                "$ref": "#/$defs/ApiCardPicture"
+              }
+            },
+            "required": [
+              "serial",
+              "picture"
+            ]
+          }
+        },
+        "featured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiCardPicture"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "slots": {
           "type": "array",
@@ -9903,6 +10036,8 @@
         "balance",
         "pictures",
         "drawing",
+        "ready",
+        "featured",
         "slots"
       ]
     },
@@ -12401,6 +12536,64 @@
       "required": [
         "key",
         "body"
+      ]
+    },
+    "ApiPictureHistory": {
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "serial": {
+                "type": "string"
+              },
+              "stars": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 0
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 3
+                      },
+                      {
+                        "type": "number",
+                        "const": 4
+                      },
+                      {
+                        "type": "number",
+                        "const": 5
+                      }
+                    ]
+                  }
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "got_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "serial",
+              "stars",
+              "title",
+              "got_at"
+            ]
+          }
+        }
+      },
+      "required": [
+        "cards"
       ]
     },
     "ApiPictureMoment": {

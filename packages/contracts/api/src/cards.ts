@@ -13,6 +13,9 @@ import { route } from "./route.js";
 
 /** The image of a picture somebody may see: `GET {path}/{id}/image`, `?download=1` for a file. */
 export const MEMBER_PICTURES_PATH = "/api/member/pictures";
+/** The image of the picture the page shows of what can be drawn (`featured`), theirs or not:
+ * `?of=<its id>`, and `404` once another one has taken its place. */
+export const FEATURED_PICTURE_PATH = `${MEMBER_PICTURES_PATH}/featured/image`;
 /** The same for the owner, of the pool's pictures: `GET {path}/{id}/image`. */
 export const PICTURES_PATH = "/api/pictures";
 
@@ -74,7 +77,23 @@ export const MemberPicturesSchema = z
     /** Newest first. */
     pictures: z.array(OwnedPictureSchema),
     /** What she is still drawing for them (five stars, or a moment: 0), newest first. */
-    drawing: z.array(z.object({ serial: z.string(), stars: StarsOrNone, created_at: z.string() })),
+    drawing: z.array(
+      z.object({
+        serial: z.string(),
+        stars: StarsOrNone,
+        /** When they drew it. */
+        created_at: z.string(),
+        /** When she began this one; null: not yet, or not known. */
+        started_at: z.string().nullable(),
+        /** Pictures, anybody's, she draws before it. */
+        ahead: z.number().int(),
+      }),
+    ),
+    /** Five-star ones she has finished and they have not looked at yet, oldest first; they are among
+     * `pictures` too. */
+    ready: z.array(z.object({ serial: z.string(), picture: CardPictureSchema })),
+    /** The newest picture that can be drawn, theirs or not; its image is at `FEATURED_PICTURE_PATH`. */
+    featured: CardPictureSchema.nullable(),
     /** Every picture that can be drawn, by stars and number: no more than that it exists. */
     slots: z.array(
       z.object({
@@ -89,13 +108,17 @@ export const MemberPicturesSchema = z
   .meta({ id: "ApiMemberPictures" });
 export type MemberPictures = z.output<typeof MemberPicturesSchema>;
 
-/** Body of `POST /api/member/pictures/draw`: the same `key` is the same draw, paid once. */
+/** Body of `POST /api/member/pictures/draws`: the same `key` is the same draw, paid once. */
 export const DrawPictureRequestSchema = z
-  .strictObject({ key: z.string().regex(/^[\w:.-]{8,128}$/) })
+  .strictObject({
+    key: z.string().regex(/^[\w:.-]{8,128}$/),
+    /** Ten are one draw at ten times the price: all of them, or none. */
+    count: z.union([z.literal(1), z.literal(10)]).default(1),
+  })
   .meta({ id: "ApiDrawPictureRequest" });
 export type DrawPictureRequest = z.input<typeof DrawPictureRequestSchema>;
 
-/** A card they just got. */
+/** A card they just got for spare copies or for a moment. */
 export const DrawnPictureSchema = z
   .object({
     serial: z.string(),
@@ -109,6 +132,45 @@ export const DrawnPictureSchema = z
   })
   .meta({ id: "ApiDrawnPicture" });
 export type DrawnPicture = z.output<typeof DrawnPictureSchema>;
+
+/** What a draw gave: its cards in the order they came. */
+export const DrawnPicturesSchema = z
+  .object({
+    cards: z.array(
+      z.object({
+        serial: z.string(),
+        stars: StarsOrNone,
+        /** Null: five stars, and she is drawing it now. */
+        picture: CardPictureSchema.nullable(),
+        /** They did not have this picture before. */
+        is_new: z.boolean(),
+      }),
+    ),
+    /** Coins this request took (0 for a retry with the same key). */
+    charged: z.number().int(),
+    /** What is left, when it is known. */
+    balance: z.number().nullable(),
+    /** Their page after the draw, so that nothing has to be asked again. */
+    mine: MemberPicturesSchema,
+  })
+  .meta({ id: "ApiDrawnPictures" });
+export type DrawnPictures = z.output<typeof DrawnPicturesSchema>;
+
+/** `GET /api/member/pictures/history`: the copies they have, newest first, the last 200. */
+export const PictureHistorySchema = z
+  .object({
+    cards: z.array(
+      z.object({
+        serial: z.string(),
+        stars: StarsOrNone,
+        /** Null while she is still drawing it. */
+        title: z.string().nullable(),
+        got_at: z.string(),
+      }),
+    ),
+  })
+  .meta({ id: "ApiPictureHistory" });
+export type PictureHistory = z.output<typeof PictureHistorySchema>;
 
 /** `GET /api/member/pictures/moments/{id}`: a moment she offered to draw for them. */
 export const PictureMomentSchema = z
@@ -351,9 +413,19 @@ export const pictures = {
   /** `402` too few coins, `409` nothing can be drawn now, `429` the day is used up. */
   draw: route
     .meta({ audience: "member", permission: null, limited: true })
-    .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/draw` })
+    .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/draws` })
     .input(z.object({ body: DrawPictureRequestSchema }))
-    .output(DrawnPictureSchema),
+    .output(DrawnPicturesSchema),
+  history: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "GET", path: `${MEMBER_PICTURES_PATH}/history` })
+    .output(PictureHistorySchema),
+  /** They looked at a five-star picture she finished; again, or for one not theirs, nothing happens. */
+  open: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/copies/{serial}/open` })
+    .input(z.object({ params: z.object({ serial: z.string() }) }))
+    .output(MemberPicturesSchema),
   /** `409` with a sentence when it cannot be exchanged: one copy of `picture` always stays. */
   exchange: route
     .meta({ audience: "member", permission: null, limited: true })
