@@ -203,7 +203,7 @@ const WHERE_TEXT = {
 } as const;
 
 /** What she reads of the outcome; `cur` is the coins' name. */
-function quoteResult(out: ChatQuoteResult, thing: string, cur: string): ActionResult {
+function quoteResult(out: ChatQuoteResult, cur: string): ActionResult {
   if (out.status === "posted") {
     const where = WHERE_TEXT[out.where];
     const what = `「${safeName(out.item, 40)}」${out.price} ${cur}`;
@@ -234,7 +234,7 @@ function quoteResult(out: ChatQuoteResult, thing: string, cur: string): ActionRe
         text:
           `沒有貼報價卡:${out.message}。` +
           `想把${cur}花在你身上,可以餵你(白飯、鋼盆、甜點)或送你一樣東西(說出那樣東西的名字);` +
-          `要把${cur}給別人是 /me give。${tail}`,
+          `要把${cur}給別人是在會員頁轉帳。${tail}`,
         data,
       };
     case "open":
@@ -247,9 +247,7 @@ function quoteResult(out: ChatQuoteResult, thing: string, cur: string): ActionRe
     case "nowhere":
     case "off":
       return {
-        text:
-          `沒有貼報價卡:${out.message}。要送的話請他自己用 /me feed thing:${safeName(thing, 40)}。` +
-          tail,
+        text: `沒有貼報價卡:${out.message}。要送的話請他自己用 /me 的「送她東西」。${tail}`,
         data,
       };
     default:
@@ -308,7 +306,7 @@ export function giftQuoteCapability(economy: EconomyService, chat: ChatGifts): C
         };
       }
       const out = await chat.quote(payer.account, args.thing, context, payer.message);
-      return quoteResult(out, args.thing, cur);
+      return quoteResult(out, cur);
     },
   }) as Capability;
 }

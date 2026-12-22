@@ -238,7 +238,7 @@ describe("check-in", () => {
     expect(two.data).toMatchObject({ reason: "already" });
     r.clock.at += DAY;
     const next = await say(r, "checkin_for_speaker", ALICE, "m3");
-    expect(next.data).toMatchObject({ checked_in: true, gained: 10, streak: 2, balance: 20 });
+    expect(next.data).toMatchObject({ checked_in: true, gained: 10, streak: 2 });
     await expect(r.economy.checkin(ALICE)).rejects.toBeInstanceOf(EconomyError);
     expect(await balance(r, ALICE)).toBe(20);
     const dave = await say(r, "checkin_for_speaker", DAVE, "m4");
@@ -282,7 +282,7 @@ describe("check_coins", () => {
     expect(out.text).toContain("直播:");
     expect(out.text).toContain("卡片:");
     expect(out.text).toContain("其他:今日籤詩");
-    expect(out.text).toContain("/me wallet");
+    expect(out.text).toContain("Discord 的 /me");
     expect(out.text).not.toContain("4567");
     expect(JSON.stringify(out.data)).not.toContain("4567");
     // Naming a person is not an option.

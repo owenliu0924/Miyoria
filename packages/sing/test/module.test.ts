@@ -646,6 +646,41 @@ describe("sing module", () => {
     expect(await h.singer.voteSkip(BOB)).toBeNull();
   });
 
+  it("lets anyone in the channel vote on the posted list, not only who asked for it", async () => {
+    h = await Harness.create({ vote_skip_min: 2 });
+    await h.join();
+    await h.invoke(Principals.user(AMY, TEXT), "sing.request", { query: "Long", by: "Amy" });
+    h.worker.finish("j1", "Long", 30);
+    await settle(150);
+    await h.invoke(Principals.self(VOICE), "sing.play", { song: 1 });
+    await settle(1200);
+    // Owen has the list posted; Bob presses on it.
+    const list = await h.commands.dispatch(Invocation.create("queue song list", OWEN, TEXT));
+    expect(list.session).toEqual({ initiatorOnly: false });
+    const vote = list.card?.blocks
+      .flatMap((b) => (b.type === "buttons" ? b.buttons : []))
+      .find((b) => b.label === "投票跳過");
+    const session = {
+      id: "s1",
+      initiator: OWEN,
+      initiator_only: list.session?.initiatorOnly ?? true,
+      created_at: Date.now(),
+      expires_at: Date.now() + 60_000,
+      data: null,
+    };
+    const pressed = await h.commands.dispatchComponent({
+      custom_id: vote?.id ?? "",
+      session,
+      invoker: BOB,
+      invoker_display_name: "Bob",
+      context: TEXT,
+      invoker_is_guild_admin: false,
+    });
+    expect(pressed?.result.type).toBe("update");
+    await settle(1800); // the fade-out
+    expect(h.singer.playing()).toBeNull();
+  });
+
   it("sings_a_song_kept_on_core_while_no_song_worker_answers", async () => {
     h = await Harness.create();
     h.worker.off = true;

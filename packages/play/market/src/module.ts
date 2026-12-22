@@ -7,12 +7,11 @@
 // goes through.
 //
 // It posts in Discord through the platform's `ReplySink` (the lottery's week and its draw, each
-// with its picture from `PicturesKey` above the text when one can be drawn), registers
-// `/me lottery` and `/game lottery` with the routes of those notices' buttons, and runs one pass at
+// with its picture from `PicturesKey` above the text when one can be drawn), and runs one pass at
 // start and every `TICK_MS`: what is due is drawn or settled then, from the times in its tables.
 // She hears of a draw as a note she may react to, like the cards' notes.
 
-import { CommandMount, type CommandReply, ReplySinkKey } from "@miyoria/commands";
+import { type CommandReply, ReplySinkKey, SiteKey } from "@miyoria/commands";
 import { PeopleDirectoryKey } from "@miyoria/heart/person";
 import {
   defineManifest,
@@ -39,7 +38,6 @@ import {
   serviceKey,
 } from "@miyoria/types";
 import { marketCard } from "./card.js";
-import { registerCommands, unregisterCommands } from "./commands.js";
 import { MarketConfigSchema } from "./config.js";
 import { MarketRegistry, type Markets, type SharedMarketDeps } from "./markets.js";
 import { marketTables } from "./store.js";
@@ -72,7 +70,6 @@ export class MarketModule implements Module {
     configSchema: MarketConfigSchema,
   });
   readonly #options: MarketModuleOptions;
-  #mount: CommandMount | null = null;
   /** The running markets and their clock, for the card on the panel. */
   #running: { markets: MarketRegistry; clock: Clock } | null = null;
 
@@ -97,6 +94,7 @@ export class MarketModule implements Module {
       tell: (summary, key, person) => tell(ctx, summary, key, person),
       log: ctx.log,
       pictures: () => ctx.services.get(PicturesKey) ?? null,
+      site: () => ctx.services.get(SiteKey) ?? null,
       songTickets: () => ctx.services.get(SongTicketsKey) ?? null,
       ...(this.#options.randomInt === undefined ? {} : { randomInt: this.#options.randomInt }),
     };
@@ -110,12 +108,6 @@ export class MarketModule implements Module {
     ctx.provide(MarketKey, markets);
     ctx.provide(SongPriorityKey, markets.songPriority);
     this.#running = { markets, clock };
-    this.#mount = new CommandMount(
-      "market",
-      (registry) => registerCommands(registry, (context) => markets.at(context)),
-      unregisterCommands,
-    );
-    this.#mount.attach(ctx);
     const every = this.#options.tickMs ?? TICK_MS;
     ctx.spawn("pass", async (signal) => {
       const pass = async () => {
@@ -142,8 +134,6 @@ export class MarketModule implements Module {
 
   async stop(): Promise<void> {
     this.#running = null;
-    this.#mount?.detach();
-    this.#mount = null;
   }
 }
 

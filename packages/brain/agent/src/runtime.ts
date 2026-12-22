@@ -307,7 +307,7 @@ export class Agent {
       if (this.#isVoice(env.data.context)) this.#onPlayback(env.data);
     } else if (is(Events.SystemModuleState, env)) {
       if (env.data.state === "running" && env.data.module === COMMANDS_MODULE) {
-        this.commands.install(this.ctx.services, this.handle, this.persona);
+        this.commands.install(this.ctx.services, this.handle);
       }
     } else if (is(Events.AgentInitiative, env)) {
       const { context, reason, hint, about } = env.data;

@@ -16,7 +16,7 @@
 // * The text is cleaned (one line, no invisible or control characters) and refused when it has a
 //   mention or a link, then passes the same moderation as the screen message. A refused line, and
 //   every refusal before the charge, costs nothing.
-// * Someone the owner tagged `no_danmaku` (`/admin person tag`) cannot send one; nothing else of
+// * Someone the owner tagged `no_danmaku` (on their page of the admin panel) cannot send one; nothing else of
 //   theirs changes.
 
 import { errorMessage } from "@miyoria/runtime/kernel";

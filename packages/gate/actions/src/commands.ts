@@ -1,4 +1,5 @@
-// `/admin autonomy pause | resume | status`, `/me privacy` and the approval card's buttons.
+// The emergency stop (`admin autonomy pause | resume | status`, on `/miyo`), `me privacy` (the
+// toggles of `/me`) and the approval card's buttons.
 
 import {
   ArgKind,
@@ -77,7 +78,7 @@ export function registerCommands(
   presence: () => PresencePrivacy | undefined = () => undefined,
 ): void {
   registry.register(
-    commandSpec("admin autonomy pause", "緊急停止：她閉嘴、關台、離開語音、停遊戲", {
+    commandSpec("admin autonomy pause", "緊急停止：她閉嘴、關台、離開語音、停止唱歌", {
       permission: NODE_TOGGLE,
       ephemeral: true,
     }),
@@ -100,7 +101,7 @@ export function registerCommands(
       return notice(
         ok ? "success" : "warn",
         ok ? "已解除緊急停止。" : "解除緊急停止時有問題。",
-        "語音、直播和遊戲不會自動回來。",
+        "語音、直播和唱歌不會自動回來。",
       );
     },
   );
@@ -151,9 +152,16 @@ export function registerCommands(
       if (dm === null && approach === null) {
         const now = await privacy.get(inv.invoker);
         const text = privacyText(now.dm, now.approach, seen());
-        return wantPresence === null
-          ? notice("info", text)
-          : notice("success", `已更新。\n${text}`);
+        if (wantPresence !== null) return notice("success", `已更新。\n${text}`);
+        const shown = seen();
+        return {
+          ...notice("info", text),
+          state: {
+            dm: now.dm,
+            approach: now.approach,
+            ...(shown === null ? {} : { presence: shown }),
+          },
+        };
       }
       const next = await privacy.set(inv.invoker, {
         ...(dm === null ? {} : { dm: dm === "on" }),

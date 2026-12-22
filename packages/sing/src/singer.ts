@@ -2,7 +2,7 @@
 //
 //   request ── worker job ──► preparing ──► ready ──► (she decides / forced) ──► playing ──► done
 //
-// * A request (her `sing_request` tool, `/queue song request`, a called `[modules.queue]` item
+// * A request (her `sing_request` tool, a request on `/song`, a called `[modules.queue]` item
 //   of kind `song`) adds a set list entry and submits a worker job; she keeps talking meanwhile.
 // * Ready: songs asked for by command or the queue are sung as soon as she is in voice and free
 //   (forced). For the others she is told (an impulse of source `song`, `song_ready`, which the

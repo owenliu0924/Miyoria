@@ -443,7 +443,7 @@ describe("voice capabilities", () => {
     s.link.inVoice = "vc1";
     expect(await s.tools.get("stream_start")?.call(s.ctx, {})).toBe("Go Live started");
     s.link.streaming = false;
-    // `/voice golive start source:…` names its own source.
+    // `voice golive start` with a source names its own source.
     const run = await s.registry.invoke({
       principal: Principals.command(OWEN, CTX),
       capability: "stream.start",

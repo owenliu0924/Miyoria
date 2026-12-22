@@ -94,6 +94,8 @@ export interface CommandReply {
   card?: Card;
   files?: ReplyFile[];
   session?: ReplySession;
+  /** The on/off settings a view command reports, by name: what a panel's toggles show. */
+  state?: Readonly<Record<string, boolean>>;
 }
 
 export const CommandReply = {

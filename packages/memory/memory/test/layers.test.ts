@@ -962,7 +962,7 @@ describe("forget", () => {
     expect(ask.text).toContain("會刪除");
     expect(ask.text).toContain(FORGET_KEEPS);
     expect(ask.text).toContain("事件紀錄");
-    expect(ask.text).toContain("/admin memory wipe");
+    expect(ask.text).toContain("只有擁有者能在管理面板清除");
 
     const exported = await registry.dispatch(data(["me", "memory", "export"]));
     const items = JSON.parse(String(exported.files?.[0]?.data)) as {

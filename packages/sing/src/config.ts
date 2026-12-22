@@ -2,7 +2,7 @@ import { setting, settingGroups } from "@miyoria/runtime/kernel";
 import { z } from "zod";
 
 /**
- * Permission nodes of the song capabilities and `/queue song ...`. Under `queue.*`, so
+ * Permission nodes of the song capabilities and `/song`. Under `queue.*`, so
  * moderators have all of them; everyday users can request, list and ask her to start one.
  */
 export const SingPermissionsSchema = z.object({
@@ -104,7 +104,7 @@ export const SingConfigSchema = z
     /** After this many reminders (while she is in voice) the song starts on its own. */
     max_reminders: z.number().int().nonnegative().default(2),
     /**
-     * `/queue song voteskip`: the song she is singing is skipped once this share of the people
+     * A vote on `/song`: the song she is singing is skipped once this share of the people
      * listening in her voice channel voted (rounded up), and at least `vote_skip_min` votes.
      */
     vote_skip_ratio: z.number().min(0).max(1).default(0.25),
@@ -177,7 +177,7 @@ export const SingConfigSchema = z
     max_practice: z.number().int().nonnegative().default(2),
     /** Finished songs kept in the list. */
     history: z.number().int().nonnegative().default(10),
-    /** `[modules.queue]` items of this kind are sung when they are called (`/queue manage next`). */
+    /** `[modules.queue]` items of this kind are sung when they are called. */
     queue_kind: z.string().default("song"),
     permissions: SingPermissionsSchema.prefault({}),
   })

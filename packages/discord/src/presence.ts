@@ -3,7 +3,7 @@
 //
 // The bridge publishes the results as `platform.presence` / `platform.voice_state` /
 // `platform.member` events for the `world` module. Presence of someone who opted out
-// (`/me privacy presence:off`) is dropped before it reaches the bus (`PresencePrivacy`).
+// (``/me`: 不讓她看我的狀態`) is dropped before it reaches the bus (`PresencePrivacy`).
 
 import {
   type ActivityKind,

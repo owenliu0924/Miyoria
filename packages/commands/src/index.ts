@@ -13,21 +13,15 @@
 // command that declared the route, under that command's permission; their `reply` answers
 // follow the command's visibility too. A press always runs as the presser.
 //
-// Discord shows the whole tree plus the panels: `/miyo`, `/song`, and `i` (interactive) under a
-// command that has subcommands (`/me i`, `/admin i`).
+// Discord shows four commands: `/me`, `/card`, `/song` and `/miyo`. Every other registered command
+// is an operation their panels run (an extension's command is listed too).
 //
 // Permission checks use the `Authorizer` service (the `auth` module's RBAC) when it is
 // available. Without it the fallback `Permissions` applies the same built-in role grants
 // (`nodes.ts`) to owners, guild admins and everyone else. Commands with `admin.*` / `owner.*`
 // nodes are written to the `AuditLog` service when there is one.
 
-export {
-  BOARD_SCOPE_ARG,
-  BOARD_SCOPES,
-  type BoardScope,
-  boardScope,
-  boardScopeArg,
-} from "./board-scope.js";
+export { registerCard } from "./card.js";
 export {
   type AnyComponentRoute,
   type AutocompleteHandler,
@@ -52,7 +46,6 @@ export {
   type UserResolver,
   UserResolverKey,
 } from "./direct.js";
-export { HELP_NODE, registerHelp } from "./help.js";
 export { CARD_DROP_ROUTE, CARD_NODE, registerKeepsakes } from "./keepsakes.js";
 export {
   MAX_MENUS_PER_TARGET,
@@ -75,8 +68,6 @@ export {
   CommandsConfigSchema,
   CommandsModule,
   type CommandsModuleOptions,
-  formatModuleList,
-  moduleList,
   registerBuiltins,
 } from "./module.js";
 export { CommandMount } from "./mount.js";
@@ -102,12 +93,10 @@ export {
 } from "./nodes.js";
 export {
   type FieldAsk,
-  mappedPaths,
   type PanelAction,
   type PanelDef,
   type PanelPage,
-  type PanelStart,
-  pathKey,
+  pathsOf,
   registerPanelCommand,
   runCommand,
   type StatusLine,
@@ -116,7 +105,6 @@ export {
   CHANNEL_TIERS,
   type ChannelTier,
   type PanelsOptions,
-  panelCommandPaths,
   panelDefs,
   registerPanels,
   tierOf,
@@ -135,7 +123,7 @@ export {
   type HandlerResult,
   MAX_PATH_DEPTH,
   normalizeArgs,
-  PANEL_SUBCOMMAND,
+  type PanelRegisterOptions,
   type RegisterOptions,
   TEXT as SYSTEM_TEXT,
   VersionSubscription,
@@ -174,6 +162,7 @@ export {
   type PanelSessionsOptions,
   SESSION_TTL_MS,
 } from "./session.js";
+export { SITE, SiteKey, siteLinks, withSiteLink } from "./site.js";
 export {
   ArgKind,
   type ArgSpec,
@@ -192,4 +181,4 @@ export {
   type ResolvedUser,
   splitPath,
 } from "./spec.js";
-export { CATEGORY_ORDER, COMMAND_GROUPS, SLASH_REGROUP, typedCommand } from "./tree.js";
+export { COMMAND_GROUPS } from "./tree.js";

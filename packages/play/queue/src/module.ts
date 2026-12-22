@@ -1,4 +1,3 @@
-import { CommandMount } from "@miyoria/commands";
 import {
   defineManifest,
   errorMessage,
@@ -8,7 +7,6 @@ import {
 } from "@miyoria/runtime/kernel";
 import { SettingsStoreKey } from "@miyoria/store";
 import { PlacesKey, SocialSignalsKey, serviceKey } from "@miyoria/types";
-import { registerCommands } from "./commands.js";
 import { QueueConfigSchema } from "./config.js";
 import { queueSpaces, RequestQueue } from "./queue.js";
 
@@ -16,18 +14,13 @@ const log = getLogger("queue");
 
 export const RequestQueueKey = serviceKey<RequestQueue>("RequestQueue");
 
-interface Running {
-  queue: RequestQueue;
-  commands: CommandMount;
-}
-
 /**
  * Module `queue`: provides the `RequestQueue`, restores and snapshots its state, publishes
- * `queue.*` events and registers the queue commands. Each Space (server) has its own queue, pause
+ * `queue.*` events. Each Space (server) has its own queue, pause
  * and vote; a snapshot of before is read as the original server's.
  *
- * Uses the optional services `SettingsStore` (persistence), `SocialSignals` (affinity
- * weighting) and `CommandRegistry` (commands, module `commands`). Config: see `QueueConfig`.
+ * Uses the optional services `SettingsStore` (persistence) and `SocialSignals` (affinity
+ * weighting). Config: see `QueueConfig`.
  */
 export class QueueModule implements Module {
   static readonly ID = "queue";
@@ -35,10 +28,10 @@ export class QueueModule implements Module {
     icon: "list-ordered",
     category: "play",
     description: "Fair request queue with voting mode",
-    optional: ["commands", "heart"],
+    optional: ["heart"],
     configSchema: QueueConfigSchema,
   });
-  #running: Running | null = null;
+  #running: RequestQueue | null = null;
 
   async start(ctx: ModuleContext): Promise<void> {
     const config = ctx.config(QueueConfigSchema);
@@ -60,28 +53,14 @@ export class QueueModule implements Module {
       );
     }
 
-    let paths: string[] = [];
-    const commands = new CommandMount(
-      "queue",
-      (registry) => {
-        paths = registerCommands(registry, queue);
-      },
-      (registry) => {
-        for (const path of paths) registry.unregister(path);
-      },
-    );
-    commands.attach(ctx);
-
     ctx.provide(RequestQueueKey, queue);
     ctx.spawn("queue", (signal) => queue.run(signal));
-    this.#running = { queue, commands };
+    this.#running = queue;
   }
 
   async stop(): Promise<void> {
-    const running = this.#running;
+    const queue = this.#running;
     this.#running = null;
-    if (!running) return;
-    running.commands.detach();
-    await running.queue.persist();
+    await queue?.persist();
   }
 }

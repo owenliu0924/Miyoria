@@ -38,7 +38,7 @@ export const LOGIN_ERRORS: Record<string, string> = {
   state: "登入連結已過期或無效,請再試一次。",
   exchange: "Discord 授權沒有完成,請再試一次。",
   discord: "暫時無法向 Discord 取得帳號資料,請稍後再試。",
-  denied: "這個 Discord 帳號沒有管理面板權限(admin.panel.access)。請擁有者用 /admin role assign 或 /admin perm allow 開放。",
+  denied: "這個 Discord 帳號沒有管理面板權限(admin.panel.access)。請擁有者在管理面板給你角色,或在 Discord 的 /me「權限(管理)」頁開放。",
   unavailable: "權限模組沒有在執行,暫時無法用 Discord 登入。",
 };
 

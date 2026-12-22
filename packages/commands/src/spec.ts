@@ -61,7 +61,7 @@ export function argSpec(
 
 /**
  * Declares one command. Platforms map it to their own syntax, e.g. Discord turns
- * `["admin", "module", "list"]` into `/admin module list`.
+ * `["admin", "module", "list"]` into `admin module list`.
  */
 export interface CommandSpec {
   /** One to three lowercase words, e.g. `["admin", "module", "list"]`. */

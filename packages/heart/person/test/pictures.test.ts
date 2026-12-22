@@ -1,4 +1,4 @@
-// Picture messages on `/me profile` and `/admin person show` (docs/archive/design/v5-play.md §11.5): the
+// Picture messages of `me week` and `admin person show` (docs/archive/design/v5-play.md §11.5): the
 // personal card in place of the bare ring, `week:true` for the week's review, the owner's card with
 // the numbers, and the ring or the text whenever there is no picture.
 
@@ -96,71 +96,40 @@ async function world(pictures: () => Pictures | undefined, images = new FakeImag
   return { people, me, run, images };
 }
 
-describe("/me profile with pictures", () => {
-  it("sends the personal card in place of the ring, with its summary as the alt text", async () => {
+describe("the week on /me", () => {
+  it("is the week's picture, and its summary in words without one", async () => {
     const pictures = new FakePictures();
     const w = await world(() => pictures);
-    w.people.heart.adminSet(w.me, "bond", 120);
-    const reply = await w.run("me profile");
-    expect(pictures.asked).toEqual([{ who: { account: OWNER, name: "小魚乾" }, kind: "profile" }]);
-    expect(reply.card?.blocks[0]).toEqual({
-      type: "image",
-      name: "miyoria-profile.png",
-      alt: "profile：一行摘要 5 天",
-    });
-    expect(reply.files).toEqual([
-      { name: "miyoria-profile.png", data: PNG, contentType: "image/png" },
-    ]);
-    expect(w.images.specs).toEqual([]);
-    // The text and the buttons stay.
-    expect(reply.text).toContain("關係");
-    expect(reply.card?.blocks.some((b) => b.type === "buttons")).toBe(true);
-  });
-
-  it("picture:false is the words alone (a panel's status line draws nothing)", async () => {
-    const pictures = new FakePictures();
-    const w = await world(() => pictures);
-    w.people.heart.adminSet(w.me, "bond", 120);
-    const reply = await w.run("me profile", { picture: false });
-    expect(reply.files).toBeUndefined();
-    expect(pictures.asked).toEqual([]);
-    expect(w.images.specs).toEqual([]);
-    expect(reply.text).toContain("關係");
-    const week = await w.run("me profile", { week: true, picture: false });
-    expect(week.files).toBeUndefined();
-    expect(week.text).toContain("week：一行摘要 5 天");
-  });
-
-  it("falls back to the ring when the card cannot be drawn", async () => {
-    const w = await world(() => new FakePictures(false));
-    w.people.heart.adminSet(w.me, "bond", 120);
-    const reply = await w.run("me profile");
-    expect(reply.files?.[0]?.name).toBe("bond-ring.png");
-    expect(w.images.specs).toHaveLength(1);
-  });
-
-  it("week:true is the week's picture, and its summary in words without one", async () => {
-    const pictures = new FakePictures();
-    const w = await world(() => pictures);
-    const reply = await w.run("me profile", { week: true });
-    expect(pictures.asked.map((a) => a.kind)).toEqual(["week"]);
+    const reply = await w.run("me week");
+    expect(pictures.asked).toEqual([{ who: { account: OWNER, name: "小魚乾" }, kind: "week" }]);
     expect(reply.card?.blocks).toEqual([
       { type: "image", name: "miyoria-week.png", alt: "week：一行摘要 5 天" },
     ]);
     expect(reply.text).toContain("week：一行摘要 5 天");
 
     const flat = await world(() => new FakePictures(false));
-    const text = await flat.run("me profile", { week: true });
+    const text = await flat.run("me week");
     expect(text.files).toBeUndefined();
     expect(text.text).toContain("week：一行摘要 5 天");
 
     const none = await world(() => undefined);
-    const off = await none.run("me profile", { week: true });
-    expect(off.text).toContain("這一週的回顧現在看不到");
+    expect((await none.run("me week")).text).toContain("這一週的回顧現在看不到");
+  });
+
+  it("the impression is words alone (a panel's status line draws nothing)", async () => {
+    const pictures = new FakePictures();
+    const w = await world(() => pictures);
+    w.people.heart.adminSet(w.me, "bond", 742.3);
+    const reply = await w.run("me profile");
+    expect(reply.files).toBeUndefined();
+    expect(pictures.asked).toEqual([]);
+    expect(w.images.specs).toEqual([]);
+    expect(reply.text).toContain("命運相連");
+    expect(reply.text).not.toContain("742");
   });
 });
 
-describe("/admin person show with pictures", () => {
+describe("admin person show with pictures", () => {
   it("draws the owner's card with the eight numbers", async () => {
     const pictures = new FakePictures();
     const w = await world(() => pictures);

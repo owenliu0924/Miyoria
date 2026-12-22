@@ -9,13 +9,12 @@
 // - `markets.ts`: `Markets` (`MarketKey`): one market per Space, and the song priority ticket.
 // - `service.ts`: `MarketService`: lottery tickets and the draw, the song priority ticket
 //   (`SongPriorityKey`), the views and the owner's controls.
-// - `notices.ts`, `commands.ts`: the neutral cards it posts and `/me lottery`, `/game lottery`.
+// - `notices.ts`: the neutral cards it posts.
 // - `pictures.ts`: their `lottery` picture (`PicturesKey`), best-effort above the text.
 // - `notes.ts`: what she hears of a draw.
 // - `module.ts`: module `market` and `MarketKey`; `card.ts`: its card on the panel.
 
 export { marketCard } from "./card.js";
-export { registerCommands, unregisterCommands } from "./commands.js";
 export {
   type MarketConfig,
   MarketConfigSchema,
@@ -30,12 +29,7 @@ export {
 } from "./markets.js";
 export { marketSchema, retireMarketSql } from "./migrations.js";
 export { MarketKey, MarketModule, type MarketModuleOptions, TICK_MS } from "./module.js";
-export {
-  BUY_COUNTS,
-  lotteryNotice,
-  lotteryResultNotice,
-  ROUTES,
-} from "./notices.js";
+export { lotteryNotice, lotteryResultNotice } from "./notices.js";
 export {
   drawPicture,
   drawPictureData,

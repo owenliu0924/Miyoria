@@ -11,8 +11,8 @@
 // * Capabilities with a `tool` are offered to the model as tools in reactive turns. High-risk
 //   tools whose result matters (`tool.followup`) wait briefly and otherwise report back as a
 //   notice (`notifyLate`).
-// * Module `actions` applies `[modules.actions]` and serves `/admin autonomy ...` and
-//   `/me privacy`.
+// * Module `actions` applies `[modules.actions]` and serves the emergency stop on `/miyo` and
+//   `/me`.
 
 export {
   builtinCapabilities,

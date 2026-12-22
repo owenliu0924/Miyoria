@@ -256,14 +256,6 @@ export interface Economy {
    */
   bounties(spaces?: readonly string[]): Promise<BountyView[]>;
   /**
-   * The servers a list shown in `ctx` covers: that server, or in a DM the ones the person of
-   * `account` is a member of (`spaces.ts`). `undefined`: no filter (no identity).
-   */
-  spacesFor(
-    ctx: ContextKey | null | undefined,
-    account: AccountRef | null,
-  ): Promise<string[] | undefined>;
-  /**
    * Coins from one person to another she knows, plus a fee of the sender's that is burned
    * (`transfer_fee`; `EconomyError`: 400 a bad amount or yourself, 402 short of the amount and the
    * fee, 403 a stranger on either side, in the same words, 429 the sender's day). Not a gift

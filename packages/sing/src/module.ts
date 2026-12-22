@@ -88,7 +88,7 @@ function endpointId(endpoint: Endpoint): string {
  * plays (`VoiceFloorKey`).
  *
  * Registers `sing.request` / `sing.play` / `sing.stop` (tools `sing_request` / `sing_start` /
- * `sing_stop`), `/queue song ...` and the prompt section `sing`; sings `[modules.queue]` items
+ * `sing_stop`), `/song` and the prompt section `sing`; sings `[modules.queue]` items
  * of kind `song` when they are called. Services used (all optional): `VoicePlayer` (to sing),
  * `Mind`, `RequestQueue`, `CommandRegistry`, `PromptContributors`, `ActuatorRegistry`,
  * `SettingsStore` (the set list survives a restart, key `_global` / `sing:setlist`).

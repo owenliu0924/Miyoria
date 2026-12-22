@@ -83,7 +83,7 @@ describe("command registry", () => {
 
     const denied = await reg.dispatch(inv("admin secret", "5"));
     expect(denied.tone).toBe("error");
-    expect(denied.text).toBe("你沒有使用這個指令的權限。\n需要權限：admin.secret");
+    expect(denied.text).toBe("你沒有做這件事的權限。\n需要權限：admin.secret");
 
     const asAdmin = inv("admin secret", "5");
     asAdmin.invoker_is_guild_admin = true;
@@ -252,12 +252,10 @@ describe("command registry", () => {
   it("group_descriptions", () => {
     const reg = registry();
     reg.setGroupDescription("admin module", "管理模組");
-    expect(reg.groupDescription(["admin", "module"])).toBe("管理模組");
-    expect(reg.groupDescription("admin module")).toBe("管理模組");
-    expect(reg.groupDescription("admin")).toBe("管理：模組、角色權限、她認識的人與資料");
-    // No Manage Server gate: nodes decide what a member may do in `/admin`.
-    expect(reg.groupInfo("admin")?.member_permission).toBeNull();
-    expect(reg.groupDescription("nothing")).toBeUndefined();
+    expect(reg.groupInfo(["admin", "module"])?.description).toBe("管理模組");
+    expect(reg.groupInfo("admin module")?.description).toBe("管理模組");
+    expect(reg.groupInfo("miyo")?.member_permission).toBeNull();
+    expect(reg.groupInfo("nothing")?.description).toBeUndefined();
   });
 
   it("specs_are_ordered_by_path_and_serialize_like_legacy", () => {

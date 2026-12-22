@@ -171,4 +171,4 @@ export {
   QuestPickerKey,
   type QuestsView,
 } from "./v2-types.js";
-export { coinName, pronounOf, transferSmallPrint } from "./words.js";
+export { coinName, pronounOf } from "./words.js";

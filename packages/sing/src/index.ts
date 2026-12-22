@@ -1,5 +1,5 @@
 // @miyoria/sing: module `sing`, song requests sung in her voice (AI covers from the song
-// worker `workers/sing`): set list, the gate's `sing.*` capabilities, `/queue song ...`, the
+// worker `workers/sing`): set list, the gate's `sing.*` capabilities, `/song`, the
 // prompt section, and playback through the voice node with lyrics and lip sync.
 
 export { singCapabilities } from "./actions.js";

@@ -1098,11 +1098,6 @@ export class GiftDesk {
       favourite: g.favourite,
     };
   }
-
-  /** Their newest kept gift's id, for `/me gifts`'s picture. */
-  async newestKept(account: AccountRef): Promise<string | null> {
-    return (await this.mine(account, 30)).find((g) => g.status === "accepted")?.id ?? null;
-  }
 }
 
 /** A price the desk can use: a refusal, or a kind with coins (and the NT$ it came from). */

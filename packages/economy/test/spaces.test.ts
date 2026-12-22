@@ -2,8 +2,6 @@
 // board) against identity's real `Places` on the store, with two servers.
 // The wallet stays one wallet: the coins a person spends or wins anywhere are the same coins.
 
-import { CommandRegistry, Permissions } from "@miyoria/commands";
-import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
   type ContextKey,
@@ -13,16 +11,12 @@ import {
   toTimestamp,
 } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
-import { EconomyCommands } from "../src/commands.js";
 import { BountyStoreKey, PURSE } from "../src/records.js";
-import { spacesToShow } from "../src/spaces.js";
-import { EconomyKey } from "../src/types.js";
 import { economyOf, ledgerOf } from "./ledger.js";
 import { ALICE, BOB, balance, DAVE, ERIN, fund, rejects, rig } from "./rig.js";
 
 const IN_A: ContextKey = { platform: "discord", scope: "guild-a", channel: "a1", kind: "channel" };
 const IN_B: ContextKey = { platform: "discord", scope: "guild-b", channel: "b1", kind: "channel" };
-const DM: ContextKey = { platform: "discord", scope: null, channel: "dm", kind: "dm" };
 
 /**
  * A rig with two servers: Alice wrote in A (the primary, seen first), Bob in B, Erin in both. The
@@ -45,20 +39,6 @@ async function twoServers() {
   expect(a.primary).toBe(true);
   return { r, a: a.id, b: b.id };
 }
-
-describe("lists per server", () => {
-  it("are shown in a server for that server, in a DM for the person's own servers", async () => {
-    const { r, a, b } = await twoServers();
-    const places = r.store.places;
-    const alice = places.spacesOf(r.store.persons.personOf(ALICE)?.id as never);
-    expect(alice.map((s) => s.id)).toEqual([a]);
-    expect(await r.economy.spacesFor(IN_B, ALICE)).toEqual([b]);
-    expect(await r.economy.spacesFor(DM, ALICE)).toEqual([a]);
-    expect((await r.economy.spacesFor(DM, ERIN))?.sort()).toEqual([a, b].sort());
-    // Someone who is a member nowhere gets the primary, as before there were several.
-    expect(spacesToShow(places, DM, null)).toEqual([a]);
-  });
-});
 
 describe("bounties per server", () => {
   async function withPurse() {
@@ -108,7 +88,6 @@ describe("bounties per server", () => {
     const names = (lines: { name: string }[]) => lines.map((l) => l.name);
     expect(names(await r.economy.board(10, r.store.places.members(a)))).toContain("Dave");
     expect(names(await r.economy.board(10, r.store.places.members(b)))).not.toContain("Dave");
-    expect(await r.economy.spacesFor(DM, DAVE)).toEqual([a]);
   });
 });
 
@@ -123,36 +102,5 @@ describe("the sponsor board per server", () => {
     expect(names(await r.economy.board())).toEqual(["Alice", "Bob", "Erin"]);
     expect(names(await r.economy.board(10, r.store.places.members(a)))).toEqual(["Alice", "Erin"]);
     expect(names(await r.economy.board(10, r.store.places.members(b)))).toEqual(["Bob", "Erin"]);
-  });
-
-  it("/me board shows this server's list in a server and everyone's in a DM or with 全部", async () => {
-    const { r } = await twoServers();
-    await fund(r, ALICE, 100);
-    await fund(r, BOB, 100);
-    await r.economy.feed(ALICE, "rice", 1, "feed-alice");
-    await r.economy.feed(BOB, "rice", 1, "feed-bob");
-    const registry = new CommandRegistry(Permissions.fromStrings([]));
-    const services = new ServiceRegistry();
-    services.provide("test", EconomyKey, r.economy);
-    services.provide("test", PlacesKey, r.store.places);
-    new EconomyCommands().install(registry, services);
-    const board = async (context: ContextKey, scope?: string) => {
-      const reply = await registry.dispatch({
-        path: ["me", "board"],
-        args: scope === undefined ? {} : { 範圍: scope },
-        invoker: ALICE,
-        invoker_display_name: "Alice",
-        context,
-        invoker_is_guild_admin: false,
-      });
-      return reply.text;
-    };
-    const here = await board(IN_A);
-    expect(here).toContain("Alice");
-    expect(here).not.toContain("Bob");
-    expect(here).toContain("範圍:這個伺服器");
-    expect(await board(IN_A, "全部")).toContain("Bob");
-    expect(await board(DM)).toContain("Bob");
-    expect(await board(IN_B)).not.toContain("Alice");
   });
 });

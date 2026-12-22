@@ -537,7 +537,7 @@ describe("handleComponentInteraction", () => {
     });
     const other = component("mi:help:x", { user: { id: "7", username: "bob" } });
     await handleComponentInteraction(env(registry, sessions), other.i, "channel");
-    expect(textOf(other.sent[0]?.options)).toBe("只有執行指令的人可以操作這個面板。");
+    expect(textOf(other.sent[0]?.options)).toBe("只有開啟這張面板的人可以操作。");
     const mine = component("mi:help:x");
     await handleComponentInteraction(env(registry, sessions), mine.i, "channel");
     expect(mine.sent[0]?.call).toBe("update");
@@ -609,7 +609,9 @@ describe("panels through the interaction layer", () => {
         ephemeral: true,
       }),
       (inv) => {
-        calls.push(`consent ${inv.str("state")}`);
+        const asked = inv.str("state");
+        if (asked === null) return { ...notice("info", "關閉"), state: { consent: false } };
+        calls.push(`consent ${asked}`);
         return notice("success", "已更新");
       },
     );
@@ -623,20 +625,16 @@ describe("panels through the interaction layer", () => {
 
   const flagsOf = (s: Sent | undefined) => (s?.options?.flags ?? 0) as number;
 
-  const sub = (name: string) => [
-    { name, type: ApplicationCommandOptionType.Subcommand, options: [] as never[] },
-  ];
-
   test("a_panel_opens_ephemeral_with_controls_and_a_session", async () => {
     const { registry, sessions } = panelEnv();
-    const { i, sent } = command({ commandName: "me", options: { data: sub("i") } });
+    const { i, sent } = command({ commandName: "me" });
     await handleCommandInteraction({ registry, sessions }, i, "channel");
     expect(sent.map((s) => s.call)).toEqual(["reply"]);
     expect(flagsOf(sent[0]) & MessageFlags.Ephemeral).toBeTruthy();
     expect(flagsOf(sent[0]) & MessageFlags.IsComponentsV2).toBeTruthy();
     expect(sessions.size).toBe(1);
     const json = JSON.stringify(sent[0]?.options);
-    expect(json).toContain("mi:me:do:home:consent-on:-");
+    expect(json).toContain("mi:me:page:privacy");
     // No embed, only Components V2.
     expect(sent[0]?.options).not.toHaveProperty("embeds");
     sessions.closeAll();
@@ -644,11 +642,11 @@ describe("panels through the interaction layer", () => {
 
   test("a_button_updates_the_panel_in_place_and_runs_the_command", async () => {
     const { registry, sessions, calls } = panelEnv();
-    const opened = command({ commandName: "me", options: { data: sub("i") } });
+    const opened = command({ commandName: "me" });
     await handleCommandInteraction({ registry, sessions }, opened.i, "channel");
     // The panel message is the one the platform tracked.
     const panelId = "m1";
-    const { i, sent } = component("mi:me:do:home:consent-on:-", {
+    const { i, sent } = component("mi:me:do:privacy:consent-on", {
       message: { id: panelId, flags: { has: (f: number) => f === MessageFlags.Ephemeral } },
     });
     await handleComponentInteraction({ registry, sessions }, i, "channel");
@@ -670,11 +668,6 @@ describe("panels through the interaction layer", () => {
       initiator: { platform: "discord", id: "1" },
       initiator_only: false,
     });
-    // The bare `/miyo` is the panel; `/me` alone is not (it has subcommands).
-    const bare = command({ commandName: "me" });
-    await handleCommandInteraction({ registry, sessions }, bare.i, "channel");
-    expect(flagsOf(bare.sent[0]) & MessageFlags.Ephemeral).toBeTruthy();
-    expect(JSON.stringify(bare.sent[0]?.options)).not.toContain("我的面板");
     sessions.closeAll();
   });
 
@@ -729,10 +722,37 @@ describe("panels through the interaction layer", () => {
 
   test("a_stale_or_foreign_panel_runs_nothing", async () => {
     const { registry, sessions, calls } = panelEnv();
-    const { i, sent } = component("mi:me:do:home:consent-on:-");
+    const { i, sent } = component("mi:me:do:privacy:consent-on");
     await handleComponentInteraction({ registry, sessions }, i, "channel");
     expect(calls).toEqual([]);
     expect(sent.map((s) => s.call)).toEqual(["reply"]);
     expect(flagsOf(sent[0]) & MessageFlags.Ephemeral).toBeTruthy();
+    // After a restart no session is left: the answer names the command that opens it again.
+    expect(textOf(sent[0]?.options)).toBe("這張面板過期了，再打一次 /me。");
+  });
+
+  test("an_expired_panel_greys_out_and_says_how_to_open_it_again", async () => {
+    vi.useFakeTimers();
+    try {
+      const { registry, sessions } = panelEnv();
+      const edits: [string, { components: unknown }][] = [];
+      const opened = command({ commandName: "miyo", user: OWNER });
+      const i = {
+        ...opened.i,
+        webhook: {
+          editMessage: async (id: string, options: { components: unknown }) => {
+            edits.push([id, options]);
+          },
+        },
+      } as unknown as typeof opened.i;
+      await handleCommandInteraction({ registry, sessions }, i, "channel");
+      await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+      expect(edits.map((e) => e[0])).toEqual(["m1"]);
+      const json = JSON.stringify(edits[0]?.[1].components);
+      expect(json).toContain("這張面板過期了，再打一次 /miyo。");
+      expect(json).not.toContain('"disabled":false');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

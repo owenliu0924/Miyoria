@@ -551,6 +551,23 @@ describe("stage.link", () => {
     expect(reply.text).toContain("Game");
     expect(reply.text).not.toContain("場景集合");
 
+    // Without a name: the scenes to pick from, by anyone who may switch them.
+    call = registry.dispatch(invocation("stream scene"));
+    await answer(node, { vts: true, obs: true, scene: "Game", streaming: true });
+    const card = await call;
+    expect(card.session).toEqual({ initiatorOnly: false });
+    const select = card.card?.blocks.flatMap((b) => (b.type === "select" ? [b.select] : []))[0];
+    const { path: _path, args: _args, ...asker } = invocation("stream scene");
+    const picking = registry.dispatchComponent({
+      ...asker,
+      custom_id: select?.id ?? "",
+      values: ["Game"],
+      session: null,
+    });
+    req = await answer(node, { vts: true, obs: true, scene: "Game", streaming: true });
+    expect(req.name).toBe("Game");
+    expect((await picking)?.result.type).toBe("update");
+
     // OBS on another scene collection: the card says so.
     call = registry.dispatch(invocation("stream status"));
     await answer(node, {
@@ -566,11 +583,6 @@ describe("stage.link", () => {
     const paths = registry.specs().map((s) => commandName(s));
     for (const p of STREAM_COMMAND_PATHS) expect(paths, `${p} registered`).toContain(p);
     expect(registry.get(["stream", "start"])?.permission).toBe("stream.start");
-    expect(registry.groupDescription("stream")).toContain("OBS");
-    expect(registry.get(["stream", "scene"])?.args[0]?.autocomplete).toBe(true);
-    expect(await registry.autocomplete(invocation("stream scene"), "name", "ga")).toEqual([
-      { name: "Game", value: "Game" },
-    ]);
 
     await h.sup.stopAll();
     for (const p of STREAM_COMMAND_PATHS) {
@@ -739,7 +751,7 @@ describe("scene director on the link", () => {
     });
   });
 
-  it("shows the ending scene before /stream stop stops OBS", async () => {
+  it("shows the ending scene before stopping the stream stops OBS", async () => {
     const h = await Harness.start({ scenes: { ...scenes, starting_ms: 0 } });
     const node = await h.node();
     node.sendJson({ type: "status", ...SCENES, scene: "Talk", streaming: true });

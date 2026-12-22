@@ -20,7 +20,6 @@ import {
   type CommandReply,
   Invocation,
   Permissions,
-  panelDefs,
   registerKeepsakes,
   splitPath,
 } from "../src/index.js";
@@ -420,13 +419,5 @@ describe("me card", () => {
     const { run } = setup(false);
     expect((await run("me card")).text).toBe("這個功能現在不能用。");
     expect((await run("me card", { action: "機率" })).text).toBe("這個功能現在不能用。");
-  });
-});
-
-describe("the me panel", () => {
-  it("has a page for the card, over a command that exists", () => {
-    const me = panelDefs().find((d) => d.command === "me");
-    const page = me?.pages.find((p) => p.id === "keepsakes");
-    expect(page?.actions.map((a) => a.path)).toEqual(["me card"]);
   });
 });

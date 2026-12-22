@@ -1,12 +1,10 @@
-// `/stream start | stop | status | scene <name>` commands. Starting, stopping and switching
+// `stream start | stop | status | scene`, the operations of `/miyo`'s live page. Starting, stopping and switching
 // scenes go through the actuator registry's gate (principal `command`, override).
 
 import {
-  type AnyComponentRoute,
   ArgKind,
   argSpec,
   type CardBlock,
-  type Choice,
   type CommandRegistry,
   type CommandReply,
   ComponentResult,
@@ -27,12 +25,8 @@ const log = getLogger("stage.link");
 /** Paths registered by `registerStreamCommands`. */
 export const PATHS = ["stream start", "stream stop", "stream scene", "stream status"] as const;
 
-const R = {
-  start: "stream:start",
-  stop: "stream:stop",
-  scene: "stream:scene",
-  refresh: "stream:refresh",
-} as const;
+/** The select of the scene card. */
+const SCENE_ROUTE = "stream:scene";
 
 const offline = () => notice("warn", "直播機目前沒有連線。", "請在直播機上執行 miyoria stage。");
 
@@ -57,7 +51,7 @@ export function sceneNames(status: StageStatus | null): string[] {
   return names;
 }
 
-function statusCard(status: StageStatus, note: string | null = null): CommandReply {
+function statusCard(status: StageStatus): CommandReply {
   const blocks: CardBlock[] = [
     {
       type: "text",
@@ -69,36 +63,29 @@ function statusCard(status: StageStatus, note: string | null = null): CommandRep
     },
   ];
   if (status.obs && status.obs_warning) blocks.push({ type: "text", text: status.obs_warning });
-  if (note) blocks.push({ type: "muted", text: note });
+  return cardReply(blocks);
+}
+
+/** The scenes to pick from. Anyone may press: the pick needs its own permission. */
+function sceneCard(status: StageStatus | null, note: string | null = null): CommandReply {
   const scenes = sceneNames(status);
-  if (scenes.length > 1) {
-    blocks.push({
+  if (scenes.length === 0) return notice("warn", "OBS 還沒有回報場景。");
+  const blocks: CardBlock[] = [
+    { type: "text", text: note ?? `現在的場景：${status?.scene ?? "—"}` },
+    {
       type: "select",
       select: {
-        id: componentId(R.scene),
+        id: componentId(SCENE_ROUTE),
         placeholder: "切換場景…",
         options: scenes.slice(0, 25).map((s) => ({
           label: s,
           value: s,
-          default: s === status.scene,
+          default: s === status?.scene,
         })),
       },
-    });
-  }
-  blocks.push({
-    type: "buttons",
-    buttons: [
-      status.streaming
-        ? { id: componentId(R.stop), label: "停止直播", style: "danger" }
-        : { id: componentId(R.start), label: "開始直播", style: "primary" },
-      { id: componentId(R.refresh), label: "重新整理", style: "secondary" },
-    ],
-  });
-  return cardReply(blocks, {
-    title: "直播狀態",
-    accent: status.streaming ? "success" : "neutral",
-    session: {},
-  });
+    },
+  ];
+  return cardReply(blocks, { title: "切換場景", session: { initiatorOnly: false } });
 }
 
 /** Registers the stream commands. Undo with `unregisterStreamCommands`. */
@@ -175,37 +162,6 @@ export function registerStreamCommands(
     }
   };
 
-  /** After a button: errors are their own message, success refreshes the card. */
-  const afterAction = async (reply: CommandReply): Promise<ComponentResult> => {
-    if (reply.tone === "warn" || reply.tone === "error") return ComponentResult.reply(reply);
-    return ComponentResult.update(statusCard(link.status() ?? (await currentStatus()), reply.text));
-  };
-
-  const routes: AnyComponentRoute[] = [
-    {
-      route: R.start,
-      permission: "stream.start",
-      handle: async (inv) => afterAction(await stream(inv, "start")),
-    },
-    {
-      route: R.stop,
-      permission: "stream.stop",
-      handle: async (inv) => afterAction(await stream(inv, "stop")),
-    },
-    {
-      route: R.scene,
-      permission: "stream.scene",
-      handle: async (inv) => afterAction(await setScene(inv, inv.values[0] ?? "")),
-    },
-    {
-      route: R.refresh,
-      handle: async () => {
-        if (!link.isConnected()) return ComponentResult.reply(offline());
-        return ComponentResult.update(statusCard(await currentStatus()));
-      },
-    },
-  ];
-
   registry.register(
     commandSpec("stream start", "讓直播機的 OBS 開始直播", { permission: "stream.start" }),
     (inv) => stream(inv, "start"),
@@ -215,19 +171,28 @@ export function registerStreamCommands(
     (inv) => stream(inv, "stop"),
   );
 
-  const suggestScenes = (_inv: Invocation, value: string): Choice[] => {
-    const q = value.trim().toLowerCase();
-    return sceneNames(link.status())
-      .filter((s) => q === "" || s.toLowerCase().includes(q))
-      .map((s) => ({ name: s, value: s }));
-  };
   registry.register(
-    commandSpec("stream scene", "切換 OBS 場景", {
-      args: [argSpec("name", "場景名稱", ArgKind.string)],
+    commandSpec("stream scene", "切換 OBS 場景（不帶名稱 = 列出場景）", {
+      args: [argSpec("name", "場景名稱", ArgKind.string, { required: false })],
       permission: "stream.scene",
     }),
-    (inv) => setScene(inv, inv.str("name") ?? ""),
-    { autocomplete: { name: suggestScenes } },
+    async (inv) => {
+      const name = inv.str("name");
+      if (name !== null) return setScene(inv, name);
+      return link.isConnected() ? sceneCard(await currentStatus()) : offline();
+    },
+    {
+      components: [
+        {
+          route: SCENE_ROUTE,
+          handle: async (inv) => {
+            const reply = await setScene(inv, inv.values[0] ?? "");
+            if (reply.tone !== "success") return ComponentResult.reply(reply);
+            return ComponentResult.update(sceneCard(link.status(), reply.text));
+          },
+        },
+      ],
+    },
   );
 
   registry.register(
@@ -238,7 +203,6 @@ export function registerStreamCommands(
       if (!link.isConnected()) return offline();
       return statusCard(await currentStatus());
     },
-    { components: routes },
   );
 }
 

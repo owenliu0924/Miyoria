@@ -44,7 +44,7 @@ export function granted(
   return !denies.some((p) => matches(p, node)) && grants.some((p) => matches(p, node));
 }
 
-/** `admin.*` and `owner.*` nodes (audited, Discord's `/admin` gate). */
+/** `admin.*` and `owner.*` nodes (audited, Discord's administrator gate). */
 export function isAdminNode(node: string): boolean {
   const root = node.split(".")[0];
   return root === "admin" || root === "owner";

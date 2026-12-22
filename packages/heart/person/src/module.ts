@@ -6,8 +6,8 @@
 // nightly reflection read and write it.
 //
 // Since phase 4 step 5 it is also who people are (`directory.ts`, the old `social` module's
-// account map and `/me link`), which it provides as `SocialSignalsKey` (an `Attitude` from the
-// row) and `PeopleDirectoryKey`, with `/me profile | call | link`, `/admin person ...` and the
+// account map and `me link`), which it provides as `SocialSignalsKey` (an `Attitude` from the
+// row) and `PeopleDirectoryKey`, with `me profile | week | call | link`, `admin person show` and the
 // tool `set_call_name`.
 //
 // Config changes reach it the way they reach every module: the supervisor restarts it, and `start`
@@ -40,10 +40,8 @@ import {
   type BusEvent,
   CharacterKey,
   type Clock,
-  CurrencyKey,
   contextKeyString,
   DEFAULT_CHARACTER,
-  DEFAULT_CURRENCY,
   Events,
   type FeelProposal,
   type HeartActivity,
@@ -479,7 +477,7 @@ export class HeartModule implements Module {
     icon: "heart",
     category: "her",
     description:
-      "Her numbers and words for each person (heart_person) and who people are: her feel proposals, the lines people say, evidence, the daily pass, /me and /admin person",
+      "Her numbers and words for each person (heart_person) and who people are: her feel proposals, the lines people say, evidence, the daily pass, /me and the person menu",
     optional: ["commands", "actions", "auth", "moderation"],
     configSchema: HeartConfigSchema,
   });
@@ -576,10 +574,7 @@ export class HeartModule implements Module {
           screen,
           () => ctx.services.get(BondRingImagesKey),
           () => ctx.services.get(PicturesKey),
-          {
-            coin: ctx.services.get(CurrencyKey) ?? DEFAULT_CURRENCY,
-            her: (ctx.services.get(CharacterKey) ?? DEFAULT_CHARACTER).pronoun,
-          },
+          (ctx.services.get(CharacterKey) ?? DEFAULT_CHARACTER).pronoun,
         ),
       unregisterCommands,
     );

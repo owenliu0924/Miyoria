@@ -28,7 +28,7 @@ import type { Limit } from "./config.js";
  */
 export type Risk = "low" | "medium" | "high";
 
-/** What a person can withdraw for actions directed at them (see `/me privacy`). */
+/** What a person can withdraw for actions directed at them (see `/me`). */
 export type ConsentKind = "dm";
 
 /** How a capability is offered to the model as a tool (names: `[A-Za-z0-9_-]`). */

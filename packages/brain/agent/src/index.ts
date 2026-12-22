@@ -20,7 +20,6 @@ export {
   saidToOthers,
   vocativeName,
 } from "./address.js";
-export { activenessLabel } from "./commands.js";
 export {
   type Budgeted,
   type BudgetOptions,

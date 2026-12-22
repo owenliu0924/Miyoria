@@ -4,13 +4,10 @@
 //   `inject` for the system block, `filterTools` for the tool list, `check` for the action path.
 //   The app provides it with the store, so the rules hold whatever any module's state is.
 // * `directive_add` / `directive_remove`: how the main line writes down what someone said.
-// * `admin directive list | add | remove`: the commands behind `/miyo` and `/admin`.
-// * Module `directive`: applies `[modules.directive]`, serves the tools and the commands, and
-//   puts every background proposal through the rules.
+// * Module `directive`: applies `[modules.directive]`, serves the tools, and puts every background proposal through the rules.
 // * Storage: the plugin owns `directive_rules` (`schema.ts`, `migrations.ts`). Core opens the store
 //   with `directiveTables` and gives `store.plugin(directiveTables)` to the service.
 
-export { NODE_ADD, NODE_REMOVE, NODE_VIEW, PATHS as COMMAND_PATHS } from "./commands.js";
 export {
   type DirectiveConfig,
   DirectiveConfigSchema,

@@ -1,6 +1,5 @@
 // `[modules.directive]`: how far the rules of people below the owner reach. What the rules are is
-// not configured here: they live in the store and change through the main line, `/miyo`, `/admin`
-// and the panel.
+// not configured here: they live in the store and change through the main line and the panel.
 
 import { z } from "zod";
 

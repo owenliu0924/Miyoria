@@ -1,4 +1,4 @@
-// `/me feed thing:` and `/me gifts` (gift-commands.ts): the quote only the member sees, 確認 and
+// A gift named on the `/me` panel (`me feed` with `thing`, gift-commands.ts): the quote only the member sees, 確認 and
 // 取消, and the fixed foods named in words, against the real economy and gift tables.
 
 import {
@@ -70,7 +70,7 @@ function updated(outcome: Awaited<ReturnType<typeof press>>): CommandReply {
   return outcome.result.reply;
 }
 
-describe("/me feed thing:", () => {
+describe("a gift named on /me", () => {
   it("answers with a quote only the member sees, and charges at 確認 once", async () => {
     const { r, registry } = await setup();
     await fund(r, ALICE, 100);
@@ -139,27 +139,5 @@ describe("/me feed thing:", () => {
     expect(reply.ephemeral).toBe(true);
     expect(reply.text).toContain("沒辦法送");
     expect(await balance(r, ALICE)).toBe(100);
-  });
-});
-
-describe("/me gifts", () => {
-  it("lists what they gave her and what she said", async () => {
-    const { r, desk, registry } = await setup();
-    await fund(r, ALICE, 100);
-    const a = await desk.ask(ALICE, "一把電吉他", "k", "discord");
-    if (a.status !== "quote") throw new Error("no quote");
-    await desk.confirm(ALICE, a.quote.id);
-    await desk.answer(a.quote.id, true, "我要練到會彈", true, "her");
-    const reply = await registry.dispatch({
-      path: ["me", "gifts"],
-      args: {},
-      invoker: ALICE,
-      invoker_display_name: "Alice",
-      context: ctx,
-      invoker_is_guild_admin: false,
-    });
-    expect(reply.text).toContain("一把電吉他");
-    expect(reply.text).toContain("我要練到會彈");
-    expect(reply.text).toContain("她很喜歡");
   });
 });

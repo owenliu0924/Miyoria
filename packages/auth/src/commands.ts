@@ -1,10 +1,11 @@
-// `admin role ...` and `admin perm ...` commands.
+// What the admin panel has no page for: `admin perm allow | deny | clear` (overrides of a node in
+// a server or channel) and `admin role whois` (why someone has a role here, and the overrides in
+// force). Assigning roles and mapping server roles is on the panel's access page.
 //
 // Besides the command's permission node, every change is limited by rank: the invoker may only
-// hand out, take away, map or override roles ranked strictly below their own effective role,
-// and may not change someone who ranks as high or higher. Global changes are judged by the
-// invoker's global role, so a guild admin cannot grant roles in other guilds. Config owners may
-// do everything.
+// override roles ranked strictly below their own effective role. Global changes are judged by the
+// invoker's global role, so a guild admin cannot change other guilds. Config owners may do
+// everything.
 
 import {
   ArgKind,
@@ -22,7 +23,7 @@ import {
   notice,
 } from "@miyoria/commands";
 import { getLogger, type ServiceLookup } from "@miyoria/runtime/kernel";
-import type { AuthScope, NodeOverride, RoleDefinition, RoleMapping } from "@miyoria/store";
+import type { AuthScope, RoleDefinition } from "@miyoria/store";
 import { type AccountRef, accountSubject, type Subject, sameAccount } from "@miyoria/types";
 import { isValidPattern } from "./node.js";
 import { candidateEquals, outranks, type Resolution, type Source, scopeCovers } from "./resolve.js";
@@ -31,23 +32,14 @@ import { type AuthService, accountString, errorChain } from "./service.js";
 const log = getLogger("auth.commands");
 
 export const COMMAND_PATHS = [
-  "admin role list",
-  "admin role assign",
-  "admin role revoke",
-  "admin role map",
-  "admin role unmap",
   "admin role whois",
   "admin perm allow",
   "admin perm deny",
   "admin perm clear",
 ] as const;
 
-const NODE_LIST = "admin.role.list";
-const NODE_ASSIGN = "admin.role.assign";
-const NODE_MAP = "admin.role.map";
 const NODE_WHOIS = "admin.role.whois";
 const NODE_PERM = "admin.perm.set";
-const SHOWN_NODES = 6;
 
 /**
  * Remembers which registry the commands went into, so they can be removed on stop and
@@ -121,46 +113,6 @@ const userArg = (description: string, required = true): ArgSpec =>
 const roleArg = (): ArgSpec => argSpec("role", "Miyoria 角色，例如 moderator", ArgKind.string);
 
 function register(registry: CommandRegistry, service: AuthService): void {
-  add(
-    registry,
-    service,
-    commandSpec("admin role list", "列出角色、身分組對應與在這裡生效的覆寫", {
-      permission: NODE_LIST,
-    }),
-    list,
-  );
-  for (const revoke of [false, true]) {
-    const [path, description] = revoke
-      ? (["admin role revoke", "收回某人的角色"] as const)
-      : (["admin role assign", "指派角色給某人"] as const);
-    add(
-      registry,
-      service,
-      commandSpec(path, description, {
-        args: [userArg("對象"), roleArg(), scopeArg()],
-        permission: NODE_ASSIGN,
-      }),
-      (svc, inv) => assign(svc, inv, revoke),
-    );
-  }
-  add(
-    registry,
-    service,
-    commandSpec("admin role map", "把 Discord 身分組對應到 Miyoria 角色", {
-      args: [argSpec("discord_role", "Discord 身分組", ArgKind.role), roleArg()],
-      permission: NODE_MAP,
-    }),
-    (svc, inv) => mapRole(svc, inv, false),
-  );
-  add(
-    registry,
-    service,
-    commandSpec("admin role unmap", "取消 Discord 身分組的對應", {
-      args: [argSpec("discord_role", "Discord 身分組", ArgKind.role)],
-      permission: NODE_MAP,
-    }),
-    (svc, inv) => mapRole(svc, inv, true),
-  );
   add(
     registry,
     service,
@@ -288,7 +240,7 @@ function roleNamed(svc: AuthService, inv: Invocation): RoleDefinition {
   const role = svc.role(name);
   if (!role) {
     throw new Refusal(
-      notice("warn", `找不到角色 ${code(name)}。`, "可以用 /admin role list 查看所有角色。"),
+      notice("warn", `找不到角色 ${code(name)}。`, "所有角色在管理面板的「權限」頁。"),
     );
   }
   return role;
@@ -317,112 +269,6 @@ function outrank(resolution: Resolution, role: RoleDefinition): void {
   }
 }
 
-async function list(svc: AuthService, inv: Invocation): Promise<CommandReply> {
-  const lines = svc.roles().map((role) => {
-    const more = Math.max(0, role.grants.length - SHOWN_NODES);
-    const nodes = role.grants.slice(0, SHOWN_NODES);
-    let detail = nodes.length === 0 ? "沒有任何權限" : nodes.join("、");
-    if (more > 0) detail += ` 等 ${role.grants.length} 個節點`;
-    if (role.denies.length > 0) detail += `；禁止 ${role.denies.join("、")}`;
-    return `**${role.name}**　等級 ${role.rank}${role.builtin ? "（內建）" : ""}\n-# ${detail}`;
-  });
-  const blocks: CardBlock[] = [{ type: "text", text: lines.join("\n") }];
-  if (inv.context.scope !== null) {
-    try {
-      const maps = await svc.mappings(inv.context.platform, inv.context.scope);
-      if (maps.length > 0) {
-        blocks.push({ type: "separator" });
-        blocks.push({
-          type: "text",
-          text: `**這個伺服器的身分組對應**\n${maps
-            .map((m) => `${platformRole(inv, m.platform_role)} → ${code(m.role)}`)
-            .join("\n")}`,
-        });
-      }
-    } catch (error) {
-      return failed(error);
-    }
-  }
-  const overrides: NodeOverride[] = svc
-    .overrides()
-    .filter((o) => scopeCovers(o.scope, inv.context));
-  if (overrides.length > 0) {
-    blocks.push({ type: "separator" });
-    blocks.push({
-      type: "text",
-      text: `**在這裡生效的覆寫**\n${overrides
-        .map(
-          (o) =>
-            `${code(o.role)} 在${scopeLabel(inv, o.scope)}${o.allow ? "允許" : "禁止"} ${code(o.node)}`,
-        )
-        .join("\n")}`,
-    });
-  }
-  return cardReply(blocks, { title: "角色", accent: "neutral" });
-}
-
-function assign(svc: AuthService, inv: Invocation, revoke: boolean): Promise<CommandReply> {
-  return replying(async () => {
-    const target = inv.account("user");
-    if (!target) throw new Refusal(notice("warn", "請指定對象。"));
-    const role = roleNamed(svc, inv);
-    const scope = parseScope(inv);
-    const { resolution: me } = authority(svc, inv, scope, NODE_ASSIGN);
-    outrank(me, role);
-    const targetSubject = scope.type === "global" ? accountSubject(target) : inv.subjectFor(target);
-    if (
-      !sameAccount(target, inv.invoker) &&
-      !outranks(me, svc.resolve(targetSubject).effective.rank)
-    ) {
-      throw new Refusal(notice("error", `${who(target)} 的角色等級不低於你，無法變更。`));
-    }
-    const place = scopeLabel(inv, scope);
-    if (revoke) {
-      const removed = await guarded(svc.revoke(actor(inv), target, role.name, scope));
-      return removed
-        ? notice("success", `已收回 ${who(target)} 在${place}的角色 ${code(role.name)}。`)
-        : notice("info", `${who(target)} 在${place}沒有被指派角色 ${code(role.name)}。`);
-    }
-    await guarded(svc.assign(actor(inv), target, role.name, scope));
-    const effective = svc.resolve(inv.subjectFor(target)).effective;
-    return notice(
-      "success",
-      `已將 ${who(target)} 在${place}的角色設為 ${code(role.name)}。`,
-      effective.role !== role.name ? `目前在這裡實際生效的角色是 ${code(effective.role)}。` : null,
-    );
-  });
-}
-
-function mapRole(svc: AuthService, inv: Invocation, remove: boolean): Promise<CommandReply> {
-  return replying(async () => {
-    const guild = inv.context.scope;
-    if (guild === null) throw new Refusal(notice("warn", "身分組對應只能在伺服器中設定。"));
-    const platform = inv.context.platform;
-    const discordRole = inv.str("discord_role") ?? "";
-    const { resolution: me } = authority(svc, inv, { type: "guild", platform, guild }, NODE_MAP);
-    const maps = await guarded(svc.mappings(platform, guild));
-    const existing = maps.find((m) => m.platform_role === discordRole);
-    const old = existing ? svc.role(existing.role) : undefined;
-    if (old) outrank(me, old);
-    const shown = platformRole(inv, discordRole);
-    if (remove) {
-      if (!existing) return notice("info", `${shown} 目前沒有對應任何角色。`);
-      await guarded(svc.unmapRole(actor(inv), platform, guild, discordRole));
-      return notice("success", `已取消 ${shown} 的角色對應。`);
-    }
-    const role = roleNamed(svc, inv);
-    outrank(me, role);
-    const mapping: RoleMapping = {
-      platform,
-      guild,
-      platform_role: discordRole,
-      role: role.name,
-    };
-    await guarded(svc.mapRole(actor(inv), mapping));
-    return notice("success", `已將這個伺服器的 ${shown} 對應到角色 ${code(role.name)}。`);
-  });
-}
-
 async function whois(svc: AuthService, inv: Invocation): Promise<CommandReply> {
   const target = inv.account("user") ?? inv.invoker;
   const subject = inv.subjectFor(target);
@@ -448,6 +294,15 @@ async function whois(svc: AuthService, inv: Invocation): Promise<CommandReply> {
     !Object.hasOwn(inv.resolved_users, target.id);
   if (unknown && inv.context.scope !== null) {
     blocks.push({ type: "muted", text: "看不到對方的身分組，只計算了指派的角色。" });
+  }
+  const overrides = svc.overrides().filter((o) => scopeCovers(o.scope, inv.context));
+  if (overrides.length > 0) {
+    const lines = overrides.map(
+      (o) =>
+        `${code(o.role)} 在${scopeLabel(inv, o.scope)}${o.allow ? "允許" : "禁止"} ${code(o.node)}`,
+    );
+    blocks.push({ type: "separator" });
+    blocks.push({ type: "text", text: `**在這裡生效的覆寫**\n${lines.join("\n")}` });
   }
   return cardReply(blocks, { title: "角色查詢", accent: "neutral" });
 }

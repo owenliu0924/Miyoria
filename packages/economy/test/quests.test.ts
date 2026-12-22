@@ -1,6 +1,6 @@
 // The three daily quests (v5-architecture §9.4): what they pay, the bonus, the cap, topics that
 // repeat, who ticks them (a game or a song with others, her own judgement), the one she thinks of
-// for each person (written once a day, a plain one when she cannot), her tools and `/me quests`.
+// for each person (written once a day, a plain one when she cannot), her tools and `me quests`.
 
 import { CommandRegistry, Permissions } from "@miyoria/commands";
 import { getLogger, ServiceRegistry } from "@miyoria/runtime/kernel";
@@ -358,7 +358,7 @@ describe("quest tools and commands", () => {
     expect((await say(r, caps, "check_quests", BOB, "m8")).text).toContain("還沒:跟她聊一件新的事");
   });
 
-  it("/me quests answers only the asker with a neutral card, and a stranger gets the plain line", async () => {
+  it("me quests answers only the asker with a neutral card, and a stranger gets the plain line", async () => {
     const r = await rig();
     picker(r, "跟她說說新家整理好了沒");
     await r.economy.v2.completeQuest(ALICE, "together");

@@ -107,8 +107,7 @@ export interface MemoryModuleOptions {
  * Services used: `LlmRouterKey`, `MemoryRecordStoreKey` (else the `StoreKey` store's
  * `memoryTables`), and
  * optionally `MessageLogKey`, `PeopleStoreKey`, `SettingsStoreKey` (each else the `Store`
- * field), `PromptContributorsKey`, `ToolRegistryKey`, `CommandRegistryKey`, and for
- * `/admin memory wipe` `ProfileDataStoreKey`, `SupervisorKey` and `AuditLogKey`.
+ * field), `PromptContributorsKey`, `ToolRegistryKey` and `CommandRegistryKey`.
  *
  * Provides `MemoryEngineKey`, `FollowupSourceKey` and, over a store with the notes, `NotesSearchKey`
  * (her documents searched by words, and by meaning with embeddings on), `SegmentFlushKey` (the

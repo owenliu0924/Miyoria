@@ -1,8 +1,7 @@
 // The coins' name and her pronoun come from the profile (docs/archive/design/v5-profiles.md). This walks
 // every command the economy, the keepsakes and the `/me` panels register, with another profile's
 // words: each description, argument, reply, card line and panel label it reaches names the
-// configured coins, never 魚幣, and the transfer still carries its small print. With no profile
-// the words are today's, byte for byte.
+// configured coins, never 魚幣. With no profile the words are 魚幣 and 她.
 
 import {
   type Card,
@@ -21,10 +20,9 @@ import {
   DEFAULT_CHARACTER,
 } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
-import { EconomyCommands, TRANSFER_SMALL_PRINT } from "../src/commands.js";
+import { EconomyCommands } from "../src/commands.js";
 import { REFUSAL_TEXT, refusalText, ruleRefusal } from "../src/gift-words.js";
 import { type Economy, EconomyKey, type WalletView } from "../src/types.js";
-import { transferSmallPrint } from "../src/words.js";
 
 const ctx: ContextKey = { platform: "discord", scope: null, channel: "9", kind: "dm" };
 const acct = (id: string): AccountRef => ({ platform: "discord", id });
@@ -55,18 +53,6 @@ function economy(currency: string): Economy {
     wallet: async () => view(currency),
     checkin: async () => ({ gained: 10, streak: 3, balance: 130 }),
     feed: async () => ({ accepted: true, eaten: 1, charged: 10, balance: 110, message: "吃了" }),
-    transfer: async (_a: AccountRef, _to: AccountRef, amount: number) => ({
-      sent: amount,
-      fee: 2,
-      balance: 90,
-      to: "Bob",
-    }),
-    board: async () => [{ rank: 1, name: "Bob", spent: 40 }],
-    screenMessage: async () => ({ accepted: true, charged: 30, balance: 90, message: "上去了" }),
-    danmaku: async () => ({ accepted: true, charged: 5, balance: 115, message: "送出了" }),
-    bounties: async () => [],
-    spacesFor: async () => undefined,
-    setOnBoard: async () => true,
   } as unknown as Economy;
 }
 
@@ -85,9 +71,6 @@ function setup(words?: { coin: string; her: string }) {
 }
 
 const ARGS: Record<string, string | number | boolean> = {
-  user: "77",
-  amount: 25,
-  text: "嗨",
   item: "rice",
 };
 
@@ -134,7 +117,7 @@ describe("the profile's words", () => {
   it("name the configured coins on every command, reply and panel, never 魚幣", async () => {
     const { registry, services } = setup({ coin: "貝殼", her: "牠" });
     const { specs, replies } = await walk(registry);
-    expect(registry.specs().length).toBeGreaterThan(10);
+    expect(registry.specs().length).toBeGreaterThan(5);
     expect(specs).toContain("貝殼");
     expect(specs).not.toContain("魚幣");
     for (const r of replies) expect(r).not.toContain("魚幣");
@@ -144,50 +127,22 @@ describe("the profile's words", () => {
     expect(all).toContain("簽到了，+10 貝殼");
     expect(specs).toContain("用貝殼餵牠一碗飯，或自己取名送牠一樣東西");
     expect(specs).toContain("牠給你的每日卡：今天還沒有就發一張（要花貝殼），有了就看今天的");
-    // The transfer keeps its small print, in the profile's words.
-    const give = replies.find((r) => r.startsWith("me give:")) ?? "";
-    expect(give).toContain(`-# ${transferSmallPrint("貝殼")}`);
-    expect(transferSmallPrint("貝殼")).toBe(
-      "貝殼只是遊戲裡的點數,沒有現金價值。禁止用真錢或任何現實物品買賣、交換貝殼;違反者可能被凍結錢包,衍生的糾紛或損失請自行負責。",
-    );
     const panels = JSON.stringify(panelDefs({ services }));
-    expect(panels).toContain("貝殼、簽到、餵牠");
-    expect(panels).toContain("出貝殼佈置牠的房間");
+    expect(panels).toContain("送牠東西");
     expect(panels).not.toContain("魚幣");
   });
 
-  it("are today's, word for word, with no profile", async () => {
+  it("are 魚幣 and 她 with no profile", async () => {
     const { registry } = setup();
-    const { specs, replies } = await walk(registry);
+    const { specs } = await walk(registry);
     for (const line of [
-      "你的魚幣：餘額、今天還能賺多少，可以簽到和餵她",
-      "每日簽到，領魚幣（可以加買今天的籤詩）",
-      "順便抽今天的籤詩（要花魚幣；已經簽到過也能只買籤詩）",
+      "你的魚幣和今天的簽到",
+      "每日簽到，領魚幣",
       "用魚幣餵她一碗飯，或自己取名送她一樣東西",
-      "把魚幣轉給她認識的另一個人（另收手續費，會燒掉）",
-      "對方收到多少魚幣（手續費你另付）",
-      "花魚幣在直播聊天室留一則醒目留言，她會回你（60 字內）",
-      "花魚幣在她直播的畫面上發一則彈幕（從右邊飄過的短句）",
-      "看她的房間大家湊到哪了，或出魚幣一起佈置",
-      "出多少魚幣",
       "她給你的每日卡：今天還沒有就發一張（要花魚幣），有了就看今天的",
-      "新卡做成閃卡（要多花魚幣）",
     ])
       expect(specs.split("\n"), line).toContain(line);
-    expect(TRANSFER_SMALL_PRINT).toBe(
-      "魚幣只是遊戲裡的點數,沒有現金價值。禁止用真錢或任何現實物品買賣、交換魚幣;違反者可能被凍結錢包,衍生的糾紛或損失請自行負責。",
-    );
-    const give = replies.find((r) => r.startsWith("me give:")) ?? "";
-    expect(give).toContain(`-# ${TRANSFER_SMALL_PRINT}`);
-    const panels = JSON.stringify(panelDefs({}));
-    for (const label of [
-      "魚幣、簽到、餵她",
-      "轉魚幣給別人（另收手續費，會燒掉）",
-      "對方收到多少魚幣",
-      "出魚幣佈置她的房間",
-      "出多少魚幣",
-    ])
-      expect(panels, label).toContain(label);
+    expect(JSON.stringify(panelDefs({}))).toContain("送她東西");
   });
 
   it("refuse coins as a gift under the configured name, and 魚幣 as always", () => {
