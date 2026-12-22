@@ -72,7 +72,7 @@ export interface FloorEnv {
   log?(): Pick<EventLog, "append"> | null;
   /** People in that voice channel besides her (`null`: not voice, or unknown). */
   humans?(context: ContextKey): number | null;
-  /** She is performing there: singing, or hosting a party game. */
+  /** She is performing there: singing. */
   performing?(context: ContextKey): boolean;
   /** Her own talkativeness as a factor on the budget (1: as configured). */
   talk?(context: ContextKey): number;

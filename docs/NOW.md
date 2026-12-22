@@ -8,7 +8,7 @@
 
 ## 現在的狀態
 
-整套服務停著。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、遊戲,還有餵食卡片的修正)都還沒有在線上跑過;下次啟動要先照 [BACKLOG.md](BACKLOG.md) 的「下次啟動時」看一遍。
+整套服務停著。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、電子遊戲、派對遊戲,還有餵食卡片的修正)都還沒有在線上跑過;下次啟動要先照 [BACKLOG.md](BACKLOG.md) 的「下次啟動時」看一遍。
 
 ## 她有哪些部分
 
@@ -36,6 +36,7 @@
 
 - 線上唱 K:[archive/karaoke.md](archive/karaoke.md)
 - 她玩電子遊戲(Minecraft、Neuro SDK、osu!):[archive/games.md](archive/games.md)
+- 派對遊戲(猜歌、海龜湯):[archive/party.md](archive/party.md)
 - 交易所:[archive/design/exchange.md](archive/design/exchange.md)
 - 看朋友的直播、Threads:沒有另外寫經驗
 

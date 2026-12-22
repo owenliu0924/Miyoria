@@ -61,12 +61,10 @@ describe("the activity table", () => {
       "整理回憶",
       "經營",
       "關心人",
-      "辦活動",
       "唱歌",
     ]);
     for (const a of LIFE_ACTIVITIES) expect(a.capabilities.length).toBeGreaterThan(0);
     expect(lifeActivity("browse").capabilities).toContain("web.search");
-    expect(lifeActivity("event").capabilities).toEqual([FUTURE_CAPABILITIES.party]);
   });
 
   it("skips rows whose capability is not registered yet, and lights them up once it is", () => {
@@ -95,12 +93,9 @@ describe("the activity table", () => {
 
   it("checks people, time of day and energy", () => {
     const ids = (s: LifeSituation) => lifeOptions(s).map((o) => o.activity.id);
-    // Business needs someone around; an event needs two in voice (and the party package).
+    // Business needs someone around.
     expect(ids(situation({ people: 0 }))).not.toContain("business");
     expect(ids(situation())).toContain("business");
-    const party = new Set([...TODAY, FUTURE_CAPABILITIES.party]);
-    expect(ids(situation({ capabilities: party, voicePeople: 1 }))).not.toContain("event");
-    expect(ids(situation({ capabilities: party, voicePeople: 3 }))).toContain("event");
     // No coding at 03:00, no practice past midnight; tired: no code either.
     expect(ids(situation({ hour: 3 }))).not.toContain("code");
     expect(ids(situation({ hour: 0 }))).not.toContain("practice");

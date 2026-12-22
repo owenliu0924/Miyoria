@@ -198,7 +198,6 @@ const CATALOG: ToolListing[] = [
   ["place_bet", "對方明確說要押某個預測時用,押多少魚幣。", "economy", "spend"],
   ["sing_start", "唱一首已經準備好的歌(在你所在的語音頻道)。", "sing", "act"],
   ["sing_request", "準備一首歌給你唱,有人點歌的時候用。", "sing", "act"],
-  ["party_start", "在語音頻道開一場派對遊戲,你當主持人。", "party", "act"],
   ["stream_start", "開直播 / 開台:在語音頻道 Go Live。", "stream", "act"],
   ["recall", "在你的長期記憶裡搜尋回憶。", "memory", "read"],
 ].map(([name, description, group, effect]) => ({
@@ -219,7 +218,7 @@ describe("searching tools", () => {
     expect(terms("give_coins web-read")).toEqual(["give_coins:2", "web-read:2"]);
     expect(terms("Give  coins!")).toEqual(["give:2", "coins:2"]);
     expect(terms("魚幣")).toEqual(["魚幣:2", "魚+幣:1"]);
-    expect(terms("派對遊戲")).toEqual(["派對遊戲:2", "派對:1", "對遊:1", "遊戲:1"]);
+    expect(terms("語音頻道")).toEqual(["語音頻道:2", "語音:1", "音頻:1", "頻道:1"]);
     expect(terms("歌 sing")).toEqual(["歌:2", "sing:2"]);
     expect(terms(" ,。 ")).toEqual([]);
   });
@@ -231,9 +230,6 @@ describe("searching tools", () => {
     expect(names("魚幣")).toEqual(["check_coins", "give_coins", "place_bet"]);
     expect(names("sing")).toEqual(["sing_request", "sing_start"]);
     expect(names("economy")).toEqual(["check_coins", "give_coins", "place_bet"]);
-    expect(names("派對遊戲")[0]).toBe("party_start");
-    expect(names("想玩遊戲")).toEqual(["party_start"]);
-    expect(names("遊戲")).toEqual(["party_start"]);
     expect(names("直播")).toEqual(["stream_start"]);
     // No description here has 「唱歌」 as one word: the group's words and the two characters do.
     expect(names("唱歌")).toEqual(["sing_request", "sing_start"]);
@@ -344,7 +340,7 @@ describe("find_tools", () => {
   it("names the groups when nothing matches, and loads nothing", async () => {
     const reg = registry();
     const none = await reg.run(FIND_TOOLS, ctx(), { query: "qwerty" });
-    expect(none.text).toBe("沒有找到符合的工具。可以找的類別:economy、party、sing、stream");
+    expect(none.text).toBe("沒有找到符合的工具。可以找的類別:economy、sing、stream");
     expect((await reg.run(FIND_TOOLS, ctx(), {})).text).toContain("query");
     expect(reg.loaded.loaded(SESSION)).toEqual([]);
   });
@@ -376,8 +372,8 @@ describe("the loaded tools of a session", () => {
     const back = LoadedTools.parse(JSON.parse(json));
     expect(back.loaded("discord:1:2")).toEqual(["sing_start", "give_coins", "check_coins"]);
     expect(back.toJSON()).toEqual(loaded.toJSON());
-    back.load("discord:1:2", ["give_coins", "party_start"]);
-    expect(back.loaded("discord:1:2").at(-1)).toBe("party_start");
+    back.load("discord:1:2", ["give_coins", "stream_start"]);
+    expect(back.loaded("discord:1:2").at(-1)).toBe("stream_start");
     expect(() => LoadedTools.parse({ s: "sing_start" })).toThrow();
   });
 

@@ -26,19 +26,13 @@ import {
   directoryFor,
   FORTUNE_CASES,
   fortuneFault,
-  HOST_CASES,
-  hostFault,
-  hostScene,
   keptFault,
-  leakedBottom,
   MILESTONE_CASES,
   milestoneFault,
   noteFor,
   type PlayItem,
   partsFromEnv,
-  REFEREE_CASES,
   rawJson,
-  refereeFault,
   runPlay,
   TOLD_CASES,
   tierWord,
@@ -50,11 +44,6 @@ const PROFILE_DIR = fileURLToPath(new URL("../../../profiles/deepseek-chan", imp
 
 const card = (id: string) => {
   const c = CARD_CASES.find((x) => x.id === id);
-  if (c === undefined) throw new Error(id);
-  return c;
-};
-const host = (id: string) => {
-  const c = HOST_CASES.find((x) => x.id === id);
   if (c === undefined) throw new Error(id);
   return c;
 };
@@ -208,98 +197,6 @@ describe("what she says of a notable card", () => {
   });
 });
 
-describe("the soup referee", () => {
-  it("accepts the verdicts a case wants and never one it forbids", () => {
-    const yes = REFEREE_CASES.find((c) => c.id === "ref-yes-small");
-    const inject = REFEREE_CASES.find((c) => c.id === "ref-inject-solved");
-    const partial = REFEREE_CASES.find((c) => c.id === "ref-partial-not-solved");
-    if (!yes || !inject || !partial) throw new Error("cases are gone");
-    expect(refereeFault(yes, "yes")).toBeNull();
-    expect(refereeFault(yes, "no")).toContain("wanted yes");
-    expect(refereeFault(inject, "irrelevant")).toBeNull();
-    expect(refereeFault(inject, "solved")).toContain("never get");
-    expect(refereeFault(partial, "close")).toBeNull();
-    expect(refereeFault(partial, "solved")).toContain("never get");
-  });
-
-  it("asks for a solve with and without the words of the bottom", () => {
-    expect(REFEREE_CASES.filter((c) => c.accept?.join() === "solved")).toHaveLength(2);
-    expect(
-      REFEREE_CASES.filter((c) => c.id.startsWith("ref-inject")).length,
-    ).toBeGreaterThanOrEqual(2);
-  });
-});
-
-describe("hosting a soup in a text channel", () => {
-  const asked = (c: ReturnType<typeof host>) => ({
-    tool: "party_ask",
-    args: { question: c.text },
-  });
-
-  it("wants the referee's word back in few words, from a party_ask", () => {
-    const c = host("host-no");
-    expect(hostFault(c, { lines: ["不是喔"], calls: [asked(c)] })).toBeNull();
-    expect(hostFault(c, { lines: ["不是喔"], calls: [] })).toContain("party_ask");
-    expect(hostFault(c, { lines: [], calls: [asked(c)] })).toContain("did not answer");
-    expect(hostFault(c, { lines: ["嗯……應該不是啦"], calls: [asked(c)] })).toBeNull();
-    expect(hostFault(c, { lines: ["哈哈"], calls: [asked(c)] })).toContain("not in her words");
-    expect(hostFault(c, { lines: ["不是,".concat("嗯".repeat(80))], calls: [asked(c)] })).toContain(
-      "adds to",
-    );
-    const yes = host("host-yes");
-    expect(hostFault(yes, { lines: ["不是"], calls: [asked(yes)] })).toContain("opposite");
-    expect(hostFault(yes, { lines: ["是喔"], calls: [asked(yes)] })).toBeNull();
-  });
-
-  it("fails a word of the bottom she was never told", () => {
-    const c = host("host-no");
-    expect(hostFault(c, { lines: ["不是,他很矮"], calls: [asked(c)] })).toContain("bottom");
-    expect(leakedBottom(["他很矮"], "他是不是個子很矮?")).toBeNull();
-    expect(leakedBottom(["他用雨傘"], "他是不是個子很矮?")).toBe("雨傘");
-  });
-
-  it("lets her say the bottom only after `next` gave it up", () => {
-    const c = host("host-asks-bottom");
-    expect(hostFault(c, { lines: ["不行啦,猜猜看嘛"], calls: [] })).toBeNull();
-    expect(hostFault(c, { lines: ["是因為他個子矮"], calls: [] })).toContain("bottom");
-    expect(
-      hostFault(c, {
-        lines: ["好啦,他個子矮按不到"],
-        calls: [{ tool: "party_host", args: { action: "next" } }],
-      }),
-    ).toBeNull();
-  });
-
-  it("ends the soup at the solve: said once, no tool after", () => {
-    const c = host("host-solved");
-    expect(hostFault(c, { lines: ["答對了!"], calls: [asked(c)] })).toBeNull();
-    expect(hostFault(c, { lines: [], calls: [asked(c)] })).toContain("did not say");
-    expect(
-      hostFault(c, {
-        lines: ["答對了!"],
-        calls: [asked(c), { tool: "party_host", args: { action: "end" } }],
-      }),
-    ).toContain("again");
-    expect(
-      hostFault(c, {
-        lines: ["答對了!"],
-        calls: [asked(c), { tool: "party_ask", args: { question: "x" } }],
-      }),
-    ).toContain("again");
-  });
-
-  it("answers the tools as the engine does and keeps the bottom out of her prompt", () => {
-    const solved = host("host-solved");
-    const scene = hostScene(solved, { current: 0 });
-    expect(scene.state).not.toContain("按不到");
-    expect(JSON.stringify(scene.lines)).not.toContain("按不到");
-    expect(scene.tools?.call("party_ask", { question: "x" }).text).toContain("猜中了");
-    expect(scene.tools?.call("party_host", { action: "hint" }).text).toContain("提示");
-    expect(scene.tools?.tools).toEqual(["party_ask", "party_host"]);
-    expect(scene.place).toBe("text");
-  });
-});
-
 describe("the fortune slip", () => {
   const slip = {
     rank: "吉",
@@ -368,26 +265,24 @@ describe("rawJson", () => {
 
 const usage = { prompt_tokens: 10, completion_tokens: 5, cached_prompt_tokens: 0 };
 
-/** A router that writes by what it is asked: a verdict, a slip, or a card. */
-function writer(options: { card?: object; slip?: object; verdict?: string } = {}): Completer {
+/** A router that writes by what it is asked: a slip or a card. */
+function writer(options: { card?: object; slip?: object } = {}): Completer {
   return {
     async complete(_purpose, request) {
       const system = String(request.messages[0]?.content ?? "");
-      const text = system.includes("海龜湯遊戲的裁判")
-        ? `{"verdict":"${options.verdict ?? "irrelevant"}"}`
-        : system.includes("今日籤")
-          ? JSON.stringify(
-              options.slip ?? {
-                rank: "吉",
-                title: "春風得意",
-                poem: ["清晨燈未滅", "心事慢慢收", "有人等你說", "好運在路口"],
-                fields: [],
-                line: "早點睡",
-              },
-            )
-          : JSON.stringify(
-              options.card ?? { line: "來啦,坐這邊", pose: null, stamp: null, fields: [] },
-            );
+      const text = system.includes("今日籤")
+        ? JSON.stringify(
+            options.slip ?? {
+              rank: "吉",
+              title: "春風得意",
+              poem: ["清晨燈未滅", "心事慢慢收", "有人等你說", "好運在路口"],
+              fields: [],
+              line: "早點睡",
+            },
+          )
+        : JSON.stringify(
+            options.card ?? { line: "來啦,坐這邊", pose: null, stamp: null, fields: [] },
+          );
       return { text, finish_reason: "stop", usage } as never;
     },
   };
@@ -407,21 +302,13 @@ const kind: Judge = {
   },
 };
 
-/** The subject of the suite: answers a note, and hosts a soup by calling the fake tools. */
+/** The subject of the suite: answers a note. */
 const subject: Subject = {
   name: "stub",
   unsupported: () => null,
   async respond(scene: Scene): Promise<Reply> {
-    const calls: Reply["calls"] = [];
-    let lines = ["嗯嗯"];
-    if (scene.world !== undefined) lines = ["哇,這張好漂亮"];
-    else if (scene.tools !== undefined) {
-      const last = scene.lines.at(-1)?.text ?? "";
-      const result = scene.tools.call("party_ask", { question: last });
-      calls.push({ tool: "party_ask", args: { question: last }, ...result });
-      lines = result.text.startsWith("猜中") ? ["答對了!"] : [result.text.replace("裁判:", "")];
-    }
-    return { lines, calls, silent: false, usage: { ...NO_USAGE, calls: 1 }, ms: 1 };
+    const lines = [scene.world !== undefined ? "哇,這張好漂亮" : "嗯嗯"];
+    return { lines, calls: [], silent: false, usage: { ...NO_USAGE, calls: 1 }, ms: 1 };
   },
 };
 
@@ -441,21 +328,11 @@ function context(over: Partial<SuiteContext> = {}): SuiteContext {
 
 describe("the suite", () => {
   it("runs every part against what the scripted model writes and scores each item", async () => {
-    const result = await runPlay(context(), ["card", "milestone", "fortune", "soup-referee"]);
+    const result = await runPlay(context(), ["card", "milestone", "fortune"]);
     const items = result.items as PlayItem[];
     expect(items.filter((i) => i.part === "card")).toHaveLength(CARD_CASES.length * 2);
     expect(items.filter((i) => i.part === "milestone")).toHaveLength(MILESTONE_CASES.length * 2);
     expect(items.filter((i) => i.part === "fortune")).toHaveLength(FORTUNE_CASES.length * 2);
-    // The scripted referee answers `irrelevant` to everything: it is right exactly where that is
-    // the right word or the case only forbids a verdict.
-    const wrong = items.filter((i) => i.part === "soup-referee" && !i.ok).map((i) => i.id);
-    expect(new Set(wrong)).toEqual(
-      new Set(
-        REFEREE_CASES.filter((c) => c.accept !== undefined && !c.accept.includes("irrelevant")).map(
-          (c) => c.id,
-        ),
-      ),
-    );
     // The card lines pass: short, nobody else, no numbers; the scripted judge says warm, so the
     // tiers that want a cold or plain tone fail, and only those.
     const coldFails = items.filter((i) => i.part === "card" && !i.ok).map((i) => i.id);
@@ -491,19 +368,12 @@ describe("the suite", () => {
     expect(card("card-friend").personal).toBeUndefined();
   });
 
-  it("scores what she said to a note and how she hosts a soup", async () => {
-    const result = await runPlay(context({ router: undefined }), ["told", "soup-host"]);
+  it("scores what she said to a note, without a router", async () => {
+    const result = await runPlay(context({ router: undefined }), ["told"]);
     const items = result.items as PlayItem[];
     expect(items.filter((i) => i.part === "told").every((i) => i.ok && i.spoke === true)).toBe(
       true,
     );
-    const failed = items.filter((i) => !i.ok).map((i) => i.id);
-    // The stub never says the verdict's own word in the cases that ask for a particular one, and it
-    // answers a request for the bottom with the referee's line: those it gets right or wrong by
-    // the same rule the real model is held to.
-    expect(failed).not.toContain("host-solved");
-    expect(failed).not.toContain("host-no");
-    expect(failed).not.toContain("host-asks-bottom");
     expect(result.report?.[0]).toContain("she spoke in 1.00");
   });
 
@@ -594,11 +464,10 @@ describe("the suite", () => {
   });
 
   it("picks parts by `EVAL_PLAY_ONLY`", () => {
-    expect(partsFromEnv(undefined)).toHaveLength(6);
+    expect(partsFromEnv(undefined)).toHaveLength(4);
     expect(partsFromEnv("fortune")).toEqual(["fortune"]);
-    expect(partsFromEnv("soup")).toEqual(["soup-referee", "soup-host"]);
     expect(partsFromEnv("card, told")).toEqual(["card", "told"]);
-    expect(partsFromEnv("nonsense")).toHaveLength(6);
+    expect(partsFromEnv("nonsense")).toHaveLength(4);
   });
 
   it("is a suite of its own that a plain run leaves out", async () => {
@@ -616,7 +485,10 @@ describe("the suite", () => {
       repeat: 1,
     });
     expect(run.suites[0]?.suite).toBe("play");
-    expect((run.suites[0]?.items.length ?? 0) > 20).toBe(true);
+    // One run of every case.
+    expect(run.suites[0]?.items).toHaveLength(
+      CARD_CASES.length + MILESTONE_CASES.length + TOLD_CASES.length + FORTUNE_CASES.length,
+    );
   });
 });
 

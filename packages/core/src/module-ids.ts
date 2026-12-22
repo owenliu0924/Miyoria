@@ -41,7 +41,6 @@ export const MODULE_IDS: readonly string[] = [
   "imagegen",
   "skills",
   "live",
-  "party",
   "eval",
   "report",
   "extensions",

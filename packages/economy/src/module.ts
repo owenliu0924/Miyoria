@@ -16,8 +16,6 @@ import {
   Events,
   MarketWalletKey,
   ParticipationKey,
-  PartyOutcomesKey,
-  PartyRewardsKey,
   type Principal,
   type ProfileId,
 } from "@miyoria/types";
@@ -58,8 +56,7 @@ const CLEAR_DANMAKU_ACTION: ModuleCardAction = {
  * `economy.accept_food` / `economy.checkin` / `economy.look` and her own money's tools
  * (`economy.treat`, `buy_self`, `post_bounty`, `award_bounty`,
  * `cancel_bounty`; agency-tools.ts, purse.ts, bounties.ts). Also provides `Participation`
- * (the web page's head-pats), `PartyRewards` (party games, party.ts) and `PartyOutcomes` (how a
- * game came out, for the predictions that settle by themselves, prediction-watch.ts). Uses `EconomyDocs` (bets,
+ * (the web page's head-pats). Uses `EconomyDocs` (bets,
  * her room) and `LedgerStats` (the health table) when the app provides them, and `CoinLedgerStore`,
  * `RelationshipEffects` (a hair of affinity per gift), `PersonNoteWriter`, `Directives`,
  * `PeopleStore`, `SocialSignals` / `AffectState` (who is blocked), `SelfState` (her hunger),
@@ -132,9 +129,6 @@ export class EconomyModule implements Module {
     ctx.provide(MarketWalletKey, new EconomyMarketWallet(economy));
     ctx.provide(ParticipationKey, economy.v2.play);
     ctx.provide(Economy2Key, economy.v2);
-    ctx.provide(PartyRewardsKey, economy.v2.party);
-    // How a party game came out settles the predictions bound to it (prediction-watch.ts).
-    ctx.provide(PartyOutcomesKey, economy.v2.prediction.watch);
     if (!economy.docsAreDurable) {
       ctx.log.warn("no store provides EconomyDocs: bets and the room are kept in memory only");
     }

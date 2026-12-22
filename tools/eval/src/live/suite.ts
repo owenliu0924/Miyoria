@@ -22,8 +22,7 @@ export interface SuiteContext {
   meter: Meter;
   /**
    * The run's router, for a suite that calls the model itself instead of going through the subject
-   * (the words on a card, the turtle-soup referee). Unset in a test with no model: such a suite
-   * is then skipped.
+   * (the words on a card). Unset in a test with no model: such a suite is then skipped.
    */
   router?: Completer;
   /** Her persona (identity and style), for a judge that scores her voice. */

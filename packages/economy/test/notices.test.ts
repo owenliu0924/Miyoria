@@ -204,25 +204,3 @@ describe("song notices", () => {
     expect(posted).toEqual([]);
   });
 });
-
-describe("game notices", () => {
-  it("posts one card for a game in its voice channel", async () => {
-    const r = await rig({ achievement_cap: 0 });
-    const posted = sink(r);
-    await r.economy.v2.party.award({
-      id: "party:1",
-      game: "quiz",
-      title: "問答",
-      context: VOICE,
-      awards: [
-        { account: ALICE, name: "Alice", coins: 30 },
-        { account: BOB, name: "Bob", coins: 20 },
-      ],
-    });
-    expect(posted).toHaveLength(1);
-    expect(posted[0]?.context).toEqual(VOICE);
-    expect(blocks(posted[0]?.reply as CommandReply)).toEqual([
-      ["**🎮 玩完「問答」**", "這場拿到:<@1> +30 <@2> +20", "每日任務:<@1> <@2> 各 +10"].join("\n"),
-    ]);
-  });
-});

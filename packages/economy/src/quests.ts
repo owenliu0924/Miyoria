@@ -1,6 +1,5 @@
 // Three small quests a day (docs/archive/design/v5-architecture.md §9.4, v5-play.md §11.1): one with her
-// (talk to her about something new), one with other people (a game, or a song heard to its end
-// together), and one she thought of for them from what she remembers of them. Each pays
+// (talk to her about something new), one with other people (a song heard to its end together), and one she thought of for them from what she remembers of them. Each pays
 // `quest_reward`, all three add `quest_bonus`, and `quest_cap` is the day's most.
 //
 // A quest done is a ledger row: reason `quest`, ref the quest id (`new_topic:<topic>` for the
@@ -11,9 +10,8 @@
 // Who says a quest is done:
 // * `new_topic`: she, when she judges that the person told her about something new
 //   (`complete_quest`); a topic repeated within `quest_topic_days` does not count.
-// * `together`: a party game that ended with at least `quest_together_min_people` people taking
-//   part (party.ts), a song she sang to its end while that many sat through it in her voice
-//   channel (earn.ts), and the `game_*` activities of play.ts (games with others by definition).
+// * `together`: a song she sang to its end while at least `quest_together_min_people` people sat
+//   through it in her voice channel (earn.ts), and the `game_*` activities of play.ts (games with others by definition).
 // * `her_pick`: she, when they did the thing she thought of (`complete_quest` with `her_pick`).
 //
 // Today's `her_pick` is written once per person and day, the first time they (or she, with
@@ -45,8 +43,8 @@ export const QUESTS: readonly { id: QuestId; label: string; hint: string }[] = [
   },
   {
     id: "together",
-    label: "和大家一起玩一場",
-    hint: "和別人一起玩完一場派對遊戲,或在語音裡和別人一起聽她唱完一首歌",
+    label: "和大家一起聽一首歌",
+    hint: "在語音裡和別人一起聽她唱完一首歌",
   },
   {
     id: "her_pick",

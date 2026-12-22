@@ -77,20 +77,9 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
     "reasoning_first_token_timeout_ms",
     "fallback_gap_ms",
   ].map((key) => `modules.agent.mainline.${key}`),
-  ...[
-    "max_running",
-    "max_queued",
-    "max_steps",
-    "calls_per_step",
-    "max_minutes",
-    "max_tokens",
-    "tools",
-    "tool_timeout_ms",
-    "tool_result_chars",
-    "transcript_chars",
-    "initiative",
-    "initiative_steps",
-  ].map((key) => `modules.agent.work.${key}`),
+  // [modules.agent.work]: the work lane (first the tasks she started in it, then the steps the game
+  // director drove there; removed 2026-12). Her long tasks are the sub-agents' (`delegate`).
+  "modules.agent.work",
   ...["tool_text_reask", "promise_commit", "claims", "prohibition_write"].map(
     (key) => `modules.agent.corrections.${key}`,
   ),
@@ -138,15 +127,6 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
     "mood_drop",
     "game_share",
   ].map((key) => `modules.mind.${key}`),
-  // [modules.party]: the quiz, the word chain and the story chain are gone (phase 5 step 6).
-  ...[
-    "quiz_rounds",
-    "quiz_answer_secs",
-    "chain_idle_secs",
-    "story_turn_secs",
-    "story_max_lines",
-    "story_line_chars",
-  ].map((key) => `modules.party.${key}`),
   // [llm]: the model chain and the reasoning of the calls that are gone.
   "llm.purposes.mind",
   "llm.reasoning.appraise",
@@ -227,6 +207,13 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
   "modules.self.satisfy.playing_per_hour",
   ...["busy_remind_secs", "busy_max_wait_mins"].map((key) => `modules.sing.${key}`),
   "llm.purposes.game",
+  // The party games, song guessing and turtle soup (removed 2026-12; docs/archive/party.md): the
+  // module, the song clips the singer cut for them, how soon betting closed on a prediction bound
+  // to a soup, and the model chain of the soup's referee.
+  "modules.party",
+  ...["clips", "clip_wait_ms", "clip_refresh_secs"].map((key) => `modules.sing.${key}`),
+  "modules.economy.prediction_auto_close_minutes",
+  "llm.purposes.party",
 ];
 
 /** The removed paths `config` still holds, in the order of `REMOVED_CONFIG_KEYS`. */

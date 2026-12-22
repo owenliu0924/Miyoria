@@ -1,7 +1,7 @@
 import { configJsonSchema, placeFields, settingFields } from "@miyoria/runtime/kernel";
 import type { ContextKey } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
-import { DelegateConfigSchema, MainLineConfigSchema, WorkConfigSchema } from "../src/config.js";
+import { DelegateConfigSchema, MainLineConfigSchema } from "../src/config.js";
 import {
   AgentConfigSchema,
   activenessFor,
@@ -95,7 +95,6 @@ describe("config", () => {
       typing_extend_ms: 2500,
       max_debounce_ms: 4000,
       mainline: MainLineConfigSchema.parse({}),
-      work: WorkConfigSchema.parse({}),
       delegate: DelegateConfigSchema.parse({}),
       quota: {
         person_usd_per_hour: 3,

@@ -4,7 +4,7 @@
 // 2026-11-10: the owner's complaint was that she only sings and "is not
 // autonomous". The cause (§2.8) was that her wants led nowhere else: `explore` had no capability
 // at all, and nothing pushed her to the web, a diary or code. Every row here names the
-// capabilities that do it; a row whose capability is not registered (the party games, the
+// capabilities that do it; a row whose capability is not registered (the
 // notebook and the diary are being built in other packages) is skipped, not imported, so it
 // lights up the day its package registers it.
 //
@@ -68,8 +68,6 @@ export const FUTURE_CAPABILITIES = {
   workspace: "workspace.write",
   /** A skill she saved (§8.3 item 3). */
   skill: "skill.run",
-  /** A party game in voice (`@miyoria/play/party`, §9.1). */
-  party: "party.start",
 } as const;
 
 /** §8.1, in its order. */
@@ -185,22 +183,6 @@ export const LIFE_ACTIVITIES: readonly LifeActivity[] = [
     cooldownMins: 0,
     actMinutes: 0,
     generic: false,
-  },
-  {
-    id: "event",
-    label: "辦活動",
-    does: "約時間、公告、主持派對遊戲",
-    leaves: "活動",
-    capabilities: [FUTURE_CAPABILITIES.party],
-    wants: ["play", "social", "attention"],
-    people: "group",
-    hours: [12, 1],
-    minEnergy: 0.4,
-    share: 0.3,
-    perDay: 2,
-    cooldownMins: 60,
-    actMinutes: 30,
-    generic: true,
   },
   {
     id: "sing",

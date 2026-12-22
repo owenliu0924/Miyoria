@@ -5,7 +5,7 @@
 // which is there before anything can say a word): llm, cluster, speech, voice.link, voice, scheduler, agent, commands,
 // auth, actions, directive, activity, heart, world, self, memory, arbiter, mind, knowledge, conversation,
 // reflect, queue, sing, mcp,
-// stage.link, economy, cards, market, web, sandbox (opt-in), imagegen (opt-in), party, eval, report (opt-in), Discord bot, Admin API, terminal chat, then the
+// stage.link, economy, cards, market, web, sandbox (opt-in), imagegen (opt-in), eval, report (opt-in), Discord bot, Admin API, terminal chat, then the
 // extension host and one `ext.<id>` per extension. `facts` also writes the raw record (chat lines,
 // her decisions, how each turn ended) from the bus.
 
@@ -44,7 +44,6 @@ import { EmbeddingConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
 import { MarketModule } from "@miyoria/play/market";
-import { PartyModule } from "@miyoria/play/party";
 import { QueueModule } from "@miyoria/play/queue";
 import * as extHost from "@miyoria/plugin-host/ext-host";
 import { McpModule } from "@miyoria/plugin-host/mcp";
@@ -247,7 +246,6 @@ async function coreModules({
     new ImageGenModule({ baseDir, endpoints }),
     new SkillsModule(),
     new LiveModule({ names: profile.names() }),
-    new PartyModule(),
     new EvalModule({ baseDir }),
     // Problem reports members make through her, for GitHub issues (opt-in).
     new ReportModule(),

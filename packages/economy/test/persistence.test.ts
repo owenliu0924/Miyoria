@@ -1,5 +1,5 @@
-// What economy 2.0 keeps must survive a restart (documents in the store, not in memory), the party
-// games' coins are paid once per game, and the health table reads the real ledger.
+// What economy 2.0 keeps must survive a restart (documents in the store, not in memory),
+// and the health table reads the real ledger.
 
 import { ActuatorRegistry, ActuatorRegistryKey } from "@miyoria/gate/actions";
 import { Supervisor } from "@miyoria/runtime/kernel";
@@ -9,16 +9,14 @@ import {
   type JsonValue,
   ModerationKey,
   ParticipationKey,
-  PartyOutcomesKey,
-  PartyRewardsKey,
   SocialSignalsKey,
 } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
 import { EconomyModule } from "../src/module.js";
 import { CoinLedgerStoreKey, EconomyDocsKey, LedgerStatsKey } from "../src/records.js";
 import { EconomyKey } from "../src/types.js";
-import { economyOf, ledgerOf, walletOf } from "./ledger.js";
-import { ALICE, BOB, balance, rig as baseRig, CAROL, DAVE, DAY, fund, TEXT } from "./rig.js";
+import { economyOf, ledgerOf } from "./ledger.js";
+import { ALICE, BOB, balance, rig as baseRig, DAY, fund } from "./rig.js";
 
 /** Quests, achievements and plain play rewards are not what these sums are about. */
 const config = (extra: Record<string, JsonValue> = {}) => ({
@@ -100,9 +98,6 @@ describe("a restart", () => {
       try {
         const economy = s.require(EconomyKey) as unknown as { docsAreDurable: boolean };
         expect(economy.docsAreDurable).toBe(true);
-        expect(s.require(PartyRewardsKey)).toBeDefined();
-        // How a party game came out reaches the predictions bound to it.
-        expect(s.require(PartyOutcomesKey)).toBeDefined();
         expect(s.require(ParticipationKey)).toBeDefined();
       } finally {
         await sup.stopAll();
@@ -110,98 +105,6 @@ describe("a restart", () => {
     } finally {
       await store.close();
     }
-  });
-});
-
-const request = (id: string, awards: { account: typeof ALICE; coins: number }[]) => ({
-  id,
-  game: "quiz",
-  title: "問答",
-  context: TEXT,
-  awards: awards.map((a) => ({ ...a, name: a.account.id })),
-});
-
-describe("party rewards", () => {
-  it("pays each person what the game said, through the ledger, once per game id", async () => {
-    const r = await rig({ play_cap: 40 });
-    const desk = r.economy.v2.party;
-    await desk.award(
-      request("party:1", [
-        { account: ALICE, coins: 12 },
-        { account: BOB, coins: 8 },
-      ]),
-    );
-    expect(await balance(r, ALICE)).toBe(12);
-    expect(await balance(r, BOB)).toBe(8);
-    const rows = await ledgerOf(r.store).entries("p", walletOf(r.store, ALICE), { limit: 9 });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ reason: "play", delta: 12, idem_key: "play:party:party:1" });
-
-    // Announced again (a retry, a restart): nobody is paid twice, in the same service or a new one.
-    await desk.award(
-      request("party:1", [
-        { account: ALICE, coins: 12 },
-        { account: BOB, coins: 8 },
-      ]),
-    );
-    const again = await rig({ play_cap: 40 }, { store: r.store });
-    await again.economy.v2.party.award(request("party:1", [{ account: ALICE, coins: 12 }]));
-    expect(await balance(r, ALICE)).toBe(12);
-    expect(await balance(r, BOB)).toBe(8);
-    // Another game pays again.
-    await desk.award(request("party:2", [{ account: ALICE, coins: 5 }]));
-    expect(await balance(r, ALICE)).toBe(17);
-  });
-
-  it("counts the day's play together: the cap holds, the last award is paid in part", async () => {
-    const r = await rig({ play_cap: 20 });
-    const desk = r.economy.v2.party;
-    await desk.award(request("party:a", [{ account: ALICE, coins: 15 }]));
-    await desk.award(request("party:b", [{ account: ALICE, coins: 15 }]));
-    expect(await balance(r, ALICE)).toBe(20);
-    await desk.award(request("party:c", [{ account: ALICE, coins: 15 }]));
-    expect(await balance(r, ALICE)).toBe(20);
-    // The next day the cap is fresh.
-    r.clock.at += DAY;
-    await desk.award(request("party:d", [{ account: ALICE, coins: 15 }]));
-    expect(await balance(r, ALICE)).toBe(35);
-  });
-
-  it("pays strangers, the blocked, nothing and whole coins only, and a person listed twice once", async () => {
-    const r = await rig();
-    await r.economy.v2.party.award(
-      request("party:x", [
-        { account: DAVE, coins: 10 },
-        { account: CAROL, coins: 10 },
-        { account: BOB, coins: 0 },
-        { account: ALICE, coins: 6.9 },
-        { account: ALICE, coins: 9 },
-      ]),
-    );
-    expect(await balance(r, DAVE)).toBe(0);
-    expect(await balance(r, CAROL)).toBe(0);
-    expect(await balance(r, BOB)).toBe(0);
-    expect(await balance(r, ALICE)).toBe(6);
-  });
-
-  it("is played-with-others for the daily quest even when the coins are capped", async () => {
-    const r = await rig({ play_cap: 5, quest_reward: 10 });
-    await r.economy.v2.party.award(
-      request("party:q", [
-        { account: ALICE, coins: 5 },
-        { account: BOB, coins: 5 },
-      ]),
-    );
-    const quests = await r.economy.v2.quests(ALICE);
-    expect(quests.quests.find((q) => q.id === "together")?.done).toBe(true);
-  });
-
-  it("is not played-with-others when they played alone with her", async () => {
-    const r = await rig({ quest_reward: 10 });
-    await r.economy.v2.party.award(request("party:solo", [{ account: ALICE, coins: 5 }]));
-    const quests = await r.economy.v2.quests(ALICE);
-    expect(quests.quests.find((q) => q.id === "together")?.done).toBe(false);
-    expect(await balance(r, ALICE)).toBe(5);
   });
 });
 

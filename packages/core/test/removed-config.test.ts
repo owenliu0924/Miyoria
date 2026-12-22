@@ -97,7 +97,7 @@ plan = "high"
     expect(agent.voice).not.toHaveProperty("gray_low");
     expect(agent.mainline.self_chars).toBe(1500);
     expect(agent.mainline).not.toHaveProperty("history_lines");
-    expect(agent.work.daily_tokens).toBe(1000);
+    expect(agent).not.toHaveProperty("work");
     expect(agent.corrections.self_talk).toBe(false);
     expect(agent.corrections).not.toHaveProperty("claims");
   });
@@ -126,7 +126,7 @@ plan = "high"
       "modules.web.read_per_job",
       "modules.agent.voice.gray_low",
       "modules.agent.mainline.history_lines",
-      "modules.agent.work.max_steps",
+      "modules.agent.work",
       "modules.agent.corrections.claims",
       "modules.agent.rhythm.looks_per_hour",
       "modules.mind.daily_posts",
@@ -144,7 +144,6 @@ plan = "high"
       "journal_keep",
       "voice.debounce_ms",
       "self_chars",
-      "`modules.agent.work.daily_tokens`",
       "self_talk",
       "reactions_per_hour",
       "`llm.reasoning`",
@@ -201,6 +200,35 @@ busy_remind_secs = 60
       "modules.self.satisfy.playing_per_hour",
       "modules.sing.busy_remind_secs",
       "llm.purposes.game",
+    ]);
+  });
+
+  it("of the party games (removed 2026-12) load, are ignored and are named", () => {
+    const party = toml(`
+[llm.purposes]
+chat = ["x:y"]
+party = ["x:y"]
+[modules.party]
+quiz_rounds = 5
+song_rounds = 3
+soup_mins = 9
+[modules.party.rewards]
+max_coins = 5
+[modules.sing]
+clips = false
+clip_wait_ms = 100
+[modules.economy]
+prediction_auto_close_minutes = 5
+prediction_auto_wait_minutes = 60
+`);
+    expect(() => assertStartConfig(party)).not.toThrow();
+    // The wait is still read: it ends the predictions stored from before.
+    expect(removedConfigKeys(party)).toEqual([
+      "modules.party",
+      "modules.sing.clips",
+      "modules.sing.clip_wait_ms",
+      "modules.economy.prediction_auto_close_minutes",
+      "llm.purposes.party",
     ]);
   });
 

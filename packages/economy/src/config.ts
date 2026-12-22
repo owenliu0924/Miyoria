@@ -284,11 +284,9 @@ export const EconomyConfigSchema = z
      */
     prediction_rake: z.number().min(0).max(0.1).default(0.05),
     /**
-     * Predictions that settle by themselves (prediction-watch.ts): betting closes at most this many
-     * minutes after opening (the result may come at any moment), and one whose result has not come
-     * this many minutes after betting closed gives every stake back.
+     * A stored prediction bound to a game (the games are gone, so its result never comes) gives
+     * every stake back this many minutes after betting closed.
      */
-    prediction_auto_close_minutes: z.number().int().positive().default(5),
     prediction_auto_wait_minutes: z.number().int().positive().default(120),
     // Her room (room.ts): what the audience can fund together, and the most one person puts in one.
     room_items: z

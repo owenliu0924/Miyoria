@@ -292,7 +292,7 @@
     },
     {
       "name": "check_quests",
-      "description": "有人問今天的任務、還能賺什麼魚幣的時候用:每天三個小任務(跟你聊一件新的事、和大家一起玩一場、一件你從記得他的事裡替他想的),做完有魚幣。只看正在跟你說話的人自己的進度;你替他想的那件今天還沒想好的話,這時候會想好。不要設 on_own。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "description": "有人問今天的任務、還能賺什麼魚幣的時候用:每天三個小任務(跟你聊一件新的事、和大家一起聽一首歌、一件你從記得他的事裡替他想的),做完有魚幣。只看正在跟你說話的人自己的進度;你替他想的那件今天還沒想好的話,這時候會想好。不要設 on_own。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -951,7 +951,7 @@
     },
     {
       "name": "open_prediction",
-      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中(猜中/沒猜中);這種押注 5 分鐘內截止,看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -976,13 +976,6 @@
             "maximum": 120,
             "description": "幾分鐘後截止"
           },
-          "settle_by": {
-            "type": "string",
-            "enum": [
-              "soup"
-            ],
-            "description": "讓它自己結算:soup 現在的海龜湯;不填就由你公布"
-          },
           "why": {
             "type": "string",
             "description": "你為什麼要這樣做(一句話,會記錄下來)"
@@ -994,6 +987,7 @@
         },
         "required": [
           "question",
+          "options",
           "minutes"
         ]
       },
@@ -1101,149 +1095,6 @@
         },
         "required": [
           "page"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "party_ask",
-      "description": "海龜湯專用:有人問了是非題,或說出他猜的真相,就把那句話交給裁判(湯底只有裁判知道)。回傳「是 / 不是 / 不重要 / 很接近了」或猜中了,照結果回答,不要自己加料。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "question": {
-            "type": "string",
-            "description": "對方問的問題或猜的真相(照他的意思寫完整)"
-          },
-          "player": {
-            "type": "string",
-            "description": "誰問的(猜中有分;省略 = 你正在回的那個人)"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "question"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "party_host",
-      "description": "主持正在玩的派對遊戲。action:next 下一首(還沒人猜到的會先公布答案;海龜湯是放棄並公布湯底)、hint 給一個提示、accept 算「很接近」的那個答案對(多半是語音辨識錯字)、reject 不算、end 結束遊戲。回傳的就是結果,照著用自己的話講。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "next",
-              "hint",
-              "accept",
-              "reject",
-              "end"
-            ],
-            "description": "要做什麼"
-          },
-          "player": {
-            "type": "string",
-            "description": "accept / reject 針對誰(可省略 = 最近那個)"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "action"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "party_play",
-      "description": "你自己在正在玩的派對遊戲裡出一手:猜歌的搶答。text 是你要出的內容,程式會判定對不對,照結果講。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "description": "你的答案"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "party_start",
-      "description": "開一場派對遊戲,你當主持人。有人請你開(誰都可以請),或大家冷場時你自己想帶動氣氛時用;一次只能玩一個。game:soup 海龜湯(你念湯面,大家問是非題,裁判判定;語音或文字頻道都能玩,在哪個頻道被請就開在哪個頻道)、song 猜歌(放你唱過的歌的片段搶答,只有語音頻道)。where:你在文字頻道被請、而你正在語音頻道時,要玩在語音就填 voice,玩在這個文字頻道就填 here(省略 = 這個頻道)。開始後照回傳的說明開場。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "game": {
-            "type": "string",
-            "enum": [
-              "soup",
-              "song"
-            ],
-            "description": "哪個遊戲"
-          },
-          "rounds": {
-            "type": "integer",
-            "description": "猜歌幾首(可省略)"
-          },
-          "where": {
-            "type": "string",
-            "enum": [
-              "voice",
-              "here"
-            ],
-            "description": "海龜湯玩在哪裡(可省略)"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "game"
         ]
       },
       "permission": null,
@@ -1500,7 +1351,7 @@
     },
     {
       "name": "resolve_prediction",
-      "description": "你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的魚幣,沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。會自己結算的預測(海龜湯、遊戲目標)不用也不能公布。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "description": "你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的魚幣,沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2712,7 +2563,7 @@
     },
     {
       "name": "check_quests",
-      "description": "有人問今天的任務、還能賺什麼魚幣的時候用:每天三個小任務(跟你聊一件新的事、和大家一起玩一場、一件你從記得他的事裡替他想的),做完有魚幣。只看正在跟你說話的人自己的進度;你替他想的那件今天還沒想好的話,這時候會想好。不要設 on_own。",
+      "description": "有人問今天的任務、還能賺什麼魚幣的時候用:每天三個小任務(跟你聊一件新的事、和大家一起聽一首歌、一件你從記得他的事裡替他想的),做完有魚幣。只看正在跟你說話的人自己的進度;你替他想的那件今天還沒想好的話,這時候會想好。不要設 on_own。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3233,7 +3084,7 @@
     },
     {
       "name": "open_prediction",
-      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中(猜中/沒猜中);這種押注 5 分鐘內截止,看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。",
+      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3258,19 +3109,13 @@
             "maximum": 120,
             "description": "幾分鐘後截止"
           },
-          "settle_by": {
-            "type": "string",
-            "enum": [
-              "soup"
-            ],
-            "description": "讓它自己結算:soup 現在的海龜湯;不填就由你公布"
-          },
           "on_own": {
             "type": "boolean"
           }
         },
         "required": [
           "question",
+          "options",
           "minutes"
         ]
       }
@@ -3351,113 +3196,6 @@
         },
         "required": [
           "page"
-        ]
-      }
-    },
-    {
-      "name": "party_ask",
-      "description": "海龜湯專用:有人問了是非題,或說出他猜的真相,就把那句話交給裁判(湯底只有裁判知道)。回傳「是 / 不是 / 不重要 / 很接近了」或猜中了,照結果回答,不要自己加料。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "question": {
-            "type": "string",
-            "description": "對方問的問題或猜的真相(照他的意思寫完整)"
-          },
-          "player": {
-            "type": "string",
-            "description": "誰問的(猜中有分;省略 = 你正在回的那個人)"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "question"
-        ]
-      }
-    },
-    {
-      "name": "party_host",
-      "description": "主持正在玩的派對遊戲。action:next 下一首(還沒人猜到的會先公布答案;海龜湯是放棄並公布湯底)、hint 給一個提示、accept 算「很接近」的那個答案對(多半是語音辨識錯字)、reject 不算、end 結束遊戲。回傳的就是結果,照著用自己的話講。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "next",
-              "hint",
-              "accept",
-              "reject",
-              "end"
-            ],
-            "description": "要做什麼"
-          },
-          "player": {
-            "type": "string",
-            "description": "accept / reject 針對誰(可省略 = 最近那個)"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "action"
-        ]
-      }
-    },
-    {
-      "name": "party_play",
-      "description": "你自己在正在玩的派對遊戲裡出一手:猜歌的搶答。text 是你要出的內容,程式會判定對不對,照結果講。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "description": "你的答案"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "text"
-        ]
-      }
-    },
-    {
-      "name": "party_start",
-      "description": "開一場派對遊戲,你當主持人。有人請你開(誰都可以請),或大家冷場時你自己想帶動氣氛時用;一次只能玩一個。game:soup 海龜湯(你念湯面,大家問是非題,裁判判定;語音或文字頻道都能玩,在哪個頻道被請就開在哪個頻道)、song 猜歌(放你唱過的歌的片段搶答,只有語音頻道)。where:你在文字頻道被請、而你正在語音頻道時,要玩在語音就填 voice,玩在這個文字頻道就填 here(省略 = 這個頻道)。開始後照回傳的說明開場。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "game": {
-            "type": "string",
-            "enum": [
-              "soup",
-              "song"
-            ],
-            "description": "哪個遊戲"
-          },
-          "rounds": {
-            "type": "integer",
-            "description": "猜歌幾首(可省略)"
-          },
-          "where": {
-            "type": "string",
-            "enum": [
-              "voice",
-              "here"
-            ],
-            "description": "海龜湯玩在哪裡(可省略)"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "game"
         ]
       }
     },
@@ -3667,7 +3405,7 @@
     },
     {
       "name": "resolve_prediction",
-      "description": "你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的魚幣,沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。會自己結算的預測(海龜湯、遊戲目標)不用也不能公布。這是你自己的決定:用 on_own: true 呼叫。",
+      "description": "你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的魚幣,沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。這是你自己的決定:用 on_own: true 呼叫。",
       "parameters": {
         "type": "object",
         "properties": {

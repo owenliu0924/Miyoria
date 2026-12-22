@@ -96,8 +96,7 @@ describe("only the main line acts", () => {
         "packages/api/src/ops.ts",
         // An expression a person bought on the member page: `stage.expression`, as the panel.
         "packages/economy/src/economy.ts",
-        // A slash command asking for a party game: a person, not her.
-        "packages/play/party/src/commands.ts",
+        // Slash commands: a person, not her.
         "packages/sing/src/commands.ts",
         "packages/stage/src/link/commands.ts",
         "packages/stage/src/link/module.ts",

@@ -65,7 +65,7 @@ export interface ToolMeta {
   effect: ToolEffect;
   speed: ToolSpeed;
   risk: ToolRisk;
-  /** Topic key `find_tools` searches by (`economy`, `party`, `memory`, `web`, ...). */
+  /** Topic key `find_tools` searches by (`economy`, `memory`, `web`, ...). */
   group: string;
   /** One of the tools the new turn runner always offers; the rest are found with `find_tools`. */
   core?: boolean;

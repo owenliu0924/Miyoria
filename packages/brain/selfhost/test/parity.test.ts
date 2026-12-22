@@ -30,8 +30,6 @@ import {
   type LifeLog,
   LifeLogKey,
   MessageActionsKey,
-  type PartyStatus,
-  PartyStatusKey,
   PersonProfilesKey,
   PlatformHistories,
   PlatformHistoriesKey,
@@ -280,14 +278,12 @@ describe("the prompt's sections", () => {
       ],
       bucket: () => null,
     };
-    const party: PartyStatus = { running: () => ({ game: "song", title: "猜歌" }) };
     const rig = await Rig.create({
       provide: (sup) => {
         sup.services.provide("app", PromptContributorsKey, contributors);
         sup.services.provide("app", SkillIndexKey, skills);
         sup.services.provide("app", LifeLogKey, life);
         sup.services.provide("app", WorkingContextKey, working);
-        sup.services.provide("app", PartyStatusKey, party);
         sup.services.provide("app", HeartKey, heart as HeartPeople);
         sup.services.provide("app", SocialSignalsKey, {
           attitude: (a) => (a.id === "amy" ? amy : null),
@@ -341,10 +337,9 @@ describe("the prompt's sections", () => {
     ]) {
       expect(at(recalled)).toBeGreaterThan(history);
     }
-    // Block 7: what she trusts, the party game, the style note.
+    // Block 7: what she trusts, the style note.
     const last = texts.at(-1) ?? "";
     expect(last).toContain("外面在下雨");
-    expect(last).toContain("「猜歌」正在進行");
     expect(last).toMatch(/<\/now>\n<style_note>\n- 回覆開頭先放這一刻的 <emo:名稱>/);
     expect(last.indexOf("<style_note>")).toBeLessThan(last.indexOf("<turn>"));
 

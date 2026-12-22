@@ -1017,14 +1017,9 @@ class Run {
         }
         const out = await this.#deliver(this.#session.context, line.text, line.emotion, "text");
         if (out.ok) {
-          // What was said: a line the guard replaced is the fixed line, and she is told why.
-          step.lines.push(out.text);
+          step.lines.push(line.text);
           step.ids.push(out.message_id);
           step.later.push(out.later);
-          if (out.replaced !== null) {
-            step.blocked.push(out.replaced);
-            step.floorOnly = false;
-          }
         } else {
           step.blocked.push(out.reason);
           if (out.code !== "floor") step.floorOnly = false;
@@ -1209,17 +1204,14 @@ class Run {
 
   // ---- lines ------------------------------------------------------------------------------
 
-  /**
-   * One line through the guard and the outlet. A line the guard refuses with a fixed line to say
-   * instead (`GuardVerdict.instead`) has that one said: `text` is what was said, `replaced` why.
-   */
+  /** One line through the guard and the outlet. */
   async #deliver(
     place: ContextKey,
     text: string,
     emotion: string | null,
     via: "text" | "say" | "fixed",
   ): Promise<
-    | { ok: true; message_id: string | null; later: boolean; text: string; replaced: string | null }
+    | { ok: true; message_id: string | null; later: boolean }
     | { ok: false; code: string; reason: string }
   > {
     const blocked = (code: string, reason: string) => {
@@ -1229,11 +1221,6 @@ class Run {
     let delivery: Delivery;
     try {
       const verdict = await this.#p.guard.checkLine(place, text, this.#guardContext());
-      if (!verdict.allow && verdict.instead !== undefined && via !== "fixed") {
-        blocked(verdict.code, verdict.text);
-        const out = await this.#deliver(place, verdict.instead, emotion, "fixed");
-        return out.ok ? { ...out, replaced: verdict.text } : out;
-      }
       if (!verdict.allow) return blocked(verdict.code, verdict.text);
       const focus = contextKeyString(place) === contextKeyString(this.#session.context);
       const replyTo: MessageRef | null =
@@ -1264,8 +1251,6 @@ class Run {
       ok: true,
       message_id: delivery.message_id,
       later: delivery.later === true,
-      text,
-      replaced: null,
     };
   }
 

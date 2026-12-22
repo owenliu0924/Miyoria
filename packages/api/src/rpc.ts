@@ -83,7 +83,6 @@ import { notebookRpc, recentRpc } from "./notebook.js";
 import { notesRpc } from "./notes.js";
 import { authRpc } from "./oauth.js";
 import { opsRpc } from "./ops.js";
-import { partyRpc } from "./party.js";
 import { peopleRpc } from "./people.js";
 import { personWalletRpc } from "./people-wallet.js";
 import { memberSpacesRpc, placesSpacesRpc } from "./places-routes.js";
@@ -117,7 +116,6 @@ export const router = os.router({
   prompts: promptsRpc,
   turns: { ...outcomesRpc, ...turnMetricsRpc },
   telemetry: telemetryRpc,
-  party: partyRpc,
   facts: factsRpc,
   activity: activityRpc,
   arbiter: arbiterRpc,

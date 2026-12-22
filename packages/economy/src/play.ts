@@ -1,4 +1,4 @@
-// Coins for taking part (docs/archive/design/v4-plan.md §10, "玩了就賺"): the one place party games, the
+// Coins for taking part (docs/archive/design/v4-plan.md §10, "玩了就賺"): the one place the
 // live web page and anything else that is "doing something together" pay people.
 //
 // * A caller names who, what (`game_join`, `headpat`, ...) and a key for this one occurrence. What

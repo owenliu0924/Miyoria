@@ -3,16 +3,18 @@
 // the channel level's start gap, mind's `SelfStarts` and `unanswered.ts`. Under the Floor each of
 // their waits is one input of `FloorCore.check`, and the latest of them is the one answer, with
 // one reason and one retry time. And the three things other modules asked of it: the daily-post
-// channel needs nobody there, pats may claim, a party game is a show.
+// channel needs nobody there, pats may claim.
 
 import { EventLogService } from "@miyoria/memory/facts";
 import { Supervisor } from "@miyoria/runtime/kernel";
 import {
+  type ActivityManager,
+  ActivityManagerKey,
   type DeliveryLedger,
   EventLogKey,
   FloorKey,
   ImpulseHostKey,
-  PartyStatusKey,
+  toTimestamp,
 } from "@miyoria/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArbiterModule, FloorConfigSchema, FloorCore, type StartFacts } from "../src/index.js";
@@ -116,15 +118,11 @@ describe("what other modules asked of the Floor", () => {
     const sup = new Supervisor();
     const log = new EventLogService({ profile: "p", store: null });
     const host = new FakeHost();
-    const playing = new Set<string>();
     sup.services.provide("app", EventLogKey, log);
     sup.services.provide("app", ImpulseHostKey, host);
-    sup.services.provide("app", PartyStatusKey, {
-      running: (c) => (playing.has(c.channel) ? { game: "song", title: "猜歌" } : null),
-    });
     await sup.register(new ArbiterModule("p"), {}, true);
     await sup.startAll();
-    return { sup, log, host, playing };
+    return { sup, log, host };
   }
 
   it("a batch of pats written notable may claim the mic; an ambient one is only known", async () => {
@@ -150,11 +148,22 @@ describe("what other modules asked of the Floor", () => {
     await r.sup.stopAll();
   });
 
-  it("a running party game counts as performing for her talk budget", async () => {
+  it("singing counts as performing for her talk budget", async () => {
     const r = await moduleRig();
     const f = r.sup.services.require(FloorKey);
     expect(f.budget(ROOM).performing).toBe(false);
-    r.playing.add(ROOM.channel);
+    r.sup.services.provide("app", ActivityManagerKey, {
+      snapshot: () => ({
+        activity: {
+          type: "singing",
+          target: "s",
+          phase: "running",
+          task: null,
+          failure: null,
+          since: toTimestamp(T0),
+        },
+      }),
+    } as unknown as ActivityManager);
     expect(f.budget(ROOM)).toMatchObject({ performing: true, allowed: 6 + 8 });
     await r.sup.stopAll();
   });

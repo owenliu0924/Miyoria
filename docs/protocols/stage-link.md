@@ -68,7 +68,7 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 |---|---|---|---|
 | `singing` | 正在唱 | `sing.cue` `started` 到 `ended`;`ended` 沒來時,過了歌長(`duration_ms`,沒有就 15 分鐘)再加 30 秒就不再算 | `elapsed_ms` / `duration_ms`(`sing.cue` `started` 的 `duration_ms`;沒有就是不確定) |
 | `synthesizing` | 產生語音… | 她的一句話送去 TTS(`voice.synthesis`)、還沒開始播(`voice.playback` `started` / `failed`) | 不確定 |
-| `tool` | 查資料中(`web_*`)/ 回想中(記憶、技能)/ 處理點歌中(`sing_*`)/ 操作派對遊戲中(`party_*`)/ 使用工具中(其他) | `agent.tool.running` `started` 到 `ended`(只帶工具名,不帶參數;`say`、`react` 這類本身就是說話的工具不顯示) | 不確定 |
+| `tool` | 查資料中(`web_*`)/ 回想中(記憶、技能)/ 處理點歌中(`sing_*`)/ 使用工具中(其他) | `agent.tool.running` `started` 到 `ended`(只帶工具名,不帶參數;`say`、`react` 這類本身就是說話的工具不顯示) | 不確定 |
 | `thinking` | 思考中… | 回合在跑(`agent.turn.started` 到 `completed`),還沒說出任何一句 | 不確定 |
 | `song_prepare` | 見下表 | `sing.prepare` 有歌在準備,**而且上面都沒有在做**;否則這首歌是 `secondary` | worker 的整體進度 |
 

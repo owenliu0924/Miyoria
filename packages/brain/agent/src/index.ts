@@ -3,8 +3,7 @@
 // Hands `platform.*` and `voice.*` events to the runner Core installs (`@miyoria/brain/selfhost`),
 // after the checks every line goes through, and keeps what the runner and the other modules share:
 // the persona, the channels' levels and her talkativeness there, who is in each voice channel she
-// is in, the mouth her lines leave through (`MainLine`, `MouthKey`) and the work lane for tasks an
-// owner drives. The pieces of the old turn the runner reuses are here too: who a line is for, the expression
+// is in, and the mouth her lines leave through (`MainLine`, `MouthKey`). The pieces of the old turn the runner reuses are here too: who a line is for, the expression
 // parser and sentence splitters, the screens of her output, images and files of a line, her state
 // blocks and the persona's lorebook.
 
@@ -80,8 +79,6 @@ export {
   type VoiceConfig,
   VoiceConfigSchema,
   voiceMaxDebounceMs,
-  type WorkConfig,
-  WorkConfigSchema,
 } from "./config.js";
 export {
   Gathered,
@@ -167,7 +164,6 @@ export {
   type ExampleOptions,
   exampleDialogues,
   examplesBlock,
-  partyLine,
   pinnedSection,
   rotatedExamples,
   stableHash,
@@ -245,4 +241,3 @@ export {
   imageParts,
   type LoadedImage,
 } from "./vision.js";
-export { type LaneDeps, RESTART_REASON, WorkLaneService } from "./worklane/lane.js";

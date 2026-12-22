@@ -7,7 +7,6 @@ import { AchievementDesk } from "./achievements.js";
 import type { EconomyConfig } from "./config.js";
 import type { EconomyService, Member } from "./economy.js";
 import { Health } from "./health.js";
-import { PartyRewardDesk } from "./party.js";
 import { PlayDesk } from "./play.js";
 import { PredictionDesk } from "./predictions.js";
 import { QuestDesk } from "./quests.js";
@@ -19,7 +18,6 @@ import type {
   BetResult,
   Economy2,
   HealthView,
-  PredictionBindKind,
   PredictionView,
   QuestId,
   QuestResult,
@@ -65,8 +63,6 @@ export function labelV2(r: CoinEntry, _config: EconomyConfig): string | null {
 
 export class V2 implements Economy2 {
   readonly play: PlayDesk;
-  /** What party games pay when one ends (party.ts). */
-  readonly party: PartyRewardDesk;
   readonly quest: QuestDesk;
   readonly achievement: AchievementDesk;
   readonly prediction: PredictionDesk;
@@ -75,7 +71,6 @@ export class V2 implements Economy2 {
 
   constructor(readonly e: EconomyService) {
     this.play = new PlayDesk(e);
-    this.party = new PartyRewardDesk(e);
     this.quest = new QuestDesk(e);
     this.achievement = new AchievementDesk(e);
     this.prediction = new PredictionDesk(e);
@@ -146,7 +141,6 @@ export class V2 implements Economy2 {
     question: string;
     options: readonly string[];
     minutes: number;
-    settle_by?: PredictionBindKind | null;
     context?: ContextKey | null;
   }): Promise<PredictionView> {
     return this.prediction.open(req);

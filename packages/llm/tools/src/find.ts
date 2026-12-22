@@ -76,7 +76,6 @@ export function searchTerms(query: string): SearchTerm[] {
  */
 const GROUP_WORDS: Readonly<Record<string, readonly string[]>> = {
   economy: ["金幣", "魚幣", "錢", "錢包", "商店", "經濟"],
-  party: ["派對", "派對遊戲"],
   sing: ["唱歌", "歌", "點歌"],
   stream: ["直播", "開台"],
   voice: ["語音"],
@@ -183,7 +182,7 @@ const Params = z.object({
     ),
   group: z
     .string()
-    .describe("只找某一類,例如 workspace、code、schedule、mcp、extension、economy、party、sing")
+    .describe("只找某一類,例如 workspace、code、schedule、mcp、extension、economy、sing")
     .optional(),
 });
 
@@ -199,7 +198,7 @@ export function findTools(catalog: ToolCatalog): Tool {
     name: FIND_TOOLS,
     description:
       "找出平常不在你工具清單裡的工具:檔案和工作區的其他工具(刪檔、存腳本、跑腳本)、跑程式(工作階段)、排程、" +
-      "筆記和日記、插件和外部服務,還有金幣、派對遊戲、唱歌、遊戲、直播這些。" +
+      "筆記和日記、插件和外部服務,還有金幣、唱歌、直播這些。" +
       "用關鍵字說你想做的事;找到的工具會加進這次對話可以用的工具,之後直接呼叫就好。" +
       "不確定有沒有這種工具時先找,不要猜工具的名字。",
     parameters: Params,

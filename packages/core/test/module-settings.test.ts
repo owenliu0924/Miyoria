@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { AgentConfigSchema } from "@miyoria/brain/agent";
 import { MarketConfigSchema } from "@miyoria/play/market";
-import { PartyConfigSchema } from "@miyoria/play/party";
 import {
   Config,
   type ConfigSchema,
@@ -51,7 +51,7 @@ afterEach(async () => {
   store = null;
 });
 
-/** `market` and `party`, and `sing` requiring `market` (so restarting the market stops it). */
+/** `market` and `sample`, and `sing` requiring `market` (so restarting the market stops it). */
 async function setup(toml = "", guard: string | null = null) {
   store = await openStore("memory://");
   const config = Config.fromToml(toml);
@@ -65,14 +65,14 @@ async function setup(toml = "", guard: string | null = null) {
     checkMs: 10,
   });
   const market = new Recorder("market", MarketConfigSchema);
-  const party = new Recorder("party", PartyConfigSchema);
-  const sing = new Recorder("sing", PartyConfigSchema, ["market"]);
-  for (const m of [market, party, sing]) {
+  const sample = new Recorder("sample", AgentConfigSchema);
+  const sing = new Recorder("sing", MarketConfigSchema, ["market"]);
+  for (const m of [market, sample, sing]) {
     const file = config.module(m.manifest.id).config;
     await sup.register(m, settings.boot(m.manifest.id, file, m.schema), true);
   }
   await sup.startAll();
-  return { settings, sup, market, party, sing, state, store };
+  return { settings, sup, market, sample, sing, state, store };
 }
 
 describe("the example file", () => {
@@ -129,7 +129,9 @@ describe("ModuleSettings", () => {
   });
 
   it("saves into the layer, restarts the module and its dependents, and keeps a history", async () => {
-    const { settings, market, sing, party } = await setup("[modules.market]\nauction_hours = 12\n");
+    const { settings, market, sing, sample } = await setup(
+      "[modules.market]\nauction_hours = 12\n",
+    );
     const result = await settings.save(
       "market",
       { expected: 0, set: { auction_hours: 48, auction: false }, reset: [] },
@@ -143,8 +145,12 @@ describe("ModuleSettings", () => {
     expect(view.updated).toMatchObject({ version: 1, by: "panel:p1" });
 
     // A nested field.
-    await settings.save("party", { expected: 1, set: { "rewards.max_coins": 5 }, reset: [] }, "p");
-    expect(party.seen.at(-1)).toMatchObject({ rewards: { max_coins: 5, enabled: true } });
+    await settings.save(
+      "sample",
+      { expected: 1, set: { "voice.activeness_level": "high" }, reset: [] },
+      "p",
+    );
+    expect(sample.seen.at(-1)).toMatchObject({ voice: { activeness_level: "high" } });
 
     await settings.save("market", { expected: 2, set: {}, reset: ["auction_hours"] }, "panel:p1");
     expect(market.seen.at(-1)).toMatchObject({ auction_hours: 12 });
@@ -155,7 +161,7 @@ describe("ModuleSettings", () => {
     ]);
     expect(settings.overrides().map((o) => o.key)).toEqual([
       "modules.market.auction",
-      "modules.party.rewards.max_coins",
+      "modules.sample.voice.activeness_level",
     ]);
 
     await settings.revert("market", 1, 3, "panel:p1");
@@ -185,7 +191,7 @@ describe("ModuleSettings", () => {
   it("waits for the guard before restarting what she is using, then applies", async () => {
     const { settings, market, state } = await setup("", "singing");
     expect(settings.describe("market").guard).toBe("singing");
-    expect(settings.describe("party").guard).toBeNull();
+    expect(settings.describe("sample").guard).toBeNull();
     const result = await settings.save(
       "market",
       { expected: 0, set: { auction_hours: 5 }, reset: [] },

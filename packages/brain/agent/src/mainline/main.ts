@@ -5,8 +5,7 @@
 // her commitments (`CommitmentBook`, read back from the log) and the mouth the scheduler asks
 // ("is this one of yours?"). The turns themselves are the new runner's (`@miyoria/brain/selfhost`):
 // it marks its turns as the main line's (`own`), holds the Floor for a run (`holdsFloor`) and says
-// each line through `say`, which is also the way out for fixed lines (the panel's "say", a party
-// game's plain answer).
+// each line through `say`, which is also the way out for fixed lines (the panel's "say").
 
 import { errorMessage, interval } from "@miyoria/runtime/kernel";
 import {
@@ -334,7 +333,7 @@ export class MainLine implements Mouth {
     const buckets = this.#agent.ctx.services.get(WorkingContextKey)?.buckets() ?? [];
     return buckets.flatMap((b) => {
       if (!b.writer.endsWith(".task")) return [];
-      // A task its owner drives in the work lane is the owner's business, not a task of hers.
+      // The work lane is gone (2026-12); what the log still has of its tasks was never hers.
       if (b.writer === "worklane.task") return [];
       const entry = b.entries.at(-1);
       if (!entry?.attention_key.startsWith("task:")) return [];

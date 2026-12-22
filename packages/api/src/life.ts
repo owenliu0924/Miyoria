@@ -134,18 +134,6 @@ export const ACTIVITY_ROWS: readonly ActivityRow[] = [
     generic: false,
   },
   {
-    id: "event",
-    label: "辦活動",
-    does: "約時間、公告、主持派對遊戲",
-    leaves: "活動",
-    capabilities: ["party.start"],
-    people: "group",
-    hours: [12, 1],
-    per_day: 2,
-    share: 0.3,
-    generic: true,
-  },
-  {
     id: "sing",
     label: "唱歌",
     does: "唱歌給大家聽",

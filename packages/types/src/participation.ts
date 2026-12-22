@@ -1,4 +1,4 @@
-// The port other parts of her (party games, the live web page) call to pay coins for taking part
+// The port other parts of her (the live web page) call to pay coins for taking part
 // in something (docs/archive/design/v4-plan.md §10, "玩了就賺"). The economy implements it; the caller only
 // says who, what and a key. Amounts, per-activity and per-day limits, strangers and blocked people
 // are the economy's business (`[modules.economy] play_*`), so a caller never needs to know them.
@@ -8,11 +8,12 @@ import { serviceKey } from "./service-key.js";
 
 /** Activities the economy pays by default; any other name is paid only when it is configured. */
 export const PLAY_ACTIVITIES = [
-  /** Joined a party game. */
+  /** Joined a game with others (the three `game_*`: nothing pays them since the games went, 2026-12;
+   * ledger rows carry them). */
   "game_join",
-  /** Played a party game to its end. */
+  /** Played a game to its end. */
   "game_finish",
-  /** Won (or took part in the winning side of) a party game. */
+  /** Won (or took part in the winning side of) a game. */
   "game_win",
   /** Sang along or joined a chorus. */
   "sing_along",

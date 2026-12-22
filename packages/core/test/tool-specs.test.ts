@@ -130,7 +130,6 @@ describe("the tools of a run", () => {
       social: "set_call_name",
       mind: "remind_me",
       economy: "give_coins",
-      party: "party_start",
       sing: "sing_start",
       voice: "voice_join",
       stage: "stage_scene",
@@ -225,7 +224,6 @@ describe("the registry behind them", () => {
     expect(long.map((e) => e.name)).toEqual([
       "code_run",
       "delegate",
-      "party_start",
       "sing_request",
       "sing_start",
       "stream_start",
@@ -240,7 +238,6 @@ describe("the registry behind them", () => {
     expect(found("唱歌")).toEqual(
       expect.arrayContaining(["sing_request", "sing_start", "sing_stop"]),
     );
-    expect(found("派對遊戲")[0]).toMatch(/^party_/);
     expect(found("開台")).toContain("stream_start");
     expect(found("voice")).toEqual(expect.arrayContaining(["voice_join", "voice_leave"]));
     expect(found("recall")).toEqual([]);

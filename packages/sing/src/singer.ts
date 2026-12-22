@@ -221,8 +221,6 @@ export class Singer implements VoiceFloor, SpeechPause {
   #voices: ContextKey[] = [];
   /** Her speech playbacks running per guild. */
   readonly #speaking = new Map<string, number>();
-  /** Song clips of a party game playing per guild: not her singing, but nothing starts over them. */
-  readonly #clips = new Map<string, number>();
   readonly #turnsDone: TurnId[] = [];
   /** What the Arbiter decided on each announcement impulse of a song start (`null`: not yet). */
   readonly #announced = new Map<string, ArbiterDecision | null>();
@@ -366,16 +364,9 @@ export class Singer implements VoiceFloor, SpeechPause {
       .map((e) => ({ no: e.no, label: songLabel(e), ready: e.state === "ready" }));
   }
 
-  /** A song clip (`SingClips`) is playing in `guild` (+1) or ended (-1). */
-  clipping(guild: string, delta: 1 | -1): void {
-    const n = Math.max(0, (this.#clips.get(guild) ?? 0) + delta);
-    if (n === 0) this.#clips.delete(guild);
-    else this.#clips.set(guild, n);
-  }
-
-  /** Her speech or a clip is playing in `guild` right now. */
+  /** Her speech is playing in `guild` right now. */
   noisy(guild: string): boolean {
-    return (this.#speaking.get(guild) ?? 0) + (this.#clips.get(guild) ?? 0) > 0;
+    return (this.#speaking.get(guild) ?? 0) > 0;
   }
 
   /** The song started is waiting for her to finish talking. */

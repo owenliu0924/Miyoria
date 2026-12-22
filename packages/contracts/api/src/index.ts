@@ -62,7 +62,6 @@ import { mind } from "./mind.js";
 import { notebook, recent } from "./notebook.js";
 import { notes } from "./notes.js";
 import { extensions, mcp, queue, stage, voiceMonitor } from "./ops.js";
-import { party } from "./party.js";
 import { people } from "./people.js";
 import { persona } from "./persona.js";
 import { mindPlan } from "./plan.js";
@@ -761,16 +760,6 @@ export {
   VoiceStateSchema,
 } from "./ops.js";
 export {
-  type PartyPlayerView,
-  PartyPlayerViewSchema,
-  type PartyResultView,
-  PartyResultViewSchema,
-  type PartySessionView,
-  PartySessionViewSchema,
-  type PartySnapshot,
-  PartySnapshotSchema,
-} from "./party.js";
-export {
   type AdjustPersonRequest,
   AdjustPersonRequestSchema,
   type BondRing,
@@ -1107,7 +1096,6 @@ export const contract = {
   prompts,
   turns,
   telemetry,
-  party,
   people: { ...people, ...peopleEconomy },
   // The settings routes first: `/api/modules/{id}/settings` before `/api/modules/{id}/{action}`.
   modules: { list: modules.list, ...moduleSettings, action: modules.action },
