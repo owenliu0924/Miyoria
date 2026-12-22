@@ -16,6 +16,8 @@ Settings, all from the environment (host.toml `env`):
     DRAW_WEIGHTS   the models folder (diffusion_models/, text_encoders/, vae/)
     DRAW_MODEL     the diffusion model's file name in it
     DRAW_LORA      a LoRA file (optional)
+    DRAW_MEMORY    the sampler's memory profile; the default streams the model through the card and
+                   needs about 4 GB of it
     DRAW_STEPS, DRAW_CFG, DRAW_TIMEOUT_S
 """
 
@@ -48,6 +50,7 @@ def settings(env=os.environ):
         "weights": need["DRAW_WEIGHTS"],
         "model": need["DRAW_MODEL"],
         "lora": env.get("DRAW_LORA", ""),
+        "memory": env.get("DRAW_MEMORY", "ckpt-ring4-actoff-optstream-gradoff"),
         "steps": int(env.get("DRAW_STEPS", "50")),
         "cfg": float(env.get("DRAW_CFG", "3.5")),
         "timeout_s": float(env.get("DRAW_TIMEOUT_S", "1200")),
@@ -81,6 +84,7 @@ def config_text(job, folder, cfg):
     adapters = [(cfg["lora"], job["lora"])] if cfg["lora"] and job["lora"] > 0 else []
     values = {
         "WEIGHTS": cfg["weights"], "VARIANT": "base", "TRANSFORMER": cfg["model"], "ADAPTERS": adapters,
+        "ADAPTER_MODE": "bypass", "MEMORY_PROFILE": cfg["memory"],
         "PROMPTS_FILE": str(folder / "prompts.json"), "OUT": str(folder / "out"),
         "STEPS": cfg["steps"], "CFG": cfg["cfg"], "SHIFT": 5.0, "BATCH": 1, "PROGRESS": False,
     }

@@ -33,7 +33,7 @@ for i, item in enumerate(items): (out / f"{i}_{item['seed']}.png").write_bytes(b
 def service(tmp_path):
     fake = tmp_path / "fake.py"
     fake.write_text(FAKE)
-    cfg = {"trainer": tmp_path, "weights": "w", "model": "m", "lora": "l'ora", "steps": 2, "cfg": 3.5, "timeout_s": 30}
+    cfg = {"trainer": tmp_path, "weights": "w", "model": "m", "lora": "l'ora", "memory": "low", "steps": 2, "cfg": 3.5, "timeout_s": 30}
     desk = draw.Desk(cfg, tmp_path / "jobs", lambda config: [sys.executable, str(fake), str(config)])
     server = ThreadingHTTPServer(("127.0.0.1", 0), draw.handler(desk))
     threading.Thread(target=server.serve_forever, daemon=True).start()
