@@ -669,6 +669,43 @@
       "framed": false
     },
     {
+      "name": "journey_go",
+      "description": "你在雪地上真的要出門或回頭時用:walk = 出去走一小段,當天回家;north = 一直往北走,晚了就睡在外面,隔天接著走;home = 回頭回家。走不走你自己決定,別人可以問、可以慫恿,你不想就不要。說話、直播的時候你先停著,忙完才會走。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "where": {
+            "type": "string",
+            "enum": [
+              "walk",
+              "north",
+              "home"
+            ],
+            "description": "要去哪裡"
+          },
+          "km": {
+            "type": "number",
+            "description": "walk 時走多遠再回頭,公里(最多 6,省略就 3)"
+          },
+          "why": {
+            "type": "string",
+            "description": "你為什麼要這樣做(一句話,會記錄下來)"
+          },
+          "on_own": {
+            "type": "boolean",
+            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
+          }
+        },
+        "required": [
+          "where"
+        ]
+      },
+      "permission": null,
+      "actsFor": true,
+      "readOnly": false,
+      "framed": false
+    },
+    {
       "name": "keep_note",
       "description": "工具結果(搜尋、歌詞、網頁、計算)的全文下一回合就看不到了,最多剩幾行摘要。之後這段對話還會用到全文的,用你自己的話記下重點(最多 600 字,例如歌詞的那幾句、查到的數字),之後每一回合都看得到;預設留 30 分鐘,每段對話最多 5 則,多了最舊的會被擠掉。用不到就不要記。",
       "parameters": {
@@ -2665,6 +2702,34 @@
           "to",
           "amount",
           "reason"
+        ]
+      }
+    },
+    {
+      "name": "journey_go",
+      "description": "你在雪地上真的要出門或回頭時用:walk = 出去走一小段,當天回家;north = 一直往北走,晚了就睡在外面,隔天接著走;home = 回頭回家。走不走你自己決定,別人可以問、可以慫恿,你不想就不要。說話、直播的時候你先停著,忙完才會走。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "where": {
+            "type": "string",
+            "enum": [
+              "walk",
+              "north",
+              "home"
+            ],
+            "description": "要去哪裡"
+          },
+          "km": {
+            "type": "number",
+            "description": "walk 時走多遠再回頭,公里(最多 6,省略就 3)"
+          },
+          "on_own": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "where"
         ]
       }
     },

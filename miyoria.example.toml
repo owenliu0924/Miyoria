@@ -628,6 +628,16 @@ dirs = ["extensions"]
 # talk_gap_s = 12                  # 同一張圖裡,兩次開口至少隔多久
 # close_after_s = 60               # 沒圖打多久就關掉遊戲視窗(0 = 不關)
 
+# 她的雪原(預設開;見 docs/OPERATIONS.md「她的雪原」):她有空就出去走,碰到東西會說一聲。下面都是預設值
+# [modules.journey]
+# enabled = true
+# channel = ""                     # 發在哪個頻道,"discord:<伺服器 id>:<頻道 id>";留空 = 不發,只有網頁看得到
+# km_per_hour = 3                  # 走多快
+# wake_hour = 11                   # 醒著的時間:幾點到幾點
+# sleep_hour = 23
+# rest_minutes = 20                # 碰到東西停多久
+# utc_offset_minutes = 480         # 從哪個時區算
+
 [modules.voice]
 consent = "opt-out"        # opt-out:預設收音,可用 /voice consent off 退出;opt-in:同意後才收
 barge_in = "selective"     # 有人插話時:selective(只有這回合要回的人 / 叫她名字 / 對她說實質內容才停,其他人只降音量)| stop(任何人都停)| ignore
