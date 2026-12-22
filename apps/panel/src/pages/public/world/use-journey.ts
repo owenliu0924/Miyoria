@@ -1,12 +1,11 @@
-// The journey from the Core: the public view for anyone, the member's own (whose gift is theirs, and whether they
-// may give one) on the page. A Core without it answers 404 or 503, and every way in stays away.
+// The journey from the Core: the public view for anyone, the member's own (which things they gave) on
+// the page. A Core without it answers 404 or 503, and every way in stays away.
 
-import { type Query, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Query, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Journey, MemberJourney } from "@miyoria/contracts/api";
+import type { Journey } from "@miyoria/contracts/api";
 import { isApiError } from "@/api/http";
 import { useApi } from "@/app/connection";
-import { notify } from "@/lib/notify";
 import { askAgainIn } from "./journey";
 
 const VIEW = ["public", "journey"] as const;
@@ -35,20 +34,6 @@ export function useMemberJourney(enabled: boolean) {
     refetchInterval: again,
     retry,
     enabled,
-  });
-}
-
-/** Gives her one thing for the road; the answer is the journey with it in her bag. */
-export function useGive() {
-  const api = useApi();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.rpc.journey.gift({ body: { id } }),
-    onSuccess: (j: MemberJourney) => client.setQueryData(MINE, j),
-    onError: (e) => {
-      notify.error(e);
-      void client.invalidateQueries({ queryKey: MINE });
-    },
   });
 }
 

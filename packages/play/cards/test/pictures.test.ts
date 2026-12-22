@@ -725,16 +725,21 @@ describe("a picture of her own day", () => {
     expect(think).not.toHaveBeenCalled();
     expect(await service(own(think)).drawOwn(signal())).toBe(true);
     expect(store.pictures.pool()).toMatchObject([
-      { stars: 3, title: "午睡", kind: "daily", state: "approved", happened_at: null, person: null },
+      {
+        stars: 3,
+        title: "午睡",
+        kind: "daily",
+        state: "approved",
+        happened_at: null,
+        person: null,
+      },
     ]);
     expect(await service(own(think)).drawOwn(signal())).toBe(false);
     // The next day, one that happened in the group; looked at first, when the owner wants it.
     now += DAY;
     const moment = own(async () => ({ ...DAY_IDEA, kind: "moment", happened_at: "2026-12-22" }));
     expect(await service(moment, { own_drawings_review: true }).drawOwn(signal())).toBe(true);
-    expect(store.pictures.pool("review")).toMatchObject([
-      { stars: 4, happened_at: "2026-12-22" },
-    ]);
+    expect(store.pictures.pool("review")).toMatchObject([{ stars: 4, happened_at: "2026-12-22" }]);
   });
 
   it("is found again by what it is of", async () => {

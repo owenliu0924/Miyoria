@@ -292,6 +292,24 @@ export class GiftTables {
       .map(giftOf);
   }
 
+  /** The objects she took, the last taken first; what is eaten or lived through is none. */
+  objects(limit: number): GiftRecord[] {
+    this.#db.ensureOpen();
+    return this.#db.orm
+      .select()
+      .from(giftsRequests)
+      .where(
+        and(
+          eq(giftsRequests.status, "accepted"),
+          inArray(giftsRequests.kind, ["small_object", "big_object"]),
+        ),
+      )
+      .orderBy(desc(giftsRequests.answered_at), desc(giftsRequests.id))
+      .limit(limit)
+      .all()
+      .map(giftOf);
+  }
+
   /** Price questions asked since `since`: by these persons, or by everyone (`null`). */
   asked(since: Timestamp, persons: readonly PersonId[] | null): number {
     this.#db.ensureOpen();

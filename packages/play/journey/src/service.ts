@@ -4,10 +4,10 @@
 
 import { createHash } from "node:crypto";
 import { errorMessage, type Logger } from "@miyoria/runtime/kernel";
-import { type Clock, type PersonId, type Timestamp, toTimestamp } from "@miyoria/types";
+import { type Clock, type HouseThing, safeName, type Timestamp, toTimestamp } from "@miyoria/types";
 import { worldProblems } from "./check.js";
 import type { JourneyConfig } from "./config.js";
-import { type JourneyStore, type PostRow, thingsLeft } from "./store.js";
+import type { JourneyStore, PostRow } from "./store.js";
 import {
   advance,
   awake,
@@ -22,16 +22,7 @@ import {
   turnBack,
   type Walk,
 } from "./walk.js";
-import {
-  END_KM,
-  FINDS,
-  type Find,
-  FOREST_ID,
-  FOREST_KM,
-  findOf,
-  THINGS,
-  thingName,
-} from "./world.js";
+import { END_KM, FINDS, type Find, FOREST_ID, FOREST_KM, findOf } from "./world.js";
 import type { Choice, JourneyWriter } from "./writer.js";
 
 const HOUR_MS = 3_600_000;
@@ -42,6 +33,11 @@ const FIND_AGAIN_MS = 10 * 60_000;
 const POST_AGAIN_MS = 10 * 60_000;
 const DEFAULT_WALK_KM = 3;
 const DIARY_LINES = 5;
+/** How much she takes along of what is new, and of the rest when nothing is. */
+const PACK_NEW = 3;
+const PACK_OLD = 2;
+/** Things in her house she is told of, the newest. */
+const HOUSE_TOLD = 20;
 
 /** What she found, as everybody may see it. */
 export interface Found {
@@ -61,18 +57,10 @@ export interface JourneyView extends Omit<Position, "at"> {
   finds: Found[];
   unknown: number;
   diary: { day: string; text: string }[];
-  carrying: { id: string; name: string; person: PersonId | null }[];
-  home: { id: string; name: string; at: Timestamp; person: PersonId | null }[];
+  /** What she has with her, and what is in her house meanwhile: each thing is in one of them. */
+  carrying: HouseThing[];
+  home: HouseThing[];
 }
-
-export type GiftRefusal = "coming_home" | "given" | "taken" | "unknown";
-
-const WHY: Record<GiftRefusal, string> = {
-  coming_home: "她在回家的路上,等她下次出門再給",
-  given: "這一趟你已經給過了",
-  taken: "這個她已經帶著了,換一個",
-  unknown: "沒有這個東西",
-};
 
 export interface JourneyServiceOptions {
   config: JourneyConfig;
@@ -80,6 +68,10 @@ export interface JourneyServiceOptions {
   log: Pick<Logger, "info" | "warn">;
   /** What holds her now; `undefined`: nobody can tell, so what was known goes on. */
   busy: () => Busy | null | undefined;
+  /** What people gave her that she took (`HouseKey`). */
+  things: () => readonly HouseThing[];
+  /** A number in [0, 1) to pick by; `Math.random` unless a test pins it. */
+  random?: () => number;
   /** Looked up at each use: the api may restart. */
   writer: () => JourneyWriter | null;
   /**
@@ -142,6 +134,8 @@ export class JourneyService {
     const finds = this.finds();
     const at = position(walk, new Set(finds.map((f) => f.id)), config, FOREST_KM);
     const today = this.store.day(dayOf(walk.at, config))?.km ?? 0;
+    const things = this.o.things();
+    const along = new Set(this.store.walk()?.carrying);
     return {
       ...at,
       at: toTimestamp(at.at),
@@ -151,48 +145,9 @@ export class JourneyService {
       finds,
       unknown: FINDS.length - finds.length,
       diary: this.store.diary(DIARY_LINES),
-      carrying: this.store
-        .gifts(walk.trip)
-        .map((g) => ({ id: g.thing, name: thingName(g.thing), person: g.person })),
-      home: this.store.home().map((g) => ({
-        id: g.id,
-        name: thingName(g.thing),
-        at: g.home_at ?? g.given_at,
-        person: g.person,
-      })),
+      carrying: things.filter((t) => along.has(t.id)),
+      home: things.filter((t) => !along.has(t.id)),
     };
-  }
-
-  // ---- gifts ----------------------------------------------------------------------------------
-
-  /** What `person` could give her now, or why nothing. */
-  offer(person: PersonId): {
-    can: boolean;
-    why: string | null;
-    things: { id: string; name: string }[];
-  } {
-    const walk = this.sync();
-    const gifts = this.store.gifts(walk.trip);
-    const things = thingsLeft(gifts).map(({ id, name }) => ({ id, name }));
-    const no = (why: string) => ({ can: false, why, things });
-    if (walk.home_at !== null) return no(WHY.coming_home);
-    if (gifts.some((g) => g.person === person)) return no(WHY.given);
-    if (things.length === 0) return no("她已經帶滿了");
-    return { can: true, why: null, things };
-  }
-
-  give(
-    person: PersonId,
-    thing: string,
-  ): { ok: true } | { ok: false; reason: GiftRefusal; message: string } {
-    const no = (reason: GiftRefusal) => ({ ok: false as const, reason, message: WHY[reason] });
-    if (!THINGS.some((t) => t.id === thing)) return no("unknown");
-    const walk = this.sync();
-    if (walk.home_at !== null) return no("coming_home");
-    const gifts = this.store.gifts(walk.trip);
-    if (gifts.some((g) => g.person === person)) return no("given");
-    if (!this.store.give(walk.trip, person, thing, this.o.clock.now())) return no("taken");
-    return { ok: true };
   }
 
   // ---- going and turning back -----------------------------------------------------------------
@@ -210,16 +165,32 @@ export class JourneyService {
       next = setOut(walk, where, km ?? DEFAULT_WALK_KM);
       if (next === null) return "你已經在外面了";
     }
-    this.store.save(next);
+    if (walk.kind === null) this.store.leave(next, this.#pack());
+    else this.store.save(next);
     this.store.decided(dayOf(next.at, config));
     log.info({ where, km: walk.km }, "journey: she goes");
     return null;
   }
 
+  /** What goes along: what she got since she last packed, or else something from the house. */
+  #pack(): string[] {
+    const things = [...this.o.things()];
+    const last = Date.parse(this.store.walk()?.packed_at ?? "") || 0;
+    const fresh = things.filter((t) => Date.parse(t.at) > last);
+    if (fresh.length > 0) return fresh.slice(0, PACK_NEW).map((t) => t.id);
+    const random = this.o.random ?? Math.random;
+    const out: string[] = [];
+    while (out.length < PACK_OLD && things.length > 0) {
+      const [picked] = things.splice(Math.floor(random() * things.length), 1);
+      if (picked !== undefined) out.push(picked.id);
+    }
+    return out;
+  }
+
   // ---- what she knows -------------------------------------------------------------------------
 
-  /** What is so, as lines for her; only what is stored. `presents`: what else is in her house. */
-  facts(presents: readonly string[] = []): string[] {
+  /** What is so, as lines for her; only what is stored. */
+  facts(): string[] {
     const v = this.view();
     const lines = [whereLine(v)];
     if (v.today_km > 0) lines.push(`今天走了 ${kmText(v.today_km)}。`);
@@ -230,10 +201,11 @@ export class JourneyService {
       lines.push(`你在路上碰過的(離家往北多遠):\n${list.join("\n")}`);
     }
     if (v.carrying.length > 0) {
-      lines.push(`朋友給你帶上路的:${v.carrying.map((c) => c.name).join("、")}。`);
+      lines.push(`你這趟帶著大家送的(名字是送的人取的):${named(v.carrying)}。`);
     }
-    const house = [...new Set([...v.home.map((h) => h.name), ...presents])].slice(0, 20);
-    if (house.length > 0) lines.push(`你家裡有大家送的:${house.join("、")}。`);
+    if (v.home.length > 0) {
+      lines.push(`你家裡有大家送的(名字是送的人取的):${named(v.home.slice(0, HOUSE_TOLD))}。`);
+    }
     if (v.diary.length > 0) {
       lines.push(`你的日記:\n${v.diary.map((d) => `- ${d.day} ${d.text}`).join("\n")}`);
     }
@@ -249,9 +221,10 @@ export class JourneyService {
       ...found.map((f) => f.km),
       ...(extra.km === undefined ? [] : [extra.km]),
     ];
+    const things = [...v.carrying, ...v.home].map((t) => thingName(t.name));
     return {
       facts: this.facts(),
-      problems: (text: string) => worldProblems(text, { found, distances }),
+      problems: (text: string) => worldProblems(text, { found, distances, things }),
     };
   }
 
@@ -391,6 +364,11 @@ export class JourneyService {
     return writer;
   }
 }
+
+/** Somebody else's words, escaped as her other gifts are told to her. */
+const thingName = (name: string): string => safeName(name, 40);
+const named = (things: readonly HouseThing[]): string =>
+  things.map((t) => `「${thingName(t.name)}」`).join("、");
 
 const kmText = (km: number): string => `${Number.isInteger(km) ? km : km.toFixed(1)} 公里`;
 

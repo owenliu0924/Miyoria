@@ -1,40 +1,23 @@
 // Her world on the API (`JourneyKey` of `@miyoria/play/journey`): one journey for everybody, public;
-// a member also learns which things are theirs and may give her one for the road. A giver is named by
-// the public gift list's rule (`gift-routes.ts`): not when they left the boards or were forgotten,
-// 匿名 when their name does not pass. A person's id never leaves this file.
+// a member also learns which things are theirs. What people give her comes by the ordinary gifts
+// (`gift-routes.ts`); the things of the journey are those gifts, screened and with their giver named
+// as on the public gift list. A person's id never leaves this file.
 
-import type { Journey, JourneyHomeThing, MemberJourney } from "@miyoria/contracts/api";
-import { EconomyKey, FreeGiftsKey, STRANGER } from "@miyoria/economy";
+import type { Journey, JourneyHomeThing } from "@miyoria/contracts/api";
+import { FreeGiftsKey, type HouseGift } from "@miyoria/economy";
 import { type Picture, PictureCardsKey } from "@miyoria/play/cards";
-import {
-  type GiftRefusal,
-  JOURNEY_REF,
-  JourneyKey,
-  type JourneyService,
-} from "@miyoria/play/journey";
+import { JOURNEY_REF, JourneyKey, type JourneyService } from "@miyoria/play/journey";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
-import { IdentityStoreKey } from "@miyoria/store";
-import { accountRefString, type PersonId, safeName } from "@miyoria/types";
+import type { HouseThing } from "@miyoria/types";
 import { os } from "./contract.js";
 import { ApiError } from "./errors.js";
-import { houseGifts } from "./gift-routes.js";
+import { shownGift } from "./gift-routes.js";
 import { loadMember, type MemberContext } from "./member.js";
 import { imageOf } from "./picture-routes.js";
 import { param, type Route } from "./route.js";
 import type { ApiContext, ApiState } from "./state.js";
 
 const log = getLogger("api.journey");
-
-const HIDDEN_NAME = "匿名";
-/** What she keeps of someone's presents is looked up among this many. */
-const MINE = 100;
-
-const REFUSED: Readonly<Record<GiftRefusal, number>> = {
-  unknown: 404,
-  coming_home: 409,
-  given: 409,
-  taken: 409,
-};
 
 const service = (state: ApiState): JourneyService => state.service(JourneyKey, "journey module");
 
@@ -50,70 +33,30 @@ function pictures(state: ApiState): Map<string, Picture> {
   );
 }
 
-/** The shown names of `people`; who is not to be named is not in it. */
-async function namesOf(
-  state: ApiState,
-  people: ReadonlySet<PersonId>,
-): Promise<Map<PersonId, string>> {
-  const out = new Map<PersonId, string>();
-  const economy = state.optional(EconomyKey);
-  const identity = state.optional(IdentityStoreKey);
-  if (people.size === 0 || !economy || !identity) return out;
+async function giftsIn(state: ApiState): Promise<HouseGift[]> {
   try {
-    const left = await economy.offBoard();
-    for (const person of people) {
-      if (left.has(person)) continue;
-      const [account] = await identity.accountsOf(person);
-      if (account === undefined) continue;
-      const name = safeName(account.display_name);
-      out.set(person, state.publicSide.passes(state, name) ? name : HIDDEN_NAME);
-    }
+    return (await state.optional(FreeGiftsKey)?.house()) ?? [];
   } catch (error) {
-    log.warn({ error: errorMessage(error) }, "cannot tell who gave her what");
-    return new Map();
+    log.warn({ error: errorMessage(error) }, "cannot read what is in her house");
+    return [];
   }
-  return out;
 }
 
 /** The journey as `who` sees it; `null`: everybody. */
 async function journeyOf(state: ApiState, who: MemberContext | null): Promise<Journey> {
   const v = service(state).view();
   const me = who?.person?.id ?? null;
-  const yours = (person: PersonId | null) => person !== null && person === me;
-  const names = await namesOf(
-    state,
-    new Set(v.home.flatMap((h) => (h.person === null ? [] : [h.person]))),
+  const things = new Map(
+    (await giftsIn(state)).flatMap((g) => {
+      const shown = shownGift(state, g);
+      const yours = g.person !== null && g.person === me;
+      return shown === null
+        ? []
+        : [[g.id, { id: g.id, name: shown.item, at: shown.at, by: shown.from, yours }] as const];
+    }),
   );
-  const presents = await houseGifts(state).catch((error: unknown) => {
-    log.warn({ error: errorMessage(error) }, "cannot read the presents in her house");
-    return [];
-  });
-  const mine = new Set(
-    who === null || me === null || presents.length === 0
-      ? []
-      : (
-          (await state
-            .optional(FreeGiftsKey)
-            ?.mine(who.account, MINE)
-            .catch(() => [])) ?? []
-        ).map((g) => g.id),
-  );
-  const home: JourneyHomeThing[] = [
-    ...v.home.map((h) => ({
-      id: h.id,
-      name: h.name,
-      at: h.at,
-      by: h.person === null ? null : (names.get(h.person) ?? null),
-      yours: yours(h.person),
-    })),
-    ...presents.map((g) => ({
-      id: g.id,
-      name: g.item,
-      at: g.at,
-      by: g.from,
-      yours: mine.has(g.id),
-    })),
-  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const shownOf = (list: readonly HouseThing[]): JourneyHomeThing[] =>
+    list.flatMap((t) => things.get(t.id) ?? []);
   const drawn = pictures(state);
   return {
     place: v.place,
@@ -140,32 +83,15 @@ async function journeyOf(state: ApiState, who: MemberContext | null): Promise<Jo
     }),
     unknown: v.unknown,
     diary: v.diary,
-    carrying: v.carrying.map((c) => ({ id: c.id, name: c.name, yours: yours(c.person) })),
-    home,
+    carrying: shownOf(v.carrying).map(({ id, name, yours }) => ({ id, name, yours })),
+    home: shownOf(v.home),
   };
-}
-
-async function memberJourney(state: ApiState, who: MemberContext): Promise<MemberJourney> {
-  const person = who.hidden ? null : (who.person?.id ?? null);
-  const gift =
-    person === null ? { can: false, why: STRANGER, things: [] } : service(state).offer(person);
-  return { ...(await journeyOf(state, who)), gift };
 }
 
 export const journeyRpc = {
   mine: os.journey.mine.handler(async ({ context: { state, c } }) =>
-    memberJourney(state, await loadMember(state, c)),
+    journeyOf(state, await loadMember(state, c)),
   ),
-  gift: os.journey.gift.handler(async ({ input, context: { state, c } }) => {
-    const who = await loadMember(state, c);
-    if (who.person === null || who.hidden) throw new ApiError(403, STRANGER);
-    const { id } = input.body;
-    const given = service(state).give(who.person.id, id);
-    if (!given.ok) throw new ApiError(REFUSED[given.reason], given.message);
-    const actor = accountRefString(who.account);
-    await state.auditAs(actor, "member.journey.gift", actor, { thing: id }, true);
-    return memberJourney(state, who);
-  }),
 };
 
 /** What everybody last saw, and when: built at most once per `cache_secs`. */

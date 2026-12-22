@@ -1,14 +1,13 @@
 // The tables of the `journey` plugin, as Drizzle definitions: `migrations.ts` holds the SQL
 // drizzle-kit generates from them, `STRICT` added, and the store's drift test keeps the two together.
 //
-// - `journey_state`: one row: where she is and what she is at (`walk.ts`), and the day she last
-//   decided whether to go.
+// - `journey_state`: one row: where she is and what she is at (`walk.ts`), the day she last decided
+//   whether to go, and what she has with her: ids of things in her house (`HouseKey`), which keeps the
+//   things themselves.
 // - `journey_find`: what she found, once each, with what she said there.
 // - `journey_day`: how far she walked on each day of hers, and that day's diary line.
 // - `journey_post`: what she says in the group's channel. One find and one good night a day, by the
 //   unique index, and the forest once.
-// - `journey_gift`: what people gave her for the road; it goes along on `trip` and is in her house from
-//   `home_at` on. `person_id` is `null` once its giver was forgotten: the thing stays.
 
 import { micros } from "@miyoria/store";
 import { sql } from "drizzle-orm";
@@ -37,6 +36,10 @@ export const journeyState = sqliteTable(
     rest_until: micros(),
     home_at: micros(),
     decided_day: text(),
+    /** What she took along, by its id in her house. */
+    carrying: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    /** When she last packed: what she got since is new. */
+    packed_at: micros(),
   },
   (t) => [
     check("journey_state_one_check", sql`${t.id} = 1`),
@@ -82,22 +85,5 @@ export const journeyPost = sqliteTable(
     index("journey_post_state_idx").on(t.state, t.created_at),
     check("journey_post_kind_check", sql`${t.kind} IN ('find', 'night', 'forest')`),
     check("journey_post_state_check", sql`${t.state} IN ('waiting', 'sent', 'dropped')`),
-  ],
-);
-
-export const journeyGift = sqliteTable(
-  "journey_gift",
-  {
-    id: text().primaryKey(),
-    trip: integer().notNull(),
-    person_id: text(),
-    thing: text().notNull(),
-    given_at: micros().notNull(),
-    home_at: micros(),
-  },
-  (t) => [
-    uniqueIndex("journey_gift_person_idx").on(t.trip, t.person_id),
-    uniqueIndex("journey_gift_thing_idx").on(t.trip, t.thing),
-    index("journey_gift_home_idx").on(t.home_at),
   ],
 );

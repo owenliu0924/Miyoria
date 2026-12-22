@@ -12,6 +12,7 @@ import {
   ActivityManagerKey,
   type ActivitySnapshot,
   type ContextKey,
+  HouseKey,
   isLive,
   LifeLogKey,
   Principals,
@@ -66,8 +67,8 @@ export class JourneyModule implements Module {
     icon: "globe",
     category: "play",
     description:
-      "Her snowfield: she walks when she is free, finds things, writes a line a day; people give her something for the road",
-    optional: ["activity", "actions", "mind", "agent"],
+      "Her snowfield: she walks when she is free, finds things, writes a line a day, and takes along what people gave her",
+    optional: ["activity", "actions", "mind", "agent", "economy"],
     configSchema: JourneyConfigSchema,
   });
   #undo: (() => void)[] = [];
@@ -86,7 +87,6 @@ export class JourneyModule implements Module {
       ctx.log.warn("[modules.journey] channel is not `platform:scope:channel`: she posts nothing");
     }
     const actuators = actuatorsFor(ctx);
-    const writer = () => services.get(JourneyWriterKey) ?? null;
     const journey = new JourneyService(store, {
       config: where === null ? { ...config, channel: "" } : config,
       clock: ctx.clock,
@@ -95,7 +95,8 @@ export class JourneyModule implements Module {
         const snapshot = services.get(ActivityManagerKey)?.snapshot();
         return snapshot === undefined ? undefined : busyOf(snapshot);
       },
-      writer,
+      things: () => services.get(HouseKey)?.things() ?? [],
+      writer: () => services.get(JourneyWriterKey) ?? null,
       post: async (post) => {
         const outcome = await actuators.invoke({
           principal: Principals.self(null),
@@ -125,13 +126,7 @@ export class JourneyModule implements Module {
     this.#undo = [actuators.register(goCapability(journey))];
     if (where !== null) this.#undo.push(actuators.register(postCapability(store, where)));
     const prompts: PromptContributors | undefined = services.get(PromptContributorsKey);
-    prompts?.register(
-      new JourneyPrompt(
-        journey,
-        async () => (await writer()?.presents()) ?? [],
-        () => ctx.clock.now(),
-      ),
-    );
+    prompts?.register(new JourneyPrompt(journey));
     this.#undo.push(() => prompts?.unregister(PROMPT_KEY));
     // Apart from what she thinks: a slow model must not hold up what she is busy with.
     const every = (name: string, ms: number, run: (signal: AbortSignal) => unknown) =>

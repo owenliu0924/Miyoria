@@ -25,8 +25,6 @@ export interface JourneyWriter {
   atFind(asked: Told & { find: Find }): Promise<string>;
   /** Her good night, which is the day's diary line too. */
   goodNight(asked: Told & { km: number; finds: readonly Find[] }): Promise<string>;
-  /** Presents she kept that are in her house too, by name; must be quick. */
-  presents(): Promise<string[]>;
 }
 
 export const JourneyWriterKey = serviceKey<JourneyWriter>("JourneyWriter");

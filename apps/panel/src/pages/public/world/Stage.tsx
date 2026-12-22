@@ -3,7 +3,7 @@
 
 import { Footprints, Map as MapIcon, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Journey, JourneyGift } from "@miyoria/contracts/api";
+import type { Journey } from "@miyoria/contracts/api";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -84,7 +84,7 @@ function useScene(journey: Journey, onMap: (on: boolean) => void, failed: () => 
   return { frame, scene, ready, mark };
 }
 
-export function Stage({ journey, gift, loginUrl, failed }: { journey: Journey; gift: JourneyGift | null; loginUrl: string | null; failed: () => void }) {
+export function Stage({ journey, member, loginUrl, failed }: { journey: Journey; member: boolean; loginUrl: string | null; failed: () => void }) {
   const now = useNow();
   const mobile = useIsMobile();
   const [map, setMap] = useState(false);
@@ -119,7 +119,7 @@ export function Stage({ journey, gift, loginUrl, failed }: { journey: Journey; g
             <SheetTitle>日記和行李</SheetTitle>
           </SheetHeader>
           <SheetBody>
-            <Bag journey={journey} gift={gift} loginUrl={loginUrl} />
+            <Bag journey={journey} member={member} loginUrl={loginUrl} />
           </SheetBody>
         </SheetContent>
       </Sheet>

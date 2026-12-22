@@ -1,10 +1,10 @@
-// `/world`: the one snowfield she walks in, the same for everybody. Anyone may look; a member can give her one
-// thing for the road. The scene is the page; where it cannot be drawn, or motion is not wanted, the same is there
+// `/world`: the one snowfield she walks in, the same for everybody. Anyone may look; a member can give her
+// something, the same way as on the member page. The scene is the page; where it cannot be drawn, or motion is not wanted, the same is there
 // to read. Nothing here talks to an admin route.
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Journey, JourneyGift } from "@miyoria/contracts/api";
+import type { Journey } from "@miyoria/contracts/api";
 import { isNotProvided } from "@/api/http";
 import { useApi } from "@/app/connection";
 import { Page } from "@/components/page";
@@ -30,7 +30,7 @@ function hasWebGl(): boolean {
 }
 
 /** The same to read: where she is, what she found, and what is behind the scene's button. */
-function StillPage({ journey, gift, loginUrl }: { journey: Journey; gift: JourneyGift | null; loginUrl: string | null }) {
+function StillPage({ journey, member, loginUrl }: { journey: Journey; member: boolean; loginUrl: string | null }) {
   const now = useNow(30_000);
   return (
     <Page>
@@ -58,7 +58,7 @@ function StillPage({ journey, gift, loginUrl }: { journey: Journey; gift: Journe
             </>
           )}
         </Card>
-        <Bag journey={journey} gift={gift} loginUrl={loginUrl} />
+        <Bag journey={journey} member={member} loginUrl={loginUrl} />
       </div>
     </Page>
   );
@@ -78,7 +78,6 @@ export function WorldPage({ onLogout, onBack }: { onLogout?: () => void; onBack?
   // A visitor's view, and a member's whenever their own is refused.
   const open = useJourney(member.isError || mine.isError);
   const journey: Journey | undefined = mine.data ?? open.data;
-  const gift = mine.data?.gift ?? (who ? { can: false, why: "現在不能給東西", things: [] } : null);
 
   const still = useReducedMotion();
   const [drawn, setDrawn] = useState(hasWebGl);
@@ -93,9 +92,9 @@ export function WorldPage({ onLogout, onBack }: { onLogout?: () => void; onBack?
         <h2 className="sr-only">{WORLD.pronoun}走路的雪原</h2>
         {journey ? (
           drawn && !still ? (
-            <Stage journey={journey} gift={gift} loginUrl={loginUrl} failed={() => setDrawn(false)} />
+            <Stage journey={journey} member={who !== null} loginUrl={loginUrl} failed={() => setDrawn(false)} />
           ) : (
-            <StillPage journey={journey} gift={gift} loginUrl={loginUrl} />
+            <StillPage journey={journey} member={who !== null} loginUrl={loginUrl} />
           )
         ) : open.isError ? (
           <Page>

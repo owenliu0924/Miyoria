@@ -497,8 +497,9 @@ only the site's header, two lines bottom left and one button bottom right stand 
   edge without a name. Its scale is not even: the field takes most of it.
 - A find and the house carry a small dot, 44 px to press; the thing itself can be pressed too. A popover shows the
   title, the day, her words and her drawing if there is one; at the house, what friends gave her.
-- 日記和行李 opens the sheet: her diary, what she carries, the gift for the road (one of the list, once a trip; a
-  visitor gets 登入後可以給 there), 她家裡的東西 with who gave it and the day, the reader's own marked 你給的.
+- 日記和行李 opens the sheet: her diary, what she carries, 送她一樣東西 (the gift form of the member page, `GiveHer` of
+  `Gifts.tsx`, under one line on where a gift goes; a visitor gets 登入後可以送 there), 她家裡的東西 with who gave it
+  and the day, the reader's own marked 你送的.
 - The house shows that it fills up by count, never one model per thing (`SIGNS`): crates by the wall from 1, a
   lantern by the door from 3, the second window lit from 6, a higher stack from 10. The inside is not drawn.
 - Asleep outside she is a snow hole with a small light; at home a shape in the lit window.

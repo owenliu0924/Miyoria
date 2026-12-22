@@ -625,7 +625,8 @@ dirs = ["extensions"]
 # talk_gap_s = 12                  # 同一張圖裡,兩次開口至少隔多久
 # close_after_s = 60               # 沒圖打多久就關掉遊戲視窗(0 = 不關)
 
-# 她的雪原(預設開;見 docs/OPERATIONS.md「她的雪原」):她有空就出去走,碰到東西會說一聲。下面都是預設值
+# 她的雪原(預設開;見 docs/OPERATIONS.md「她的雪原」):她有空就出去走,碰到東西會說一聲,
+# 帶著的是大家用魚幣送她的東西([modules.economy.free_gifts])。下面都是預設值
 # [modules.journey]
 # enabled = true
 # channel = ""                     # 發在哪個頻道,"discord:<伺服器 id>:<頻道 id>";留空 = 不發,只有網頁看得到

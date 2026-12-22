@@ -12,7 +12,7 @@ const pole = findOf("pole");
 if (pole === null) throw new Error("no pole");
 const told = {
   facts: ["你在雪地上,離家北邊約 4 公里,停下來休息。"],
-  problems: (text: string) => worldProblems(text, { found: [pole], distances: [4] }),
+  problems: (text: string) => worldProblems(text, { found: [pole], distances: [4], things: [] }),
   signal,
 };
 

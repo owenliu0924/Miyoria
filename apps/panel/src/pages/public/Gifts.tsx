@@ -1,13 +1,13 @@
 // 送她禮物 on the member page (docs/archive/design/economy.md §16): they name anything, the Core estimates it
 // in NT$ and turns that into coins, and nothing is charged until they press 確認, the same two steps as on Discord. She takes
 // it or gives it back in full. A fixed food (白飯, 鋼盆, 甜點) is fed at once, as the wallet does.
-// Below: what they gave her and what she said. A Core without the routes leaves the block out, the
+// Below: what they gave her and what she said. Her world has the form by itself (`GiveHer`). A Core without the routes leaves the block out, the
 // economy stopped is one line, and someone she does not know never gets this far.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Heart, ImageIcon } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
-import type { FeedItem, GiftQuoteView, GiftViewItem, PublicGiftItem } from "@miyoria/contracts/api";
+import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
+import type { FeedItem, GiftQuoteView, GiftViewItem, MyGifts, PublicGiftItem } from "@miyoria/contracts/api";
 import { describeError, isApiError, isNotProvided } from "@/api/http";
 import { useApi } from "@/app/connection";
 import { OffLine } from "@/components/module-query";
@@ -17,10 +17,17 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { fmtDateTime, fmtInt, fmtRelative } from "@/lib/format";
+import { WORLD } from "@/lib/world";
 import { GIFT_STATUS, giftDate, giftPrice } from "./gift-labels";
 import { newKey, priceText, say, usePatchWallet, useWallet } from "./spend";
 
 export const MY_GIFTS = ["member", "gifts"] as const;
+/** 「3 分鐘內確認」, and near the end 「快過期了,現在確認」. */
+const confirmBy = (at: string) => {
+  const left = fmtRelative(at);
+  return left.endsWith("後") ? `${left.slice(0, -1)}內確認` : "快過期了,現在確認";
+};
+
 const POLL_MS = 60_000;
 /** What a name may be on the page; the Core takes up to 80 and says no on its own terms. */
 export const GIFT_NAME_MAX = 24;
@@ -123,7 +130,7 @@ function Quote({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground" title={fmtDateTime(quote.expires_at)}>
-        {expired ? "這個報價過期了,再問一次價" : short ? `${quote.currency}不夠,你有 ${fmtInt(quote.balance)}` : `${fmtRelative(quote.expires_at)}前確認`}
+        {expired ? "這個報價過期了,再問一次價" : short ? `${quote.currency}不夠,你有 ${fmtInt(quote.balance)}` : confirmBy(quote.expires_at)}
       </p>
     </section>
   );
@@ -420,34 +427,62 @@ export function GiftsReceived() {
   );
 }
 
-/** 送她禮物: the form while gifts are open, then what they gave her. */
-export function GiftsCard() {
+const refusedMe = (e: unknown) => isApiError(e) && e.status === 403;
+
+/** Whether they may give her something: `away` when she does not know them, or the Core has no gifts. */
+function useGiving() {
   const wallet = useWallet();
   const gifts = useMyGifts();
-  if (wallet.data && !wallet.data.can_earn) return null;
-  if (gifts.isError && (isNotProvided(gifts.error) || (isApiError(gifts.error) && gifts.error.status === 403))) return null;
-  const off = gifts.isError && isApiError(gifts.error) && gifts.error.kind === "unavailable";
+  const stranger = wallet.data?.can_earn === false || refusedMe(gifts.error);
+  return { gifts, stranger, away: stranger || (gifts.isError && isNotProvided(gifts.error)) };
+}
+
+/** The form while gifts are open, then whatever stands under it. */
+function Giving({ gifts, children }: { gifts: ReturnType<typeof useMyGifts>; children?: (mine: MyGifts) => ReactNode }) {
+  if (gifts.isPending) return <SkeletonRows count={3} />;
+  if (gifts.isError) {
+    const off = isApiError(gifts.error) && gifts.error.kind === "unavailable";
+    return off ? (
+      <OffLine title="禮物現在沒有開" onRetry={() => void gifts.refetch()} />
+    ) : (
+      <ErrorLine error={gifts.error} onRetry={() => void gifts.refetch()} />
+    );
+  }
+  return (
+    <div className="grid gap-4">
+      {gifts.data.open ? <GiftForm /> : <p className="text-[13px] text-muted-foreground">現在不收禮物</p>}
+      {children?.(gifts.data)}
+    </div>
+  );
+}
+
+/** The form by itself, for her world: one line where there is none to show. */
+export function GiveHer() {
+  const { gifts, stranger, away } = useGiving();
+  if (away) return <EmptyLine>{stranger ? `${WORLD.pronoun}還不認識你,先和${WORLD.pronoun}說說話吧` : "現在不收禮物"}</EmptyLine>;
+  return <Giving gifts={gifts} />;
+}
+
+/** 送她禮物: the form, then what they gave her. */
+export function GiftsCard() {
+  const { gifts, away } = useGiving();
+  if (away) return null;
   return (
     <Card aria-label="送她禮物">
       <CardHeader>
         <CardTitle>送她禮物</CardTitle>
       </CardHeader>
-      {gifts.isPending ? (
-        <SkeletonRows count={3} />
-      ) : off ? (
-        <OffLine title="禮物現在沒有開" onRetry={() => void gifts.refetch()} />
-      ) : gifts.isError ? (
-        <ErrorLine error={gifts.error} onRetry={() => void gifts.refetch()} />
-      ) : (
-        <div className="grid gap-4">
-          {gifts.data.open ? <GiftForm /> : <p className="text-[13px] text-muted-foreground">現在不收禮物</p>}
-          <p className="text-xs text-muted-foreground">禮物改變不了她對你的感覺,只是一份心意。</p>
-          <section aria-label="你送她的東西" className="grid gap-1">
-            <h3 className="text-[13px] font-medium text-muted-foreground">你送她的東西</h3>
-            <GiftList gifts={gifts.data.gifts} currency={gifts.data.currency} />
-          </section>
-        </div>
-      )}
+      <Giving gifts={gifts}>
+        {(mine) => (
+          <>
+            <p className="text-xs text-muted-foreground">禮物改變不了她對你的感覺,只是一份心意。</p>
+            <section aria-label="你送她的東西" className="grid gap-1">
+              <h3 className="text-[13px] font-medium text-muted-foreground">你送她的東西</h3>
+              <GiftList gifts={mine.gifts} currency={mine.currency} />
+            </section>
+          </>
+        )}
+      </Giving>
     </Card>
   );
 }

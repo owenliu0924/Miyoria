@@ -128,7 +128,7 @@ export const giftsRpc = {
 
 // ---- the public collection ----------------------------------------------------------------
 
-function shownGift(state: ApiState, g: PublicGift): PublicGiftItem | null {
+export function shownGift(state: ApiState, g: PublicGift): PublicGiftItem | null {
   const side = state.publicSide;
   const item = safeName(g.item, 40);
   if (!side.passes(state, item)) return null;
@@ -153,19 +153,6 @@ async function build(state: ApiState): Promise<PublicGifts> {
   const keep = (list: readonly PublicGift[]) =>
     list.map((g) => shownGift(state, g)).filter((g): g is PublicGiftItem => g !== null);
   return { recent: keep(all.recent), favourites: keep(all.favourites) };
-}
-
-/** Newest gifts looked through for her house. */
-const HOUSE_GIFTS = 50;
-
-/** The things among what she kept, as the public list shows them: what is eaten is not in her house. */
-export async function houseGifts(state: ApiState): Promise<PublicGiftItem[]> {
-  const all = await state.optional(FreeGiftsKey)?.collection(HOUSE_GIFTS);
-  if (!all) return [];
-  const things = new Map([...all.favourites, ...all.recent].map((g) => [g.id, g]));
-  return [...things.values()]
-    .filter((g) => g.kind === "small_object" || g.kind === "big_object")
-    .flatMap((g) => shownGift(state, g) ?? []);
 }
 
 /** What the collection last answered, and when: built at most once per `cache_secs`. */
