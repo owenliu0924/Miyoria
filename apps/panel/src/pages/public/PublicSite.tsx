@@ -44,6 +44,8 @@ import {
   colSections,
   type SectionKey,
 } from "./member-tabs";
+import { DrawSection } from "./pictures/DrawSection";
+import { Gallery } from "./pictures/Gallery";
 import { QuestsCard } from "./Play";
 import { STATE, stateLabel, usePublicSongs, usePublicStatus } from "./status";
 import {
@@ -273,6 +275,8 @@ export const SECTIONS: Record<SectionKey, { label: string; render: (member: Memb
   recent: { label: "最近", render: () => <RecentSection /> },
   transfer: { label: "轉給朋友", render: () => <Transfer /> },
   board: { label: "贊助排行榜", render: () => <BoardSection /> },
+  draw: { label: "抽卡", render: () => <DrawSection /> },
+  gallery: { label: "收藏", render: () => <Gallery /> },
   card: { label: "她給你的卡", render: () => <CardSection /> },
   fortune: { label: "今日籤詩", render: () => <FortuneSection /> },
   album: { label: "卡冊", render: () => <CardsArea /> },

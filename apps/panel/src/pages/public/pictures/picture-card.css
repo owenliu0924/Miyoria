@@ -68,7 +68,7 @@
 .pcard-note,
 .pcard-number {
   bottom: 6.6cqw;
-  font-size: 4cqw;
+  font-size: max(4cqw, 10px);
   line-height: 1.3;
   color: #cfdae6;
 }

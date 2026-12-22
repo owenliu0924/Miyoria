@@ -26,7 +26,11 @@ export function HandDrawing({
 
   useEffect(() => {
     const el = canvas.current;
-    if (!el) return;
+    // Without a canvas there is nothing to animate: the picture simply comes.
+    if (!el?.getContext("2d")) {
+      if (src !== null) done.current?.();
+      return;
+    }
     let frame = 0;
     let gone = false;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

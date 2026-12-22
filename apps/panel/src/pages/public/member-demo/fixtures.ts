@@ -3,6 +3,7 @@
 // `answer` is a router-like handler: the route's answer, or `undefined` for a route it does not
 // know (the caller answers that like the Core's fallback, a 404).
 
+import { picturesDemo } from "../pictures/demo";
 import type {
   IssuedCard,
   IssuedFortune,
@@ -356,6 +357,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
   const spaces = (o.spaces ?? DEFAULT_SPACES).map((s, i) => ({ ...s, platform: "discord", external_id: s.id, primary: i === 0, established: i === 0 }));
   let wallet: WalletView = { ...WALLET };
   let slip: IssuedFortune | null = null;
+  const pictures = picturesDemo();
   const spaceOf = (url: URL) => spaces.find((s) => s.id === url.searchParams.get("space")) ?? spaces[0] ?? null;
   return (method: string, url: URL, body: unknown): { status?: number; body?: unknown } | undefined => {
     const path = url.pathname;
@@ -445,7 +447,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
       case "/api/member/market/tickets":
         return { body: TICKETS };
       default:
-        return undefined;
+        return pictures(path, body);
     }
   };
 }

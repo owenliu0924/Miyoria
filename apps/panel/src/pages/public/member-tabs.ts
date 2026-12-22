@@ -32,6 +32,8 @@ export type SectionKey =
   | "recent"
   | "transfer"
   | "board"
+  | "draw"
+  | "gallery"
   | "card"
   | "fortune"
   | "album"
@@ -109,7 +111,7 @@ export const MEMBER_TABS: readonly MemberTabDef[] = [
     perServer: false,
     empty: "這個 Core 還沒有卡片",
     // The card keeps the width it had in the old rail; the slip takes the rest.
-    rows: [{ cols: [["card"], ["fortune"]], template: "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" }, { full: "album" }],
+    rows: [{ full: "draw" }, { full: "gallery" }, { cols: [["card"], ["fortune"]], template: "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" }, { full: "album" }],
   },
   {
     id: "play",
