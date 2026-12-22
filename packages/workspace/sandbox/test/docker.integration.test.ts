@@ -230,7 +230,7 @@ open("/work/real.txt", "w").write("ok")
     h.registry.configure({ ...h.registry.config, inline_wait_ms: 60_000 });
     await h.gate.setAvailable(true);
     h.router.verdict("allow");
-    // on_own for Amy is still work for Amy: she needs the node (or the bond).
+    // on_own for Amy is still work for Amy: they need the node (or `work.bond`).
     h.grants.grant(AMY, NODE_CODE_RUN);
     const run = h.tools.get("code_run");
     if (!run) throw new Error("no code_run");

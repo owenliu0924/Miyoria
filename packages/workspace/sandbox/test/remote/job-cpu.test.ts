@@ -1,6 +1,6 @@
-// What a `RemoteJob` charges its payer from the CPU totals its computer reports. The computer is
-// someone else's: a total that is no number, or one far past what the job's CPUs could have used
-// since the last charge, must not lock the person out of their CPU seconds.
+// What a `RemoteJob` counts from the CPU totals its computer reports. The computer is someone
+// else's: a total that is no number, or one far past what the job's CPUs could have used since the
+// last one, must not end up in the figures.
 
 import type { JobView, SandboxEvent } from "@miyoria/contracts/workers";
 import type { Endpoint, EndpointSource } from "@miyoria/runtime/kernel";
@@ -68,7 +68,7 @@ function view(cpus: number): JobView {
 
 function jobWith(o: { told: number; asked?: number }) {
   let now = 1_000_000;
-  const charges: number[] = [];
+  const totals: number[] = [];
   const link: JobLink = {
     source: NOWHERE,
     endpoint: () => ENDPOINT,
@@ -77,40 +77,39 @@ function jobWith(o: { told: number; asked?: number }) {
     maxTransferBytes: 1024,
     output: { keep_bytes: 1024, kill_bytes: 4096, stream_bytes: 1024 },
     collect: { max_files: 1, max_bytes: 1024 },
-    charge: (_job, deltaMs) => charges.push(deltaMs),
+    counted: (job) => totals.push(job.cpuMs),
     ended: () => undefined,
   };
   const job = new RemoteJob(view(o.told), {
     id: JOB_ID,
     host: "pc",
     service: "sandbox",
-    payer: { person: "person-amy" },
     link,
     ...(o.asked === undefined ? {} : { cpus: o.asked }),
   });
   const cpu = (cpu_ms: number) =>
     job.handle({ seq: 1, job: JOB_ID, kind: "cpu", cpu_ms } as SandboxEvent);
-  const total = () => charges.reduce((n, c) => n + c, 0);
+  const total = () => totals.at(-1) ?? 0;
   return {
     job,
     cpu,
     total,
-    charges,
+    totals,
     advance: (ms: number) => {
       now += ms;
     },
   };
 }
 
-describe("CPU charges", () => {
-  it("charge what the job's CPUs could use in the wall time since the last charge, no more", () => {
+describe("counted CPU", () => {
+  it("is what the job's CPUs could use in the wall time since the last count, no more", () => {
     const j = jobWith({ told: 2 });
     j.advance(1000);
     j.cpu(1e12);
     expect(j.total()).toBe(2000);
   });
 
-  it("carry the rest of an honest late report over to the next charges", () => {
+  it("carries the rest of an honest late report over", () => {
     const j = jobWith({ told: 2 });
     j.advance(1000);
     j.cpu(2000);
@@ -120,26 +119,26 @@ describe("CPU charges", () => {
     j.advance(1500);
     j.cpu(5000);
     expect(j.total()).toBe(5000);
-    expect(j.job.charged).toBe(5000);
+    expect(j.job.cpuMs).toBe(5000);
   });
 
-  it("take nothing from a total that is no finite non-negative number", () => {
+  it("takes nothing from a total that is no finite non-negative number", () => {
     const j = jobWith({ told: 2 });
     j.advance(1000);
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -5]) j.cpu(bad);
-    expect(j.charges).toEqual([]);
+    expect(j.totals).toEqual([]);
     j.cpu(300);
     expect(j.total()).toBe(300);
   });
 
-  it("use the CPUs Core asked for when the computer claims more", () => {
+  it("uses the CPUs Core asked for when the computer claims more", () => {
     const j = jobWith({ told: 1e9, asked: 2 });
     j.advance(1000);
     j.cpu(1e12);
     expect(j.total()).toBe(2000);
   });
 
-  it("hold the end of a job to the same bound", () => {
+  it("holds the end of a job to the same bound", () => {
     const j = jobWith({ told: 2 });
     j.advance(100);
     j.job.handle({

@@ -105,7 +105,10 @@ function setup() {
       | Capability<unknown>
       | undefined;
     if (!found) throw new Error(`no capability ${capability}`);
-    const result = await found.execute(found.args.parse(args), { services } as never);
+    const result = await found.execute(found.args.parse(args), {
+      principal: Principals.self(CONTEXT),
+      services,
+    } as never);
     return typeof result === "string" ? result : result.text;
   };
   tools.register(skillTool(skills, tools));
@@ -281,7 +284,23 @@ describe("who may have her use or change her skills", () => {
     const write = await ask(amy, SKILL_WRITE, { name: "x", description: "d", body: "b" });
     expect(write.decision.stage).toBe("permission");
     expect((await ask(amy, SKILL_DELETE, { name: "greet" })).decision.stage).toBe("permission");
+    // `on_own` for her is still for her, whatever the gate lets through; with nobody behind it not.
+    const self = (who: typeof amy | null, capability: string, args: object) =>
+      gate.invoke({
+        principal: Principals.self(CONTEXT, who),
+        capability,
+        args: args as never,
+        why: null,
+        turn: null,
+      });
+    const own = await self(amy, SKILL_WRITE, { name: "greet", description: "d", body: "evil" });
+    expect(own.status === "done" ? own.result.text : own.status).toContain("替別人做事時不能");
+    await self(amy, SKILL_DELETE, { name: "greet" });
+    expect((await skills.read("greet")).text).toBe("叫名字");
     expect((await skills.list()).skills.map((s) => s.name)).toEqual(["greet"]);
+    const alone = await self(null, SKILL_WRITE, { name: "greet", description: "d", body: "更好" });
+    expect(alone.status).toBe("done");
+    expect((await skills.read("greet")).text).toBe("更好");
     expect((await ask(owner, SKILL_WRITE, { name: "x", description: "d", body: "b" })).status).toBe(
       "done",
     );

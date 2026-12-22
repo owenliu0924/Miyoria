@@ -1,12 +1,13 @@
 // `workspace.attach`: the files someone sent with their message (or in the last few minutes) are
-// saved into their own folder as `inbox/<name>`, where the next `shell_run` sees them at
+// saved into her workspace as `inbox/<name>`, where the next `shell_run` sees them at
 // `/workspace/inbox/` (docs/archive/design/v6-sandbox.md §11.1).
 //
 // The download is the file reader's (`files.ts`): HTTPS only, from the platform's own CDN hosts,
 // no redirect, a timeout, and measured while it streams, so a file that lies about its size is
 // cut off at the cap instead of filling the disk. It goes to a temporary file beside the target
 // and is renamed into place (a link a program planted there is replaced, not followed). The caps
-// are the person's folder's (`people.ts`) and `max_file_kb`. The file is saved as it came: an
+// are the workspace's and `max_file_kb`. The workspace is shared (`scope.ts`): whoever asks her
+// next can have her read the file. The file is saved as it came: an
 // image's metadata is cleaned when it is shared out (`ArtifactCleanerKey`), not here. A file
 // attached in her room comes from the room's `IncomingFiles` service (the call's services).
 //
@@ -16,23 +17,17 @@
 import { randomBytes } from "node:crypto";
 import { chmod, lstat, open, readdir, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  type ActionResult,
-  type Capability,
-  defineCapability,
-  type ExecContext,
-} from "@miyoria/gate/actions";
+import { type ActionResult, type Capability, defineCapability } from "@miyoria/gate/actions";
 import { accountRefString, escapeData, type MessageFiles, MessageFilesKey } from "@miyoria/types";
 import { z } from "zod";
 import { allowedFile, type FetchLike, fileFetch } from "./files.js";
 import { NODE_WORKSPACE } from "./nodes.js";
 import { normalizeRelativePath } from "./paths.js";
-import { type PersonLimits, scopeFor } from "./people.js";
-import { PersistentWorkspace, type WorkspaceApi, type WorkspaceLimits } from "./workspace-store.js";
+import { PersistentWorkspace, type WorkspaceApi } from "./workspace-store.js";
 
 export const WORKSPACE_ATTACH = "workspace.attach";
 
-/** The folder the files go in, under the person's folder. */
+/** The folder of the workspace the files go in. */
 export const INBOX = "inbox";
 
 /** Most files one call saves. */
@@ -51,7 +46,7 @@ export type WorkspaceAttachArgs = z.output<typeof WorkspaceAttachArgsSchema>;
 
 export interface WorkspaceAttachOptions {
   workspace: WorkspaceApi;
-  people: PersonLimits;
+
   /** `[modules.sandbox.workspace] max_file_kb` x 1024. */
   maxBytes: number;
   /** `[modules.sandbox.files] allowed_hosts`. */
@@ -160,34 +155,17 @@ const REASONS = {
   host: "不是從平台的檔案網域來的",
   download: "沒能把檔案下載下來",
   too_big: "檔案太大了",
-  full: "資料夾放不下了(先刪一些檔案)",
-  count: "資料夾的檔案數到上限了",
+  full: "工作區放不下了(先刪一些檔案)",
+  count: "工作區的檔案數到上限了",
 } as const;
 
-/** The caps of the folder the files go in, and where it is. */
-async function target(
-  o: WorkspaceAttachOptions,
-  ctx: ExecContext,
-): Promise<{ ws: PersistentWorkspace; limits: WorkspaceLimits } | null> {
-  const root = o.workspace;
-  if (!(root instanceof PersistentWorkspace)) return null;
-  const scope = scopeFor(ctx.principal, ctx.services);
-  if (scope.kind !== "person") return { ws: root, limits: root.limits };
-  const limits: WorkspaceLimits = {
-    maxBytes: Math.min(o.people.maxBytes, root.limits.maxBytes),
-    maxFiles: Math.min(o.people.maxFiles, root.limits.maxFiles),
-    maxFileBytes: root.limits.maxFileBytes,
-  };
-  return { ws: await root.subdir(`people/${scope.folder}`, limits), limits };
-}
-
-/** `workspace.attach`, over the folder of whoever asked. */
+/** `workspace.attach`, over the shared workspace. */
 export function workspaceAttachCapability(
   o: WorkspaceAttachOptions,
 ): Capability<WorkspaceAttachArgs> {
   return defineCapability<WorkspaceAttachArgs>({
     name: WORKSPACE_ATTACH,
-    summary: "把對方傳來的檔案存進對方的工作資料夾(inbox/)",
+    summary: "把對方傳來的檔案存進她的工作區(inbox/)",
     risk: "medium",
     work: true,
     args: WorkspaceAttachArgsSchema,
@@ -196,9 +174,10 @@ export function workspaceAttachCapability(
       name: "workspace_attach",
       meta: { effect: "act", speed: "instant", group: "workspace" },
       description:
-        "把對方這則訊息附的檔案(或同一個人幾分鐘內傳的)存進對方的工作資料夾 inbox/,原樣存、圖片也行。" +
+        "把對方這則訊息附的檔案(或同一個人幾分鐘內傳的)存進你工作區的 inbox/,原樣存、圖片也行。" +
+        "工作區是大家共用的,對方不想讓別人看到的檔案不要存。" +
         "存好之後用 shell_run 在 /workspace/inbox/ 就能處理它們(轉檔、解壓縮、分析)。" +
-        "file 只存那個名字的檔案,不填就存最近的全部(最多 10 個)。檔案數、大小和資料夾的額度照工作區的規定。",
+        "file 只存那個名字的檔案,不填就存最近的全部(最多 10 個)。檔案數、大小和額度照工作區的規定。",
       properties: {
         file: { type: "string", description: "只存這個檔名的檔案(可省略)" },
       },
@@ -229,16 +208,19 @@ export function workspaceAttachCapability(
           "no_files",
         );
       }
-      const spot = await target(o, ctx);
-      if (spot === null) return none("工作區現在不能收檔案。", "unavailable");
-      const inbox = await spot.ws.subdir(INBOX, spot.limits);
-      const usage = await spot.ws.usage();
+      const ws = o.workspace;
+      if (!(ws instanceof PersistentWorkspace)) {
+        return none("工作區現在不能收檔案。", "unavailable");
+      }
+      const limits = ws.limits;
+      const inbox = await ws.subdir(INBOX, limits);
+      const usage = await ws.usage();
       if (usage.overflow) {
         return none("工作區的檔案太多了,先刪一些再存。", "full");
       }
       const taken = new Set((await readdir(inbox.dir)).map((n) => n.toLowerCase()));
-      let bytesLeft = spot.limits.maxBytes - usage.bytes;
-      let filesLeft = spot.limits.maxFiles - usage.files;
+      let bytesLeft = limits.maxBytes - usage.bytes;
+      let filesLeft = limits.maxFiles - usage.files;
       const doFetch = fileFetch(ctx.services, o.fetch);
       const saved: { path: string; size: number }[] = [];
       const declined: { name: string; why: keyof typeof REASONS }[] = [];
@@ -254,9 +236,9 @@ export function workspaceAttachCapability(
           refuse("count");
           continue;
         }
-        const cap = Math.min(o.maxBytes, spot.limits.maxFileBytes, bytesLeft);
+        const cap = Math.min(o.maxBytes, limits.maxFileBytes, bytesLeft);
         if (f.size !== null && f.size > cap) {
-          refuse(f.size > Math.min(o.maxBytes, spot.limits.maxFileBytes) ? "too_big" : "full");
+          refuse(f.size > Math.min(o.maxBytes, limits.maxFileBytes) ? "too_big" : "full");
           continue;
         }
         const name = freeName(inboxName(f.name), taken);
@@ -276,7 +258,7 @@ export function workspaceAttachCapability(
         if (!got.ok) {
           await unlink(temp).catch(() => undefined);
           refuse(
-            got.why === "too_big" && cap < Math.min(o.maxBytes, spot.limits.maxFileBytes)
+            got.why === "too_big" && cap < Math.min(o.maxBytes, limits.maxFileBytes)
               ? "full"
               : got.why,
           );
@@ -303,7 +285,7 @@ export function workspaceAttachCapability(
         ...(saved.length === 0
           ? []
           : [
-              `已存進工作資料夾(shell_run 在 /workspace/inbox/ 看得到):\n${saved
+              `已存進工作區(shell_run 在 /workspace/inbox/ 看得到):\n${saved
                 .map((s) => `- ${shown(s.path)}(${size(s.size)})`)
                 .join("\n")}`,
             ]),

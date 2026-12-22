@@ -3,8 +3,8 @@
 // as an artifact made for that person in the place of the turn (docs/archive/design/v6-agent.md), so
 // `share` can hand it over, and as a picture she can look at.
 //
-// It is a work step like her file tools: held by owners, and by members whose bond with her
-// reaches `work_min_bond` (`WORK_IMAGE`, a work node). The module offers it only while ComfyUI
+// It is a work step like her file tools: held by owners, and by members through `work.bond`
+// (`WORK_IMAGE`, a work node); whether she draws it is up to her. The module offers it only while ComfyUI
 // answers (`module.ts`); a call that arrives after it stopped says so honestly instead of
 // failing, so she can tell the person.
 
@@ -18,7 +18,7 @@ import { ImageGenError } from "./service.js";
 
 export const IMAGE_MAKE = "image.make";
 
-/** The node a bond can stand for (`WORK_IMAGE` in `@miyoria/commands`). */
+/** The node `work.bond` stands for (`WORK_IMAGE` in `@miyoria/commands`). */
 const NODE_IMAGE = "work.image";
 
 /** What the files and the daily limits of her own pictures go by (`ImageSubmitOptions.purpose`). */

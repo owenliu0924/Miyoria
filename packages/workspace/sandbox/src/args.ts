@@ -88,10 +88,15 @@ export interface ContainerSpec {
   workspaceDir?: string | null;
   /**
    * Directories of `/workspace` covered by an empty tmpfs only root may write, so the run neither
-   * sees nor writes them (`people` when the whole workspace is mounted: the people's folders are
-   * theirs). Plain names only.
+   * sees nor writes them (`workspaceNames`: the folders people once had, unless it is an owner's).
+   * Plain names only.
    */
   hiddenInWorkspace?: readonly string[];
+  /**
+   * A directory of the workspace the run can only read (`skills/`, unless it is an owner's);
+   * `source` is the directory on the host. Its other spellings belong in `hiddenInWorkspace`.
+   */
+  readOnlyInWorkspace?: { source: string; name: string };
   /**
    * Docker network. Default `"none"` (no interfaces but loopback). Only the egress network
    * (an `--internal` one whose only neighbour is the allowlist proxy) is ever passed here.
@@ -144,7 +149,8 @@ const LABEL_KEY = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const NETWORK_NAME = /^[a-z0-9][a-z0-9_.-]{0,127}$/;
 const USER = /^[1-9][0-9]*(:[1-9][0-9]*)?$/;
-const HIDDEN_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
+// The long s and the Kelvin sign: names a disk that ignores case may take for `s` and `k`.
+const HIDDEN_NAME = /^[a-zA-Z\u017f\u212a][a-zA-Z0-9\u017f\u212a_-]{0,63}$/;
 
 /**
  * One `--mount` value. Docker parses it as a CSV record, so a field with `,` or `"` is quoted
@@ -231,6 +237,13 @@ export function buildRunArgs(spec: ContainerSpec): string[] {
         "--mount",
         mountArg(["type=tmpfs", `target=${target}`, "tmpfs-size=4k", "tmpfs-mode=0555"]),
       );
+    }
+    const fixed = spec.readOnlyInWorkspace;
+    if (fixed) {
+      if (!HIDDEN_NAME.test(fixed.name)) {
+        throw new InvalidSpecError(`bad read-only directory \`${fixed.name}\``);
+      }
+      args.push("--mount", bind(fixed.source, `${WORKSPACE_DIR}/${fixed.name}`, true));
     }
   }
   const workdir = spec.workdir ?? WORK_DIR;

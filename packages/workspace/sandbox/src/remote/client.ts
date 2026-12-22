@@ -10,11 +10,10 @@
 //   16 streams, and a poll per exec or proc would use them up. Uploads and downloads take one
 //   stream each while they run; a request refused for a full relay is sent again (`wire.ts`).
 // - Every job's lease is renewed every minute; the long-poll renews it too.
-// - CPU seconds: every rise of a job's cgroup total is charged to its payer (`WorkQuota`); a
-//   payer over their limit has their running execs stopped and their browser and plugin jobs
-//   closed (`quota`).
+// - CPU: every rise of a job's cgroup total is kept with the job (`sandbox_jobs`), for the
+//   figures. Nobody pays for it, so every job goes out with no payer: the service holds one payer
+//   to half of its places, and one name for everybody would leave the other half empty.
 
-import { createHmac, randomBytes } from "node:crypto";
 import {
   EventsPageSchema,
   type JobCreate,
@@ -39,12 +38,10 @@ import {
   type SandboxJob,
   type SandboxJobSpec,
   systemClock,
-  type WorkPayer,
-  type WorkQuota,
 } from "@miyoria/types";
 import { networkMode, type SandboxConfig } from "../config.js";
 import { execReplyBytes, type JobLink, RemoteJob, TIMEOUTS } from "./job.js";
-import { encodePayer, type SandboxJobRow, type SandboxJobs } from "./jobs-store.js";
+import type { SandboxJobRow, SandboxJobs } from "./jobs-store.js";
 import { call, callJson, notSent, SandboxHttpError } from "./wire.js";
 
 const log = getLogger("sandbox.client");
@@ -74,7 +71,6 @@ export type SandboxClientErrorCode =
   | "not_accepting"
   | "busy"
   | "too_large"
-  | "quota"
   | "unavailable";
 
 /** `open` found no computer that takes the job; `message` is a sentence she can pass on. */
@@ -89,6 +85,12 @@ export class SandboxClientError extends Error {
     super(message, options);
   }
 }
+
+/**
+ * What a job is opened with. A `SandboxJobSpec` still names a payer; nobody pays any more, so it
+ * is not read and no caller here has to give one.
+ */
+export type OpenSpec = Omit<SandboxJobSpec, "payer">;
 
 /** What Core knows of one computer now. */
 export interface MachineState {
@@ -107,12 +109,10 @@ export interface HttpSandboxClientOptions {
   endpoints: EndpointSource;
   config: SandboxConfig;
   clock?: Clock;
-  /** The key the payers' ids are hashed with before they leave Core; default random per process. */
-  payerKey?: Uint8Array;
+
   /** Where the open jobs are remembered across restarts; default nowhere. */
   jobs?: SandboxJobs | null;
-  /** Each person's CPU seconds; read at each charge (it is provided later than this starts). */
-  quota?: () => WorkQuota | null;
+
   capability?: string;
   pollWaitMs?: number;
   leaseEveryMs?: number;
@@ -179,9 +179,9 @@ export class HttpSandboxClient implements SandboxClient {
   readonly #source: EndpointSource;
   readonly #config: SandboxConfig;
   readonly #clock: Clock;
-  readonly #payerKey: Uint8Array;
+
   readonly #jobs: SandboxJobs | null;
-  readonly #quota: () => WorkQuota | null;
+
   readonly #capability: string;
   readonly #pollWaitMs: number;
   readonly #infoTtlMs: number;
@@ -198,9 +198,9 @@ export class HttpSandboxClient implements SandboxClient {
     this.#source = o.endpoints;
     this.#config = o.config;
     this.#clock = o.clock ?? systemClock;
-    this.#payerKey = o.payerKey ?? randomBytes(32);
+
     this.#jobs = o.jobs ?? null;
-    this.#quota = o.quota ?? (() => null);
+
     this.#capability = o.capability ?? SANDBOX_CAPABILITY;
     this.#pollWaitMs = o.pollWaitMs ?? POLL_WAIT_MS;
     this.#infoTtlMs = o.infoTtlMs ?? INFO_TTL_MS;
@@ -354,17 +354,8 @@ export class HttpSandboxClient implements SandboxClient {
     };
   }
 
-  /** The payer as the computer sees it: a keyed hash, never the person's key. */
-  payerId(payer: WorkPayer | null): string | null {
-    if (payer === null) return null;
-    return createHmac("sha256", this.#payerKey)
-      .update(payer.person, "utf8")
-      .digest("hex")
-      .slice(0, 16);
-  }
-
   /** `JobCreate` of a spec, the `[modules.sandbox]` defaults filling what it leaves out. */
-  createBody(spec: SandboxJobSpec): JobCreate {
+  createBody(spec: OpenSpec): JobCreate {
     const c = this.#config;
     const l = spec.limits ?? {};
     const sessionLike = spec.kind === "session" || spec.kind === "browser";
@@ -372,7 +363,7 @@ export class HttpSandboxClient implements SandboxClient {
       kind: spec.kind,
       image: spec.image,
       for: spec.for,
-      payer: this.payerId(spec.payer),
+      payer: null,
       limits: {
         cpus: l.cpus ?? c.limits.cpus,
         memory_mb: l.memory_mb ?? c.limits.memory_mb,
@@ -413,7 +404,7 @@ export class HttpSandboxClient implements SandboxClient {
    * (remembered with it). Throws `SandboxClientError` when none does.
    */
   async open(
-    spec: SandboxJobSpec,
+    spec: OpenSpec,
     options: { signal?: AbortSignal; folder?: string | null; name?: string | null } = {},
   ): Promise<RemoteJob> {
     await this.refresh(options.signal === undefined ? {} : { signal: options.signal });
@@ -436,7 +427,7 @@ export class HttpSandboxClient implements SandboxClient {
           ...(options.signal === undefined ? {} : { signal: options.signal }),
         });
         unit?.accepted();
-        const job = this.#adopt(id, view, endpoint, spec.payer, 0, body.limits.cpus);
+        const job = this.#adopt(id, view, endpoint, 0, body.limits.cpus);
         if (unit) this.#units.set(job.id, unit);
         const now = this.#clock.now();
         this.#remember({
@@ -446,7 +437,7 @@ export class HttpSandboxClient implements SandboxClient {
           kind: spec.kind,
           name: options.name ?? spec.label ?? null,
           folder: options.folder ?? null,
-          payer: encodePayer(spec.payer),
+
           for: spec.for,
           state: "open",
           ended_reason: null,
@@ -529,16 +520,9 @@ export class HttpSandboxClient implements SandboxClient {
 
   /**
    * A job object for `view` of the job Core sent as `id`, its events polled; `cpus` what Core
-   * asked (bounds its charges). Throws when the view is of another job.
+   * asked (bounds what is counted). Throws when the view is of another job.
    */
-  #adopt(
-    id: string,
-    view: JobView,
-    endpoint: Endpoint,
-    payer: WorkPayer | null,
-    charged: number,
-    cpus: number,
-  ): RemoteJob {
+  #adopt(id: string, view: JobView, endpoint: Endpoint, counted: number, cpus: number): RemoteJob {
     const host = endpoint.host;
     const service = endpoint.service;
     const link: JobLink = {
@@ -556,10 +540,10 @@ export class HttpSandboxClient implements SandboxClient {
         max_files: this.#config.caps.max_files_out,
         max_bytes: this.#config.caps.max_files_out_bytes,
       },
-      charge: (job, deltaMs) => this.#charge(job, deltaMs),
+      counted: (job) => this.#counted(job),
       ended: (job, reason) => this.#ended(job, reason),
     };
-    const job = new RemoteJob(view, { id, host, service, payer, link, charged, cpus });
+    const job = new RemoteJob(view, { id, host, service, link, counted, cpus });
     const key = keyOf(endpoint);
     let poller = this.#pollers.get(key);
     if (!poller) {
@@ -571,32 +555,11 @@ export class HttpSandboxClient implements SandboxClient {
     return job;
   }
 
-  #charge(job: RemoteJob, deltaMs: number): void {
-    const now = this.#clock.now();
+  #counted(job: RemoteJob): void {
     try {
-      this.#jobs?.update(job.id, { cpu_ms: job.charged, updated_at: now });
+      this.#jobs?.update(job.id, { cpu_ms: job.cpuMs, updated_at: this.#clock.now() });
     } catch {
       // Remembering the total is a convenience for a restart.
-    }
-    const quota = this.#quota();
-    if (quota === null || job.payer === null) return;
-    quota.charge(job.payer, now, deltaMs / 1000);
-    if (quota.capped(job.payer, now) !== null) this.#stopPayer(job.payer.person);
-  }
-
-  /**
-   * A person over their CPU seconds: every run of theirs stops, and their browser and plugin
-   * jobs close, since those have no run to stop: a page mining in web workers would go on using
-   * a friend's computer until its idle close. Their sessions stay open (their files are kept);
-   * only the runs in them stop.
-   */
-  #stopPayer(person: string): void {
-    for (const poller of this.#pollers.values()) {
-      for (const job of [...poller.jobs.values()]) {
-        if (job.payer?.person !== person) continue;
-        if (job.kind === "browser" || job.kind === "plugin") void job.close("quota");
-        else if (job.busy) job.stopAll("quota");
-      }
     }
   }
 
@@ -695,7 +658,7 @@ export class HttpSandboxClient implements SandboxClient {
    * After a restart of Core: the job of `row` if its computer still has it, else `null` (the row
    * is marked ended, `lost`).
    */
-  async reattach(row: SandboxJobRow, payer: WorkPayer | null): Promise<RemoteJob | null> {
+  async reattach(row: SandboxJobRow): Promise<RemoteJob | null> {
     const endpoint = this.#endpointOf(row.host, row.service, null);
     let view: JobView | null = null;
     if (endpoint !== null) {
@@ -716,8 +679,7 @@ export class HttpSandboxClient implements SandboxClient {
     }
     // What it was opened with is not remembered; jobs kept across a restart are sessions, which
     // take the configured CPUs.
-    const job = this.#adopt(row.id, view, endpoint, payer, row.cpu_ms, this.#config.limits.cpus);
-    return job;
+    return this.#adopt(row.id, view, endpoint, row.cpu_ms, this.#config.limits.cpus);
   }
 
   /** Jobs of a former Core that nobody will use again (runs, plugins, browsers): closed. */

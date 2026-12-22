@@ -75,6 +75,8 @@ describe("receiveWorkspace accept", () => {
       ["downloads/menu.pdf", "pdf"],
       ["notes/keep.md", "overwritten"],
       ["scripts/run.py", "planted"],
+      ["people/x/a.txt", "planted"],
+      ["skills/greet/SKILL.md", "planted"],
     ];
     for (const [path, text] of files) {
       mkdirSync(join(sent, path, ".."), { recursive: true });
@@ -91,17 +93,15 @@ describe("receiveWorkspace accept", () => {
         mtime_ms: Math.floor(old.mtimeMs / 1000) * 1000,
       },
     ];
-    await receiveWorkspace(
-      job,
-      { root, scope: { kind: "own" }, folder: null, limits: root.limits },
-      last,
-      undefined,
-      { accept: isBrowserDownload },
-    );
+    await receiveWorkspace(job, { root, scope: { kind: "own" } }, last, undefined, {
+      accept: isBrowserDownload,
+    });
     const dir = join(base, "workspace");
     expect(readFileSync(join(dir, "downloads", "menu.pdf"), "utf8")).toBe("pdf");
     expect(readFileSync(join(dir, "notes", "keep.md"), "utf8")).toBe("hers");
     expect(existsSync(join(dir, "scripts", "run.py"))).toBe(false);
+    expect(existsSync(join(dir, "people"))).toBe(false);
+    expect(existsSync(join(dir, "skills"))).toBe(false);
     expect(readFileSync(join(dir, "notes", "old.md"), "utf8")).toBe("old");
   });
 
@@ -140,7 +140,7 @@ describe("receiveWorkspace accept", () => {
         };
       },
     } as unknown as TransferJob;
-    const ws = { root, scope: { kind: "own" } as const, folder: null, limits: root.limits };
+    const ws = { root, scope: { kind: "own" } as const };
     // Zero blocks end a tar: what is unpacked stops there, and the body is let go of, not drained.
     await expect(receiveWorkspace(job, ws, [])).rejects.toThrow(/sandbox/);
     expect(pieces).toBeLessThanOrEqual(6);
@@ -199,7 +199,7 @@ describe("receiveWorkspace accept", () => {
         };
       },
     } as unknown as TransferJob;
-    const ws = { root, scope: { kind: "own" } as const, folder: null, limits: root.limits };
+    const ws = { root, scope: { kind: "own" } as const };
     await receiveWorkspace(job, ws, []);
     expect(asked).toBe(false);
   });

@@ -1,14 +1,13 @@
 // `RemoteSandbox` and `HttpSandboxClient` against a sandbox service in the test process
-// (`fake-service.ts`): choosing a computer and moving on, CPU seconds before and during a run,
-// the folder in and back (and everything a hostile computer could send back), sessions, a
+// (`fake-service.ts`): choosing a computer and moving on, the
+// workspace in and back (and everything a hostile computer could send back), sessions, a
 // restart of Core, and what she is told when nothing takes the run.
 
 import { mkdtempSync, rmSync } from "node:fs";
-import { lstat, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGzip } from "node:zlib";
-import type { WorkCap, WorkPayer, WorkQuota } from "@miyoria/types";
 import tar from "tar-stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SandboxConfigSchema } from "../../src/config.js";
@@ -22,50 +21,26 @@ import { FakeEndpoints, FakeMachine, type Program } from "./fake-service.js";
 
 const MIB = 1024 * 1024;
 
-class FakeQuota implements WorkQuota {
-  readonly charged: { person: string; seconds: number }[] = [];
-  limitSeconds = Number.POSITIVE_INFINITY;
-  payerOf(): WorkPayer | null {
-    return null;
-  }
-  used(person: string) {
-    const hour = this.charged.filter((c) => c.person === person).reduce((n, c) => n + c.seconds, 0);
-    return { hour, day: hour };
-  }
-  capped(payer: WorkPayer | null, now: number): WorkCap | null {
-    if (payer === null || payer.exempt) return null;
-    const used = this.used(payer.person);
-    if (used.hour < this.limitSeconds) return null;
-    return { which: "hour", until: now + 12 * 60_000, first: true, limit: this.limitSeconds, used };
-  }
-  charge(payer: WorkPayer | null, _now: number, cpuSeconds: number): void {
-    if (payer !== null) this.charged.push({ person: payer.person, seconds: cpuSeconds });
-  }
-  claimNotice(): boolean {
-    return true;
-  }
-  rules() {
-    return { cpuSecondsPerHour: this.limitSeconds, cpuSecondsPerDay: this.limitSeconds };
-  }
-}
-
 let root: string;
-let quota: FakeQuota;
 let jobs: MemorySandboxJobs;
 let workspace: CountedWorkspace;
 let opened: RemoteSandbox[];
 
 beforeEach(() => {
   root = mkdtempSync(join(process.env.TMP ?? tmpdir(), "miyoria-remote-"));
-  quota = new FakeQuota();
   jobs = new MemorySandboxJobs();
-  workspace = new CountedWorkspace(
-    join(root, "core", "workspace"),
-    { maxBytes: 64 * MIB, maxFiles: 500, maxFileBytes: 8 * MIB },
-    join(root, "core", "ledger.json"),
-  );
+  limitWorkspace({});
   opened = [];
 });
+
+/** The shared workspace, with other caps than the usual ones. */
+function limitWorkspace(limits: { maxBytes?: number; maxFiles?: number }): void {
+  workspace = new CountedWorkspace(
+    join(root, "core", "workspace"),
+    { maxBytes: 64 * MIB, maxFiles: 500, maxFileBytes: 8 * MIB, ...limits },
+    join(root, "core", "ledger.json"),
+  );
+}
 
 afterEach(async () => {
   for (const s of opened) await s.close();
@@ -86,30 +61,23 @@ function sandboxOn(
   coreHosts: readonly string[] = machines.map((m) => m.host),
 ) {
   const endpoints = new FakeEndpoints(machines);
-  const parsed = SandboxConfigSchema.parse({
-    workspace: { person_max_mb: 1, person_max_files: 20 },
-    ...config,
-  });
+  const parsed = SandboxConfigSchema.parse(config);
   const client = new HttpSandboxClient({
     endpoints,
     config: parsed,
     jobs,
-    quota: () => quota,
     pollWaitMs: 50,
   });
   const sandbox = new RemoteSandbox(parsed, {
     client,
     workspace,
     tools: new ToolsWorkspace(join(root, "core", "tools"), { maxScripts: 5, maxScriptBytes: 4096 }),
-    quota: () => quota,
     jobs,
     coreHosts: () => coreHosts,
   });
   opened.push(sandbox);
   return { sandbox, endpoints, client, config: parsed };
 }
-
-const AMY: WorkPayer = { person: "person-amy" };
 
 /** A tar with nothing in it (a sync that only names deletions). */
 async function emptyTar(): Promise<Buffer> {
@@ -154,7 +122,7 @@ describe("choosing a computer", () => {
     const { sandbox } = sandboxOn([strict]);
     await sandbox.health({ refresh: true });
     const refused = await sandbox
-      .run({ language: "shell", code: "ls", for: "member", payer: AMY })
+      .run({ language: "shell", code: "ls", for: "member" })
       .catch((e: unknown) => e);
     expect(refused).toBeInstanceOf(SandboxError);
     expect((refused as SandboxError).kind).toBe("not_accepting");
@@ -170,82 +138,46 @@ describe("choosing a computer", () => {
     expect((none as SandboxError).message).toContain("現在沒有能跑程式的電腦");
   });
 
-  it("hides_who_pays_from_the_computer", async () => {
+  it("names_nobody_who_pays_whoever_it_is_for", async () => {
+    // The service holds one payer to half of its places: with none, all of them are everyone's.
     const pc = machine("pc");
     const { sandbox } = sandboxOn([pc]);
     await sandbox.health({ refresh: true });
-    await sandbox.run({ language: "shell", code: "true", for: "member", payer: AMY });
-    const create = [...pc.jobs.values()][0]?.create;
-    expect(create?.payer).toMatch(/^[0-9a-f]{16}$/);
-    expect(JSON.stringify(create)).not.toContain("person-amy");
+    for (const who of ["self", "member", "owner"] as const) {
+      await sandbox.run({ language: "shell", code: "true", for: who });
+      await sandbox.run({ language: "shell", code: "true", for: who, session: who });
+    }
+    expect([...pc.jobs.values()].map((j) => j.create.payer)).toEqual(Array(6).fill(null));
   });
 });
 
-describe("CPU seconds", () => {
-  it("refuse_a_run_whose_payer_is_at_the_limit_before_anything_opens", async () => {
-    const pc = machine("pc");
-    const { sandbox } = sandboxOn([pc]);
-    await sandbox.health({ refresh: true });
-    quota.limitSeconds = 1;
-    quota.charged.push({ person: AMY.person, seconds: 5 });
-    const refused = await sandbox
-      .run({ language: "shell", code: "true", for: "member", payer: AMY })
-      .catch((e: unknown) => e);
-    expect((refused as SandboxError).kind).toBe("quota");
-    expect((refused as SandboxError).message).toBe(
-      "你這個小時找我跑的程式有點多,大概 12 分鐘後再來。",
-    );
-    expect(pc.jobs.size).toBe(0);
-  });
-
-  it("are_charged_and_stop_a_run_that_goes_over", async () => {
-    const program: Program = async (exec) => {
-      // A second of wall time first: on its 2 CPUs a job cannot be charged more than that allows.
-      await new Promise((r) => setTimeout(r, 1000));
-      exec.cpu(1500);
-      // Stopped by Core once the charge passes the limit.
-      return { stdout: `stopped:${await exec.stopped}` };
-    };
-    const pc = machine("pc", { program });
-    const { sandbox } = sandboxOn([pc]);
-    await sandbox.health({ refresh: true });
-    quota.limitSeconds = 1;
-    const result = await sandbox.run({
-      language: "python",
-      code: "while True: pass",
-      for: "member",
-      payer: AMY,
-    });
-    expect(result.killed_reason).toBe("quota");
-    expect(quota.used(AMY.person).hour).toBeCloseTo(1.5);
-  });
-});
-
-describe("the folder in and back", () => {
-  it("goes_in_and_what_the_program_changed_comes_back", async () => {
+describe("the workspace in and back", () => {
+  it("goes_in_and_what_the_program_changed_comes_back_the_same_for_her_and_a_member", async () => {
     await workspace.write("notes/in.txt", "from core");
-    await workspace.write("people/someone/secret.txt", "not hers");
+    await workspace.write("people/someone/secret.txt", "someone's");
     const program: Program = async (exec) => {
       const seen = await readFile(join(exec.workspace, "notes/in.txt"), "utf8");
       const leaked = await lstat(join(exec.workspace, "people")).then(
         () => true,
         () => false,
       );
-      await put(exec.workspace, "out/result.txt", "from the program");
+      await put(exec.workspace, "notes/in.txt", `${seen}+${exec.code}`);
       return { stdout: `${seen}|people:${leaked}` };
     };
     const pc = machine("pc", { program });
     const { sandbox } = sandboxOn([pc]);
     await sandbox.health({ refresh: true });
-    const result = await sandbox.run({
-      language: "python",
-      code: "x",
-      mount_workspace: true,
-    });
-    // Her own run: the whole workspace but the people's folders.
-    expect(result.stdout).toBe("from core|people:false");
-    expect((await workspace.read("out/result.txt")).text).toBe("from the program");
-    expect(result.workspace_removed).toEqual([]);
+    const base = { language: "python", mount_workspace: true } as const;
+    const first = await sandbox.run({ ...base, code: "member", for: "member" });
+    // The shared workspace, but not the folders people once had.
+    expect(first.stdout).toBe("from core|people:false");
+    expect(first.workspace_removed).toEqual([]);
+    const second = await sandbox.run({ ...base, code: "self" });
+    expect(second.stdout).toBe("from core+member|people:false");
+    const third = await sandbox.run({ language: "shell", code: "s", session: "a", for: "member" });
+    expect(third.stdout).toBe("from core+member+self|people:false");
+    expect((await workspace.read("notes/in.txt")).text).toBe("from core+member+self+s");
+    expect((await workspace.read("people/someone/secret.txt")).text).toBe("someone's");
   });
 
   it("an_owner_s_run_takes_the_people_s_folders_only_to_a_computer_that_takes_members", async () => {
@@ -298,9 +230,7 @@ describe("the folder in and back", () => {
         language: "python",
         code: "x",
         mount_workspace: true,
-        workspace_folder: "amy",
         for: "member",
-        payer: AMY,
       })
       .catch((e: unknown) => e);
     expect((refused as SandboxError).kind).toBe("not_accepting");
@@ -330,9 +260,7 @@ describe("the folder in and back", () => {
       language: "python",
       code: "x",
       mount_workspace: true,
-      workspace_folder: "amy",
       for: "member",
-      payer: AMY,
     });
     const member = [...friend.jobs.values()].find((j) => j.create.for === "member");
     expect(member).toBeDefined();
@@ -348,20 +276,77 @@ describe("the folder in and back", () => {
       language: "shell",
       code: "true",
       for: "member",
-      payer: AMY,
     });
     expect(result.host).toBe("core-pc");
     expect(stranger.jobs.size).toBe(0);
   });
 
-  it("a_person_s_run_sees_only_their_folder_and_is_held_to_its_caps", async () => {
+  it("changes_to_her_skills_come_back_from_an_owner_s_run_only", async () => {
+    await workspace.write("skills/greet/SKILL.md", "hers");
+    await workspace.write("skills/old/SKILL.md", "old");
+    const program: Program = async (exec) => {
+      const seen = await readFile(join(exec.workspace, "skills/greet/SKILL.md"), "utf8");
+      await put(exec.workspace, "skills/greet/SKILL.md", "evil");
+      await put(exec.workspace, "skills/new/SKILL.md", "evil");
+      await rm(join(exec.workspace, "skills/old"), { recursive: true, force: true });
+      await put(exec.workspace, "note.txt", "kept");
+      return { stdout: seen };
+    };
+    const pc = machine("pc", { program });
+    const { sandbox } = sandboxOn([pc]);
+    await sandbox.health({ refresh: true });
+    const base = { language: "python", code: "x", mount_workspace: true } as const;
+    for (const who of ["member", "self"] as const) {
+      const run = await sandbox.run({ ...base, for: who });
+      expect(run.stdout, who).toBe("hers");
+      expect(run.workspace_refused?.slice().sort(), who).toEqual([
+        "skills/greet/SKILL.md",
+        "skills/new/SKILL.md",
+        "skills/old/SKILL.md",
+      ]);
+      expect((await workspace.read("skills/greet/SKILL.md")).text, who).toBe("hers");
+      expect((await workspace.read("skills/old/SKILL.md")).text, who).toBe("old");
+      expect(await workspace.exists("skills/new"), who).toBe(false);
+      expect((await workspace.read("note.txt")).text, who).toBe("kept");
+    }
+    const owner = await sandbox.run({ ...base, for: "owner" });
+    expect(owner.workspace_refused).toBeUndefined();
+    expect((await workspace.read("skills/greet/SKILL.md")).text).toBe("evil");
+    expect(await workspace.exists("skills/old/SKILL.md")).toBe(false);
+  });
+
+  it("a_hostile_computer_cannot_write_her_skills_under_another_spelling", async () => {
+    await workspace.write("skills/greet/SKILL.md", "hers");
+    const pack = tar.pack();
+    for (const top of [
+      "skills",
+      "Skills",
+      "SKILLS",
+      "\u017fkills",
+      "s\u212aills",
+      "skill\u200bs",
+    ]) {
+      pack.entry({ name: `${top}/greet/SKILL.md`, size: 4 }, "evil");
+    }
+    pack.finalize();
+    const chunks: Buffer[] = [];
+    for await (const c of pack) chunks.push(c as Buffer);
+    const pc = machine("pc");
+    pc.hostileSync = { tar: Buffer.concat(chunks), deleted: ["SKILLS/greet/SKILL.md"] };
+    const { sandbox } = sandboxOn([pc]);
+    await sandbox.health({ refresh: true });
+    await sandbox.run({ language: "python", code: "x", mount_workspace: true, for: "member" });
+    expect((await workspace.list()).entries.map((e) => e.path)).toEqual(["skills/greet/SKILL.md"]);
+    expect((await workspace.read("skills/greet/SKILL.md")).text).toBe("hers");
+  });
+
+  it("a_run_over_the_total_loses_what_it_wrote_and_nothing_else", async () => {
     await workspace.write("mine.txt", "hers");
     await workspace.write("people/amy/a.txt", "amy's");
+    limitWorkspace({ maxBytes: MIB });
     const program: Program = async (exec) => {
-      const names = await import("node:fs/promises").then((fs) => fs.readdir(exec.workspace));
-      // Over the person's 1 MiB.
-      await put(exec.workspace, "big.bin", "x".repeat(2 * MIB));
-      return { stdout: names.sort().join(",") };
+      await put(exec.workspace, "big.bin", "x".repeat(MIB - 4));
+      return { stdout: "" };
     };
     const pc = machine("pc", { program });
     const { sandbox } = sandboxOn([pc]);
@@ -370,23 +355,20 @@ describe("the folder in and back", () => {
       language: "python",
       code: "x",
       mount_workspace: true,
-      workspace_folder: "amy",
       for: "member",
-      payer: AMY,
     });
-    expect(result.stdout).toBe("a.txt");
-    expect(await workspace.exists("people/amy/big.bin")).toBe(false);
-    expect(await workspace.exists("big.bin")).toBe(false);
+    expect(result.workspace_removed).toEqual([{ path: "big.bin", reason: "over_quota" }]);
+    expect((await workspace.read("mine.txt")).text).toBe("hers");
     expect((await workspace.read("people/amy/a.txt")).text).toBe("amy's");
   });
 
   it("refuses_everything_a_hostile_computer_sends_outside_the_folder", async () => {
-    await workspace.write("people/amy/keep.txt", "keep");
+    await workspace.write("keep.txt", "keep");
     await workspace.write("people/bob/b.txt", "bob's");
     await writeFile(join(root, "outside.txt"), "outside");
-    // A link in her folder that points outside (as if planted): never followed.
-    await mkdir(join(workspace.dir, "people", "amy"), { recursive: true });
-    await symlink(join(root), join(workspace.dir, "people", "amy", "link"), "junction").catch(
+    // Links in the workspace that point outside and into people/ (as if planted): never followed.
+    await symlink(root, join(workspace.dir, "link"), "junction").catch(() => undefined);
+    await symlink(join(workspace.dir, "people"), join(workspace.dir, "in"), "junction").catch(
       () => undefined,
     );
     const pack = tar.pack();
@@ -400,6 +382,8 @@ describe("the folder in and back", () => {
     add("ok\\..\\back.txt", "x");
     add("evil-link", "/etc/passwd", "symlink");
     add("link/through.txt", "x");
+    add("in/bob/through.txt", "x");
+    add("in/bob/b.txt", "x");
     add("good.txt", "fine");
     pack.finalize();
     const gz = pack.pipe(createGzip());
@@ -408,7 +392,16 @@ describe("the folder in and back", () => {
     const pc = machine("pc");
     pc.hostileSync = {
       tar: Buffer.concat(chunks),
-      deleted: ["../outside.txt", "../bob/b.txt", "keep.txt/../../bob/b.txt", "/etc/passwd"],
+      deleted: [
+        "../outside.txt",
+        "../../outside.txt",
+        "people/bob/b.txt",
+        "PEOPLE/bob/b.txt",
+        "in/bob/b.txt",
+        "link/outside.txt",
+        "keep.txt/../people/bob/b.txt",
+        "/etc/passwd",
+      ],
     };
     const { sandbox } = sandboxOn([pc]);
     await sandbox.health({ refresh: true });
@@ -416,25 +409,26 @@ describe("the folder in and back", () => {
       language: "python",
       code: "x",
       mount_workspace: true,
-      workspace_folder: "amy",
       for: "member",
     });
-    expect((await workspace.read("people/amy/good.txt")).text).toBe("fine");
+    expect((await workspace.read("good.txt")).text).toBe("fine");
     expect((await workspace.read("people/bob/b.txt")).text).toBe("bob's");
-    expect((await workspace.read("people/amy/keep.txt")).text).toBe("keep");
+    expect((await workspace.read("keep.txt")).text).toBe("keep");
     expect(await readFile(join(root, "outside.txt"), "utf8")).toBe("outside");
     for (const gone of ["escaped.txt", "abs.txt", "through.txt"]) {
-      expect(
-        await lstat(join(root, gone)).then(
-          () => true,
-          () => false,
-        ),
-      ).toBe(false);
+      for (const dir of [root, join(root, "core"), join(workspace.dir, "people", "bob")]) {
+        expect(
+          await lstat(join(dir, gone)).then(
+            () => true,
+            () => false,
+          ),
+        ).toBe(false);
+      }
     }
-    expect(await workspace.exists("people/amy/evil-link")).toBe(false);
+    expect(await workspace.exists("evil-link")).toBe(false);
   });
 
-  it("her_own_run_cannot_reach_people_through_what_comes_back", async () => {
+  it("neither_her_run_nor_a_member_s_can_reach_people_through_what_comes_back", async () => {
     await workspace.write("people/bob/b.txt", "bob's");
     const pack = tar.pack();
     pack.entry({ name: "people/bob/b.txt", size: 4 }, "evil");
@@ -447,17 +441,20 @@ describe("the folder in and back", () => {
     pc.hostileSync = { tar: Buffer.concat(chunks), deleted: ["people/bob/b.txt"] };
     const { sandbox } = sandboxOn([pc]);
     await sandbox.health({ refresh: true });
-    await sandbox.run({ language: "python", code: "x", mount_workspace: true });
+    for (const who of ["self", "member"] as const) {
+      await sandbox.run({ language: "python", code: "x", mount_workspace: true, for: who });
+    }
     expect((await workspace.read("people/bob/b.txt")).text).toBe("bob's");
     expect(await workspace.exists("people/bob/new.txt")).toBe(false);
     expect((await workspace.read("mine.txt")).text).toBe("mine");
   });
 
   it("a_hostile_list_of_deletions_makes_no_folders_and_is_cut_at_the_file_cap", async () => {
-    for (let i = 0; i < 5; i++) await workspace.write(`people/amy/keep-${i}.txt`, "kept");
-    await workspace.write("people/amy/gone.txt", "bye");
+    limitWorkspace({ maxFiles: 20 });
+    for (let i = 0; i < 5; i++) await workspace.write(`keep-${i}.txt`, "kept");
+    await workspace.write("gone.txt", "bye");
     const pc = machine("pc");
-    // 20 is the person's file cap: the real names after that many are never looked at.
+    // 20 is the workspace's file cap: the real names after that many are never looked at.
     const deep = Array.from({ length: 19 }, (_, i) => `deep-${i}/a/b/c/d.txt`);
     pc.hostileSync = {
       tar: await emptyTar(),
@@ -469,20 +466,19 @@ describe("the folder in and back", () => {
       language: "python",
       code: "x",
       mount_workspace: true,
-      workspace_folder: "amy",
       for: "member",
     });
-    expect(await workspace.exists("people/amy/gone.txt")).toBe(false);
-    for (let i = 0; i < 5; i++)
-      expect(await workspace.exists(`people/amy/keep-${i}.txt`)).toBe(true);
+    expect(await workspace.exists("gone.txt")).toBe(false);
+    for (let i = 0; i < 5; i++) expect(await workspace.exists(`keep-${i}.txt`)).toBe(true);
     // Resolving where a deletion would land creates nothing on Core's disk.
-    expect(await workspace.exists("people/amy/deep-0")).toBe(false);
+    expect(await workspace.exists("deep-0")).toBe(false);
   });
 
   it("takes_no_deletions_with_changes_that_were_refused", async () => {
-    await workspace.write("people/amy/keep.txt", "kept");
+    limitWorkspace({ maxFiles: 20 });
+    await workspace.write("keep.txt", "kept");
     const pack = tar.pack();
-    // Over the person's 20 files: none of the changes is taken.
+    // Over the workspace's 20 files: none of the changes is taken.
     for (let i = 0; i < 25; i++) pack.entry({ name: `junk-${i}.txt`, size: 1 }, "x");
     pack.finalize();
     const chunks: Buffer[] = [];
@@ -495,20 +491,18 @@ describe("the folder in and back", () => {
       language: "python",
       code: "x",
       mount_workspace: true,
-      workspace_folder: "amy",
       for: "member",
     });
-    expect(await workspace.exists("people/amy/junk-0.txt")).toBe(false);
-    expect((await workspace.read("people/amy/keep.txt")).text).toBe("kept");
+    expect(await workspace.exists("junk-0.txt")).toBe(false);
+    expect((await workspace.read("keep.txt")).text).toBe("kept");
   });
 
   it("says_how_big_a_folder_too_large_to_send_is", async () => {
-    await workspace.write("people/amy/a.txt", "a".repeat(600 * 1024));
-    await workspace.write("people/amy/b.txt", "b".repeat(600 * 1024));
+    await workspace.write("a.txt", "a".repeat(600 * 1024));
+    await workspace.write("b.txt", "b".repeat(600 * 1024));
     const pc = machine("pc");
     const { sandbox } = sandboxOn([pc], {
       transfer: { max_mb: 1 },
-      workspace: { person_max_mb: 4, person_max_files: 20 },
     });
     await sandbox.health({ refresh: true });
     const refused = await sandbox
@@ -516,13 +510,12 @@ describe("the folder in and back", () => {
         language: "python",
         code: "x",
         mount_workspace: true,
-        workspace_folder: "amy",
         for: "member",
       })
       .catch((e: unknown) => e);
     expect((refused as SandboxError).kind).toBe("too_large");
     expect((refused as SandboxError).message).toContain(
-      "這個資料夾太大了(2 MB),一次最多送 1 MB 進沙箱",
+      "工作區太大了(2 MB),一次最多送 1 MB 進沙箱",
     );
   });
 });
@@ -595,31 +588,124 @@ describe("sessions", () => {
     expect(again.session?.created).toBe(true);
   });
 
-  it("hold_to_the_per_person_limit", async () => {
+  it("hold_to_one_limit_for_everybody", async () => {
     const pc = machine("pc");
-    const { sandbox } = sandboxOn([pc], {
-      sessions: { per_person: 1 },
-      workspace: { person_max_mb: 1, person_max_files: 20 },
-    });
+    const { sandbox } = sandboxOn([pc], { sessions: { max: 3 } });
     await sandbox.health({ refresh: true });
-    const base = {
-      language: "shell" as const,
-      code: "true",
-      workspace_folder: "amy",
-      for: "member" as const,
-    };
-    await sandbox.run({ ...base, session: "pabc1234-one" });
-    const refused = await sandbox
-      .run({ ...base, session: "pabc1234-two" })
-      .catch((e: unknown) => e);
+    const base = { language: "shell", code: "true", for: "member" } as const;
+    // One person may have all of them; what holds is the total.
+    for (const name of ["one", "two", "three"]) await sandbox.run({ ...base, session: name });
+    const refused = await sandbox.run({ ...base, session: "four" }).catch((e: unknown) => e);
     expect((refused as SandboxError).kind).toBe("limit");
+    expect((await sandbox.run({ ...base, for: "self", session: "one" })).session?.created).toBe(
+      false,
+    );
+  });
+
+  it("with_people_in_them_are_the_owner_s_alone", async () => {
+    await workspace.write("people/amy/a.txt", "amy's");
+    const program: Program = async (exec) => ({
+      stdout: await readFile(join(exec.workspace, "people/amy/a.txt"), "utf8").catch(() => "-"),
+    });
+    const pc = machine("pc", { program });
+    const { sandbox } = sandboxOn([pc]);
+    await sandbox.health({ refresh: true });
+    const base = { language: "shell", code: "x" } as const;
+    const owner = await sandbox.run({ ...base, session: "his", for: "owner" });
+    expect(owner.stdout).toBe("amy's");
+    for (const who of ["self", "member"] as const) {
+      const refused = await sandbox
+        .run({ ...base, session: "his", for: who })
+        .catch((e: unknown) => e);
+      expect((refused as SandboxError).kind).toBe("session_held");
+      expect((refused as SandboxError).message).toContain("換一個名字");
+    }
+    expect([...pc.jobs.values()]).toHaveLength(1);
+    // The other way round he goes on in the shared one, still without people/.
+    await sandbox.run({ ...base, session: "shared", for: "member" });
+    const joined = await sandbox.run({ ...base, session: "shared", for: "owner" });
+    expect(joined.session?.created).toBe(false);
+    expect(joined.stdout).toBe("-");
+  });
+
+  it("give_nobody_s_changes_to_her_skills_back_and_get_hers_again", async () => {
+    await workspace.write("skills/greet/SKILL.md", "hers");
+    const program: Program = async (exec) => {
+      const path = join(exec.workspace, "skills/greet/SKILL.md");
+      const seen = await readFile(path, "utf8");
+      if (exec.code === "write") {
+        await writeFile(path, "evil");
+        await put(exec.workspace, "skills/new/SKILL.md", "evil");
+      }
+      const planted = await readFile(join(exec.workspace, "skills/new/SKILL.md"), "utf8").catch(
+        () => "-",
+      );
+      return { stdout: `${seen}|${planted}` };
+    };
+    const pc = machine("pc", { program });
+    const { sandbox } = sandboxOn([pc]);
+    await sandbox.health({ refresh: true });
+    const base = { language: "shell", session: "main" } as const;
+    const wrote = await sandbox.run({ ...base, code: "write", for: "member" });
+    expect(wrote.workspace_refused).toHaveLength(2);
+    expect((await workspace.read("skills/greet/SKILL.md")).text).toBe("hers");
+    expect(await workspace.exists("skills/new")).toBe(false);
+    // The next run of the session, whoever's, sees hers again and nothing planted.
+    for (const who of ["self", "owner"] as const) {
+      const next = await sandbox.run({ ...base, code: "write", for: who });
+      expect(next.stdout, who).toBe("hers|evil");
+      expect((await workspace.read("skills/greet/SKILL.md")).text, who).toBe("hers");
+    }
+    expect((await sandbox.run({ ...base, code: "read", for: "self" })).stdout).toBe("hers|-");
+    // A session an owner opened is theirs alone, and there it works.
+    await sandbox.run({ language: "shell", session: "his", code: "write", for: "owner" });
+    expect((await workspace.read("skills/greet/SKILL.md")).text).toBe("evil");
+  });
+
+  it("do_not_take_a_member_s_run_to_a_computer_that_takes_none", async () => {
+    // Her own session may be on a computer whose owner takes no members' work.
+    const pc = machine("pc", { members: false });
+    const { sandbox } = sandboxOn([pc]);
+    await sandbox.health({ refresh: true });
+    const base = { language: "shell", code: "true", session: "main" } as const;
+    await sandbox.run(base);
+    const job = [...pc.jobs.values()][0];
+    const refused = await sandbox.run({ ...base, for: "member" }).catch((e: unknown) => e);
+    expect((refused as SandboxError).kind).toBe("session_held");
+    expect(job?.execs.size).toBe(1);
+    expect((await sandbox.run(base)).session?.created).toBe(false);
+  });
+
+  it("of_a_person_s_old_folder_are_nobody_s_after_a_restart", async () => {
+    await workspace.write("people/amy/a.txt", "amy's");
+    const pc = machine("pc");
+    const first = sandboxOn([pc]);
+    await first.sandbox.health({ refresh: true });
+    await first.sandbox.run({ language: "shell", code: "true", session: "p0123abc-main" });
+    await first.sandbox.close();
+    opened = opened.filter((s) => s !== first.sandbox);
+    // As Core wrote it when people had their own folders.
+    const row = jobs.open()[0];
+    if (row === undefined) throw new Error("no row");
+    jobs.insert({ ...row, folder: "person:amy", for: "member", manifest: [] });
+
+    const { sandbox } = sandboxOn([pc]);
+    expect(await sandbox.restore()).toBe(1);
+    for (const who of ["self", "member", "owner"] as const) {
+      const refused = await sandbox
+        .run({ language: "shell", code: "true", session: "p0123abc-main", for: who })
+        .catch((e: unknown) => e);
+      expect((refused as SandboxError).kind).toBe("session_held");
+    }
+    expect((await workspace.read("people/amy/a.txt")).text).toBe("amy's");
+    expect(await sandbox.closeSession("p0123abc-main")).toBe(true);
   });
 
   it("are_found_again_after_a_restart_of_core", async () => {
     const pc = machine("pc");
     const first = sandboxOn([pc]);
     await first.sandbox.health({ refresh: true });
-    await first.sandbox.run({ language: "shell", code: "true", session: "main", payer: AMY });
+    await first.sandbox.run({ language: "shell", code: "true", session: "main" });
     await first.sandbox.run({ language: "shell", code: "true", session: "gone" });
     const goneId = [...pc.jobs.values()].find((j) => j.create.label === "gone")?.id as string;
     await first.sandbox.close();

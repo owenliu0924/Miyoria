@@ -1,27 +1,22 @@
 // Two more file tools over the workspace, for a file that is too big to rewrite and a folder too
 // big to read through: `workspace.edit` (replace exact text in one file) and `workspace.grep`
 // (find text across the folder). Both go through the same `WorkspaceApi` as the other file tools,
-// so a call for someone works in that person's folder only (`people.ts`) and the folder's caps
-// (file count, bytes, bytes per file) apply as they do to `workspace.write`.
+// so what a call reaches (`scope.ts`) and the workspace's caps (file count, bytes, bytes per file)
+// are as they are for `workspace.write`.
 //
 // `workspace.grep` can be given a regular expression. The model writes it, and a pattern such as
 // `(a+)+$` can keep a thread busy for hours, so it runs in a worker thread under a time limit and
 // is terminated when it is over: the event loop is never the one that waits.
 
 import { Worker } from "node:worker_threads";
-import {
-  type ActionResult,
-  type Capability,
-  defineCapability,
-  type ExecContext,
-} from "@miyoria/gate/actions";
+import { type ActionResult, type Capability, defineCapability } from "@miyoria/gate/actions";
 import { dataBlock, escapeData } from "@miyoria/types";
 import { z } from "zod";
 import { MAX_WRITE_CHARS } from "./capabilities.js";
 import { NODE_WORKSPACE } from "./nodes.js";
-import { workspaceFor } from "./people.js";
+
 import { SandboxError } from "./types.js";
-import type { WorkspaceGateOptions } from "./workspace-gate.js";
+import { callWorkspace, WHOSE, type WorkspaceGateOptions } from "./workspace-gate.js";
 import type { WorkspaceApi } from "./workspace-store.js";
 
 export const WORKSPACE_EDIT = "workspace.edit";
@@ -71,14 +66,6 @@ function size(bytes: number): string {
 /** The path as a single inert string for texts she reads. */
 function shown(path: string): string {
   return escapeData(path).replace(/\s+/g, " ");
-}
-
-const WHOSE =
-  "替別人做事時(對方要你做、或幫手替對方做),你只看得到那個人自己的資料夾,路徑都從那裡算起;" +
-  "別人的檔案和你自己的東西在那時候都碰不到。沒有人要、你自己做的時候,people/ 底下是大家各自的資料夾,也碰不到。";
-
-function callWorkspace(o: WorkspaceGateOptions, ctx: ExecContext): WorkspaceApi {
-  return workspaceFor(o.workspace, ctx.principal, ctx.services, o.people).workspace;
 }
 
 /** A refused path or quota is an answer for her to act on, not a failure of the tool. */

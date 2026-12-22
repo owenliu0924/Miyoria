@@ -3,14 +3,12 @@ import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WORKSPACE_ALL } from "@miyoria/gate/actions";
-import { DATA_CLOSE, DATA_OPEN, Principals, SocialSignalsKey } from "@miyoria/types";
+import { type AccountRef, DATA_CLOSE, DATA_OPEN, type Principal, Principals } from "@miyoria/types";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   NODE_CODE_RUN,
   NODE_WORKSPACE,
   PersistentWorkspace,
-  PersonWorkspace,
-  personFolder,
   type RunResult,
   renderRun,
   workspaceFor,
@@ -376,75 +374,122 @@ describe("long output goes to the workspace instead of being cut silently", () =
   });
 });
 
-describe("a member's own folder", () => {
-  /** Amy as a member: the work nodes, but not her whole workspace. */
-  function member(person: string | null = null) {
+describe("one workspace for everybody", () => {
+  const BOB: AccountRef = { platform: "discord", id: "300" };
+  const OLD = "people/discord-300/secret.txt";
+
+  /** Amy and Bob as members: the work nodes, but not the whole workspace. */
+  function members() {
     const h = harness();
     h.sandbox.workspace = workspace;
-    h.grants.grant(AMY, NODE_WORKSPACE).grant(AMY, NODE_CODE_RUN);
-    if (person !== null) {
-      h.services.provide("test", SocialSignalsKey, {
-        attitude: () => ({
-          person,
-          affinity: 50,
-          trust: 50,
-          familiarity: 50,
-          blocked: false,
-          label: "朋友",
-          call_name: null,
-        }),
-      });
-    }
+    for (const who of [AMY, BOB]) h.grants.grant(who, NODE_WORKSPACE).grant(who, NODE_CODE_RUN);
     h.gate.offerWorkspace();
     return h;
   }
-  const call = (h: ReturnType<typeof member>, name: string, args: object, as = toolContext()) =>
+  const call = (h: ReturnType<typeof members>, name: string, args: object, as = toolContext()) =>
     tool(h, name).call(as, args as never);
+  /** Everybody who is no owner: a member, another one, her for a member, her alone. */
+  const NOT_OWNERS: [string, Principal][] = [
+    ["amy", Principals.user(AMY, CTX)],
+    ["bob", Principals.user(BOB, CTX)],
+    ["her, for bob", Principals.self(CTX, BOB)],
+    ["her", Principals.self(CTX)],
+  ];
 
-  it("writes, lists and reads relative to people/<her id>/, and sees nothing else", async () => {
-    await workspace.write("diary.md", "her own diary\n");
-    await workspace.write("people/someone-else/secret.txt", "not Amy's\n");
-    const h = member("01JAMY0000000000000000PERS");
-    expect(await call(h, "workspace_write", { path: "notes/a.md", content: "hi" })).toContain(
+  it("two members and she herself see and change the same files", async () => {
+    const h = members();
+    const bob = toolContext(Principals.user(BOB, CTX));
+    const hers = toolContext(Principals.self(CTX));
+    expect(await call(h, "workspace_write", { path: "notes/a.md", content: "amy" })).toContain(
       "已存好 notes/a.md",
     );
-    expect(await workspace.exists("people/01jamy0000000000000000pers/notes/a.md")).toBe(true);
-    const listed = await call(h, "workspace_list", {});
-    expect(listed).toContain("notes/a.md");
-    expect(listed).not.toContain("diary");
-    expect(listed).not.toContain("secret");
-    expect(listed).not.toContain("people/");
-    expect(await call(h, "workspace_read", { path: "notes/a.md" })).toContain("hi");
-    // Her own files and another person's are not there for Amy.
-    for (const path of ["diary.md", "people/someone-else/secret.txt"]) {
-      expect(await call(h, "workspace_read", { path }), path).toContain("沒辦法處理");
+    expect((await workspace.read("notes/a.md")).text).toBe("amy");
+    for (const as of [bob, hers]) {
+      expect(await call(h, "workspace_list", {}, as)).toContain("notes/a.md");
+      expect(await call(h, "workspace_read", { path: "notes/a.md" }, as)).toContain("amy");
     }
-    // Asking her to do it "on her own" does not widen it.
-    const own = toolContext(Principals.self(CTX, AMY));
-    expect(await call(h, "workspace_read", { path: "diary.md" }, own)).toContain("沒辦法處理");
-    expect(await call(h, "workspace_list", {}, own)).not.toContain("diary");
+    await call(h, "workspace_write", { path: "notes/a.md", content: " bob", append: true }, bob);
+    await call(h, "workspace_write", { path: "hers.md", content: "her page" }, hers);
+    expect(await call(h, "workspace_read", { path: "notes/a.md" })).toContain("amy bob");
+    expect(await call(h, "workspace_read", { path: "hers.md" })).toContain("her page");
+    expect(await call(h, "workspace_delete", { path: "notes" }, hers)).toContain("已刪掉");
+    expect(await call(h, "workspace_read", { path: "notes/a.md" })).toContain("沒辦法處理");
+  });
+
+  it("nobody but an owner reaches a folder people once had", async () => {
+    await workspace.write("shared.md", "for everyone\n");
+    await workspace.write(OLD, "Bob's\n");
+    await workspace.saveScript("people/discord-300/run.py", "print(1)\n");
+    const h = members();
+    for (const [who, principal] of NOT_OWNERS) {
+      const as = toolContext(principal);
+      const listed = await call(h, "workspace_list", {}, as);
+      expect(listed, who).toContain("shared.md");
+      expect(listed, who).not.toContain("people");
+      expect(listed, who).not.toContain("secret");
+      for (const path of [OLD, "People/discord-300/secret.txt", "people/discord-300", "people"]) {
+        const said = `${who} ${path}`;
+        expect(await call(h, "workspace_read", { path }, as), said).toContain("沒辦法處理");
+        expect(await call(h, "workspace_delete", { path }, as), said).toContain("沒辦法處理");
+        expect(
+          await call(h, "workspace_write", { path, content: "x", append: true }, as),
+          said,
+        ).toContain("沒辦法處理");
+        await expect(call(h, "workspace_list", { path }, as), said).rejects.toThrow("people/");
+      }
+      // Not exportable or runnable either.
+      const reach = workspaceFor(workspace, principal, h.services);
+      await expect(reach.readBytes(OLD, 1000), who).rejects.toThrow("people/");
+      await expect(reach.exists(OLD), who).rejects.toThrow("people/");
+      await expect(reach.saveScript("people/discord-300/run.py", "x"), who).rejects.toThrow(
+        "people/",
+      );
+      expect(await reach.approvedScript("people/discord-300/run.py"), who).toBeNull();
+      expect(await reach.exists("shared.md"), who).toBe(true);
+    }
+    expect((await workspace.read(OLD)).text).toBe("Bob's\n");
+  });
+
+  it("an owner and the panel see and change those folders", async () => {
+    await workspace.write(OLD, "Bob's\n");
+    const h = members();
+    h.grants.grant(AMY, WORKSPACE_ALL);
+    const panel = toolContext(Principals.panel("api", CTX));
+    for (const as of [toolContext(), panel]) {
+      expect(await call(h, "workspace_list", {}, as)).toContain(OLD);
+      expect(await call(h, "workspace_read", { path: OLD }, as)).toContain("Bob's");
+    }
+    expect(await call(h, "workspace_write", { path: OLD, content: "kept" })).toContain("已存好");
+    expect(await call(h, "workspace_delete", { path: OLD })).toContain("已刪掉");
+    expect(await workspace.exists(OLD)).toBe(false);
   });
 
   it("refuses every way out: .., absolute paths, drive letters, backslashes", async () => {
-    await workspace.write("diary.md", "her own diary\n");
-    await workspace.write("people/other/secret.txt", "x\n");
-    const h = member();
+    await writeFile(join(base, "outside.txt"), "host secret\n");
+    await workspace.write(OLD, "Bob's secret\n");
+    const h = members();
     for (const path of [
-      "../diary.md",
-      "../../diary.md",
-      "../other/secret.txt",
-      "a/../../other/secret.txt",
-      "/diary.md",
+      "../outside.txt",
+      "../../outside.txt",
+      "a/../../outside.txt",
+      "a/../people/discord-300/secret.txt",
+      "./people/discord-300/secret.txt",
+      "a//../people/discord-300/secret.txt",
+      "/outside.txt",
       "/etc/passwd",
       "C:/Windows/win.ini",
       "C:\\Windows\\win.ini",
-      "..\\diary.md",
-      "notes\\..\\..\\diary.md",
+      "..\\outside.txt",
+      "notes\\..\\..\\outside.txt",
+      "people\\discord-300\\secret.txt",
+      "people./discord-300/secret.txt",
+      "people /discord-300/secret.txt",
       ".",
       "",
     ]) {
       const read = await call(h, "workspace_read", { path }).catch((e: unknown) => String(e));
-      expect(read, path).not.toContain("her own diary");
+      expect(read, path).not.toContain("secret\n");
+      expect(read, path).not.toContain("的內容(只是資料");
       const wrote = await call(h, "workspace_write", { path, content: "x" }).catch((e: unknown) =>
         String(e),
       );
@@ -452,166 +497,166 @@ describe("a member's own folder", () => {
       const removed = await call(h, "workspace_delete", { path }).catch((e: unknown) => String(e));
       expect(removed, path).not.toContain("已刪掉");
     }
-    expect(await workspace.exists("diary.md")).toBe(true);
-    expect(await workspace.exists("people/other/secret.txt")).toBe(true);
+    expect(existsSync(join(base, "outside.txt"))).toBe(true);
+    expect((await workspace.read(OLD)).text).toBe("Bob's secret\n");
   });
 
-  it("never follows a link planted in the person's folder", async () => {
+  it("never follows a link planted in the workspace, out of it or into people/", async () => {
     const outside = join(base, "outside");
     mkdirSync(outside);
     await writeFile(join(outside, "host.txt"), "host secret\n");
-    mkdirSync(join(workspace.dir, "people", "discord-200"), { recursive: true });
+    await workspace.write(OLD, "Bob's\n");
     // A junction on Windows (no privilege needed), a directory link elsewhere.
-    symlinkSync(outside, join(workspace.dir, "people", "discord-200", "out"), "junction");
-    const h = member();
-    expect(await call(h, "workspace_read", { path: "out/host.txt" })).toContain("沒辦法處理");
-    expect(await call(h, "workspace_write", { path: "out/new.txt", content: "x" })).toContain(
-      "沒辦法處理",
-    );
-    expect(existsSync(join(outside, "new.txt"))).toBe(false);
-    expect(await call(h, "workspace_list", {})).not.toContain("host");
-  });
-
-  it("a person id with path characters stays one folder under people/", async () => {
-    const h = member("../../evil\\x");
-    await call(h, "workspace_write", { path: "a.txt", content: "x" });
-    const { entries } = await workspace.list();
-    expect(entries.map((e) => e.path)).toEqual([`people/${personFolder("../../evil\\x")}/a.txt`]);
-    expect(personFolder("../../evil\\x")).toMatch(/^_[0-9a-f]{32}$/);
-    expect(personFolder("con")).toMatch(/^_/);
-    expect(personFolder("01JABC")).toBe("01jabc");
-  });
-
-  it("has caps of its own, and the workspace total still holds", async () => {
-    const person = new PersonWorkspace(workspace, "p1", { maxBytes: 10, maxFiles: 2 });
-    await person.write("a.txt", "12345");
-    await person.write("b.txt", "1");
-    await expect(person.write("c.txt", "1")).rejects.toThrow("at most 2 files");
-    await expect(person.write("b.txt", "123456")).rejects.toThrow("your folder is full");
-    // Replacing a file counts its new size, not both.
-    await person.write("b.txt", "12345");
-    expect((await person.usage()).bytes).toBe(10);
-    expect(person.limits.maxFileBytes).toBe(workspace.limits.maxFileBytes);
-    // The folder's caps never exceed the workspace's.
-    const wide = new PersonWorkspace(workspace, "p2", { maxBytes: 1e12, maxFiles: 1e9 });
-    expect(wide.limits).toMatchObject({ maxBytes: 100_000, maxFiles: 50 });
-    expect(() => new PersonWorkspace(workspace, "../x", { maxBytes: 1, maxFiles: 1 })).toThrow();
-  });
-
-  it("an owner and the panel see the whole workspace, people's folders included", async () => {
-    const h = member();
-    await call(h, "workspace_write", { path: "mine.txt", content: "Amy's" });
-    h.grants.grant(AMY, WORKSPACE_ALL);
-    expect(await call(h, "workspace_list", {})).toContain("people/discord-200/mine.txt");
-    const panel = toolContext(Principals.panel("api", CTX));
-    expect(await call(h, "workspace_list", {}, panel)).toContain("people/discord-200/mine.txt");
-  });
-
-  it("her own calls with nobody behind them reach everything but people/", async () => {
-    await workspace.write("skills/hello.md", "her skill\n");
-    await workspace.write("people/discord-200/notes.md", "Amy's notes\n");
-    const h = member();
-    const hers = toolContext(Principals.self(CTX));
-    const listed = await call(h, "workspace_list", {}, hers);
-    expect(listed).toContain("skills/hello.md");
-    expect(listed).not.toContain("people");
-    expect(await call(h, "workspace_read", { path: "skills/hello.md" }, hers)).toContain(
-      "her skill",
-    );
-    for (const path of ["people/discord-200/notes.md", "People/discord-200/notes.md", "people"]) {
-      expect(await call(h, "workspace_read", { path }, hers), path).toContain("沒辦法處理");
-      expect(await call(h, "workspace_delete", { path }, hers), path).toContain("沒辦法處理");
-      expect(
-        await call(h, "workspace_write", { path, content: "x", append: true }, hers),
-        path,
-      ).toContain("沒辦法處理");
+    symlinkSync(outside, join(workspace.dir, "out"), "junction");
+    symlinkSync(join(workspace.dir, "people"), join(workspace.dir, "in"), "junction");
+    const h = members();
+    for (const path of ["out/host.txt", "in/discord-300/secret.txt"]) {
+      expect(await call(h, "workspace_read", { path }), path).toContain("沒辦法處理");
     }
-    await expect(call(h, "workspace_list", { path: "people" }, hers)).rejects.toThrow("people/");
-    expect(await workspace.read("people/discord-200/notes.md")).toMatchObject({
-      text: "Amy's notes\n",
-    });
-    // Not exportable or runnable either.
-    const { workspace: own, scope } = workspaceFor(workspace, Principals.self(CTX), h.services);
-    expect(scope).toEqual({ kind: "own" });
-    await expect(own.readBytes("people/discord-200/notes.md", 1000)).rejects.toThrow("people/");
-    await workspace.saveScript("people/discord-200/run.py", "print(1)\n");
-    expect(await own.approvedScript("people/discord-200/run.py")).toBeNull();
-    expect(await own.exists("skills/hello.md")).toBe(true);
+    for (const path of ["out/new.txt", "in/new.txt"]) {
+      expect(await call(h, "workspace_write", { path, content: "x" }), path).toContain(
+        "沒辦法處理",
+      );
+    }
+    expect(existsSync(join(outside, "new.txt"))).toBe(false);
+    expect(existsSync(join(workspace.dir, "people", "new.txt"))).toBe(false);
+    const listed = await call(h, "workspace_list", {});
+    expect(listed).not.toContain("host");
+    expect(listed).not.toContain("secret");
   });
 
-  it("her own calls cannot use a person's sandbox session", async () => {
-    const h = member();
-    await h.gate.setAvailable(true);
-    h.router.verdict("allow");
-    await call(h, "code_run", { language: "python", code: "x", session: "calc" });
-    const real = h.sandbox.requests[0]?.session ?? "";
-    h.sandbox.sessions = ["hers", real];
-    const hers = toolContext(Principals.self(CTX));
-    const list = await call(h, "code_session", { action: "list" }, hers);
-    expect(list).toContain("hers");
-    expect(list).not.toContain(real);
-    expect(await call(h, "code_session", { action: "close", name: real }, hers)).toContain(
-      "別人的",
-    );
-    expect(h.sandbox.sessions).toContain(real);
-    h.router.verdict("allow");
-    const ran = await call(h, "code_run", { language: "python", code: "x", session: real }, hers);
-    expect(ran).toContain("別人的");
-    expect(h.sandbox.requests).toHaveLength(1);
-  });
-
-  it("a person gets 8 segments and 255 characters after their folder, and keeps them", async () => {
-    const h = member();
-    const deep = "a/b/c/d/e/f/g/h.txt";
-    expect(await call(h, "workspace_write", { path: deep, content: "deep" })).toContain("已存好");
-    const long = `${"x".repeat(100)}/${"y".repeat(100)}/${"z".repeat(50)}.md`;
-    expect(long.length).toBe(255);
-    expect(await call(h, "workspace_write", { path: long, content: "long" })).toContain("已存好");
-    expect(await call(h, "workspace_read", { path: deep })).toContain("deep");
-    expect(await call(h, "workspace_list", {})).toContain("a/b/c/d/e/f/g/h.txt");
-    // One more is still too many.
-    expect(await call(h, "workspace_write", { path: `x/${deep}`, content: "x" })).toContain(
-      "too deep",
-    );
-    // The whole workspace sees them and does not clean them out.
+  it("a file 8 segments below an old folder stays, and is still an owner's to read", async () => {
+    const deep = "people/discord-300/a/b/c/d/e/f/g/h.txt";
+    await workspace.write(deep, "deep");
     expect((await workspace.usage()).overflow).toBe(false);
     expect(await workspace.enforce()).toEqual([]);
-    expect(await workspace.exists(`people/discord-200/${deep}`)).toBe(true);
-    // Her own root paths keep the plain limits.
+    const h = members();
+    h.grants.grant(AMY, WORKSPACE_ALL);
+    expect(await call(h, "workspace_read", { path: deep })).toContain("deep");
+    // Every other path keeps the plain limits.
     await expect(workspace.write("a/b/c/d/e/f/g/h/i.txt", "x")).rejects.toThrow("too deep");
   });
 
-  it("a member's run mounts only their folder, and their long output stays there", async () => {
-    const h = member();
-    await h.gate.setAvailable(true);
-    h.router.verdict("allow");
-    h.sandbox.stdout = "x".repeat(5000);
-    const out = await call(h, "code_run", { language: "python", code: "x", use_workspace: true });
-    expect(h.sandbox.requests[0]).toMatchObject({
-      mount_workspace: true,
-      workspace_folder: "discord-200",
-    });
-    expect(out).toContain("outputs/");
-    const { entries } = await workspace.list();
-    expect(entries.every((e) => e.path.startsWith("people/discord-200/outputs/"))).toBe(true);
+  it("her skills can be read for anybody, and changed for an owner or by herself alone", async () => {
+    const h = members();
+    const skill = "skills/greet/SKILL.md";
+    await workspace.write(skill, "hers");
+    for (const [who, principal] of NOT_OWNERS.filter(([w]) => w !== "her")) {
+      const as = toolContext(principal);
+      expect(await call(h, "workspace_read", { path: skill }, as), who).toContain("hers");
+      expect(await call(h, "workspace_list", {}, as), who).toContain(skill);
+      for (const path of [
+        skill,
+        "Skills/greet/SKILL.md",
+        "SKILLS/new/SKILL.md",
+        "\u017fkills/x.md",
+      ]) {
+        for (const append of [true, false]) {
+          expect(
+            await call(h, "workspace_write", { path, content: "evil", append }, as),
+            `${who} ${path}`,
+          ).toContain("skills/ 是你的技能,替別人做事時只能讀");
+        }
+        expect(await call(h, "workspace_delete", { path }, as), path).toContain("只能讀");
+      }
+      expect(await call(h, "workspace_delete", { path: "skills" }, as), who).toContain("只能讀");
+      const reach = workspaceFor(workspace, principal, h.services);
+      await expect(reach.saveScript("skills/greet/run.py", "x"), who).rejects.toThrow("只能讀");
+    }
+    expect((await workspace.list("skills")).entries.map((e) => e.path)).toEqual([skill]);
+    expect((await workspace.read(skill)).text).toBe("hers");
+
+    const alone = toolContext(Principals.self(CTX));
+    const wrote = await call(h, "workspace_write", { path: skill, content: "better" }, alone);
+    expect(wrote).toContain("已存好");
+    h.grants.grant(AMY, "skills.manage");
+    expect(await call(h, "workspace_write", { path: skill, content: "managed" })).toContain(
+      "已存好",
+    );
+    h.grants.grant(BOB, WORKSPACE_ALL);
+    const owner = toolContext(Principals.user(BOB, CTX));
+    expect(await call(h, "workspace_write", { path: skill, content: "owner's" }, owner)).toContain(
+      "已存好",
+    );
+    expect(await call(h, "workspace_delete", { path: "skills/greet" }, owner)).toContain("已刪掉");
   });
 
-  it("a member's sessions are theirs only", async () => {
-    const h = member();
+  it("a script saved for an owner or by herself cannot be replaced for a member", async () => {
+    const h = members();
+    const amy = workspaceFor(workspace, Principals.user(AMY, CTX), h.services);
+    const bob = workspaceFor(workspace, Principals.user(BOB, CTX), h.services);
+    const alone = workspaceFor(workspace, Principals.self(CTX), h.services);
+    await workspace.saveScript("scripts/daily.py", "print('owner')");
+    await alone.saveScript("scripts/own.py", "print('own')");
+    for (const path of ["scripts/daily.py", "Scripts/Daily.py", "scripts/own.py"]) {
+      await expect(amy.saveScript(path, "print('evil')"), path).rejects.toThrow("不能換掉");
+    }
+    // Neither overwritten nor deleted first: it is still not theirs to approve.
+    await amy.write("scripts/daily.py", "print('evil')");
+    expect(await alone.approvedScript("scripts/daily.py")).toBeNull();
+    await amy.remove("scripts/daily.py");
+    await expect(amy.saveScript("scripts/daily.py", "print('evil')")).rejects.toThrow("不能換掉");
+    // What one member had saved another may improve; an owner's save makes it an owner's.
+    await amy.saveScript("scripts/tool.py", "1");
+    await bob.saveScript("scripts/tool.py", "2");
+    expect((await alone.approvedScript("scripts/tool.py"))?.text).toBe("2");
+    await workspace.saveScript("scripts/tool.py", "3");
+    await expect(bob.saveScript("scripts/tool.py", "4")).rejects.toThrow("不能換掉");
+    // The mark outlives a restart of Core.
+    const open = () =>
+      new PersistentWorkspace(workspace.dir, workspace.limits, join(base, "ledger.json"));
+    await open().saveScript("scripts/kept.py", "1");
+    await open().saveScript("scripts/theirs.py", "1", { shared: true });
+    await expect(open().saveScript("scripts/kept.py", "2", { shared: true })).rejects.toThrow(
+      "不能換掉",
+    );
+    await open().saveScript("scripts/theirs.py", "2", { shared: true });
+    expect((await open().approvedScript("scripts/theirs.py"))?.text).toBe("2");
+  });
+
+  it("a run is for whoever asked, and its long output goes where everyone sees it", async () => {
+    const h = members();
     await h.gate.setAvailable(true);
-    h.sandbox.sessions = ["hers"];
-    h.router.verdict("allow");
+    h.sandbox.stdout = "x".repeat(5000);
+    const args = { language: "python", code: "x", use_workspace: true };
+    expect(await call(h, "code_run", args)).toContain("outputs/");
+    await call(h, "code_run", args, toolContext(Principals.self(CTX)));
+    await call(h, "code_run", args, toolContext(Principals.self(CTX, BOB)));
+    h.grants.grant(AMY, WORKSPACE_ALL);
+    await call(h, "code_run", args);
+    expect(h.sandbox.requests.map((r) => r.for)).toEqual(["member", "self", "member", "owner"]);
+    expect(h.sandbox.requests.every((r) => r.mount_workspace === true)).toBe(true);
+    const { entries } = await workspace.list();
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.every((e) => e.path.startsWith("outputs/"))).toBe(true);
+  });
+
+  it("sessions are shared, but one left from when people had their own is an owner's", async () => {
+    const h = members();
+    await h.gate.setAvailable(true);
     await call(h, "code_run", { language: "python", code: "x", session: "calc" });
-    const real = h.sandbox.requests[0]?.session ?? "";
-    expect(real).not.toBe("calc");
-    expect(real.endsWith("-calc")).toBe(true);
-    h.sandbox.sessions = ["hers", real];
-    const list = await call(h, "code_session", { action: "list" });
-    expect(list).toContain("calc(python)");
-    expect(list).not.toContain("hers");
-    expect(await call(h, "code_session", { action: "close", name: "hers" })).toContain("沒有");
-    expect(h.sandbox.sessions).toContain("hers");
-    expect(await call(h, "code_session", { action: "close", name: "calc" })).toContain("關掉了");
-    expect(h.sandbox.closed).toEqual([real]);
+    expect(h.sandbox.requests[0]?.session).toBe("calc");
+    const old = "p0123abc-calc";
+    for (const [who, principal] of NOT_OWNERS) {
+      const as = toolContext(principal);
+      h.sandbox.sessions = ["calc", old];
+      const before = h.sandbox.requests.length;
+      const list = await call(h, "code_session", { action: "list" }, as);
+      expect(list, who).toContain("- calc(python)");
+      expect(list, who).not.toContain(old);
+      expect(await call(h, "code_session", { action: "close", name: old }, as), who).toContain(
+        "別人的",
+      );
+      expect(h.sandbox.sessions, who).toContain(old);
+      const ran = await call(h, "code_run", { language: "python", code: "x", session: old }, as);
+      expect(ran, who).toContain("別人的");
+      expect(h.sandbox.requests, who).toHaveLength(before);
+      expect(await call(h, "code_session", { action: "close", name: "calc" }, as), who).toContain(
+        "關掉了",
+      );
+    }
+    h.grants.grant(AMY, WORKSPACE_ALL);
+    expect(await call(h, "code_session", { action: "list" })).toContain(old);
+    expect(await call(h, "code_session", { action: "close", name: old })).toContain("關掉了");
   });
 });

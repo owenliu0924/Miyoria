@@ -1,5 +1,5 @@
-// `workspace.attach`: files that came with the asker's messages are saved into the asker's own
-// folder as `inbox/<name>`, from the platform's own hosts only, measured while they download.
+// `workspace.attach`: files that came with the asker's messages are saved into the shared
+// workspace as `inbox/<name>`, from the platform's own hosts only, measured while they download.
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,7 +74,6 @@ afterEach(() => {
 function options(extra: Partial<WorkspaceAttachOptions> = {}): WorkspaceAttachOptions {
   return {
     workspace,
-    people: { maxBytes: 100_000, maxFiles: 5 },
     maxBytes: 50_000,
     allowedHosts: ["cdn.discordapp.com", "media.discordapp.net"],
     downloadTimeoutMs: 5000,
@@ -108,7 +107,7 @@ const data = (r: ActionResult) =>
     refused?: string;
     declined?: { name: string; why: string }[];
   };
-const mia = () => join(workspace.dir, "people", "discord-200", INBOX);
+const inbox = () => join(workspace.dir, INBOX);
 const stray = (dir: string) => readdirSync(dir).filter((n) => n.startsWith(".tmp-"));
 
 describe("workspace.attach", () => {
@@ -118,7 +117,7 @@ describe("workspace.attach", () => {
     expect(cap.tool?.name).toBe("workspace_attach");
   });
 
-  it("saves the asker's files, bytes as they came, into their own inbox", async () => {
+  it("saves the asker's files, bytes as they came, into the inbox", async () => {
     const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0, 255, 128, 7]);
     files = [file("cat.png", 8), file("notes.txt", null)];
     bodies.set(`${CDN}/cat.png`, png);
@@ -131,23 +130,20 @@ describe("workspace.attach", () => {
         { path: "inbox/notes.txt", size: 7 },
       ],
     });
-    expect(new Uint8Array(readFileSync(join(mia(), "cat.png")))).toEqual(png);
-    expect(readFileSync(join(mia(), "notes.txt"), "utf8")).toBe("你好\n");
+    expect(new Uint8Array(readFileSync(join(inbox(), "cat.png")))).toEqual(png);
+    expect(readFileSync(join(inbox(), "notes.txt"), "utf8")).toBe("你好\n");
     expect(result.text).toContain("/workspace/inbox/");
-    // Nothing is left of the download, and nothing landed in anyone else's place.
-    expect(stray(mia())).toEqual([]);
-    expect(existsSync(join(workspace.dir, INBOX))).toBe(false);
+    // Nothing is left of the download, and nobody gets a folder of their own.
+    expect(stray(inbox())).toEqual([]);
+    expect(existsSync(join(workspace.dir, "people"))).toBe(false);
     // The downloader gets no redirect: a CDN link that bounces somewhere else is refused.
     expect(fetched.map((f) => f.redirect)).toEqual(["error", "error"]);
-    // What it saved is what `workspace_list` sees in their folder.
-    const listed = await workspace.list("people/discord-200/inbox");
-    expect(listed.entries.map((e) => e.path).sort()).toEqual([
-      "people/discord-200/inbox/cat.png",
-      "people/discord-200/inbox/notes.txt",
-    ]);
+    // What it saved is what `workspace_list` sees.
+    const listed = await workspace.list("inbox");
+    expect(listed.entries.map((e) => e.path).sort()).toEqual(["inbox/cat.png", "inbox/notes.txt"]);
   });
 
-  it("an owner's files go into the workspace's own inbox", async () => {
+  it("an owner's files go into the same inbox", async () => {
     files = [file("a.csv", 3, `${CDN}/a.csv`, "discord:100")];
     bodies.set(`${CDN}/a.csv`, new TextEncoder().encode("1,2"));
     expect(data(await attach({}, OWEN)).ok).toBe(true);
@@ -177,7 +173,7 @@ describe("workspace.attach", () => {
       ok: false,
       declined: [{ name: "big.bin", why: "too_big" }],
     });
-    expect(readdirSync(mia())).toEqual([]);
+    expect(readdirSync(inbox())).toEqual([]);
     // One that says it is big is not read at all.
     files = [file("huge.bin", null)];
     bodies.set(
@@ -185,7 +181,7 @@ describe("workspace.attach", () => {
       new Response(new Uint8Array(10), { headers: { "content-length": "99999999" } }),
     );
     expect(data(await attach()).declined).toEqual([{ name: "huge.bin", why: "too_big" }]);
-    expect(readdirSync(mia())).toEqual([]);
+    expect(readdirSync(inbox())).toEqual([]);
     // And one the platform said was big up front is not asked for.
     fetched = [];
     files = [file("known.bin", 60_000)];
@@ -193,16 +189,18 @@ describe("workspace.attach", () => {
     expect(fetched).toEqual([]);
   });
 
-  it("keeps to the person's folder: the byte quota and the file count", async () => {
+  it("keeps to the workspace's caps: the byte quota and the file count", async () => {
+    const small = (maxBytes: number, maxFiles: number) =>
+      new PersistentWorkspace(workspace.dir, { maxBytes, maxFiles, maxFileBytes: 1_000_000 });
     files = [file("a.bin", 40_000), file("b.bin", 40_000), file("c.bin", 40_000)];
     for (const n of ["a.bin", "b.bin", "c.bin"]) bodies.set(`${CDN}/${n}`, new Uint8Array(40_000));
-    const result = await attach();
+    const result = await attach({}, MIA, MESSAGE, { workspace: small(100_000, 50) });
     expect(data(result).saved?.map((s) => s.path)).toEqual(["inbox/a.bin", "inbox/b.bin"]);
     expect(data(result).declined).toEqual([{ name: "c.bin", why: "full" }]);
-    // The count: five files at most in their folder.
+    // The count: three files at most in the workspace.
     files = Array.from({ length: 5 }, (_, i) => file(`s${i}.txt`, 1));
     for (let i = 0; i < 5; i++) bodies.set(`${CDN}/s${i}.txt`, Uint8Array.from([1]));
-    const again = await attach({}, MIA, MESSAGE, { people: { maxBytes: 1_000_000, maxFiles: 3 } });
+    const again = await attach({}, MIA, MESSAGE, { workspace: small(1_000_000, 3) });
     expect(data(again).saved).toHaveLength(1);
     expect(data(again).declined?.every((d) => d.why === "count")).toBe(true);
   });
@@ -234,7 +232,7 @@ describe("workspace.attach", () => {
     // Asking again does not overwrite what is there.
     files = [file("report.pdf", 1)];
     expect(data(await attach()).saved?.[0]?.path).toBe("inbox/report-3.pdf");
-    expect(readFileSync(join(mia(), "report.pdf"))[0]).toBe(1);
+    expect(readFileSync(join(inbox(), "report.pdf"))[0]).toBe(1);
   });
 
   it("takes only the asker's own files, and one by name when asked", async () => {
@@ -268,7 +266,7 @@ describe("workspace.attach", () => {
     const result = await attach();
     expect(data(result).declined).toEqual([{ name: "gone.txt", why: "download" }]);
     expect(data(result).saved).toEqual([{ path: "inbox/ok.txt", size: 1 }]);
-    expect(stray(mia())).toEqual([]);
+    expect(stray(inbox())).toEqual([]);
     expect(result.text).toContain("沒能把檔案下載下來");
   });
 
@@ -297,7 +295,7 @@ describe("workspace.attach", () => {
       files = [file("photo.png", 3, ROOM)];
       const result = await attach();
       expect(data(result).saved).toEqual([{ path: "inbox/photo.png", size: 3 }]);
-      expect(new Uint8Array(readFileSync(join(mia(), "photo.png")))).toEqual(
+      expect(new Uint8Array(readFileSync(join(inbox(), "photo.png")))).toEqual(
         Uint8Array.from([1, 2, 3]),
       );
       expect(asked).toEqual([ROOM]);

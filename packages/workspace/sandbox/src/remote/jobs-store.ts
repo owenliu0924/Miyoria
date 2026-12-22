@@ -4,7 +4,7 @@
 // the Drizzle definition the migration is checked against is in the store's `schema-sql.ts`.
 
 import type { Db, StorePlugin } from "@miyoria/store";
-import type { SandboxJobKind, WorkPayer } from "@miyoria/types";
+import type { SandboxJobKind } from "@miyoria/types";
 import type { PackedEntry } from "../tar-io.js";
 import { sandboxSchema } from "./jobs-migrations.js";
 
@@ -14,18 +14,19 @@ export interface SandboxJobRow {
   host: string;
   service: string;
   kind: SandboxJobKind;
-  /** A session's real name (`sessionView`), a plugin's id. */
+  /** A session's name, a plugin's id. */
   name: string | null;
-  /** What of the workspace the job holds: `all`, `own` or `person:<folder>`; `null`: none. */
+  /**
+   * What of the workspace the job holds: `all` or `own`; `null`: none. A row from when people had
+   * their own folders may say `person:<folder>`.
+   */
   folder: string | null;
-  /** Who pays (`encodePayer`); `null`: nobody. */
-  payer: string | null;
   for: string;
   state: "open" | "ended";
   ended_reason: string | null;
   /** What the job's `/workspace` holds as Core last knew it. */
   manifest: PackedEntry[] | null;
-  /** CPU already charged to the payer, milliseconds. */
+  /** CPU counted so far, milliseconds. */
   cpu_ms: number;
   created_at: number;
   updated_at: number;
@@ -44,26 +45,6 @@ export interface SandboxJobs {
   end(id: string, reason: string, at: number): void;
   /** Ended rows older than `before` go. */
   prune(before: number): number;
-}
-
-/** The payer column: the person's key, with `exempt` kept beside it. */
-export function encodePayer(payer: WorkPayer | null): string | null {
-  if (payer === null) return null;
-  return JSON.stringify(
-    payer.exempt === true ? { person: payer.person, exempt: true } : { person: payer.person },
-  );
-}
-
-export function decodePayer(text: string): WorkPayer | null {
-  try {
-    const parsed = JSON.parse(text) as { person?: unknown; exempt?: unknown };
-    if (typeof parsed.person !== "string") return null;
-    return parsed.exempt === true
-      ? { person: parsed.person, exempt: true }
-      : { person: parsed.person };
-  } catch {
-    return { person: text };
-  }
 }
 
 function manifestOf(text: unknown): PackedEntry[] | null {
@@ -85,7 +66,7 @@ function rowOf(r: Record<string, unknown>): SandboxJobRow {
     kind: String(r.kind) as SandboxJobKind,
     name: text(r.name),
     folder: text(r.folder),
-    payer: text(r.payer),
+
     for: String(r.for),
     state: r.state === "ended" ? "ended" : "open",
     ended_reason: text(r.ended_reason),
@@ -115,11 +96,12 @@ export class SandboxJobsTable implements SandboxJobs {
     return r === undefined ? null : rowOf(r);
   }
 
+  // The `payer` column is from when people paid CPU seconds; it stays empty.
   insert(row: SandboxJobRow): void {
     this.#db.run(
-      `INSERT INTO sandbox_jobs (id, host, service, kind, name, folder, payer, "for", state,
+      `INSERT INTO sandbox_jobs (id, host, service, kind, name, folder, "for", state,
          ended_reason, manifest, cpu_ms, created_at, updated_at, expires_at)
-       VALUES ($id, $host, $service, $kind, $name, $folder, $payer, $for, $state,
+       VALUES ($id, $host, $service, $kind, $name, $folder, $for, $state,
          $ended_reason, $manifest, $cpu_ms, $created_at, $updated_at, $expires_at)`,
       {
         id: row.id,
@@ -128,7 +110,7 @@ export class SandboxJobsTable implements SandboxJobs {
         kind: row.kind,
         name: row.name,
         folder: row.folder,
-        payer: row.payer,
+
         for: row.for,
         state: row.state,
         ended_reason: row.ended_reason,

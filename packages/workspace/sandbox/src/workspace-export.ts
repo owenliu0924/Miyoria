@@ -10,8 +10,8 @@
 // OpenDocument, epub: the file's extension only says which); HTML, scripts and the rest of text
 // come in as `text/plain` under their own extension. An archive whose listing climbs out of its
 // folder, holds a link or unpacks to too much is refused here already, and so is a 7z or rar,
-// which cannot be looked into (`checkContent`, the check `share` makes again). A member's export
-// comes from their own folder only (`people.ts`).
+// which cannot be looked into (`checkContent`, the check `share` makes again). Whoever asks, it is
+// a file of the one shared workspace, without the folders people once had (`scope.ts`).
 
 import {
   type ActionResult,
@@ -39,7 +39,7 @@ import {
   WorkspaceExportArgsSchema,
 } from "./capabilities.js";
 import { NODE_WORKSPACE } from "./nodes.js";
-import { type PersonLimits, workspaceFor } from "./people.js";
+import { workspaceFor } from "./scope.js";
 import { SandboxError } from "./types.js";
 import type { WorkspaceApi } from "./workspace-store.js";
 
@@ -92,8 +92,7 @@ function baseName(path: string): string {
 
 export interface WorkspaceExportOptions {
   workspace: WorkspaceApi;
-  /** The caps of one person's folder (default `DEFAULT_PERSON_LIMITS`). */
-  people?: PersonLimits;
+
   /** The largest file taken out, in bytes (default 256 MiB). */
   maxBytes?: number;
 }
@@ -117,7 +116,7 @@ export function workspaceExportCapability(
         "產物是給現在開口要的人做的,只在現在這個頻道或私訊裡看得到。" +
         "收圖片、音訊、影片、PDF、文字檔(markdown、CSV、JSON、程式碼、網頁原始檔)、壓縮檔(zip、tar、tar.gz、gz;7z 和 rar 不收,改用 zip)," +
         "以及 docx / xlsx / pptx / odt / ods / odp / epub;" +
-        `一個檔案最多 ${sized(maxBytes)}。替別人做事時只能匯出那個人自己資料夾裡的檔案。`,
+        `一個檔案最多 ${sized(maxBytes)}。`,
       properties: { path: { type: "string", description: "工作區裡的檔案路徑,例如 report.txt" } },
       required: ["path"],
     },
@@ -129,10 +128,10 @@ export function workspaceExportCapability(
       if (context !== null && site === null) {
         return refused("我認不出這個地方或這個人,所以不匯出。", "unknown_place", args.path);
       }
-      const ws = workspaceFor(options.workspace, ctx.principal, ctx.services, options.people);
+      const ws = workspaceFor(options.workspace, ctx.principal, ctx.services);
       let bytes: Uint8Array;
       try {
-        bytes = await ws.workspace.readBytes(args.path, maxBytes);
+        bytes = await ws.readBytes(args.path, maxBytes);
       } catch (error) {
         if (!(error instanceof SandboxError)) throw error;
         return refused(

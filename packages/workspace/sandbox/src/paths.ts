@@ -44,23 +44,34 @@ export function normalizeRelativePath(path: string): string {
   return segments.join("/");
 }
 
-/** The workspace's directory of the people's folders (`people.ts`). */
+/**
+ * The top name of a workspace path as a file system that ignores case takes it: also the letters
+ * that only fold to a plain one (the long s, the Kelvin sign) and characters some disks skip.
+ */
+export function topName(path: string): string {
+  return (path.split("/")[0] ?? "")
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .toUpperCase()
+    .toLowerCase();
+}
+
+/** The workspace's directory of the folders people once had (`scope.ts`). */
 const PEOPLE = "people";
 
 /**
  * Whether `path` (already normalized) lies under `people/<folder>/` of her workspace: such a path
- * is checked by its person-relative part (`normalizeWorkspacePath`). Case-insensitive, as the
+ * is checked by the part after the folder (`normalizeWorkspacePath`). Case-insensitive, as the
  * file systems that ignore case alias `People` to `people`.
  */
 export function inPersonFolder(path: string): boolean {
   const parts = path.split("/");
-  return parts.length >= 2 && (parts[0] ?? "").toLowerCase() === PEOPLE;
+  return parts.length >= 2 && topName(path) === PEOPLE;
 }
 
 /**
  * The deepest a directory at `dir` (a workspace path) may hold: `MAX_PATH_DEPTH`, plus the two
- * segments of `people/<folder>` below a person's folder, so a person gets the room a path of
- * theirs has (`normalizeWorkspacePath`).
+ * segments of `people/<folder>` below one of those old folders, whose files may be that deep
+ * (`normalizeWorkspacePath`).
  */
 export function workspaceDepth(dir: string): number {
   return inPersonFolder(dir) ? MAX_PATH_DEPTH + 2 : MAX_PATH_DEPTH;
@@ -68,14 +79,14 @@ export function workspaceDepth(dir: string): number {
 
 /**
  * `normalizeRelativePath` for a path of her whole workspace: a path under `people/<folder>/` is
- * held to the limits by what follows the folder (what the person wrote), not by the whole, so a
- * person gets the same 8 segments and 255 characters as anyone; `people` and the folder name are
- * checked as segments too. Every other path as `normalizeRelativePath`.
+ * held to the limits by what follows the folder, not by the whole: that is how those files were
+ * written, and an owner must still reach them. `people` and the folder name are checked as
+ * segments too. Every other path as `normalizeRelativePath`.
  */
 export function normalizeWorkspacePath(path: string): string {
   if (typeof path === "string") {
     const parts = path.split("/");
-    if (parts.length >= 3 && (parts[0] ?? "").toLowerCase() === PEOPLE) {
+    if (parts.length >= 3 && topName(path) === PEOPLE) {
       const head = normalizeRelativePath(parts.slice(0, 2).join("/"));
       return `${head}/${normalizeRelativePath(parts.slice(2).join("/"))}`;
     }

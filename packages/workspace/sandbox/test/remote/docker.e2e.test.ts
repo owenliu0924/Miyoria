@@ -1,6 +1,6 @@
 // Core's side against the real sandbox service on real Docker (docs/archive/design/v6-sandbox.md §14):
 // a session runs a shell, the folder goes in and the program's file comes back, the CPU is
-// charged, the job closes.
+// counted, the job closes.
 //
 // What it needs, and skips without:
 // - Docker answering (`docker version`), as `docker.integration.test.ts`; CI's Linux has it.
@@ -14,7 +14,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Endpoint, EndpointSource } from "@miyoria/runtime/kernel";
-import type { WorkCap, WorkPayer, WorkQuota } from "@miyoria/types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SandboxConfigSchema } from "../../src/config.js";
 import { HttpSandboxClient } from "../../src/remote/client.js";
@@ -71,33 +70,11 @@ function loopback(url: string, token: string): EndpointSource {
   };
 }
 
-class CountingQuota implements WorkQuota {
-  seconds = 0;
-  payerOf(): WorkPayer | null {
-    return null;
-  }
-  capped(): WorkCap | null {
-    return null;
-  }
-  charge(_payer: WorkPayer | null, _now: number, s: number): void {
-    this.seconds += s;
-  }
-  claimNotice(): boolean {
-    return true;
-  }
-  used() {
-    return { hour: this.seconds, day: this.seconds };
-  }
-  rules() {
-    return { cpuSecondsPerHour: 0, cpuSecondsPerDay: 0 };
-  }
-}
-
 describe.skipIf(!enabled)("the sandbox service on real Docker (needs P2's service)", () => {
   let root: string;
   let running: Running;
   let sandbox: RemoteSandbox;
-  const quota = new CountingQuota();
+  const jobs = new MemorySandboxJobs();
 
   beforeAll(async () => {
     root = mkdtempSync(join(process.env.TMP ?? tmpdir(), "miyoria-sbx-e2e-"));
@@ -119,8 +96,7 @@ describe.skipIf(!enabled)("the sandbox service on real Docker (needs P2's servic
     const client = new HttpSandboxClient({
       endpoints: loopback(running.url, token),
       config,
-      jobs: new MemorySandboxJobs(),
-      quota: () => quota,
+      jobs,
     });
     sandbox = new RemoteSandbox(config, {
       client,
@@ -130,7 +106,6 @@ describe.skipIf(!enabled)("the sandbox service on real Docker (needs P2's servic
         maxFileBytes: 64 * 1024 * 1024,
       }),
       tools: new ToolsWorkspace(join(root, "tools"), { maxScripts: 5, maxScriptBytes: 65536 }),
-      quota: () => quota,
     });
   }, 120_000);
 
@@ -149,7 +124,6 @@ describe.skipIf(!enabled)("the sandbox service on real Docker (needs P2's servic
       language: "shell",
       code: "cat in.txt && python3 -c 'print(sum(range(10**6)))' > out.txt && uname -s",
       session: "main",
-      payer: { person: "person-e2e" },
     });
     expect(first.exit_code, JSON.stringify(first)).toBe(0);
     expect(first.stdout).toContain("hello from core");
@@ -159,10 +133,9 @@ describe.skipIf(!enabled)("the sandbox service on real Docker (needs P2's servic
       language: "shell",
       code: "ls /workspace",
       session: "main",
-      payer: { person: "person-e2e" },
     });
     expect(second.session?.created).toBe(false);
     expect(second.stdout).toContain("out.txt");
-    expect(quota.seconds).toBeGreaterThan(0);
+    expect(jobs.open().some((row) => row.cpu_ms > 0)).toBe(true);
   }, 300_000);
 });

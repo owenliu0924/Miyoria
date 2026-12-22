@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActuatorRegistry, ActuatorRegistryKey, type Capability } from "@miyoria/gate/actions";
 import { ToolRegistry } from "@miyoria/llm/tools";
-import { Supervisor } from "@miyoria/runtime/kernel";
-import { DATA_CLOSE, DATA_OPEN, SkillIndexKey, SkillShelfKey } from "@miyoria/types";
+import { ServiceRegistry, Supervisor } from "@miyoria/runtime/kernel";
+import { DATA_CLOSE, DATA_OPEN, Principals, SkillIndexKey, SkillShelfKey } from "@miyoria/types";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PersistentWorkspace, type Sandbox, SandboxKey } from "../../sandbox/src/index.js";
 import {
@@ -56,7 +56,10 @@ async function call(skills: SkillStore, name: string, args: Record<string, unkno
     | Capability<unknown>
     | undefined;
   if (!capability) throw new Error(`no capability ${name}`);
-  const result = await capability.execute(capability.args.parse(args), {} as never);
+  const result = await capability.execute(capability.args.parse(args), {
+    principal: Principals.self(null),
+    services: new ServiceRegistry(),
+  } as never);
   return typeof result === "string" ? result : result.text;
 }
 

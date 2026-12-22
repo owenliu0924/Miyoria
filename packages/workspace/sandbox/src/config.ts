@@ -98,8 +98,7 @@ export const SandboxSessionsSchema = z.object({
    * only she had sessions.
    */
   max: z.number().int().min(0).default(8),
-  /** Sessions one person (or she herself) has open at once; cluster backend only. */
-  per_person: z.number().int().min(0).default(2),
+
   /** A session closes after this many minutes without a run. */
   idle_minutes: z.number().positive().default(15),
   /** A session closes this many minutes after it started, however busy. */
@@ -139,27 +138,25 @@ export type SandboxFiles = z.output<typeof SandboxFilesSchema>;
 
 /**
  * `[modules.sandbox.workspace]`: her own directory, kept between runs and sessions
- * (`<root>/profiles/<profile>/workspace`, mounted read-write at `/workspace` on request). Work
- * done for someone stays in their folder `people/<id>/` (see `people.ts`), with its own caps;
- * she and the owners see the whole of it. The quotas hold for what is written through the tools;
- * what a program leaves there is checked right after the run and what is over a quota is removed
- * (see `PersistentWorkspace.enforce`).
+ * (`<root>/profiles/<profile>/workspace`, mounted read-write at `/workspace` on request). It is
+ * one for everybody she works for; `people/`, the folders people once had, only an owner sees
+ * (see `scope.ts`). The quotas hold for what is written through the tools; what a program leaves
+ * there is checked right after the run and what is over a quota is removed (see
+ * `PersistentWorkspace.enforce`).
  */
 export const SandboxWorkspaceSchema = z.object({
   enabled: z.boolean().default(true),
   /**
-   * All files together, everyone's folders included, in MiB: an upper bound on Core's disk, not
-   * a reservation. Most folders stay far below the per-person cap.
+   * All files together, `people/` included, in MiB: an upper bound on Core's disk, not a
+   * reservation. A run on a computer of the cluster takes no more than `[modules.sandbox.transfer]
+   * max_mb` of it with it.
    */
   max_mb: z.number().int().min(1).default(32_768),
-  /** Files at most, everyone's folders included (the default: 100 people at 2000 each). */
+  /** Files at most, `people/` included. */
   max_files: z.number().int().min(1).default(200_000),
   /** One file at most, in KiB (it was 8192). */
   max_file_kb: z.number().int().min(1).default(262_144),
-  /** One person's folder at most, in MiB (it was 256). */
-  person_max_mb: z.number().int().min(1).default(1024),
-  /** Files in one person's folder at most. */
-  person_max_files: z.number().int().min(1).default(2000),
+
   /** The largest file `workspace_export` takes out (to hand over with `share`), in KiB (it was 8192). */
   export_max_kb: z.number().int().min(1).default(262_144),
   /**
@@ -233,8 +230,8 @@ export const SandboxTransferSchema = z.object({
    */
   trusted_hosts: z.array(z.string().min(1).max(253)).max(64).default([]),
   /**
-   * The computers (host names) members' work may go to, with their folders, and that receive
-   * the `people/` tree on an owner's run over the whole workspace; Core's own machine always may.
+   * The computers (host names) members' work may go to, with the shared workspace, and that
+   * receive the `people/` tree on an owner's run; Core's own machine always may.
    * A computer must be listed here AND have its owner take members' work (`[sandbox] members`
    * in its host.toml): that report is the computer's own word, and a hostile one would say yes.
    */

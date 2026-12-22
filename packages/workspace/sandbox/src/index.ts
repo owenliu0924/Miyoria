@@ -156,23 +156,7 @@ export {
   normalizeWorkspacePath,
   safeJoin,
 } from "./paths.js";
-export {
-  ALL_SESSIONS,
-  DEFAULT_PERSON_LIMITS,
-  folderFor,
-  OWN_SESSIONS,
-  OwnWorkspace,
-  PEOPLE_DIR,
-  PERSON_FOLDER,
-  type PersonLimits,
-  PersonWorkspace,
-  personFolder,
-  type SessionView,
-  scopeFor,
-  sessionView,
-  type WorkspaceScope,
-  workspaceFor,
-} from "./people.js";
+
 export { type PoolStats, type Standby, WarmPool, type WarmPoolOptions } from "./pool.js";
 export {
   type ApprovedToolSpec,
@@ -206,6 +190,19 @@ export {
   type SandboxPublisher,
   START_TIMEOUT_MS,
 } from "./sandbox.js";
+export {
+  inPeople,
+  inSkills,
+  mayChangeSkills,
+  OwnWorkspace,
+  PEOPLE_DIR,
+  reachesSession,
+  runFor,
+  SKILLS_DIR,
+  scopeFor,
+  type WorkspaceScope,
+  workspaceFor,
+} from "./scope.js";
 export { Semaphore } from "./semaphore.js";
 export {
   type ExtractOptions,
@@ -245,8 +242,7 @@ export {
   type SessionRun,
   type ToolsWorkspaceApi,
 } from "./types.js";
-export { payerFor, runFor } from "./whom.js";
-export { WORK_CUT_LINE, workCapLine } from "./work-line.js";
+
 export {
   collectOutputs,
   createRunDirs,

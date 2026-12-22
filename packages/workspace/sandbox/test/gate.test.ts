@@ -128,7 +128,7 @@ describe("code.run through the gate", () => {
     await h.gate.setAvailable(true);
     const tool = h.tools.get("code_run");
     if (!tool) throw new Error("no tool");
-    // on_own for Amy is still work for Amy: she needs the node (or the bond).
+    // on_own for Amy is still work for Amy: they need the node (or `work.bond`).
     const error = await tool
       .call(toolContext(), { language: "python", code: "print(1)", on_own: true })
       .catch((e: unknown) => e);
@@ -171,7 +171,7 @@ describe("the cluster backend through the gate", () => {
     sessionWorkspace: true,
   } as const;
 
-  it("offers_shell_run_and_sends_the_network_whom_and_who_pays", async () => {
+  it("offers_shell_run_and_sends_the_network_and_whom", async () => {
     const h = harness();
     h.sandbox.features = cluster;
     await h.gate.setAvailable(true);
@@ -183,10 +183,9 @@ describe("the cluster backend through the gate", () => {
     expect(await shell.call(toolContext(), { command: "echo 42" })).toContain("42");
     const sent = h.sandbox.requests[0];
     expect(sent).toMatchObject({ language: "shell", code: "echo 42", network: "open" });
-    // Asked by Amy: her own session `main`, under a name of hers, as a member's run.
-    expect(sent?.session).toMatch(/^p[0-9a-f]{7}-main$/);
+    // Asked by Amy: the shared session `main`, as a member's run.
+    expect(sent?.session).toBe("main");
     expect(sent?.for).toBe("member");
-    expect(sent?.workspace_folder).toBeUndefined();
 
     const code = h.tools.get("code_run");
     if (!code) throw new Error("no code_run");
@@ -208,10 +207,10 @@ describe("the cluster backend through the gate", () => {
     );
     expect(await shell.call(toolContext(), { command: "ls" })).toContain("都不接成員的工作");
     h.sandbox.nextError = new SandboxError(
-      "quota",
-      "你這個小時找我跑的程式有點多,大概 12 分鐘後再來。",
+      "session_held",
+      "工作階段「main」裡有別人的檔案,不能接著用;這次沒有執行。換一個名字再試一次。",
     );
-    expect(await shell.call(toolContext(), { command: "ls" })).toContain("12 分鐘後");
+    expect(await shell.call(toolContext(), { command: "ls" })).toContain("換一個名字");
   });
 
   it("is_worded_again_when_the_backend_changes", async () => {

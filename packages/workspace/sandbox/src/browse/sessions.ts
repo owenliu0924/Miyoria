@@ -1,19 +1,18 @@
-// Browser sessions: one `browser` job per person and name (docs/archive/design/v6-agent-split.md P6), on
-// a computer of the cluster through `SandboxClient`, never a browser on Core's machine. The job
+// Browser sessions: one `browser` job per name (docs/archive/design/v6-agent-split.md P6), on a
+// computer of the cluster through `SandboxClient`, never a browser on Core's machine. The job
 // runs one proc, the driver, spoken to over JSON-RPC (`rpc.ts`); its traffic leaves through the
 // job's egress proxy like any program's.
 //
 // Bounded, each for a harm it prevents: `max_sessions` together (each is a container of
-// `memory_mb` on someone's computer: a few people must not take them all), `per_person` each
-// (opening another name closes that person's least recently used one), `idle_minutes` and
-// `lifetime_minutes` (a forgotten session does not hold a machine). The job's own idle and
-// lifetime on the computer are a little longer, so Core closes it first and the downloads come
-// back to the person's folder before it goes; a job that ends on its own (the computer went away,
-// its owner changed the rules) ends the session, and the next call says so.
+// `memory_mb` on someone's computer; opening another name past it closes the least recently used
+// one), `idle_minutes` and `lifetime_minutes` (a forgotten session does not hold a machine). The
+// job's own idle and lifetime on the computer are a little longer, so Core closes it first and
+// the downloads come back to the workspace before it goes; a job that ends on its own (the
+// computer went away, its owner changed the rules) ends the session, and the next call says so.
 //
-// Whose: a session belongs to the reach of the call that opened it (`all`, `own` or one person's
-// folder, as `people.ts` decides), so a member never steps into her session or another member's,
-// and its cookies and logins stay theirs. It is paid for by whoever opened it.
+// Whose: a session belongs to the reach of the call that opened it (`all` or `own`, as `scope.ts`
+// decides). Hers are shared with everybody she works for, cookies and logins included; the
+// owners' are theirs alone.
 
 import { getLogger } from "@miyoria/runtime/kernel";
 import {
@@ -24,7 +23,6 @@ import {
   type SandboxJob,
   type SandboxProc,
   systemClock,
-  type WorkPayer,
 } from "@miyoria/types";
 import {
   type CallWorkspace,
@@ -56,10 +54,9 @@ const MAX_STDERR_LOG = 2000;
 
 /** Whose a session is, and what of the workspace its downloads go to. */
 export interface BrowseOwner {
-  /** `all`, `own` or `person:<folder>`. */
+  /** `all` or `own`. */
   key: string;
   for: SandboxFor;
-  payer: WorkPayer | null;
   /** Where the downloads come back to; `null`: the workspace is off (they stay in the job). */
   workspace: CallWorkspace | null;
 }
@@ -90,7 +87,6 @@ export const BROWSE_END: Readonly<Record<string, string>> = {
   host_policy: "那台電腦的主人改了設定,不再接這種工作",
   exited: "瀏覽器自己結束了",
   replaced: "開了新的工作階段,這個最久沒用的先關掉了",
-  quota: "因為你這陣子找我跑的東西有點多,先關掉了",
   stopped: "系統正在關閉",
 };
 
@@ -169,8 +165,8 @@ export interface BrowseSessionsOptions {
   receive?: typeof receiveWorkspace;
   /**
    * The computers Core lets have members' work (`RemoteSandbox.memberHosts`): a member's
-   * browser opens only there, since its downloads come back into their folder and a computer's
-   * own word that it takes members is what a hostile one would say. Absent: no limit (tests).
+   * browser opens only there, since a computer's own word that it takes members is what a hostile
+   * one would say. Absent: no limit (tests).
    */
   memberHosts?: () => readonly string[];
 }
@@ -259,9 +255,9 @@ export class BrowseSessions {
   }
 
   /**
-   * The session of `owner` called `name`, opened when there is none. `replaced`: the name of
-   * theirs closed to make room (their `per_person` was reached). Throws `BrowseError` (`full`,
-   * `start`) or what `SandboxClient.open` throws (no computer takes it).
+   * The session of `owner` called `name`, opened when there is none. `replaced`: the least
+   * recently used one of the same reach, closed to make room (`max_sessions` was reached). Throws
+   * `BrowseError` (`full`, `start`) or what `SandboxClient.open` throws (no computer takes it).
    */
   async open(
     owner: BrowseOwner,
@@ -276,18 +272,13 @@ export class BrowseSessions {
     if (opening !== undefined) return { session: await opening, created: false, replaced: null };
 
     let replaced: string | null = null;
-    const theirs = this.list(owner.key);
-    const theirsOpening = [...this.#opening.keys()].filter((k) =>
-      k.startsWith(`${owner.key}\u0000`),
-    ).length;
-    if (theirs.length + theirsOpening >= this.#config.per_person) {
-      const oldest = theirs[0];
-      if (oldest === undefined) {
-        throw new BrowseError("full", "你的瀏覽器工作階段正在開,等它開好再開下一個。");
+    if (this.size >= this.#config.max_sessions) {
+      const oldest = this.list(owner.key)[0];
+      const victim = oldest === undefined ? null : this.get(owner.key, oldest.name);
+      if (victim !== null) {
+        await this.close(victim, "replaced");
+        replaced = victim.name;
       }
-      const victim = this.get(owner.key, oldest.name);
-      if (victim !== null) await this.close(victim, "replaced");
-      replaced = oldest.name;
     }
     if (this.size >= this.#config.max_sessions) {
       throw new BrowseError(
@@ -320,7 +311,8 @@ export class BrowseSessions {
         image: "browser",
         for: owner.for,
         ...(hosts === null ? {} : { hosts }),
-        payer: owner.payer,
+        // Nobody pays for a job any more; the field is `SandboxJobSpec`'s.
+        payer: null,
         label: `browse ${name}`,
         limits: { cpus: c.cpus, memory_mb: c.memory_mb, pids: BROWSER_PIDS },
         lifetime_s: Math.round(c.lifetime_minutes * 60) + JOB_GRACE_S,
@@ -452,7 +444,7 @@ export class BrowseSessions {
   }
 
   /**
-   * What the job saved in `/workspace` (the downloads) comes into the owner's folder now. Nothing
+   * What the job saved in `/workspace` (the downloads) comes into her workspace now. Nothing
    * happens without a workspace or a job that can hand it back.
    */
   collect(session: BrowseSession, signal?: AbortSignal): Promise<Collected> {

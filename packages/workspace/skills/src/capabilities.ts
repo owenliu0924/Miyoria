@@ -1,7 +1,8 @@
 // Her skills behind the gate: `skill.list`, `skill.read` (low risk), `skill.write` and
 // `skill.delete` (medium: rate limited, no review, because a skill is a note, not code). Anyone
 // who may ask her for work may have her read her skills (`skills.use`, a work node); changing
-// them changes her prompt, so for someone asking that is the owners' (`skills.manage`). A
+// them changes her prompt, so for someone asking that is the owners' (`skills.manage`), also when
+// she does it `on_own` for them; with nobody behind the call she may (`mayChangeSkills`). A
 // script that goes with a skill is saved with the sandbox's reviewed `workspace_save_script`
 // at `skills/<name>/<file>` and run with `workspace_run`: only reviewed text ever runs.
 //
@@ -24,6 +25,7 @@ import {
 } from "@miyoria/llm/tools";
 import { dataBlock, escapeData } from "@miyoria/types";
 import { z } from "zod";
+import { mayChangeSkills } from "../../sandbox/src/index.js";
 import { SkillError, type SkillPage, type SkillStore, splitTools } from "./store.js";
 
 export const SKILL_LIST = "skill.list";
@@ -59,6 +61,12 @@ function refused(error: unknown, name: string): ActionResult {
   }
   throw error;
 }
+
+/** The answer when someone who may not change her skills is behind the call. */
+const NOT_FOR_THEM: ActionResult = {
+  text: "技能會進你的提示詞,替別人做事時不能存、改或刪;這次沒有動。",
+  data: { error: "read_only" },
+};
 
 const shown = (text: string): string => escapeData(text).replace(/\s+/g, " ");
 
@@ -169,6 +177,7 @@ export function skillCapabilities(store: SkillStore): Capability<never>[] {
     },
     describe: (a) => ({ lines: [`存技能:${a.name}(${[...a.body].length} 字)`] }),
     async execute(a, ctx): Promise<ActionResult> {
+      if (!mayChangeSkills(ctx.principal, ctx.services)) return NOT_FOR_THEM;
       try {
         // A body that starts with a `tools:` line names the tools the skill brings along.
         const { tools, body } = splitTools(a.body);
@@ -203,7 +212,8 @@ export function skillCapabilities(store: SkillStore): Capability<never>[] {
       properties: { name: { type: "string", description: "技能名稱" } },
       required: ["name"],
     },
-    async execute(a): Promise<ActionResult> {
+    async execute(a, ctx): Promise<ActionResult> {
+      if (!mayChangeSkills(ctx.principal, ctx.services)) return NOT_FOR_THEM;
       try {
         const removed = await store.remove(a.name);
         return {
@@ -245,7 +255,7 @@ export function skillTool(store: SkillStore, registry: ToolRegistry): Tool {
     core: true,
     next: true,
     framed: true,
-    // A work node: a bond at `work_min_bond` stands for it (the runner's guard asks the gate).
+    // A work node: `work.bond` stands for it (the runner's guard asks the gate).
     permission: NODE_SKILLS,
     async call(ctx, raw): Promise<string> {
       const args = SkillParams.safeParse(raw);

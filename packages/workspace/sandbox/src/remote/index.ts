@@ -16,8 +16,6 @@ export {
 export { closeReason, JobEndedError, RemoteJob } from "./job.js";
 export { sandboxSchema } from "./jobs-migrations.js";
 export {
-  decodePayer,
-  encodePayer,
   MemorySandboxJobs,
   type SandboxJobRow,
   type SandboxJobs,
@@ -25,7 +23,7 @@ export {
   sandboxJobsTables,
 } from "./jobs-store.js";
 export { ProcChannel } from "./proc-stream.js";
-export { quotaSentence, RemoteSandbox, type RemoteSandboxOptions } from "./remote-sandbox.js";
+export { RemoteSandbox, type RemoteSandboxOptions } from "./remote-sandbox.js";
 export {
   type CallWorkspace,
   type Manifest,

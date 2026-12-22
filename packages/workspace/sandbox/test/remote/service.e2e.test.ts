@@ -6,7 +6,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Endpoint, EndpointSource } from "@miyoria/runtime/kernel";
-import type { WorkCap, WorkPayer, WorkQuota } from "@miyoria/types";
 import { newId } from "@miyoria/types";
 import { afterEach, describe, expect, it } from "vitest";
 import { SandboxConfigSchema } from "../../src/config.js";
@@ -45,28 +44,6 @@ function loopback(url: string): EndpointSource {
   };
 }
 
-class CountingQuota implements WorkQuota {
-  readonly charged: { person: string; seconds: number }[] = [];
-  payerOf(): WorkPayer | null {
-    return null;
-  }
-  capped(): WorkCap | null {
-    return null;
-  }
-  charge(payer: WorkPayer | null, _now: number, seconds: number): void {
-    if (payer !== null) this.charged.push({ person: payer.person, seconds });
-  }
-  claimNotice(): boolean {
-    return true;
-  }
-  used() {
-    return { hour: 0, day: 0 };
-  }
-  rules() {
-    return { cpuSecondsPerHour: 0, cpuSecondsPerDay: 0 };
-  }
-}
-
 let h: Harness | null = null;
 let closers: (() => Promise<void>)[] = [];
 
@@ -80,13 +57,12 @@ afterEach(async () => {
 async function setup(hostToml: string) {
   h = await harness({ hostToml });
   const root = tempDir("sbx-wire-");
-  const quota = new CountingQuota();
   const config = SandboxConfigSchema.parse({});
+  const jobs = new MemorySandboxJobs();
   const client = new HttpSandboxClient({
     endpoints: loopback(h.service.url),
     config,
-    jobs: new MemorySandboxJobs(),
-    quota: () => quota,
+    jobs,
     pollWaitMs: 50,
   });
   const workspace = new CountedWorkspace(join(root, "workspace"), {
@@ -98,10 +74,9 @@ async function setup(hostToml: string) {
     client,
     workspace,
     tools: new ToolsWorkspace(join(root, "tools"), { maxScripts: 5, maxScriptBytes: 4096 }),
-    quota: () => quota,
   });
   closers.push(() => sandbox.close());
-  return { sandbox, client, workspace, quota, harness: h };
+  return { sandbox, client, workspace, jobs, harness: h };
 }
 
 /** The service's folder for the job a container belongs to. */
@@ -112,8 +87,8 @@ function jobFolder(hh: Harness, container: string, sub: string): string {
 }
 
 describe("Core's client and the sandbox service, in one process", () => {
-  it("runs_a_shell_session_with_the_folder_both_ways_and_charges_the_payer", async () => {
-    const { sandbox, workspace, quota, harness: hh } = await setup("members = true\n");
+  it("runs_a_shell_session_with_the_folder_both_ways_and_counts_its_cpu", async () => {
+    const { sandbox, workspace, jobs, harness: hh } = await setup("members = true\n");
     await workspace.write("in.txt", "hello from core\n");
     hh.docker.onProgram = async (call, options) => {
       const ws = jobFolder(hh, call.container, "workspace");
@@ -131,7 +106,6 @@ describe("Core's client and the sandbox service, in one process", () => {
       language: "shell",
       code: "cat in.txt && mkdir -p out && echo made > out/result.txt && uname -s",
       session: "main",
-      payer: { person: "person-amy" },
     });
     expect(first.exit_code).toBe(0);
     expect(first.stdout).toContain("hello from core");
@@ -146,28 +120,26 @@ describe("Core's client and the sandbox service, in one process", () => {
       language: "shell",
       code: "cat in.txt",
       session: "main",
-      payer: { person: "person-amy" },
     });
     expect(second.session?.created).toBe(false);
     expect(second.stdout).toContain("changed in core");
     expect((await workspace.read("in.txt")).text).toBe("edited by a job\n");
     expect(hh.docker.programs[0]?.workdir).toBe("/workspace");
-    await until(() => quota.charged.some((c) => c.person === "person-amy" && c.seconds > 0));
+    await until(() => jobs.open().some((row) => row.name === "main" && row.cpu_ms > 0));
     await sandbox.closeSession("main");
     await until(async () => (await hh.call("GET", "/v1/info")).json.load.jobs === 0);
   });
 
-  it("a_member_s_folder_does_not_go_to_a_computer_that_does_not_take_members", async () => {
+  it("a_member_s_run_does_not_go_to_a_computer_that_does_not_take_members", async () => {
     const { sandbox, workspace, harness: hh } = await setup("members = false\n");
-    await workspace.write("people/amy/a.txt", "amy's");
+    await workspace.write("a.txt", "everyone's");
     await sandbox.health({ refresh: true });
     await expect(
       sandbox.run({
         language: "python",
         code: "print(1)",
         mount_workspace: true,
-        workspace_folder: "amy",
-        payer: { person: "person-amy" },
+        for: "member",
       }),
     ).rejects.toThrow();
     expect(hh.docker.programs).toEqual([]);
@@ -181,7 +153,6 @@ describe("Core's client and the sandbox service, in one process", () => {
       kind: "plugin",
       image: "default",
       for: "plugin",
-      payer: null,
       network: { mode: "none" },
       lifetime_s: 0,
     });

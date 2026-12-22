@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SandboxConfigSchema } from "../src/config.js";
-import { PersonWorkspace } from "../src/people.js";
 import { PersistentWorkspace } from "../src/workspace-store.js";
 import { CountedWorkspace } from "../src/workspace-totals.js";
 
@@ -29,40 +28,31 @@ async function others(n: number): Promise<void> {
 }
 
 describe("kept counts", () => {
-  it("a person's writes count their folder from the kept list, without walking again", async () => {
+  it("writes keep the counts without walking again", async () => {
     await others(300);
     const root = new CountedWorkspace(dir, LIMITS);
     const walks = vi.spyOn(PersistentWorkspace.prototype, "usage");
-    const lists = vi.spyOn(PersistentWorkspace.prototype, "list");
-    const me = new PersonWorkspace(root, "discord-200", { maxBytes: 1024 * 1024, maxFiles: 50 });
-    for (let i = 0; i < 20; i++) await me.write(`n${i}.md`, `note ${i}`);
-    await me.write("n0.md", "longer note 0");
+    for (let i = 0; i < 20; i++) await root.write(`n${i}.md`, `note ${i}`);
+    await root.write("n0.md", "longer note 0");
     // One walk for all of them.
     expect(walks).toHaveBeenCalledTimes(1);
-    expect(lists.mock.calls.filter((c) => c[0] === undefined)).toHaveLength(1);
-    expect((await me.usage()).files).toBe(20);
     walks.mockRestore();
-    lists.mockRestore();
     // What a fresh walk finds.
     const fresh = await new PersistentWorkspace(dir, LIMITS).usage();
     expect(await root.usage()).toEqual(fresh);
     expect(fresh.files).toBe(320);
   });
 
-  it("still refuses at a person's cap and at the whole total", async () => {
+  it("still refuses at the total, the folders people once had included", async () => {
     await others(8);
-    const root = new CountedWorkspace(dir, { ...LIMITS, maxFiles: 12 });
-    const me = new PersonWorkspace(root, "discord-200", { maxBytes: 1024 * 1024, maxFiles: 3 });
-    for (let i = 0; i < 3; i++) await me.write(`n${i}.md`, "x");
-    await expect(me.write("n3.md", "x")).rejects.toMatchObject({ kind: "limit" });
-    const her = new PersonWorkspace(root, "discord-400", { maxBytes: 1024 * 1024, maxFiles: 3 });
-    await her.write("a.md", "x");
-    await expect(her.write("b.md", "x")).rejects.toMatchObject({ kind: "limit" });
-    expect((await root.usage()).files).toBe(12);
+    const root = new CountedWorkspace(dir, { ...LIMITS, maxFiles: 10 });
+    await root.write("a.md", "x");
+    await root.write("b.md", "x");
+    await expect(root.write("c.md", "x")).rejects.toMatchObject({ kind: "limit" });
     // A removal walks again, and frees the room.
-    await me.remove("n0.md");
-    await her.write("b.md", "x");
-    expect((await root.usage()).files).toBe(12);
+    await root.remove("a.md");
+    await root.write("c.md", "x");
+    expect((await root.usage()).files).toBe(10);
   });
 
   it("walks again after its refresh time, and when told the files changed", async () => {
@@ -76,20 +66,34 @@ describe("kept counts", () => {
     await writeFile(join(dir, "people", "discord-300", "f9.txt"), "x");
     root.invalidate();
     expect((await root.usage()).files).toBe(3);
-    root.replaceFolder("people/discord-300", [{ path: "only.txt", size: 4 }], false);
-    expect(await root.usage()).toMatchObject({ files: 1, bytes: 4 });
-    expect((await root.list("people/discord-300")).entries).toEqual([
-      { path: "people/discord-300/only.txt", size: 4 },
-    ]);
   });
 });
 
-describe("the workspace's defaults", () => {
-  it("fit 100 people at the per-person file cap, and 32 full folders on disk", () => {
-    // The byte total is an upper bound on Core's disk; most folders stay far below 1 GiB.
-    const ws = SandboxConfigSchema.parse({}).workspace;
-    expect(ws.max_files).toBeGreaterThanOrEqual(100 * ws.person_max_files);
-    expect(ws.max_mb).toBeGreaterThanOrEqual(32 * ws.person_max_mb);
-    expect(ws).toMatchObject({ max_files: 200_000, max_mb: 32_768, person_max_mb: 1024 });
+describe("holding a workspace that is over its caps to them", () => {
+  it("never removes what is in people/, only counts it", async () => {
+    await others(5);
+    const root = new CountedWorkspace(dir, { ...LIMITS, maxFiles: 3 });
+    await writeFile(join(dir, "old.md"), "x");
+    const before = await root.snapshot();
+    await writeFile(join(dir, "new.md"), "x");
+    const removed = await root.enforce(before);
+    expect(removed.map((r) => r.path)).toEqual(["new.md", "old.md"]);
+    expect((await root.list("people")).entries).toHaveLength(5);
+  });
+});
+
+describe("the config", () => {
+  it("reads a file that still has the keys of people's own folders and shares", () => {
+    const config = SandboxConfigSchema.parse({
+      workspace: { max_files: 7, person_max_mb: 1, person_max_files: 2 },
+      sessions: { max: 3, per_person: 1 },
+      browser: { max_sessions: 4, per_person: 1 },
+    });
+    expect(config.workspace).not.toHaveProperty("person_max_mb");
+    expect(config.workspace).not.toHaveProperty("person_max_files");
+    expect(config.sessions).not.toHaveProperty("per_person");
+    expect(config.browser).not.toHaveProperty("per_person");
+    expect([config.workspace.max_files, config.sessions.max]).toEqual([7, 3]);
+    expect(config.browser.max_sessions).toBe(4);
   });
 });

@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { actuatorsFor } from "@miyoria/gate/actions";
 import {
@@ -14,7 +13,7 @@ import {
   sleep,
 } from "@miyoria/runtime/kernel";
 import { SettingsStoreKey, StoreKey } from "@miyoria/store";
-import { FileReaderKey, type ProfileId, SandboxClientKey, WorkQuotaKey } from "@miyoria/types";
+import { FileReaderKey, type ProfileId, SandboxClientKey } from "@miyoria/types";
 import { workspaceAttachCapability } from "./attach.js";
 import { BrowseOffer, browseCapabilities } from "./browse/index.js";
 import { type SandboxConfig, SandboxConfigSchema } from "./config.js";
@@ -40,14 +39,11 @@ export interface SandboxModuleOptions {
   endpoints?: EndpointsOption;
   /**
    * The hosts of the cluster that are Core's own machine, read at each use (Core's wiring reads
-   * the registry). Members' folders may go there without `[modules.sandbox.transfer]
-   * member_hosts` listing it; without this option only the listed computers take them.
+   * the registry). Members' work may go there without `[modules.sandbox.transfer]
+   * member_hosts` listing it; without this option only the listed computers take it.
    */
   coreHosts?: (services: ServiceLookup) => readonly string[];
 }
-
-/** Where the key that hides payers from the computers is kept (`SettingsStore`). */
-const PAYER_KEY = "sandbox:payer-key";
 
 /** A registry with no computers, for `backend = "cluster"` without the cluster. */
 const NO_ENDPOINTS: EndpointSource = {
@@ -108,21 +104,6 @@ export class SandboxModule implements Module {
     readonly options: SandboxModuleOptions,
   ) {}
 
-  /** The payer key: kept in the settings store so ids stay the same across restarts. */
-  async #payerKey(ctx: ModuleContext): Promise<Uint8Array> {
-    const store = ctx.services.get(SettingsStoreKey);
-    try {
-      const kept = await store?.get(this.profile, PAYER_KEY);
-      if (typeof kept === "string" && /^[0-9a-f]{64}$/.test(kept)) return Buffer.from(kept, "hex");
-      const key = randomBytes(32);
-      await store?.set(this.profile, PAYER_KEY, key.toString("hex"));
-      return key;
-    } catch (error) {
-      ctx.log.warn({ err: errorMessage(error) }, "cannot keep the sandbox payer key");
-      return randomBytes(32);
-    }
-  }
-
   #jobs(ctx: ModuleContext): SandboxJobs | null {
     try {
       return ctx.services.get(StoreKey)?.plugin(sandboxJobsTables) ?? null;
@@ -135,28 +116,19 @@ export class SandboxModule implements Module {
     }
   }
 
-  async #remoteBackend(ctx: ModuleContext, config: SandboxConfig, local: DockerSandbox) {
+  #remoteBackend(ctx: ModuleContext, config: SandboxConfig, local: DockerSandbox) {
     const source =
       this.options.endpoints?.(ctx.services) ??
       (config.backend === "cluster" ? NO_ENDPOINTS : null);
     if (source === null) return null;
     const jobs = this.#jobs(ctx);
-    const quota = () => ctx.services.get(WorkQuotaKey) ?? null;
-    const client = new HttpSandboxClient({
-      endpoints: source,
-      config,
-      clock: ctx.clock,
-      payerKey: await this.#payerKey(ctx),
-      jobs,
-      quota,
-    });
+    const client = new HttpSandboxClient({ endpoints: source, config, clock: ctx.clock, jobs });
     return new RemoteSandbox(config, {
       client,
       workspace: local.workspace,
       tools: local.tools,
       clock: ctx.clock,
       publisher: ctx.publisher,
-      quota,
       jobs,
       coreHosts: () => this.options.coreHosts?.(ctx.services) ?? [],
     });
@@ -175,8 +147,7 @@ export class SandboxModule implements Module {
       publisher,
     });
     this.#local = local;
-    const remote =
-      config.backend === "local" ? null : await this.#remoteBackend(ctx, config, local);
+    const remote = config.backend === "local" ? null : this.#remoteBackend(ctx, config, local);
     this.#remote = remote;
     const sandbox: Checked =
       remote === null
@@ -218,10 +189,7 @@ export class SandboxModule implements Module {
     }
 
     const registry = actuatorsFor(ctx);
-    const people = {
-      maxBytes: config.workspace.person_max_mb * 1024 * 1024,
-      maxFiles: config.workspace.person_max_files,
-    };
+
     const gate = new SandboxGate(registry, {
       sandbox,
       tools,
@@ -229,7 +197,6 @@ export class SandboxModule implements Module {
       toolTimeoutMs: config.tool_timeout_ms,
       readChars: config.workspace.read_chars,
       keepOutputs: config.workspace.keep_outputs,
-      people,
       exportMaxBytes: config.workspace.export_max_kb * 1024,
       maxTimeoutMs: config.max_timeout_ms,
       sessionIdleMinutes: config.sessions.idle_minutes,
@@ -239,7 +206,7 @@ export class SandboxModule implements Module {
         ...workspaceEditCapabilities(o),
         workspaceAttachCapability({
           workspace: o.workspace,
-          people: o.people ?? people,
+
           maxBytes: config.workspace.max_file_kb * 1024,
           allowedHosts: config.files.allowed_hosts,
           downloadTimeoutMs: config.files.download_timeout_ms,
@@ -278,10 +245,7 @@ export class SandboxModule implements Module {
             registry,
             browseCapabilities({
               client: remote.client,
-              // Read from the call's services: the host provides the work quota later.
-              quota: null,
               workspace: local.workspace,
-              people,
               config: config.browser,
               resultChars: config.result_chars,
               clock: ctx.clock,

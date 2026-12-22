@@ -1,13 +1,8 @@
-// Her whole workspace with its counts kept, so a write near the caps stays fast: the files and
-// their sizes come from one walk, refreshed now and then (`refreshMs`), and every write through
-// the tools, every person's run (`replaceFolder`) and every remove keeps them up to date in
-// between. A person's folder is then counted from the kept list, not by walking everyone's files
-// again (`PersonWorkspace` lists its folder through `list`). What a program changed in a run of
-// the whole workspace is not known here: the sandbox calls `invalidate` after one, and the next
-// count walks again.
+// Her workspace with its counts kept, so a write near the caps stays fast: the files and their
+// sizes come from one walk, refreshed now and then (`refreshMs`), and every write through the
+// tools keeps them up to date in between. What a program changed in a run is not known here:
+// checking the workspace after one (`enforce`) forgets the counts, and the next count walks again.
 
-import { normalizeRelativePath } from "./paths.js";
-import { PEOPLE_DIR, PERSON_FOLDER } from "./people.js";
 import {
   PersistentWorkspace,
   type Removed,
@@ -29,18 +24,6 @@ interface Totals {
 export interface CountedOptions {
   refreshMs?: number;
   now?: () => number;
-}
-
-/** `people/<folder>`, or a path under it, of a plain person's folder; else `null`. */
-function personBase(prefix: string | undefined): string | null {
-  const base = (prefix ?? "").replace(/\/+$/, "");
-  const [top, folder] = base.split("/");
-  if (top !== PEOPLE_DIR || folder === undefined || !PERSON_FOLDER.test(folder)) return null;
-  try {
-    return normalizeRelativePath(base) === base ? base : null;
-  } catch {
-    return null;
-  }
 }
 
 export class CountedWorkspace extends PersistentWorkspace {
@@ -95,20 +78,6 @@ export class CountedWorkspace extends PersistentWorkspace {
     return { ...(await this.#counted()).usage };
   }
 
-  /** A person's folder from the kept list; anything else as the workspace lists it. */
-  override async list(prefix?: string): Promise<{ entries: WorkspaceEntry[]; truncated: boolean }> {
-    const base = personBase(prefix);
-    if (base === null) return super.list(prefix);
-    const totals = await this.#counted();
-    if (totals.usage.overflow) return super.list(prefix);
-    const entries: WorkspaceEntry[] = [];
-    for (const e of totals.files.values()) {
-      if (e.path === base || e.path.startsWith(`${base}/`)) entries.push({ ...e });
-    }
-    entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-    return { entries, truncated: false };
-  }
-
   override async write(
     path: string,
     text: string,
@@ -134,39 +103,14 @@ export class CountedWorkspace extends PersistentWorkspace {
     }
   }
 
-  override async enforce(before?: ReadonlyMap<string, string>): Promise<Removed[]> {
+  override async enforce(
+    before?: ReadonlyMap<string, string>,
+    keep?: (path: string) => boolean,
+  ): Promise<Removed[]> {
     try {
-      return await super.enforce(before);
+      return await super.enforce(before, keep);
     } finally {
       this.invalidate();
-    }
-  }
-
-  /**
-   * After a run of one person's folder (`people/<folder>`): its files are now `entries` (paths in
-   * the folder), the rest of the counts stay.
-   */
-  replaceFolder(prefix: string, entries: readonly WorkspaceEntry[], truncated: boolean): void {
-    this.#generation += 1;
-    const totals = this.#totals;
-    const base = personBase(prefix);
-    if (totals === null) return;
-    if (base === null || truncated) {
-      this.#totals = null;
-      return;
-    }
-    for (const [path, e] of totals.files) {
-      if (path === base || path.startsWith(`${base}/`)) {
-        totals.files.delete(path);
-        totals.usage.files -= 1;
-        totals.usage.bytes -= e.size;
-      }
-    }
-    for (const e of entries) {
-      const path = `${base}/${e.path}`;
-      totals.files.set(path, { path, size: e.size });
-      totals.usage.files += 1;
-      totals.usage.bytes += e.size;
     }
   }
 }
