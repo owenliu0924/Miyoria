@@ -68,12 +68,16 @@ const USUAL_TALK = 0.5;
  * Writers of observations that may ask for the mic (§6). Everything else she only knows (a
  * greeting or an overdue promise is her own start: the new runner's). Pats from the live page
  * only claim when `[modules.live] pat_salience = "notable"`: an ambient batch is written silent
- * and never gets here. A paid message on the stream always does: someone paid for the answer.
+ * and never gets here. A paid message on the stream always does: someone paid for the answer. Neither do
+ * the moments of a game she plays (`play.osu`): the game's module picks them and keeps them apart.
  */
-const CLAIMING = /^(?:live\.pat|economy\.screen_message)$/;
+const CLAIMING = /^(?:live\.pat|economy\.screen_message|play\.osu)$/;
 const PAID_MESSAGE = "economy.screen_message";
 /** How long a paid message waits for her: longer than a song. */
 const PAID_TTL_MS = 10 * MINUTE_MS;
+const GAME_MOMENT = "play.osu";
+/** A moment of a game is said at once or not at all. */
+const GAME_TTL_MS = 8_000;
 
 /** The stored state; a `producers` key written before is no longer read. */
 const StateSchema = z.object({
@@ -297,6 +301,7 @@ class Runner {
     const now = this.clock.now();
     const urgent = o.salience === "urgent";
     const paid = o.source === PAID_MESSAGE;
+    const game = o.source === GAME_MOMENT;
     return newImpulse(
       {
         // Not her own start: the reason lets it past the Arbiter's own-start refusal, and it is
@@ -304,14 +309,20 @@ class Runner {
         source: "world",
         priority: "request",
         context,
-        ttlMs: paid ? PAID_TTL_MS : this.core.config.impulse_ttl_secs * 1000,
+        ttlMs: paid ? PAID_TTL_MS : game ? GAME_TTL_MS : this.core.config.impulse_ttl_secs * 1000,
         why: o.source,
         hint: o.summary,
         reason: OBSERVATION_REASON,
         attention: { key: o.attention_key, repeat_after_ms: 0, revision: o.revision },
-        // A paid message is owed an answer, each its own: outside her budget, like a reply.
-        claim: paid ? "reply" : urgent ? "urgent" : "notable",
-        coalesce_key: urgent || paid ? null : `floor:${contextKeyString(context)}`,
+        // A paid message is owed an answer, each its own: outside her budget, like a reply. So is
+        // talking over her own game; the newest moment replaces one still waiting.
+        claim: paid || game ? "reply" : urgent ? "urgent" : "notable",
+        coalesce_key:
+          urgent || paid
+            ? null
+            : game
+              ? `game:${contextKeyString(context)}`
+              : `floor:${contextKeyString(context)}`,
       },
       now,
     );

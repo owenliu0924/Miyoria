@@ -353,6 +353,27 @@ export const StageLinkChatFocusMessageSchema = z
   .object({ type: z.literal("chat_focus"), line: z.string().min(1).max(CHAT_ID_MAX).nullable() })
   .meta({ id: "StageLinkChatFocusMessage" });
 
+/** How the game she plays goes (`game.status`), about once a second; `play` `null`: she stopped. */
+export const StageLinkGameMessageSchema = z
+  .object({
+    type: z.literal("game"),
+    play: z
+      .object({
+        title: z.string(),
+        phase: z.enum(["loading", "playing"]),
+        stars: z.number().nullable(),
+        elapsed_ms: z.number(),
+        duration_ms: z.number().nullable(),
+        /** 0..1; `null` before the first hit. */
+        accuracy: z.number().nullable(),
+        combo: z.number(),
+        max_combo: z.number(),
+        miss: z.number(),
+      })
+      .nullable(),
+  })
+  .meta({ id: "StageLinkGameMessage" });
+
 /**
  * A paid danmaku line (`economy.danmaku`): it crosses the overlay from right to left in a lane.
  * `name` is the sender's display name, `null` when names are hidden. The limits are the owner's
@@ -496,6 +517,7 @@ export const StageLinkCoreMessageSchema = z
     StageLinkScreenMessageSchema,
     StageLinkChatMessageSchema,
     StageLinkChatFocusMessageSchema,
+    StageLinkGameMessageSchema,
     StageLinkDanmakuMessageSchema,
     StageLinkDanmakuClearMessageSchema,
     StageLinkTouchMessageSchema,

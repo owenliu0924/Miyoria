@@ -65,7 +65,7 @@ export type HerBroadcast =
     };
 
 /** What she is busy with. `idle` has no phase. */
-export type ActivityType = "idle" | "chatting" | "singing" | "browse";
+export type ActivityType = "idle" | "chatting" | "singing" | "browse" | "game";
 
 export type ActivityPhase = "starting" | "running" | "stopping" | "failed";
 
@@ -78,14 +78,14 @@ export interface ActivityFailure {
 }
 
 /**
- * `chatting` (no target), `singing(song)`, `browse(<site>)`; each with a
+ * `chatting` (no target), `singing(song)`, `browse(<site>)`, `game(<map>)`; each with a
  * phase. `failed` stays until the next request (or `failed_hold_ms`) so everything sees why.
  */
 export type HerActivity =
   | { type: "idle"; since: Timestamp }
   | {
       type: Exclude<ActivityType, "idle">;
-      /** The song id or the site she reads; `null` for `chatting`. */
+      /** The song id, the site she reads or the map she plays; `null` for `chatting`. */
       target: string | null;
       phase: ActivityPhase;
       /** The transition in flight, or the one that failed. */

@@ -34,6 +34,8 @@ export const SCREEN_TOPIC = Events.EconomyScreen.type;
 /** Topics of the stream's chat: a line, and the one she is answering. */
 export const CHAT_TOPIC = Events.LiveChat.type;
 export const CHAT_FOCUS_TOPIC = Events.LiveChatFocus.type;
+/** How the game she plays goes. */
+export const GAME_TOPIC = Events.GameStatus.type;
 /**
  * Topics of a paid danmaku line and of taking them all off the overlay. A line is sent by the
  * module (it must answer one that cannot go out, `danmakuMessage`); the clear goes through here.
@@ -266,6 +268,7 @@ export class Forwarder {
         return [{ type: "chat", id, name, text, via }];
       }
       if (is(Events.LiveChatFocus, event)) return [{ type: "chat_focus", line: event.data.id }];
+      if (is(Events.GameStatus, event)) return [{ type: "game", play: event.data.play }];
       if (event.type === DANMAKU_CLEAR_TOPIC) return [{ type: "danmaku_clear" }];
       if (event.type === Events.AffectChanged.type) return this.#onAffect(event.data as JsonValue);
       return event.type === EMOTION_TOPIC ? this.#onEmotion(event.data as JsonValue) : [];

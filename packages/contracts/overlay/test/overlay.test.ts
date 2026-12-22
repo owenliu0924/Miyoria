@@ -34,6 +34,7 @@ const messages: OverlayMessage[] = [
   { type: "screen", name: "Mia", text: "hi", price: 30 },
   { type: "chat", id: "m1", name: "Mia", text: "hi", via: "voice" },
   { type: "chat_focus", id: "m1" },
+  { type: "game", play: null },
   {
     type: "danmaku",
     id: "01J",

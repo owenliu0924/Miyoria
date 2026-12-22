@@ -5,9 +5,9 @@
 // page and the overlay, so the lines pass behind her, and the chat's glass really blurs the
 // picture under it (a page can only blur what it draws itself).
 //
-// The `sing` layout adds the song video's screen: grey-black glass between songs, and a 1px edge and
-// soft shadow around the video. Its place is `--video-*` in style.css; OBS puts the video there. Its
-// danmaku cross the video, on the overlay.
+// The `sing` and `game` layouts add the screen of the song video or the game: grey-black glass between songs, and a 1px edge and
+// soft shadow around it. Its place is `--video-*` in style.css; OBS puts the video there. The
+// danmaku cross it, on the overlay. `game` keeps the chat, above her.
 import type { OverlayReply } from "@miyoria/contracts/overlay";
 import { ChatPanel } from "./chat-view.js";
 import type { OverlayConfig } from "./config.js";
@@ -40,11 +40,10 @@ export class Backdrop {
     art.src = BACKDROP_URL;
     stage.append(art);
     div("backdrop__shade", stage);
-    if (cfg.layout === "sing") {
-      div("screen", stage);
-      return;
-    }
-    if (cfg.show.has("danmaku")) this.#danmaku = new DanmakuLayer(stage, cfg.danmakuBand, reply);
+    if (cfg.layout !== "default") div("screen", stage);
+    if (cfg.layout === "sing") return;
+    // Over the game the danmaku are on the overlay, like over a song's video.
+    if (cfg.layout === "default" && cfg.show.has("danmaku")) this.#danmaku = new DanmakuLayer(stage, cfg.danmakuBand, reply);
     if (cfg.show.has("chat")) this.#chat = new ChatPanel(stage);
   }
 

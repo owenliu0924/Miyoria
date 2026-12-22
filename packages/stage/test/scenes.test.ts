@@ -173,6 +173,7 @@ describe("scene roles", () => {
       "starting",
       "ending",
       "sing",
+      "game",
       "browse",
       "intermission",
     ]);

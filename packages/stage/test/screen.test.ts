@@ -76,6 +76,29 @@ describe("the chat", () => {
     }
   });
 
+  it("her game's numbers go out, and a page that loads late gets the latest until she stops", () => {
+    const play = {
+      title: "A - B [C]",
+      phase: "playing",
+      stars: 5.8,
+      elapsed_ms: 1000,
+      duration_ms: null,
+      accuracy: null,
+      combo: 3,
+      max_combo: 3,
+      miss: 0,
+    } as const;
+    const f = new Forwarder(false);
+    const [msg] = f.onEvent(ev(Events.GameStatus, { game: "osu", play }));
+    // The nulls inside survive the link.
+    expect(parseCoreMessage(msg)).toStrictEqual({ type: "game", play });
+    const hub = new OverlayHub();
+    hub.game(play);
+    expect(hub.initial().map((t) => JSON.parse(t))).toEqual([{ type: "game", play }]);
+    hub.clearActivity();
+    expect(hub.initial()).toEqual([]);
+  });
+
   it("a page that loads late gets the last lines, not the mark", () => {
     const hub = new OverlayHub();
     for (let i = 0; i < 20; i++) hub.chat({ type: "chat", ...line, id: `m${i}` });

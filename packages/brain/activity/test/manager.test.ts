@@ -430,6 +430,29 @@ describe("activity", () => {
     expect(w.service.snapshot().activity).toMatchObject({ type: "chatting", phase: "running" });
   });
 
+  it("a game shows up while it is played, and starts only with its own tool", async () => {
+    const w = new FakeWorld();
+    const play = {
+      title: "A - B [C]",
+      phase: "playing",
+      stars: 5,
+      elapsed_ms: 0,
+      duration_ms: 90_000,
+      accuracy: null,
+      combo: 0,
+      max_combo: 0,
+      miss: 0,
+    } as const;
+    w.emit(Events.GameStatus, { game: "osu", play });
+    expect(w.service.snapshot().activity).toMatchObject({ type: "game", target: "A - B [C]" });
+    w.emit(Events.GameStatus, { game: "osu", play: null });
+    expect(w.service.snapshot().activity.type).toBe("idle");
+    const start = await w.service.request(
+      w.transition({ type: "start", activity: "game", target: null, goal: null }),
+    );
+    expect(start).toMatchObject({ status: "refused", code: "invalid" });
+  });
+
   it("singing shows up from the song cues", () => {
     const w = new FakeWorld();
     w.emit(Events.SingCue, { state: "started", song: "s1", title: "夜に駆ける" });

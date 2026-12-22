@@ -614,6 +614,22 @@ dirs = ["extensions"]
 # lottery_time = "20:00"
 # lottery_min_buyers = 3      # 至少幾個不同的人買才開獎
 
+# 她打 osu!(預設關;要另外裝 osu-rl 和離線版遊戲,見 docs/OPERATIONS.md「她打 osu!」)。她自己挑圖,
+# 成員也可以傳連結或用講的叫她打;她邊打邊講。只在她在語音或直播時打,遊戲視窗會蓋住那台電腦的螢幕
+# [modules.osu]
+# enabled = true
+# url = "http://127.0.0.1:8780"    # osu-rl 測試模式
+# mirror = "https://osu.direct"    # 找圖的網站
+# permission = "queue.request"     # 誰可以叫她打
+# stars = 5.5                      # 沒指定難度時挑幾星
+# max_stars = 9
+# max_minutes = 6                  # 太難、太長的不打(最多 15 分鐘)
+# max_waiting = 5                  # 最多排幾張;一個人最多幾張是 max_waiting_per_person
+# max_waiting_per_person = 2
+# talk_every_s = 30                # 沒發生什麼時,多久跟她說一次打得怎樣
+# talk_gap_s = 12                  # 同一張圖裡,兩次開口至少隔多久
+# close_after_s = 60               # 沒圖打多久就關掉遊戲視窗(0 = 不關)
+
 [modules.voice]
 consent = "opt-out"        # opt-out:預設收音,可用 /voice consent off 退出;opt-in:同意後才收
 barge_in = "selective"     # 有人插話時:selective(只有這回合要回的人 / 叫她名字 / 對她說實質內容才停,其他人只降音量)| stop(任何人都停)| ignore

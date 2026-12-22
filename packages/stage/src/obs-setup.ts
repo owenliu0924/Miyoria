@@ -4,12 +4,13 @@
 //
 // What it builds (sizes at 1920x1080, scaled to OBS's base resolution):
 //
-// * browser sources for the overlay's backdrop (`?layer=backdrop`, `&layout=sing`) and the overlay
-//   itself (plain and `?layout=sing`);
+// * browser sources for the overlay's backdrop (`?layer=backdrop`, `&layout=sing`, `&layout=game`) and
+//   the overlay itself (plain, `?layout=sing` and `?layout=game`);
 // * `VTube Studio 透明`: a game capture of VTube Studio with transparency (VTube Studio itself
 //   must use a transparent background, which no API can set);
 // * the song video media source inside the frame scene `◇ 影片框`, rounded by an image mask
 //   (`mask-video-rounded.png`, written into `[stage] data_dir`);
+// * the game scene: the same with the game she plays (`game_capture` in `◇ 遊戲框`);
 // * the sing scene: backdrop, the frame at `SING.video`, her model at `SING.model`, the sing
 //   overlay on top. `SING` must match `--pad` / `--video-*` in apps/overlay/src/style.css;
 // * the chat scene: backdrop, her model filling the frame, the overlay.
@@ -50,6 +51,10 @@ export const SOURCES = {
   backdropSing: "Miyoria 背景 · 唱歌",
   overlay: "Miyoria Overlay",
   overlaySing: "Miyoria Overlay · 唱歌",
+  backdropGame: "Miyoria 背景 · 遊戲",
+  overlayGame: "Miyoria Overlay · 遊戲",
+  game: "Miyoria 遊戲畫面",
+  gameFrame: "◇ 遊戲框",
   model: "VTube Studio 透明",
   frame: "◇ 影片框",
 } as const;
@@ -59,6 +64,9 @@ export const MASK_FILTER = "圓角";
 
 /** VTube Studio's window, as OBS's capture sources name it. */
 export const VTS_WINDOW = "VTube Studio:UnityWndClass:VTube Studio.exe";
+
+/** osu!'s window. */
+export const GAME_WINDOW = "osu!:SDL_app:osu!.exe";
 
 /** OBS's item alignment `top | left`: positions are the item's top-left corner. */
 const TOP_LEFT = 5;
@@ -71,7 +79,7 @@ export interface ObsSetupOptions {
   /** Where the mask image goes (absolute). */
   maskPath: string;
   /** Scene of each role (`[modules."stage.link".scenes] roles`). */
-  scenes: { sing: string; chat: string };
+  scenes: { sing: string; chat: string; game: string };
   /** Place the items again even when they exist. */
   relayout: boolean;
 }
@@ -374,6 +382,22 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
     },
     [SOURCES.overlay]: { kind: "browser_source", settings: browser("") },
     [SOURCES.overlaySing]: { kind: "browser_source", settings: browser("?layout=sing") },
+    [SOURCES.backdropGame]: {
+      kind: "browser_source",
+      settings: browser("?layer=backdrop&layout=game"),
+    },
+    [SOURCES.overlayGame]: { kind: "browser_source", settings: browser("?layout=game") },
+    // With its sound: the song is half of it.
+    [SOURCES.game]: {
+      kind: "game_capture",
+      settings: {
+        capture_mode: "window",
+        window: GAME_WINDOW,
+        priority: 2,
+        capture_cursor: false,
+        capture_audio: true,
+      },
+    },
     [SOURCES.model]: {
       kind: "game_capture",
       settings: {
@@ -403,6 +427,8 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
     [SOURCES.backdropSing]: ["url"],
     [SOURCES.overlay]: ["url"],
     [SOURCES.overlaySing]: ["url"],
+    [SOURCES.backdropGame]: ["url"],
+    [SOURCES.overlayGame]: ["url"],
     [SOURCES.model]: ["allow_transparency"],
   };
   for (const [name, fields] of Object.entries(keep)) {
@@ -482,47 +508,54 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
     }
   };
 
-  // ---- the frame scene: the song video, fitted to the frame and rounded by the mask
+  // ---- the frame scenes: a picture fitted to the frame and rounded by the mask
   const radius = Math.round(px(SING.radius) / videoScale);
   steps.push({ op: "write_mask", path: options.maskPath, width: W, height: H, radius });
-  ensureScene(SOURCES.frame);
   const wholeFrame = fitInto({ x: 0, y: 0, width: DESIGN_WIDTH, height: (DESIGN_WIDTH * H) / W });
-  layout(SOURCES.frame, [{ source: options.videoSource, transform: wholeFrame }], []);
-  steps.push({
-    op: "filter",
-    source: SOURCES.frame,
-    name: MASK_FILTER,
-    kind: "mask_filter_v2",
-    settings: { image_path: options.maskPath, type: "mask_alpha_filter.effect", opacity: 1 },
-    exists: (snap.filters[SOURCES.frame] ?? []).includes(MASK_FILTER),
-  });
+  const frame = (scene: string, source: string) => {
+    ensureScene(scene);
+    layout(scene, [{ source, transform: wholeFrame }], []);
+    steps.push({
+      op: "filter",
+      source: scene,
+      name: MASK_FILTER,
+      kind: "mask_filter_v2",
+      settings: { image_path: options.maskPath, type: "mask_alpha_filter.effect", opacity: 1 },
+      exists: (snap.filters[scene] ?? []).includes(MASK_FILTER),
+    });
+  };
+  frame(SOURCES.frame, options.videoSource);
+  frame(SOURCES.gameFrame, SOURCES.game);
 
-  // ---- sing: backdrop, the video, her model, the overlay
-  const sing = options.scenes.sing;
-  ensureScene(sing);
-  layout(
-    sing,
-    [{ source: SOURCES.backdropSing, transform: full }],
-    [
-      {
-        source: SOURCES.frame,
-        transform: {
-          positionX: px(SING.video.x),
-          positionY: px(SING.video.y),
-          scaleX: videoScale,
-          scaleY: videoScale,
-          alignment: TOP_LEFT,
+  // ---- sing and game: backdrop, the framed picture, her model, the overlay
+  const framed = (scene: string, backdrop: string, picture: string, overlay: string) => {
+    ensureScene(scene);
+    layout(
+      scene,
+      [{ source: backdrop, transform: full }],
+      [
+        {
+          source: picture,
+          transform: {
+            positionX: px(SING.video.x),
+            positionY: px(SING.video.y),
+            scaleX: videoScale,
+            scaleY: videoScale,
+            alignment: TOP_LEFT,
+          },
         },
-      },
-      { source: SOURCES.model, transform: fitInto(SING.model) },
-      { source: SOURCES.overlaySing, transform: full },
-    ],
-  );
-  // The plain overlay here would draw everything twice.
-  if ((items.get(sing) ?? []).some((i) => i.source === SOURCES.overlay && i.enabled)) {
-    steps.push({ op: "hide", scene: sing, source: SOURCES.overlay });
-  }
-  hideOtherVts(sing);
+        { source: SOURCES.model, transform: fitInto(SING.model) },
+        { source: overlay, transform: full },
+      ],
+    );
+    // The plain overlay here would draw everything twice.
+    if ((items.get(scene) ?? []).some((i) => i.source === SOURCES.overlay && i.enabled)) {
+      steps.push({ op: "hide", scene, source: SOURCES.overlay });
+    }
+    hideOtherVts(scene);
+  };
+  framed(options.scenes.sing, SOURCES.backdropSing, SOURCES.frame, SOURCES.overlaySing);
+  framed(options.scenes.game, SOURCES.backdropGame, SOURCES.gameFrame, SOURCES.overlayGame);
 
   // ---- chat: backdrop, her model filling the frame, the overlay
   const chat = options.scenes.chat;
@@ -586,7 +619,7 @@ export function roundedMaskPng(width: number, height: number, radius: number): B
 
 /** The obs-websocket requests the setup needs, behind an interface so tests can fake OBS. */
 export interface ObsAdmin {
-  snapshot(frameScene: string): Promise<ObsSnapshot>;
+  snapshot(frameScenes: readonly string[]): Promise<ObsSnapshot>;
   createScene(scene: string): Promise<void>;
   createInput(
     scene: string,
@@ -848,7 +881,7 @@ export async function runObsSetup(
       : { width: where.video.baseWidth, height: where.video.baseHeight };
     let snap: ObsSnapshot | null;
     if (collection === where.currentCollection) {
-      snap = { ...(await admin.snapshot(SOURCES.frame)), base };
+      snap = { ...(await admin.snapshot([SOURCES.frame, SOURCES.gameFrame])), base };
     } else if (createdCollection) {
       snap = { base, scenes: [], inputs: [], items: {}, filters: {} };
     } else {
@@ -865,7 +898,7 @@ export async function runObsSetup(
   }
 
   report.notes.push(...(await applyObsPlace(admin, place, onStep)));
-  report.steps = planObsSetup(await admin.snapshot(SOURCES.frame), run.layout);
+  report.steps = planObsSetup(await admin.snapshot([SOURCES.frame, SOURCES.gameFrame]), run.layout);
   // A new collection starts on OBS's empty default scene: show hers.
   if (createdCollection) report.steps.push({ op: "program", scene: chat });
   await applyObsSetup(admin, report.steps, onStep, hooks.write);
@@ -927,7 +960,7 @@ export class ObsWebSocketAdmin implements ObsAdmin {
     }
   }
 
-  async snapshot(frameScene: string): Promise<ObsSnapshot> {
+  async snapshot(frameScenes: readonly string[]): Promise<ObsSnapshot> {
     const video = await this.#call("GetVideoSettings");
     const sceneList = (await this.#call("GetSceneList")).scenes as Array<Record<string, unknown>>;
     const scenes = sceneList.map((s) => String(s.sceneName ?? "")).filter((s) => s !== "");
@@ -953,7 +986,7 @@ export class ObsWebSocketAdmin implements ObsAdmin {
         .map(({ id, source, enabled }) => ({ id, source, enabled }));
     }
     const filters: ObsSnapshot["filters"] = {};
-    if (scenes.includes(frameScene)) {
+    for (const frameScene of frameScenes.filter((s) => scenes.includes(s))) {
       const r = await this.#call("GetSourceFilterList", { sourceName: frameScene });
       filters[frameScene] = (r.filters as Array<Record<string, unknown>>).map((f) =>
         String(f.filterName ?? ""),

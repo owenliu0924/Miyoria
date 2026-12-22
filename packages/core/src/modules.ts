@@ -44,6 +44,7 @@ import { EmbeddingConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
 import { MarketModule } from "@miyoria/play/market";
+import { OsuModule } from "@miyoria/play/osu";
 import { QueueModule } from "@miyoria/play/queue";
 import * as extHost from "@miyoria/plugin-host/ext-host";
 import { McpModule } from "@miyoria/plugin-host/mcp";
@@ -229,6 +230,8 @@ async function coreModules({
     new CardsModule(),
     // The weekly market: the song priority ticket and the weekly lottery.
     new MarketModule(),
+    // osu! through osu-rl's test mode (opt-in).
+    new OsuModule(),
     new WebModule(),
     // One TOML file per outside API (tools/http/*.toml and extensions' http-tools/), behind the gate.
     new HttpToolsModule({
@@ -316,7 +319,7 @@ export async function runStageNode(
 }
 
 /** Default scene names when `[modules."stage.link".scenes] roles` names none. */
-const DEFAULT_SCENES = { sing: "唱歌", chat: "聊天" } as const;
+const DEFAULT_SCENES = { sing: "唱歌", chat: "聊天", game: "遊戲" } as const;
 
 /** What `setupStageObs` did, and what `[stage.obs]` says now. */
 export interface StageObsSetupResult extends ObsSetupReport {
@@ -362,6 +365,7 @@ export async function setupStageObs(
           scenes: {
             sing: role("sing") ?? DEFAULT_SCENES.sing,
             chat: role("chat") ?? DEFAULT_SCENES.chat,
+            game: role("game") ?? DEFAULT_SCENES.game,
           },
           relayout: options.relayout ?? false,
         },

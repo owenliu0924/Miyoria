@@ -2,7 +2,7 @@
 //
 // Only what really ran is written, so the summary never claims something she did not do
 // (v3 §10.1: "做好了" needs a result): her own capability calls the gate allowed (a search, a
-// program, a song she prepared) and what the activity snapshot shows ran for a while (a song). Calls made for someone else are theirs, not her life, and are left out.
+// program, a song she prepared) and what the activity snapshot shows ran for a while (a song, a game). Calls made for someone else are theirs, not her life, and are left out.
 //
 // One settings row per day of hers (`mind:life:<day>`, the day turning at `[modules.mind]
 // daily_hour`, so 01:00 still belongs to the evening before), the last `life_keep_days` kept.
@@ -261,7 +261,7 @@ export class LifeBook implements LifeLog {
     if (!isJsonObject(payload) || !isJsonObject(payload.activity)) return;
     const a = payload.activity;
     const type = typeof a.type === "string" ? a.type : "idle";
-    const running = a.phase === "running" && type === "singing";
+    const running = a.phase === "running" && (type === "singing" || type === "game");
     const target = typeof a.target === "string" ? a.target : null;
     const prev = this.#running;
     if (prev !== null && (!running || prev.type !== type || prev.target !== target)) {
@@ -269,11 +269,12 @@ export class LifeBook implements LifeLog {
       const ms = this.#now() - prev.since;
       if (ms >= MIN_RUN_MS) {
         this.record({
-          activity: "sing",
-          what: `唱了〈${prev.target ?? "一首歌"}〉`,
+          ...(prev.type === "game"
+            ? { activity: "game", what: cut(`打了 osu!〈${prev.target ?? "一張圖"}〉`, MAX_WHAT) }
+            : { activity: "sing", what: `唱了〈${prev.target ?? "一首歌"}〉` }),
           at: toTimestamp(prev.since),
           minutes: ms / MINUTE_MS,
-          capability: "sing.play",
+          capability: prev.type === "game" ? "osu.play" : "sing.play",
         });
       }
     }

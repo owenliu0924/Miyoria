@@ -479,6 +479,9 @@
           "$ref": "#/$defs/StageLinkChatFocusMessage"
         },
         {
+          "$ref": "#/$defs/StageLinkGameMessage"
+        },
+        {
           "$ref": "#/$defs/StageLinkDanmakuMessage"
         },
         {
@@ -664,6 +667,82 @@
       "required": [
         "type",
         "message"
+      ]
+    },
+    "StageLinkGameMessage": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "game"
+        },
+        "play": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "phase": {
+                  "type": "string",
+                  "enum": [
+                    "loading",
+                    "playing"
+                  ]
+                },
+                "stars": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "elapsed_ms": {
+                  "type": "number"
+                },
+                "duration_ms": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "accuracy": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "combo": {
+                  "type": "number"
+                },
+                "max_combo": {
+                  "type": "number"
+                },
+                "miss": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "title",
+                "phase",
+                "stars",
+                "elapsed_ms",
+                "duration_ms",
+                "accuracy",
+                "combo",
+                "max_combo",
+                "miss"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "play"
       ]
     },
     "StageLinkGazeMessage": {

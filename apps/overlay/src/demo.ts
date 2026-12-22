@@ -174,6 +174,34 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     status("聊天");
   };
 
+  // A play of `layout=game`: a map of two minutes, a combo that breaks now and then.
+  let played = 41;
+  let combo = 212;
+  let miss = 1;
+  let best = 212;
+  const game = (): void => {
+    played = (played + 1) % 128;
+    combo = played % 47 === 0 ? 0 : combo + 5;
+    if (combo === 0) miss += 1;
+    best = Math.max(best, combo);
+    emit({
+      type: "game",
+      play: {
+        title: "Camellia - Exit This Earth's Atomosphere [Evolution]",
+        phase: "playing",
+        stars: 5.82,
+        elapsed_ms: played * 1000,
+        duration_ms: 128_000,
+        accuracy: 0.9912 - miss * 0.002,
+        combo,
+        max_combo: best,
+        miss,
+      },
+    });
+  };
+  game();
+  const playing = setInterval(game, 1000);
+
   // Viewers touching the stream: now and then a little burst around her head, face and body, and
   // one on the plain picture (the demo has no picture; the places are where she stands in `sing`).
   const SPOTS: [x: number, y: number, part: "head" | "face" | "body" | "screen"][] = [
@@ -247,6 +275,7 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     stopped = true;
     clearInterval(levels);
     clearInterval(touches);
+    clearInterval(playing);
     clearInterval(trickle);
     clearInterval(bursts);
     for (const t of timers) clearTimeout(t);

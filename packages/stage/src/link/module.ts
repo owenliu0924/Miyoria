@@ -42,6 +42,7 @@ import {
   danmakuMessage,
   EMOTION_TOPIC,
   Forwarder,
+  GAME_TOPIC,
   GIFT_TOPIC,
   SCREEN_TOPIC,
 } from "./forward.js";
@@ -263,6 +264,7 @@ export class StageLinkModule implements Module {
       SCREEN_TOPIC,
       CHAT_TOPIC,
       CHAT_FOCUS_TOPIC,
+      GAME_TOPIC,
       DANMAKU_TOPIC,
       DANMAKU_CLEAR_TOPIC,
       Events.SingCue.type,

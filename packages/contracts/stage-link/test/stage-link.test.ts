@@ -48,6 +48,7 @@ const coreMessages: CoreMessageIn[] = [
   { type: "screen", name: "Mia", text: "hi", price: 30 },
   { type: "chat", id: "m1", name: "Mia", text: "hi", via: "text" },
   { type: "chat_focus", line: "m1" },
+  { type: "game", play: null },
   {
     type: "danmaku",
     id: "01J",

@@ -13,6 +13,7 @@ import {
   type ScreenCard,
   shownActivity,
 } from "./feed.js";
+import { GameStrip } from "./game-view.js";
 import { emotionColor } from "./emotion.js";
 import { isPresent, present, Swap } from "./motion.js";
 import {
@@ -78,6 +79,8 @@ export class Overlay {
   private readonly touchEls = new Map<number, HTMLElement>();
   /** Paid lines crossing the top of the picture; null when `show=` leaves them out. */
   private readonly danmaku: DanmakuLayer | null;
+  /** The numbers of her game; only in its layout. */
+  private readonly game: GameStrip | null;
   /** The card whose time is running, and its timer. */
   private screenShown: number | null = null;
   private screenTimer: ReturnType<typeof setTimeout> | undefined;
@@ -99,7 +102,9 @@ export class Overlay {
     // Paid lines crossing the top of the picture. Under every plate (the panel, the gift line, the
     // paid message), so those stay readable; a line passes behind them and comes out again. In the
     // chat layout they pass behind her instead, on the backdrop (backdrop.ts).
-    this.danmaku = singing && cfg.show.has("danmaku") ? new DanmakuLayer(main, cfg.danmakuBand, reply) : null;
+    this.danmaku = cfg.layout !== "default" && cfg.show.has("danmaku") ? new DanmakuLayer(main, cfg.danmakuBand, reply) : null;
+
+    this.game = cfg.layout === "game" && cfg.show.has("game") ? new GameStrip(main) : null;
 
     this.subtitle = el("section", "subtitle is-hidden", main);
     this.subtitleClip = el("div", "subtitle__clip", this.subtitle);
@@ -161,9 +166,16 @@ export class Overlay {
       this.danmaku?.clear();
       return;
     }
+    if (action.type === "game") {
+      this.game?.show(action.play);
+      return;
+    }
     if (action.type === "connection") {
       if (action.connected) this.danmaku?.ready();
-      else this.danmaku?.disconnect();
+      else {
+        this.danmaku?.disconnect();
+        this.game?.show(null);
+      }
     }
     const prev = this.state;
     this.state = reduce(prev, action);
@@ -324,7 +336,7 @@ export class Overlay {
     this.activity.show(doing);
     const live = show.has("live") && status?.streaming === true;
     present(this.live, live);
-    present(this.idle, live && !singing && doing === null);
+    present(this.idle, live && this.cfg.layout === "default" && doing === null);
 
     const gift = singing && show.has("gifts") ? this.state.gift : null;
     if (gift !== null) this.giftText.text(gift, !isPresent(this.gift));

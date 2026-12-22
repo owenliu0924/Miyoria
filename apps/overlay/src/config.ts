@@ -14,6 +14,7 @@ export const SECTIONS = [
   "screen",
   "touches",
   "danmaku",
+  "game",
 ] as const;
 export type Section = (typeof SECTIONS)[number];
 
@@ -21,8 +22,11 @@ export type Section = (typeof SECTIONS)[number];
 export const LAYERS = ["overlay", "backdrop"] as const;
 export type Layer = (typeof LAYERS)[number];
 
-/** Scene layouts: `sing` frames the song video top left and leaves the bottom right to her. */
-export const LAYOUTS = ["default", "sing"] as const;
+/**
+ * Scene layouts: `sing` frames the song video top left and leaves the bottom right to her; `game`
+ * has the game there, how it goes under it and the chat above her.
+ */
+export const LAYOUTS = ["default", "sing", "game"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export interface OverlayConfig {

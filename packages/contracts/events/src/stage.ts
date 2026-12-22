@@ -159,6 +159,42 @@ export const StageDanmaku = defineEvent({
 });
 
 /** Every stage and live type. */
+/** Longest title in `game.status`, in characters. */
+export const GAME_TITLE_MAX = 80;
+
+/** How the game she is playing goes. */
+export const GamePlaySchema = z
+  .object({
+    /** The map (from a map mirror: untrusted). */
+    title: z.string().min(1).max(GAME_TITLE_MAX),
+    /** `loading`: the game or the map is on its way. */
+    phase: z.enum(["loading", "playing"]),
+    stars: z.number().nonnegative().nullable(),
+    elapsed_ms: z.number().nonnegative(),
+    duration_ms: z.number().positive().nullable(),
+    /** 0..1; `null` before the first hit. */
+    accuracy: z.number().min(0).max(1).nullable(),
+    combo: z.number().int().nonnegative(),
+    max_combo: z.number().int().nonnegative(),
+    miss: z.number().int().nonnegative(),
+  })
+  .meta({ id: "EventsGamePlay" });
+export type GamePlayData = z.output<typeof GamePlaySchema>;
+
+/** The game she plays, about once a second while she does: `game.status`. `play` `null`: she stopped. */
+export const GameStatusSchema = z
+  .object({ game: z.enum(["osu"]), play: GamePlaySchema.nullable() })
+  .meta({ id: "EventsGameStatus" });
+export type GameStatusData = z.output<typeof GameStatusSchema>;
+
+export const GameStatus = defineEvent({
+  type: "game.status",
+  v: 1,
+  data: GameStatusSchema,
+  scope: "public",
+  tier: "ambient",
+});
+
 export const STAGE_EVENTS = [
   StageStatus,
   StageError,
@@ -166,5 +202,6 @@ export const STAGE_EVENTS = [
   LiveTouch,
   LiveChat,
   LiveChatFocus,
+  GameStatus,
   StageDanmaku,
 ] as const;
