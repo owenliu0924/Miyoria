@@ -6,6 +6,7 @@ export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
   chatting: "聊天",
   singing: "唱歌",
   browse: "逛網站",
+  game: "打遊戲",
 };
 
 export const PHASE_LABEL: Record<ActivityPhase, string> = {
