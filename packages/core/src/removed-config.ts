@@ -77,20 +77,9 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
     "reasoning_first_token_timeout_ms",
     "fallback_gap_ms",
   ].map((key) => `modules.agent.mainline.${key}`),
-  ...[
-    "max_running",
-    "max_queued",
-    "max_steps",
-    "calls_per_step",
-    "max_minutes",
-    "max_tokens",
-    "tools",
-    "tool_timeout_ms",
-    "tool_result_chars",
-    "transcript_chars",
-    "initiative",
-    "initiative_steps",
-  ].map((key) => `modules.agent.work.${key}`),
+  // [modules.agent.work]: the work lane (first the tasks she started in it, then the steps the game
+  // director drove there; removed 2026-12). Her long tasks are the sub-agents' (`delegate`).
+  "modules.agent.work",
   ...["tool_text_reask", "promise_commit", "claims", "prohibition_write"].map(
     (key) => `modules.agent.corrections.${key}`,
   ),

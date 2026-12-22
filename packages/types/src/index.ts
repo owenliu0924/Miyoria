@@ -1000,24 +1000,6 @@ export {
   wishGrams,
   wishHolder,
 } from "./wish.js";
-export {
-  type DrivenStep,
-  type DrivenWork,
-  type DrivenWorkSpec,
-  WORK_ENDS,
-  WORK_LIST,
-  WORK_OWNER,
-  WORK_PURPOSE,
-  WORK_START,
-  WORK_STEER,
-  type WorkEnd,
-  WorkEndedError,
-  type WorkLane,
-  WorkLaneKey,
-  type WorkMessage,
-  type WorkState,
-  type WorkTaskView,
-} from "./worklane.js";
 
 // ---- v5 phase 4: the heart as its readers see it ------------------------------------------------
 

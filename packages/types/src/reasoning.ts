@@ -28,7 +28,7 @@ export const REASONING_PURPOSES = [
   "review",
   /** Conversation folding, memory curation. */
   "summarizer",
-  /** A task of the work lane: many steps with tools, off the Floor (v4 §4.3, §4.4). */
+  /** A sub-agent job (`delegate`): many steps with tools, off the Floor. */
   "work",
 ] as const;
 
@@ -42,7 +42,7 @@ export const DEFAULT_REASONING: Readonly<Record<ReasoningPurpose, ReasoningLevel
   reflect: "high",
   review: "medium",
   summarizer: "off",
-  // §4.3: the same model, thinking hard; §4.4 puts the work lane at medium to high.
+  // v4 §4.3: the same model, thinking hard; §4.4 puts long work at medium to high.
   work: "high",
 };
 

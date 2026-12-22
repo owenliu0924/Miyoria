@@ -1,5 +1,4 @@
 import { actuatorsFor } from "@miyoria/gate/actions";
-import { LlmRouterKey } from "@miyoria/llm/llm";
 import { ToolRegistry, ToolRegistryKey } from "@miyoria/llm/tools";
 import {
   defineManifest,
@@ -18,7 +17,6 @@ import {
   SelfStateKey,
   TurnFocusViewKey,
   TurnSilencerKey,
-  WorkLaneKey,
 } from "@miyoria/types";
 
 import { activenessCapability } from "./actions.js";
@@ -40,7 +38,6 @@ import { Agent, type TextRunner, type TextRunnerFactory } from "./runtime.js";
 import { DropNoteTool, KeepNoteTool, ReactTool } from "./tools.js";
 import { TimeoutError, timeout } from "./util.js";
 import type { FetchLike } from "./vision.js";
-import { WorkLaneService } from "./worklane/lane.js";
 
 /** Loading persisted settings must not hold up startup for long. */
 const SETTINGS_LOAD_TIMEOUT_MS = 5_000;
@@ -60,8 +57,8 @@ const SETTINGS_LOAD_TIMEOUT_MS = 5_000;
  * `drop_note` tools are registered while running, and the capability `channel.activeness` (her
  * talkativeness here for a while, offered as the `channel_activeness` tool) in the actuator
  * registry. Provides `TurnFocusViewKey` (whom each turn in flight answers, for voice barge-in),
- * `SavedPromptsKey` (the prompt archive the panel reads), `TurnSilencerKey` (the emergency stop),
- * `PromiseBookKey` (her commitments, which the memory's segment pass records) and, with `[modules.agent.work] enabled`, `WorkLaneKey`: tasks an owner drives step by step.
+ * `SavedPromptsKey` (the prompt archive the panel reads), `TurnSilencerKey` (the emergency stop) and
+ * `PromiseBookKey` (her commitments, which the memory's segment pass records).
  */
 export class AgentModule implements Module {
   static readonly ID = "agent";
@@ -88,7 +85,6 @@ export class AgentModule implements Module {
   readonly #commands = new AgentCommands();
   #unregister: (() => void)[] = [];
   #agent: Agent | null = null;
-  #lane: WorkLaneService | null = null;
   #textRunners: TextRunnerFactory | null = null;
   #textRunner: TextRunner | null = null;
 
@@ -198,7 +194,6 @@ export class AgentModule implements Module {
     ctx.provide(TurnFocusViewKey, agent.focusBoard);
     ctx.provide(SavedPromptsKey, agent.prompts);
     this.#agent = agent;
-    if (config.work.enabled) this.#startLane(ctx);
     ctx.provide(MouthKey, agent.mainline);
     // Her promises from conversation are recorded by the memory's segment pass.
     ctx.provide(PromiseBookKey, agent.mainline.commitments);
@@ -212,35 +207,9 @@ export class AgentModule implements Module {
     ctx.spawn("events", () => agent.run(events));
   }
 
-  /**
-   * The work lane (v4 §4.3), provided as `WorkLaneKey`: an owner drives its tasks there step by
-   * step and keeps what it learned in it. Her own long tasks are the new runner's
-   * sub-agent jobs (`delegate`).
-   */
-  #startLane(ctx: ModuleContext): void {
-    const persona = this.#persona;
-    const lane = new WorkLaneService({
-      config: ctx.config(AgentConfigSchema).work,
-      now: () => ctx.clock.now(),
-      router: () => ctx.services.get(LlmRouterKey) ?? null,
-      publish: ctx.publisher,
-      store: () => ctx.services.get(SettingsStoreKey) ?? null,
-      profile: () => persona.read((p) => p.id),
-      log: ctx.log,
-    });
-    this.#lane = lane;
-    ctx.provide(WorkLaneKey, lane);
-    ctx.spawn("work-recover", async () => {
-      const n = await lane.recover();
-      if (n > 0) ctx.log.info({ count: n }, "work tasks a restart cut were ended");
-    });
-  }
-
   async stop(): Promise<void> {
     this.#textRunner?.stop();
     this.#textRunner = null;
-    this.#lane?.close();
-    this.#lane = null;
     this.#commands.uninstall();
     this.#agent?.mainline.stop();
     this.#agent = null;

@@ -1,8 +1,7 @@
 // The sub-agent jobs on today's services (the engine is `Delegator` in `@miyoria/brain/self`).
 //
 // Her tools. `delegate` (core), `delegate_list`, `delegate_cancel` and `delegate_read` are
-// registered for the new runner only. They replace the old work lane's `work_start`, `work_list`
-// and `work_steer`; the lane itself stays only for tasks an owner drives step by step.
+// registered for the new runner only.
 //
 // Results. A job that ends wakes the place that started it as a `result`, with the job's id,
 // kind, goal, who asked and summary as the data of the wake (the runner frames it). A job a
@@ -12,12 +11,12 @@
 // Progress. Her prompt has the section 「進行中的工作」 (`JobsPrompt`): the jobs of the place she
 // answers, with their plans.
 //
-// Events. A job publishes the work lane's task events under the owner `delegate`
+// Events. A job publishes task events under the owner `delegate`
 // (`delegate.task.started|progress|done|failed`), so the fact layer and the panel's task list show
 // it like any task; its transcript is the session `delegate:<id>`.
 //
 // Keeping. Jobs and the reflection's day are rows of the settings store (`delegate:job:<id>`,
-// `delegate:day:reflect`), the store the work lane keeps its task rows in.
+// `delegate:day:reflect`).
 //
 // Money. A job is charged to whoever asked (their AI quota, `quota.ts`), never to the owner's cap;
 // one she started herself to nobody.
@@ -160,7 +159,7 @@ function failureCode(job: JobRow): TaskFailureCode {
   return "internal";
 }
 
-/** The work lane's task event for a job event (the shapes are the lane's own). */
+/** The task event for a job event. */
 export function taskEventOf(event: DelegateEvent, now: number): TaskEvent {
   const { job } = event;
   const at = toTimestamp(now);

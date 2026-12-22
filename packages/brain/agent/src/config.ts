@@ -400,23 +400,6 @@ export const MainLineConfigSchema = z.object({
 });
 export type MainLineConfig = z.output<typeof MainLineConfigSchema>;
 
-/**
- * `[modules.agent.work]`: the work lane (docs/archive/design/v4-plan.md §4.3), cut down to tasks an owner
- * drives step by step (`WorkLane.open`). Her own long tasks are the sub-agents' (`delegate`).
- */
-export const WorkConfigSchema = z.object({
-  enabled: z.boolean().default(true),
-  /** Tokens all tasks together may spend in a day (UTC), every owner's steps together. */
-  daily_tokens: z.number().int().positive().default(600_000),
-  /** Her conclusion, as the main line is told it. */
-  result_chars: z.number().int().positive().default(1200),
-  /** Lines of "what it did" the main line is told. */
-  did_lines: z.number().int().positive().default(6),
-  /** Ended tasks kept for `work_list` and the panel. */
-  keep_ended: z.number().int().nonnegative().default(20),
-});
-export type WorkConfig = z.output<typeof WorkConfigSchema>;
-
 /** What one job of a kind may use when the config says nothing (`DelegateKindSchema`). */
 interface KindDefaults {
   rounds: number;
@@ -719,8 +702,6 @@ export const AgentConfigSchema = z
     typing_refresh_ms: z.number().int().nonnegative().default(8000),
     /** The main line. */
     mainline: MainLineConfigSchema.prefault({}),
-    /** The work lane (v4 §4.3). */
-    work: WorkConfigSchema.prefault({}),
     /** The sub-agents. */
     delegate: DelegateConfigSchema.prefault({}),
     /** Each person's AI quota. */

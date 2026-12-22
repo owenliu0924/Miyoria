@@ -802,15 +802,6 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # commitment_sweep_ms = 5000     # 多久找一次逾期的承諾
 # ms_per_char = 180              # 講一個字要多久(被打斷時推算她講到哪)
 
-# 工作線(v4 §4.3):每個任務的紀錄和每天的 token 額度;
-# 她自己好幾步的事交給小幫手(下面的 delegate)。下面都是預設值
-# [modules.agent.work]
-# enabled = true
-# daily_tokens = 600000          # 所有任務一天(UTC)加起來最多花多少 token;用完就不再啟動
-# result_chars = 1200            # 她的結論,主線被告知的字數
-# did_lines = 6                  # 「做了什麼」告訴主線幾行
-# keep_ended = 20                # 結束的任務留幾個給 work_list 和面板
-
 # 小幫手:她用 delegate 交代出去的工作。worker 什麼都能做(上網、工作區的檔案、筆記本、沙箱開著時跑程式,
 # 會先寫計畫);research 只上網查;curator 只整理筆記本。語音頻道裡也可以交代,結果回到她還在的那個語音頻道。
 # 小幫手不會講話、不私訊、不花魚幣、不在 Discord 上做事;結果回到交代的那個地方叫她,有人在等的她一定要交代。
