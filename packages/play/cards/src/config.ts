@@ -13,7 +13,7 @@ const weight = () => z.number().nonnegative();
 /**
  * ```toml
  * [modules.cards]
- * draw_price = 15
+ * draw_price = 40
  * draw_daily_cap = 0
  * star_weights = { s3 = 75, s4 = 20, s5 = 5 }
  * pictures_dir = "data/cards/pictures"
@@ -50,7 +50,7 @@ export const CardsConfigSchema = z
       .number()
       .int()
       .nonnegative()
-      .default(15)
+      .default(40)
       .meta(setting({ kind: "coins", label: "抽一次的價格", group: "draw" })),
     /** Draws one person has per local day; 0: as many as they can pay for. */
     draw_daily_cap: z

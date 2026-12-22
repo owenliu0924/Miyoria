@@ -34,7 +34,7 @@ export function pictureService(
   config: Parameters<typeof cardsConfig>[0] = {},
 ): PictureService {
   return new PictureService(store, {
-    config: cardsConfig(config),
+    config: cardsConfig({ draw_price: 15, ...config }),
     clock: { now: () => Date.now() },
     files: new PictureFiles(dir),
     wallet,

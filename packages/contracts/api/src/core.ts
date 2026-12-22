@@ -248,7 +248,7 @@ export type LlmKeyAttempt = z.output<typeof LlmKeyAttemptSchema>;
 const BreakerFields = {
   /**
    * `cooling`: skipped after failures in a row; `bad`: the provider refused it (401 / 403);
-   * `disabled`: a panel key taken out of the rotation.
+   * `disabled`: taken out of the rotation in the panel.
    */
   state: z.enum(["ok", "cooling", "bad", "disabled"]),
   /** Skipped until then; `null` when it is not (or its probe is due). */

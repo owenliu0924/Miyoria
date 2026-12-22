@@ -156,17 +156,17 @@ function KeyTable({ p, onDelete }: { p: LlmProviderKeyList; onDelete: (k: LlmKey
                   <FlaskConical />
                   測試
                 </DropdownMenuItem>
+                {p.editable && (
+                  <DropdownMenuItem onSelect={() => toggle(k)}>
+                    {k.state === "disabled" ? <Play /> : <Pause />}
+                    {k.state === "disabled" ? "啟用" : "停用"}
+                  </DropdownMenuItem>
+                )}
                 {k.source === "panel" && p.editable && (
-                  <>
-                    <DropdownMenuItem onSelect={() => toggle(k)}>
-                      {k.state === "disabled" ? <Play /> : <Pause />}
-                      {k.state === "disabled" ? "啟用" : "停用"}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem variant="destructive" onSelect={() => onDelete(k)}>
-                      <Trash2 />
-                      刪除
-                    </DropdownMenuItem>
-                  </>
+                  <DropdownMenuItem variant="destructive" onSelect={() => onDelete(k)}>
+                    <Trash2 />
+                    刪除
+                  </DropdownMenuItem>
                 )}
               </RowActions>
             </TableCell>
@@ -178,7 +178,7 @@ function KeyTable({ p, onDelete }: { p: LlmProviderKeyList; onDelete: (k: LlmKey
 }
 
 /**
- * Each provider's API keys: the config file's (read-only) and the ones added here, with what the
+ * Each provider's API keys: the config file's (which can only be turned off here) and the ones added here, with what the
  * breaker knows of each. Adding, disabling and deleting take effect at the next request.
  */
 export function ProviderKeysCard() {

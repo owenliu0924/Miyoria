@@ -1,8 +1,9 @@
 // API keys added in the admin panel, on top of the config file's (`api_key` / `api_keys`, which
-// the panel only shows). They are kept in the store's plugin state (plugin `llm`, key
+// the panel can turn off and on but not change or delete). They are kept in the store's plugin state (plugin `llm`, key
 // `provider_keys`): one small JSON value, in no data category, so neither the data export nor a
 // wipe or reset touches it. Stored as they are, like `.env` keeps them: the repo has no at-rest
-// encryption.
+// encryption. A key of the config file that is off is remembered by its hash: it stays off when the
+// file lists its keys in another order, and one put there in its place is on.
 //
 // A key's value is write-only: it goes in once (`add`) and out only to the provider. Nothing this
 // file returns, logs or throws carries it; a key is named by its position in the provider's
@@ -11,7 +12,7 @@
 // A change takes effect at once: the router's pool for that provider is rebuilt in place
 // (`LlmRouter.setProviderKeys`), keys that stay keeping what the breaker knows about them.
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import { type Clock, type JsonValue, systemClock, toTimestamp } from "@miyoria/types";
 import { cleanMessage, configKeyIds, KEYLESS_SLOT, type KeyState } from "./keys.js";
@@ -49,6 +50,13 @@ interface StoredKey {
   disabled: boolean;
   created_at: string;
   created_by: string;
+}
+
+/** A key of the config file that was turned off in the panel. */
+interface ConfigOff {
+  provider: string;
+  /** `hashOf` its value. */
+  hash: string;
 }
 
 export type KeySource = "config" | "panel";
@@ -128,6 +136,8 @@ export interface KeyRef {
   source: KeySource;
 }
 
+const hashOf = (value: string) => createHash("sha256").update(value.trim()).digest("hex");
+
 const hintOf = (value: string) => (value.length >= HINT_MIN_LENGTH ? `…${value.slice(-4)}` : null);
 
 /** Why `value` is no key, or `null`. Never echoes it. */
@@ -163,6 +173,16 @@ function parseStored(raw: JsonValue | undefined): StoredKey[] {
   });
 }
 
+function parseConfigOff(raw: JsonValue | undefined): ConfigOff[] {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return [];
+  const off = (raw as { config_off?: unknown }).config_off;
+  if (!Array.isArray(off)) return [];
+  return off.flatMap((o): ConfigOff[] => {
+    const { provider, hash } = (o ?? {}) as Record<string, unknown>;
+    return typeof provider === "string" && typeof hash === "string" ? [{ provider, hash }] : [];
+  });
+}
+
 /** The panel's keys of every provider, and what the router sends with. */
 export class LlmKeys {
   readonly #router: LlmRouter;
@@ -170,6 +190,7 @@ export class LlmKeys {
   readonly #store: KeyStateStore | null;
   readonly #clock: Clock;
   #keys: StoredKey[];
+  #configOff: ConfigOff[];
 
   /** `config`: each provider's keys from the config file, in order (`usableKeys`). */
   constructor(
@@ -182,15 +203,21 @@ export class LlmKeys {
     this.#config = config;
     this.#store = store;
     this.#clock = clock;
-    this.#keys = store ? parseStored(store.get(PANEL_KEYS_PLUGIN, PANEL_KEYS_STATE)?.value) : [];
+    const stored = store?.get(PANEL_KEYS_PLUGIN, PANEL_KEYS_STATE)?.value;
+    this.#keys = parseStored(stored);
+    this.#configOff = parseConfigOff(stored);
   }
 
-  /** Puts the stored keys into rotation (once, at start). Returns how many are in use. */
+  /**
+   * Puts the stored keys into rotation and takes the config file's that are off out of it (once, at
+   * start). Returns how many of the stored ones are in use.
+   */
   load(): number {
     let used = 0;
     for (const provider of this.#router.providerNames()) {
       const mine = this.#keys.filter((k) => k.provider === provider && !k.disabled);
-      if (mine.length === 0 || !this.#router.takesKeys(provider)) continue;
+      const same = mine.length === 0 && !this.#configOff.some((o) => o.provider === provider);
+      if (same || !this.#router.takesKeys(provider)) continue;
       try {
         this.#apply(provider);
         used += mine.length;
@@ -205,11 +232,19 @@ export class LlmKeys {
     return this.#config.get(provider) ?? [];
   }
 
-  /** The rotation of `provider`: the config file's keys, then the enabled panel keys. */
+  #isOff(provider: string, value: string): boolean {
+    if (!this.#configOff.some((o) => o.provider === provider)) return false;
+    const hash = hashOf(value);
+    return this.#configOff.some((o) => o.provider === provider && o.hash === hash);
+  }
+
+  /** The rotation of `provider`: the config file's keys, then the panel's, of both those that are on. */
   #rotation(provider: string): { id: string; value: string }[] {
     const ids = configKeyIds(this.#configOf(provider).length);
     return [
-      ...this.#configOf(provider).map((value, i) => ({ id: ids[i] as string, value })),
+      ...this.#configOf(provider)
+        .map((value, i) => ({ id: ids[i] as string, value }))
+        .filter((k) => !this.#isOff(provider, k.value)),
       ...this.#keys
         .filter((k) => k.provider === provider && !k.disabled)
         .map((k) => ({ id: `panel:${k.id}`, value: k.value })),
@@ -250,7 +285,10 @@ export class LlmKeys {
 
   #save(): void {
     if (!this.#store) throw new KeyManageError("unavailable", "沒有資料庫,不能存金鑰");
-    const value = { keys: this.#keys.map((k) => ({ ...k })) } as unknown as JsonValue;
+    const value = {
+      keys: this.#keys.map((k) => ({ ...k })),
+      config_off: this.#configOff.map((o) => ({ ...o })),
+    } as unknown as JsonValue;
     this.#store.set(PANEL_KEYS_PLUGIN, PANEL_KEYS_STATE, value, 1);
   }
 
@@ -273,7 +311,7 @@ export class LlmKeys {
     const key = this.#keys.find((k) => k.provider === provider && k.id === raw);
     if (!key) {
       if (id.startsWith("config:")) {
-        throw new KeyManageError("invalid", "設定檔裡的金鑰只能在設定檔改");
+        throw new KeyManageError("invalid", "設定檔裡的金鑰只能在設定檔刪除");
       }
       throw new KeyManageError("not_found", "沒有這把金鑰");
     }
@@ -376,7 +414,9 @@ export class LlmKeys {
     const rotation = this.#rotation(provider);
     const inConfig = this.#configOf(provider).findIndex((k) => k.trim() === key);
     if (inConfig >= 0) {
-      throw new KeyManageError("duplicate", `這把金鑰已經在設定檔裡了(#${inConfig + 1})`);
+      const at = rotation.findIndex((k) => k.id === `config:${inConfig + 1}`);
+      const where = at >= 0 ? `#${at + 1}` : "停用中";
+      throw new KeyManageError("duplicate", `這把金鑰已經在設定檔裡了(${where})`);
     }
     const twin = this.#keys.find((k) => k.provider === provider && k.value === key);
     if (twin) {
@@ -414,9 +454,10 @@ export class LlmKeys {
     return row;
   }
 
-  /** Takes a panel key out of the rotation (`disabled`) or puts it back at its place. */
+  /** Takes a key out of the rotation (`disabled`) or puts it back at its place. */
   setDisabled(provider: string, id: string, disabled: boolean): KeyRow {
     this.#requireEditable(provider);
+    if (id.startsWith("config:")) return this.#setConfigDisabled(provider, id, disabled);
     const key = this.#panelKey(provider, id);
     if (key.disabled !== disabled) {
       const before = this.#keys;
@@ -434,6 +475,37 @@ export class LlmKeys {
       );
     }
     return this.#rowOf(this.#panelKey(provider, id));
+  }
+
+  /** The config file's key `id` of `provider`. */
+  #configKey(provider: string, id: string): string {
+    const n = Number(id.slice("config:".length));
+    const value = Number.isInteger(n) ? this.#configOf(provider)[n - 1] : undefined;
+    if (value === undefined) throw new KeyManageError("not_found", "沒有這把金鑰");
+    return value;
+  }
+
+  #setConfigDisabled(provider: string, id: string, disabled: boolean): KeyRow {
+    const value = this.#configKey(provider, id);
+    if (this.#isOff(provider, value) !== disabled) {
+      const hash = hashOf(value);
+      const before = this.#configOff;
+      this.#configOff = disabled
+        ? [...before, { provider, hash }]
+        : before.filter((o) => o.provider !== provider || o.hash !== hash);
+      try {
+        this.#save();
+        this.#apply(provider);
+      } catch (error) {
+        this.#configOff = before;
+        throw error;
+      }
+      log.info(
+        { provider, id },
+        disabled ? "API key of the config disabled" : "API key of the config enabled",
+      );
+    }
+    return this.#row(provider, id, value, {});
   }
 
   /** Deletes a panel key; what it was, for the audit entry. */
@@ -462,10 +534,7 @@ export class LlmKeys {
     this.#requireProvider(provider);
     let value: string;
     if (id.startsWith("config:")) {
-      const n = Number(id.slice("config:".length));
-      const v = Number.isInteger(n) ? this.#configOf(provider)[n - 1] : undefined;
-      if (v === undefined) throw new KeyManageError("not_found", "沒有這把金鑰");
-      value = v;
+      value = this.#configKey(provider, id);
     } else {
       value = this.#panelKey(provider, id).value;
     }
