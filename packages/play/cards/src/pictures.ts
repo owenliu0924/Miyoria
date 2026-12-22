@@ -2,7 +2,7 @@
 // collection, exchanging spare copies, the pictures the owner approves, and having a five-star
 // picture drawn.
 //
-// A draw costs `draw_price`, at most `draw_daily_cap` a day (her local day). One person's draws run
+// A draw costs `draw_price`, at most `draw_daily_cap` a day (her local day; 0: no limit). One person's draws run
 // one at a time: the coins are taken through the wallet port, keyed by the copy's serial, which is
 // kept under the request's key before that (`cards_pending`); then the store draws and writes the
 // copy in one transaction. When nothing can be written the coins go back, and what a stop left in
@@ -106,9 +106,10 @@ export interface PictureCollection {
   /** Whether anything can be drawn: there is an approved three-star picture. */
   open: boolean;
   price: number;
-  per_day: number;
-  /** Draws left today. */
-  left: number;
+  /** `null`: no limit. */
+  per_day: number | null;
+  /** Draws left today; `null`: no limit. */
+  left: number | null;
   /** The draws until four stars or more are certain; `null`: no four-star picture can come now. */
   to4: number | null;
   to5: number;
@@ -123,7 +124,7 @@ export interface PictureCollection {
 export interface PictureOdds {
   open: boolean;
   price: number;
-  per_day: number;
+  per_day: number | null;
   /** One draw without a guarantee. */
   stars: StarOdds[];
   /** Within `within` draws one is like this; `null`: no four-star picture can come now. */
@@ -191,10 +192,15 @@ export class PictureService {
 
   // ---- what there is --------------------------------------------------------------------------
 
-  /** The draws `person` has left today. */
-  left(person: PersonId): number {
-    const { config } = this.#o;
-    return Math.max(config.draw_daily_cap - this.#pictures.drawnSince(person, this.#today()), 0);
+  /** Draws a day; `null`: no limit. */
+  get #cap(): number | null {
+    return this.#o.config.draw_daily_cap || null;
+  }
+
+  /** The draws `person` has left today; `null`: no limit. */
+  left(person: PersonId): number | null {
+    const cap = this.#cap;
+    return cap && Math.max(cap - this.#pictures.drawnSince(person, this.#today()), 0);
   }
 
   #today(): number {
@@ -217,8 +223,8 @@ export class PictureService {
     return {
       open: pool.some((p) => p.stars === 3),
       price: config.draw_price,
-      per_day: config.draw_daily_cap,
-      left: person === null ? config.draw_daily_cap : this.left(person),
+      per_day: this.#cap,
+      left: person === null ? this.#cap : this.left(person),
       to4: pool.some((p) => p.stars === 4) ? drawsLeft(config.guarantee4, luck.since4) : null,
       to5: drawsLeft(config.guarantee5, luck.since5),
       pictures: [...owned.values()],
@@ -243,7 +249,7 @@ export class PictureService {
     return {
       open: pool.some((p) => p.stars === 3),
       price: config.draw_price,
-      per_day: config.draw_daily_cap,
+      per_day: this.#cap,
       stars: starOdds(starChances(rules, has4, plain)),
       guarantee4: has4
         ? {
@@ -304,7 +310,7 @@ export class PictureService {
         rules: starRules(config),
         random: this.#random,
         now: clock.now(),
-        cap: { max: config.draw_daily_cap, since: this.#today() },
+        cap: { max: this.#cap, since: this.#today() },
       }),
     );
     if (drawn.ok) this.#tell(this.#o.onDrawn, drawn.copy);

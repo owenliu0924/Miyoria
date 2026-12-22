@@ -24,8 +24,8 @@ export function picturesDemo() {
   let mine: MemberPictures = {
     open: true,
     price: 15,
-    per_day: 5,
-    left: 4,
+    per_day: null,
+    left: null,
     to4: 6,
     to5: 21,
     balance: 240,
@@ -44,7 +44,7 @@ export function picturesDemo() {
   const odds: PictureOdds = {
     open: true,
     price: 15,
-    per_day: 5,
+    per_day: null,
     stars: [
       { stars: 3, percent: 75, shown: "75.00" },
       { stars: 4, percent: 20, shown: "20.00" },
@@ -60,9 +60,8 @@ export function picturesDemo() {
     if (path === "/api/public/pictures/odds") return { body: odds };
     if (path === "/api/member/pictures") return { body: mine };
     if (path === "/api/member/pictures/draw") {
-      if (mine.left === 0) return { status: 429, body: { error: "今天抽完了,明天再來" } };
       give(SNOWMAN);
-      mine = { ...mine, left: mine.left - 1, balance: (mine.balance ?? 0) - mine.price };
+      mine = { ...mine, balance: (mine.balance ?? 0) - mine.price };
       return { body: { serial: "MYR-DEMO-0000-0002", stars: 3, picture: SNOWMAN, charged: mine.price, balance: mine.balance } satisfies DrawnPicture };
     }
     if (path === "/api/member/pictures/exchange") {

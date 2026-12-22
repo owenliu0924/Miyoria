@@ -125,7 +125,7 @@ export function Gallery() {
           收藏
           {m && total ? (
             <span className="ml-2 text-xs font-normal text-muted-foreground tabular-nums">
-              {m.pictures.length} / {total}
+              集到 {m.pictures.length} 張,現在共有 {total} 張,她會繼續畫
             </span>
           ) : null}
         </CardTitle>
