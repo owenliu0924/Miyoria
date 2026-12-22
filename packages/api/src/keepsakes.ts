@@ -44,15 +44,18 @@ export class KeepsakeService implements Keepsakes {
 
   async pictures(account: AccountRef): Promise<KeepsakePictures> {
     const pictures = this.state.optional(PictureCardsKey);
-    if (!pictures)
-      return { open: false, price: 0, per_day: 0, left: 0, balance: null, latest: null };
+    if (!pictures) {
+      const none = { open: false, paused: false, price: 0, per_day: 0, left: 0 };
+      return { ...none, balance: null, latest: null };
+    }
     const who = await loadMemberOf(this.state, account);
     const given = await keepsakeFor(this.state, who, nameOf(who, account), null);
     const person = who.person?.id ?? null;
-    const { open, price, per_day, left } = pictures.view(person);
+    const { open, paused, price, per_day, left } = pictures.view(person);
     const newest = person === null ? undefined : pictures.copies(person).find(isCard);
     return {
       open,
+      paused,
       price,
       per_day,
       left,

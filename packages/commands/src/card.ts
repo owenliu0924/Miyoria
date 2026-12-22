@@ -46,6 +46,8 @@ const CARD_NODE = "me.card";
 const ROUTES = { draw: "card:draw", odds: "card:odds" } as const;
 
 const UNAVAILABLE = "這個功能現在不能用。";
+/** The same words as the page and a refused draw. */
+const PAUSED = "抽卡暫停中,之後會再開";
 const PRICE_CHANGED = "價格剛剛改了，這次沒有抽。";
 
 /** What a draw button carries: the price it shows, and the key of its draw. */
@@ -85,11 +87,12 @@ function keepsakeText(card: KeepsakeCard, coin: string, her: string): CardBlock[
   ];
 }
 
-/** A picture card in words: its stars, title, number and day, or that she is drawing it now. */
-function pictureText(card: KeepsakePicture, her: string): CardBlock[] {
+/** A picture card in words: its stars, title, number and day, or that she is drawing it now (`paused`: later). */
+function pictureText(card: KeepsakePicture, her: string, paused: boolean): CardBlock[] {
   const stars = "★".repeat(card.stars);
   if (card.picture === null) {
-    return [{ type: "text", text: `${stars}\n${her}正在畫，這張只有你有。畫好了會在這裡說一聲。` }];
+    const when = paused ? `等${her}能畫的時候就會畫` : `${her}正在畫`;
+    return [{ type: "text", text: `${stars}\n${when}，這張只有你有。畫好了會在這裡說一聲。` }];
   }
   const { title, number, happened_at } = card.picture;
   const no = `No.${String(number).padStart(2, "0")}`;
@@ -114,6 +117,7 @@ function oddsText(odds: KeepsakeOdds): CardBlock[] {
 
 /** Why nothing can be drawn now, or `null`. */
 function blocked(today: KeepsakePictures, coin: string): string | null {
+  if (today.paused) return PAUSED;
   if (!today.open) return "現在還沒有圖可以抽。";
   if (today.left === 0) return "今天抽完了，明天再來。";
   if (today.balance !== null && today.balance < today.price) {
@@ -159,7 +163,7 @@ export function registerCard(
       image = await imageOf(keepsakes.cardImage(keepsake.serial));
       alt = `第 ${keepsake.number} 張`;
     } else if (latest !== null) {
-      words = pictureText(latest, her);
+      words = pictureText(latest, her, today.paused);
       if (latest.picture !== null) {
         image = await imageOf(keepsakes.pictureImage(inv.invoker, latest.serial));
         alt = latest.picture.title;

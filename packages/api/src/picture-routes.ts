@@ -1,13 +1,14 @@
 // The picture cards on the API (`PictureCardsKey` of `@miyoria/play/cards`): a member's own page
 // (the collection, drawing one, exchanging spare copies, a moment she offered them), the public odds, and the pool for the
 // owner. The images are file routes. Which picture an image is of says nothing by itself: a member
-// gets one they have, or one they could exchange spare copies for now, and a 404 for any other,
-// whether it exists or not; the owner sees the pool's, never one she drew for one person.
+// gets one they have, one they could exchange spare copies for now, or the featured one, and a 404
+// for any other, whether it exists or not; the owner sees the pool's, never one she drew for one person.
 
 import {
   type AdminPicture,
   type CardPicture,
   type DrawnPicture,
+  FEATURED_PICTURE_PATH,
   MEMBER_PICTURES_PATH,
   type MemberPictures,
   PICTURES_PATH,
@@ -33,12 +34,16 @@ import type { ApiContext, ApiState } from "./state.js";
 
 const log = getLogger("api.card");
 
+/** Copies the history goes back. */
+const HISTORY = 200;
+
 const NO_CARDS = "這個 Core 還不能抽卡";
 const NO_PICTURE = "沒有這張圖";
 const NO_MOMENT = "這張已經不在了";
 const NO_DATE = "四星要填發生的日子才能核可";
 
 const REFUSED: Readonly<Record<DrawRefusal["reason"], number>> = {
+  paused: 409,
   closed: 409,
   daily_cap: 429,
   capped: 429,
@@ -113,11 +118,29 @@ export async function drawPicture(
   if (who.person === null) throw new ApiError(403, STRANGER);
   const drawn = await pictures.draw({ person: who.person.id, account }, key, place);
   if (!drawn.ok) throw new ApiError(REFUSED[drawn.reason], drawn.message);
-  if (drawn.charged > 0) {
-    const actor = accountRefString(account);
-    const { serial, stars } = drawn.copy;
+  if (drawn.charged > 0) await auditDraw(state, account, [drawn.copy]);
+  return drawn;
+}
+
+async function auditDraw(state: ApiState, account: AccountRef, copies: PictureCopy[]) {
+  const actor = accountRefString(account);
+  for (const { serial, stars } of copies) {
     await state.auditAs(actor, "member.picture.draw", actor, { serial, stars }, true);
   }
+}
+
+/** The same for several at once: one charge, all of them or none. */
+async function drawSeveral(
+  state: ApiState,
+  who: MemberContext,
+  account: AccountRef,
+  key: string,
+): Promise<{ copies: PictureCopy[]; charged: number; balance: number | null }> {
+  const pictures = service(state);
+  if (who.person === null) throw new ApiError(403, STRANGER);
+  const drawn = await pictures.drawSeveral({ person: who.person.id, account }, key);
+  if (!drawn.ok) throw new ApiError(REFUSED[drawn.reason], drawn.message);
+  if (drawn.charged > 0) await auditDraw(state, account, drawn.copies);
   return drawn;
 }
 
@@ -143,12 +166,13 @@ export async function buyMoment(
   return bought;
 }
 
-async function mine(state: ApiState, c: ApiContext): Promise<MemberPictures> {
+/** Their page. */
+async function mine(state: ApiState, c: ApiContext, who: MemberContext): Promise<MemberPictures> {
   const pictures = service(state);
-  const who = await loadMember(state, c);
   const view = pictures.view(who.person?.id ?? null);
   return {
     open: view.open,
+    paused: view.paused,
     price: view.price,
     per_day: view.per_day,
     left: view.left,
@@ -160,7 +184,18 @@ async function mine(state: ApiState, c: ApiContext): Promise<MemberPictures> {
       count,
       last_at,
     })),
-    drawing: view.drawing.map(({ serial, stars, created_at }) => ({ serial, stars, created_at })),
+    drawing: view.drawing.map(({ copy, started_at, ahead, late }) => ({
+      serial: copy.serial,
+      stars: copy.stars,
+      created_at: copy.created_at,
+      started_at,
+      ahead,
+      late,
+    })),
+    ready: view.ready.flatMap(({ serial, picture }) =>
+      picture === null ? [] : [{ serial, picture: pictureOf(picture) }],
+    ),
+    featured: view.featured === null ? null : pictureOf(view.featured),
     slots: view.slots.map(({ picture: { id, stars, kind, number }, owned }) => ({
       id,
       // The pool's have stars, all of them.
@@ -173,13 +208,57 @@ async function mine(state: ApiState, c: ApiContext): Promise<MemberPictures> {
 }
 
 export const picturesRpc = {
-  mine: os.pictures.mine.handler(({ context }) => mine(context.state, context.c)),
+  mine: os.pictures.mine.handler(async ({ context }) => {
+    const { state, c } = context;
+    return mine(state, c, await loadMember(state, c));
+  }),
   draw: os.pictures.draw.handler(async ({ input, context }) => {
     const { state, c } = context;
     const { account } = c.get("member");
     const who = await loadMember(state, c);
-    const { copy, charged, balance } = await drawPicture(state, who, account, input.body.key, null);
-    return drawnOf(copy, charged, balance);
+    const { key, count } = input.body;
+    let copies: PictureCopy[];
+    let paid: { charged: number; balance: number | null };
+    if (count === 1) {
+      const drawn = await drawPicture(state, who, account, key, null);
+      [copies, paid] = [[drawn.copy], drawn];
+    } else {
+      const drawn = await drawSeveral(state, who, account, key);
+      [copies, paid] = [drawn.copies, drawn];
+    }
+    const first = who.person === null ? new Set() : service(state).firsts(who.person.id, copies);
+    return {
+      cards: copies.map(({ serial, stars, picture }) => ({
+        serial,
+        stars,
+        picture: picture === null ? null : pictureOf(picture),
+        is_new: first.has(serial),
+      })),
+      charged: paid.charged,
+      balance: paid.balance,
+      mine: await mine(state, c, who),
+    };
+  }),
+  history: os.pictures.history.handler(async ({ context }) => {
+    const { state, c } = context;
+    const pictures = service(state);
+    const { person } = await loadMember(state, c);
+    const copies = person === null ? [] : pictures.copies(person.id).slice(0, HISTORY);
+    return {
+      cards: copies.map(({ serial, stars, picture, created_at }) => ({
+        serial,
+        stars,
+        title: picture?.title ?? null,
+        got_at: created_at,
+      })),
+    };
+  }),
+  open: os.pictures.open.handler(async ({ input, context }) => {
+    const { state, c } = context;
+    const pictures = service(state);
+    const who = await loadMember(state, c);
+    if (who.person !== null) pictures.open(who.person.id, input.params.serial);
+    return mine(state, c, who);
   }),
   exchange: os.pictures.exchange.handler(async ({ input, context }) => {
     const { state, c } = context;
@@ -280,6 +359,14 @@ async function memberImage(state: ApiState, c: ApiContext): Promise<Response> {
   return imageOf(pictures, pictures.picture(id), wantsFile(c));
 }
 
+/** The one picture a member may look at before they have it. */
+async function featuredImage(state: ApiState, c: ApiContext): Promise<Response> {
+  const pictures = service(state);
+  const picture = pictures.featured();
+  if (picture?.id !== c.req.query("of")) throw ApiError.notFound(NO_PICTURE);
+  return imageOf(pictures, picture, false);
+}
+
 async function adminImage(state: ApiState, c: ApiContext): Promise<Response> {
   const pictures = service(state);
   const picture = pictures.picture(param(c, "id"));
@@ -300,6 +387,13 @@ export function pictureRoutes(state: ApiState): Route[] {
   if (!state.publicSide.config.enabled) return [admin];
   return [
     admin,
+    // Before the picture of any id, whose path would take its place.
+    {
+      method: "GET",
+      path: FEATURED_PICTURE_PATH,
+      handler: (c) => featuredImage(state, c),
+      member: true,
+    },
     {
       method: "GET",
       path: `${MEMBER_PICTURES_PATH}/:id/image`,

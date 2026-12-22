@@ -565,6 +565,7 @@ dirs = ["extensions"]
 # 從舊紀錄搬過來的人第一次看自己的卡時一張紀念卡。都不算進每天的張數。
 # [modules.cards]
 # enabled = true
+# drawing = true              # false = 抽卡和畫圖都先停:不能抽、不扣錢,她也不畫;停之前抽到還沒畫的會等到再打開
 # draw_price = 40             # 抽一張多少魚幣
 # draw_daily_cap = 0          # 一個人一天最多抽幾張(她的當地日;0 = 不限)
 # star_weights = { s3 = 75, s4 = 20, s5 = 5 }   # 三、四、五星的權重(公開的機率表照這個算;沒有四星圖時,四星的算給三星)

@@ -1,0 +1,135 @@
+/* The banner of the cards (`Banner.tsx`): about one screen, so that the gallery looks out below it. */
+.draw-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: clamp(34rem, calc(100svh - 10.5rem), 52rem);
+  overflow: hidden;
+  color: #fff;
+  /* The night where there is no WebGL, and until it is there. */
+  background: linear-gradient(#050810, #0d1733 66%, #1c2d50 66.3%, #0a1120);
+}
+.night-back {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.night-back[data-on] {
+  opacity: 1;
+}
+/* On a phone the picture goes over into the night; with room beside the words it stands there as a
+   card, whole, whatever its colours are. */
+.draw-picture {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 72%;
+  object-fit: cover;
+  object-position: var(--fx) var(--fy);
+  user-select: none;
+  mask-image: linear-gradient(#000 52%, transparent 97%);
+}
+.draw-card {
+  display: none;
+}
+.draw-words {
+  display: grid;
+  align-content: end;
+  gap: 1.1rem;
+  width: min(27rem, 100%);
+  margin-left: clamp(1rem, 4.5vw, 5rem);
+  padding: 1.5rem 0 2.6rem;
+}
+.draw-title {
+  font-size: clamp(1.7rem, 3.2vw, 2.7rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.draw-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 23rem;
+}
+.draw-buttons button {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  align-content: center;
+  height: 3.75rem;
+  font-size: 16px;
+  font-weight: 600;
+}
+.draw-buttons button[data-variant="outline"] {
+  background: #1a2540;
+}
+.draw-buttons button[data-variant="outline"]:hover {
+  background: #24324f;
+}
+.draw-buttons small {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.draw-theirs svg {
+  color: #ffd27a;
+}
+.draw-history-stars {
+  color: #cfdcea;
+}
+[data-stars="4"] > .draw-history-stars {
+  color: #b9a2ff;
+}
+[data-stars="5"] > .draw-history-stars {
+  color: #ffd27a;
+}
+@media (min-width: 761px) {
+  .draw-picture {
+    display: none;
+  }
+  .draw-card {
+    display: block;
+    position: absolute;
+    top: 50%;
+    right: clamp(2rem, 13vw, 16rem);
+    width: min(40vw, calc((min(52rem, 100svh - 10.5rem) - 5rem) * 5 / 7));
+    translate: 0 -50%;
+    rotate: 2.5deg;
+  }
+  /* What light it keeps off the snow. */
+  .draw-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 4% -5%;
+    height: 9%;
+    border-radius: 50%;
+    background: #02040a;
+    opacity: 0.55;
+    filter: blur(16px);
+  }
+}
+@media (max-width: 760px) {
+  .draw-banner {
+    height: clamp(36rem, calc(100svh - 8.5rem), 52rem);
+  }
+  .draw-words {
+    width: auto;
+    flex: 1;
+    gap: 0.7rem;
+    margin: 0 1rem;
+    padding-bottom: 1.1rem;
+  }
+  .draw-buttons {
+    max-width: none;
+  }
+}

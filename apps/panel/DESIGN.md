@@ -336,7 +336,7 @@ token form stays at `/login`, with no link to it from the page; it has a way bac
   | Tab | Address | Holds |
   |---|---|---|
   | 今天 | `/me` (and `/`) | 她眼中的你; 簽到 (with 今日籤詩, bought and read there), 餵她 and 今天的任務 down the right from `lg`; 她的懸賞, 現在, 你和她說的話, 她這兩週, 一起的回憶 |
-  | 卡片 | `/me/cards` | 她給你的卡 (in a 22 rem column from `lg`), 卡框, 卡冊 |
+  | 卡片 | `/me/cards` | the draw's banner (抽卡), 收藏; under them 她給你的卡 (in a 22 rem column from `lg`), 卡框, 卡冊 |
   | 和她玩 | `/me/gifts` | 現場 (pat, danmaku), 直播醒目留言, 送她禮物, 她收到的東西, 點歌, 你點的歌, 歌單, 她做給我的 |
   | the coins' name | `/me/wallet` | 餘額, 怎麼賺, 最近, 轉給朋友, 樂透, 贊助排行榜 |
   - Every block is in exactly one tab (`SECTIONS` and `MEMBER_TABS`, checked by a test). A tab is a
@@ -359,6 +359,28 @@ token form stays at `/login`, with no link to it from the page; it has a way bac
   卡片's 她給你的卡 shows, under the newest card, a strip of facts (一張, 今天還能抽, 你有, 保底)
   and, under the button, the Core's own sentence when it would not give a card (in the primary,
   `role="alert"`); short coins disable the button with the same kind of line before asking.
+- Picture cards (`pages/public/pictures/`). The banner is the one full-bleed block of the member
+  area: the snowfield at night, drawn live, with the newest pool picture on it (a tilted card from
+  `lg`, the full width fading into the night on a phone), what is certain and in how many draws, 抽一張
+  and 抽十張 with their price from the Core, and 機率, 紀錄 and the sound as plain words under them.
+  A button that cannot be pressed has one line that says why. No four-star is named while there is none.
+- The show of a draw (`pictures/show/`) fills the screen and is loaded only when it is needed. It is one
+  WebGL2 canvas of its own, without three.js; what is on it is a function of the seconds passed
+  (`timeline.ts`), so a frame can be looked at and tested. In order:
+  - A star falls and lands beside her. Its light says the stars: cold white-blue 3, violet 4, gold 5
+    (never gold otherwise), and it may turn better on the way. Ten stars fall together.
+  - Each card by itself, better ones later: her lines in that light, the colours sweeping across, then
+    the card with its stars one by one and its words. A tap finishes it, the next goes on.
+  - 跳過 goes to the five-star ahead or to the end, never past a five-star.
+  - A five-star is not there yet: she picks the star up and draws with it. The waiting page says what is
+    true: minutes from when she really began, no minutes when it is switched off, late or failed.
+  - All ten at the end, new ones marked 新, and 再抽十張.
+- A finished five-star is told of on every page of the member's (`news.tsx`, a notice that stays), opens
+  with its reveal, and lies as a closed paper in 收藏 until it was looked at.
+- Light in the show never rises and falls more than three times a second (a test counts). Reduced motion
+  has a short still version; without WebGL a plain glow stands in. Sound is off until switched on, is made
+  in the browser (`sound.ts`) and the choice is remembered. Dev server only: `/me/cards?member-demo` with
+  `&cards=ready|paused|late|short|new`.
 - 卡冊 (`pages/public/cards/`), a block of the 卡片 tab, holds everything else
   about the cards as an inline tab row (`TabsList variant="inline"`: the page tab row's underline,
   without glass or stickiness, first tab flush with the block title), remembered per browser:

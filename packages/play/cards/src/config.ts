@@ -30,6 +30,21 @@ export const CardsConfigSchema = z
       .min(-720)
       .max(840)
       .default(8 * 60),
+    /**
+     * Whether cards can be drawn and she draws pictures. Off: nothing new is sold or drawn, the
+     * drawing service is left alone, and what was paid before waits its turn until it is on again.
+     */
+    drawing: z
+      .boolean()
+      .default(true)
+      .meta(
+        setting({
+          kind: "switch",
+          label: "開放抽卡和畫圖",
+          help: "關掉的話不能抽,她也不畫;已經抽到、還沒畫的會等到再打開",
+          group: "draw",
+        }),
+      ),
     /** Fish coins per draw. */
     draw_price: z
       .number()

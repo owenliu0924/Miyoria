@@ -10,9 +10,10 @@ import { EmptyLine, ErrorLine, SkeletonRows } from "@/components/query-state";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
 import { notify } from "@/lib/notify";
-import { EXCHANGE_COPIES, faceOf, type Kind, KIND_LABEL, kindsOf, numberText, PICTURES, type Place, pictureUrl, placesOf, spareOf, usePictures } from "./data";
+import { EXCHANGE_COPIES, faceOf, isResting, type Kind, KIND_LABEL, kindsOf, numberText, PICTURES, type Place, pictureUrl, placesOf, spareOf, usePictures } from "./data";
 import { HandDrawing } from "./HandDrawing";
 import { PictureCard, Stars } from "./PictureCard";
+import { stage } from "./show/store";
 import { CardStage, DownloadPicture, LargeCard } from "./Viewer";
 
 const PRESS = "relative block w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -33,13 +34,30 @@ function Empty({ place, onSwap }: { place: Place; onSwap: (() => void) | null })
   );
 }
 
+/** A place she has not filled yet, or has and they have not looked. */
+function Paper({ label, children, resting, onOpen }: { label: string; children: string; resting: boolean; onOpen: (() => void) | null }) {
+  const inside = (
+    <>
+      <HandDrawing src={null} star resting={resting} label={label} className="rounded-lg" />
+      <span className="absolute inset-x-2 bottom-3 text-center text-xs text-[#1d2136] [text-shadow:none]">{children}</span>
+    </>
+  );
+  if (!onOpen) return <span className="relative block">{inside}</span>;
+  return (
+    <button type="button" className={PRESS} onClick={onOpen}>
+      {inside}
+    </button>
+  );
+}
+
 function Places({ mine }: { mine: MemberPictures }) {
   const api = useApi();
   const client = useQueryClient();
   const [kind, setKind] = useState<Kind | "all">("all");
   const [open, setOpen] = useState<string | null>(null);
   const [want, setWant] = useState<Place | null>(null);
-  const places = placesOf(mine);
+  const unseen = new Set(mine.ready.map((r) => r.picture.id));
+  const places = placesOf(mine).filter((p) => !unseen.has(p.id));
   const spare = spareOf(mine);
   const kinds = kindsOf(places);
   const swap = useMutation({
@@ -54,7 +72,7 @@ function Places({ mine }: { mine: MemberPictures }) {
       notify.info(describeError(e));
     },
   });
-  if (places.length === 0 && mine.drawing.length === 0) return <EmptyLine>還沒有卡</EmptyLine>;
+  if (places.length + mine.ready.length + mine.drawing.length === 0) return <EmptyLine>還沒有卡</EmptyLine>;
   const large = mine.pictures.find((p) => p.id === open);
   return (
     <div className="grid gap-4">
@@ -69,13 +87,24 @@ function Places({ mine }: { mine: MemberPictures }) {
         />
       )}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-        {(kind === "all" || kind === "own") &&
-          mine.drawing.map((d) => (
-            <li key={d.serial} className="relative">
-              <HandDrawing src={null} label="她正在畫" className="rounded-lg" />
-              <span className="absolute inset-x-0 bottom-3 text-center text-xs text-[#4a4856] [text-shadow:none]">她正在畫</span>
-            </li>
-          ))}
+        {(kind === "all" || kind === "own") && (
+          <>
+            {mine.ready.map((r) => (
+              <li key={r.serial}>
+                <Paper label="畫好了" resting onOpen={() => stage.reveal(r.serial)}>
+                  畫好了,打開看
+                </Paper>
+              </li>
+            ))}
+            {mine.drawing.map((d) => (
+              <li key={d.serial}>
+                <Paper label="她正在畫" resting={isResting(d, mine.paused)} onOpen={d.stars === 5 ? () => stage.wait(d.serial) : null}>
+                  {mine.paused ? "暫停中,之後會接著畫" : d.late ? "還要等一陣子" : "她正在畫"}
+                </Paper>
+              </li>
+            ))}
+          </>
+        )}
         {places
           .filter((p) => kind === "all" || p.kind === kind)
           .map((p) => (

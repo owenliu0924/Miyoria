@@ -331,6 +331,129 @@ describe("a draw", () => {
   });
 });
 
+describe("ten draws at once", () => {
+  const TEN = 10;
+
+  it("cost ten times the price once and follow the same odds and guarantees in order", async () => {
+    for (const id of ["a", "b"]) add(id, 3);
+    add("four", 4);
+    wallet.coins = 5000;
+    // The same dice, one after the other.
+    const ten = await service({ random: seededRandom(7) }).drawSeveral(payer("p1"), "k-ten");
+    const single = service({ random: seededRandom(7) });
+    const one: PictureCopy[] = [];
+    for (let i = 0; i < TEN; i++) {
+      const drawn = await single.draw(payer("p2"), `k${i}`);
+      if (drawn.ok) one.push(drawn.copy);
+    }
+    if (!ten.ok) throw new Error(ten.message);
+    expect(ten.charged).toBe(150);
+    expect(ten.copies.map((c) => [c.stars, c.picture?.id])).toEqual(
+      one.map((c) => [c.stars, c.picture?.id]),
+    );
+    expect(ten.copies.every((c) => c.price === 15)).toBe(true);
+    expect(store.pictures.luck("p1" as PersonId)).toEqual(store.pictures.luck("p2" as PersonId));
+    expect(ten.copies.some((c) => c.stars >= 4)).toBe(true);
+    expect([...wallet.charges.values()]).toEqual([150, ...Array(TEN).fill(15)]);
+  });
+
+  it("are one draw for one key, after a restart too, and not the same as one under that key", async () => {
+    add("a", 3);
+    const first = await service().drawSeveral(payer("p1"), "k-same");
+    const again = await service().drawSeveral(payer("p1"), "k-same");
+    if (!first.ok || !again.ok) throw new Error("refused");
+    expect(again).toMatchObject({ charged: 0, copies: first.copies });
+    const one = await service().draw(payer("p1"), "k-same");
+    expect(one).toMatchObject({ ok: true, charged: 15 });
+    expect(wallet.coins).toBe(1000 - 165);
+  });
+
+  it("are all there or none: a stop after the charge is paid once, or given back", async () => {
+    add("a", 3);
+    const write = store.pictures.draw.bind(store.pictures);
+    let n = 0;
+    store.pictures.draw = (input) => {
+      n += 1;
+      if (n === 7) throw new Error("the disk is full");
+      return write(input);
+    };
+    await expect(service().drawSeveral(payer("p1"), "k-1")).rejects.toThrow("the disk is full");
+    expect([wallet.coins, store.pictures.copies("p1" as PersonId)]).toEqual([1000, []]);
+    expect(store.pictures.luck("p1" as PersonId)).toEqual(NO_LUCK);
+    expect(store.pending()).toEqual([]);
+
+    // The process ends between the charge and the cards: the refund never ran.
+    n = 0;
+    wallet.failRefund = true;
+    await expect(service().drawSeveral(payer("p1"), "k-2")).rejects.toThrow();
+    expect([wallet.coins, store.pending()]).toMatchObject([850, [{ key: "pictures:k-2" }]]);
+    wallet.failRefund = false;
+    const retried = await service().drawSeveral(payer("p1"), "k-2");
+    expect(retried.ok && retried.copies).toHaveLength(TEN);
+    expect([wallet.coins, store.pending()]).toEqual([850, []]);
+
+    n = 0;
+    wallet.failRefund = true;
+    await expect(service().drawSeveral(payer("p1"), "k-3")).rejects.toThrow();
+    wallet.failRefund = false;
+    now += SETTLE_GRACE_MS + 1;
+    expect(await service().settlePending()).toMatchObject({ refunded: 1 });
+    expect(wallet.coins).toBe(850);
+  });
+
+  it("need ten left of the day, and ten times the coins", async () => {
+    add("a", 3);
+    const pictures = service({}, { draw_daily_cap: 12 });
+    expect((await pictures.drawSeveral(payer("p1"), "k-1")).ok).toBe(true);
+    expect(await pictures.drawSeveral(payer("p1"), "k-2")).toEqual({
+      ok: false,
+      reason: "daily_cap",
+      message: "今天只剩 2 張可以抽",
+    });
+    expect((await pictures.draw(payer("p1"), "k-3")).ok).toBe(true);
+    wallet.coins = 149;
+    expect(await pictures.drawSeveral(payer("p2"), "k-1")).toMatchObject({
+      reason: "insufficient",
+    });
+    expect(wallet.coins).toBe(149);
+  });
+
+  it("queue their five-star pictures, which are new until looked at", async () => {
+    add("a", 3);
+    const pictures = service({ artist: () => artist() }, { star_weights: { s3: 0, s4: 0, s5: 1 } });
+    const drawn = await pictures.drawSeveral(payer("p1"), "k-1");
+    if (!drawn.ok) throw new Error(drawn.message);
+    const p1 = "p1" as PersonId;
+    const line = () => pictures.view(p1).drawing.map((d) => d.ahead);
+    expect(line()).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    now += 60_000;
+    await pictures.drawNext(signal());
+    expect(line()).toEqual([8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    const [first] = drawn.copies as [PictureCopy];
+    expect(pictures.view(p1).ready).toMatchObject([{ serial: first.serial }]);
+    pictures.open("p2" as PersonId, first.serial);
+    expect(pictures.view(p1).ready).toHaveLength(1);
+    pictures.open(p1, first.serial);
+    expect(pictures.view(p1).ready).toEqual([]);
+  });
+
+  it("say which pictures the person did not have", async () => {
+    for (const id of ["a", "b", "c"]) add(id, 3);
+    const pictures = service();
+    const p1 = "p1" as PersonId;
+    const had = await pictures.draw(payer("p1"), "k-0");
+    const ten = await pictures.drawSeveral(payer("p1"), "k-1");
+    if (!had.ok || !ten.ok) throw new Error("refused");
+    const seen = new Set([had.copy.picture?.id]);
+    const expected = ten.copies.filter((c) => {
+      const fresh = c.picture === null || !seen.has(c.picture.id);
+      seen.add(c.picture?.id);
+      return fresh;
+    });
+    expect([...pictures.firsts(p1, ten.copies)]).toEqual(expected.map((c) => c.serial));
+  });
+});
+
 describe("an exchange", () => {
   it("turns three spare copies into a picture they lack, and always leaves one", async () => {
     add("nap", 3);
@@ -448,7 +571,10 @@ describe("a five-star card", () => {
     );
     const drawn = await pictures.draw(payer("p1"), "k1");
     if (!drawn.ok) throw new Error("refused");
-    expect(pictures.view("p1")).toMatchObject({ pictures: [], drawing: [{ stars: 5 }] });
+    expect(pictures.view("p1")).toMatchObject({
+      pictures: [],
+      drawing: [{ copy: { stars: 5 }, ahead: 0, started_at: null }],
+    });
     expect(await pictures.drawNext(signal())).toBe(true);
     expect(await pictures.drawNext(signal())).toBe(false);
     expect(ready).toEqual([drawn.copy.serial]);
@@ -629,7 +755,7 @@ describe("a moment of a chat", () => {
     expect(pictures.view("p1")).toMatchObject({
       left,
       to5,
-      drawing: [{ stars: 0 }, { stars: 5 }],
+      drawing: [{ copy: { stars: 0 } }, { copy: { stars: 5 } }],
     });
     expect(await pictures.drawNext(signal())).toBe(true);
     expect(ready.map((c) => c.stars)).toEqual([0]);
@@ -782,5 +908,98 @@ describe("a picture of her own day", () => {
     expect(draw).toHaveBeenCalledTimes(3);
     expect(think).toHaveBeenCalledTimes(1);
     expect(store.pictures.pool()).toEqual([]);
+  });
+});
+
+describe("switched off (`drawing`)", () => {
+  const off = { drawing: false };
+  const five = { star_weights: { s3: 0, s4: 0, s5: 1 }, moment_chance: 1 };
+  const place = { platform: "discord", scope: "1", channel: "2", kind: "channel" as const };
+
+  it("sells and offers nothing, and draws nothing of its own", async () => {
+    add("nap", 3);
+    const open = service({}, five);
+    const moment = open.offerMoment({ person: "p1", place, idea: IDEA });
+    if (!moment.ok) throw new Error(moment.reason);
+    const think = vi.fn(async () => ({ ...IDEA, kind: "daily" as const }));
+    const draw = vi.fn(async () => PNG);
+    const pictures = service({ artist: () => artist(undefined, think), draw }, { ...five, ...off });
+    const said = { ok: false, reason: "paused", message: "抽卡暫停中,之後會再開" };
+    expect(await pictures.draw(payer("p1"), "k1")).toEqual(said);
+    expect(await pictures.drawSeveral(payer("p1"), "k2")).toEqual(said);
+    expect(await pictures.buyMoment(payer("p1"), moment.moment.id)).toEqual(said);
+    expect(pictures.mayOffer("p2")).toBe(false);
+    expect(pictures.offerMoment({ person: "p2", place, idea: IDEA })).toEqual({
+      ok: false,
+      reason: "paused",
+    });
+    now = T0 + 13 * 3_600_000;
+    expect(await pictures.drawOwn(signal())).toBe(false);
+    expect(think).not.toHaveBeenCalled();
+    expect(draw).not.toHaveBeenCalled();
+    expect([wallet.coins, wallet.charges.size, store.pending()]).toEqual([1000, 0, []]);
+    expect(pictures.view("p1")).toMatchObject({ paused: true, open: true });
+    expect(pictures.odds().open).toBe(true);
+  });
+
+  it("keeps what was paid before, in its order, and draws it once it is on again", async () => {
+    add("nap", 3);
+    const open = service({}, five);
+    const first = await open.draw(payer("p1"), "k1");
+    const offer = open.offerMoment({ person: "p1", place, idea: IDEA });
+    if (!offer.ok || !first.ok) throw new Error("not there");
+    await open.buyMoment(payer("p1"), offer.moment.id);
+    const paid = wallet.coins;
+    const draw = vi.fn(async () => PNG);
+    const paused = service({ artist: () => artist(), draw }, { ...five, ...off });
+    for (let i = 0; i < 20; i++) {
+      now += RETRY_MAX_MS;
+      expect(await paused.drawNext(signal())).toBe(false);
+    }
+    await paused.settlePending();
+    expect(draw).not.toHaveBeenCalled();
+    expect(wallet.coins).toBe(paid);
+    expect(paused.view("p1").drawing).toHaveLength(2);
+    // Asked again with its key, a draw from before is still that draw.
+    expect(await paused.draw(payer("p1"), "k1")).toMatchObject({ ok: true, charged: 0 });
+    const again = service({ artist: () => artist(), draw }, five);
+    expect(await again.drawNext(signal())).toBe(true);
+    expect(paused.view("p1").drawing.map((d) => d.copy.stars)).toEqual([5]);
+    expect(await again.drawNext(signal())).toBe(true);
+    expect(again.view("p1").drawing).toEqual([]);
+  });
+
+  it("leaves exchanges as they are", async () => {
+    add("nap", 3);
+    const pictures = service({ random: () => 0 }, { draw_price: 0 });
+    for (let i = 0; i < 4; i++) await pictures.draw(payer("p1"), `k${i}`);
+    add("walk", 3);
+    expect(await service({}, off).exchange("p1", "nap", "walk")).toMatchObject({ ok: true });
+  });
+});
+
+describe("the drawing service away", () => {
+  it("is asked once in a while, however many wait, and no time is promised", async () => {
+    add("nap", 3);
+    const five = { star_weights: { s3: 0, s4: 0, s5: 1 } };
+    let there = false;
+    const draw = vi.fn(async () => {
+      if (!there) throw new Error("the drawing service does not answer");
+      return PNG;
+    });
+    const pictures = service({ artist: () => artist(), draw }, five);
+    await pictures.drawSeveral(payer("p1"), "k1");
+    expect(pictures.view("p1").drawing.every((d) => !d.late)).toBe(true);
+    // The module's loop looks every few seconds.
+    const end = now + 60 * 60_000;
+    for (; now < end; now += 20_000) while (await pictures.drawNext(signal()));
+    expect(draw.mock.calls.length).toBeLessThanOrEqual(12);
+    expect(pictures.view("p1").drawing).toHaveLength(10);
+    expect(pictures.view("p1").drawing.every((d) => d.late && d.started_at === null)).toBe(true);
+    expect(wallet.refunds).toEqual([]);
+    there = true;
+    now += RETRY_MAX_MS;
+    while (await pictures.drawNext(signal()));
+    expect(pictures.view("p1")).toMatchObject({ drawing: [], ready: { length: 10 } });
   });
 });

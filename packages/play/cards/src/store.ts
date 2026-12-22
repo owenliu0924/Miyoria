@@ -200,6 +200,8 @@ export const issueKey = {
   keepsake: "keepsake",
   /** A picture card drawn with a request's key: what its coins are kept under until it is written. */
   picture: (key: string) => `picture:${key}`,
+  /** The same for several drawn at once; never the same order as one drawn under that key. */
+  pictures: (key: string) => `pictures:${key}`,
   /** The same for the moment `id` she offered. */
   moment: (id: string) => `moment:${id}`,
 } as const;
