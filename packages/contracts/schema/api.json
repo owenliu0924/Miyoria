@@ -6761,6 +6761,232 @@
         "guild"
       ]
     },
+    "ApiJourney": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "type": "string",
+          "enum": [
+            "home",
+            "field",
+            "forest"
+          ]
+        },
+        "km": {
+          "type": "number"
+        },
+        "walking": {
+          "type": "boolean"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "north",
+                "home"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "km_per_hour": {
+          "type": "number"
+        },
+        "next_km": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "at": {
+          "type": "string"
+        },
+        "sleeping": {
+          "type": "boolean"
+        },
+        "pause": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "talking",
+                "live",
+                "night",
+                "resting"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "forest_km": {
+          "type": "number"
+        },
+        "today_km": {
+          "type": "number"
+        },
+        "finds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiJourneyFind"
+          }
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "diary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "day",
+              "text"
+            ]
+          }
+        },
+        "carrying": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "yours": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "yours"
+            ]
+          }
+        }
+      },
+      "required": [
+        "place",
+        "km",
+        "walking",
+        "heading",
+        "km_per_hour",
+        "next_km",
+        "at",
+        "sleeping",
+        "pause",
+        "forest_km",
+        "today_km",
+        "finds",
+        "unknown",
+        "diary",
+        "carrying"
+      ]
+    },
+    "ApiJourneyFind": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "km": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "said": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "picture": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "km",
+        "title",
+        "at",
+        "said",
+        "picture"
+      ]
+    },
+    "ApiJourneyGift": {
+      "type": "object",
+      "properties": {
+        "can": {
+          "type": "boolean"
+        },
+        "why": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "things": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        }
+      },
+      "required": [
+        "can",
+        "why",
+        "things"
+      ]
+    },
+    "ApiJourneyGiftRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
     "ApiJustNowEntry": {
       "type": "object",
       "properties": {
@@ -9500,6 +9726,148 @@
         "about",
         "derived",
         "unverified"
+      ]
+    },
+    "ApiMemberJourney": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "type": "string",
+          "enum": [
+            "home",
+            "field",
+            "forest"
+          ]
+        },
+        "km": {
+          "type": "number"
+        },
+        "walking": {
+          "type": "boolean"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "north",
+                "home"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "km_per_hour": {
+          "type": "number"
+        },
+        "next_km": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "at": {
+          "type": "string"
+        },
+        "sleeping": {
+          "type": "boolean"
+        },
+        "pause": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "talking",
+                "live",
+                "night",
+                "resting"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "forest_km": {
+          "type": "number"
+        },
+        "today_km": {
+          "type": "number"
+        },
+        "finds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiJourneyFind"
+          }
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "diary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "day",
+              "text"
+            ]
+          }
+        },
+        "carrying": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "yours": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "yours"
+            ]
+          }
+        },
+        "gift": {
+          "$ref": "#/$defs/ApiJourneyGift"
+        }
+      },
+      "required": [
+        "place",
+        "km",
+        "walking",
+        "heading",
+        "km_per_hour",
+        "next_km",
+        "at",
+        "sleeping",
+        "pause",
+        "forest_km",
+        "today_km",
+        "finds",
+        "unknown",
+        "diary",
+        "carrying",
+        "gift"
       ]
     },
     "ApiMemberMemory": {

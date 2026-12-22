@@ -3053,6 +3053,54 @@
         }
       }
     },
+    "journey": {
+      "mine": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {
+            "audience": "member",
+            "permission": null,
+            "limited": true
+          },
+          "route": {
+            "inputStructure": "detailed",
+            "method": "GET",
+            "path": "/api/member/journey"
+          }
+        }
+      },
+      "gift": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {
+            "audience": "member",
+            "permission": null,
+            "limited": true
+          },
+          "route": {
+            "inputStructure": "detailed",
+            "method": "POST",
+            "path": "/api/member/journey/gift"
+          }
+        }
+      }
+    },
+    "journeyPublic": {
+      "view": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {
+            "audience": "public",
+            "permission": null
+          },
+          "route": {
+            "inputStructure": "detailed",
+            "method": "GET",
+            "path": "/api/public/journey"
+          }
+        }
+      }
+    },
     "room": {
       "state": {
         "~orpc": {

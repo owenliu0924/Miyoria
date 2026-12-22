@@ -53,6 +53,7 @@ export {
 } from "./files.js";
 
 import { self, world } from "./inner.js";
+import { journey, journeyPublic } from "./journey.js";
 import { knowledge, mindDigests, reflection } from "./learning.js";
 import { life } from "./life.js";
 import { market, marketAdmin } from "./market.js";
@@ -497,6 +498,18 @@ export {
   type WorldView,
   WorldViewSchema,
 } from "./inner.js";
+export {
+  type Journey,
+  type JourneyFind,
+  JourneyFindSchema,
+  type JourneyGift,
+  type JourneyGiftRequest,
+  JourneyGiftRequestSchema,
+  JourneyGiftSchema,
+  JourneySchema,
+  type MemberJourney,
+  MemberJourneySchema,
+} from "./journey.js";
 export {
   type ConversationNote,
   ConversationNoteSchema,
@@ -1125,6 +1138,8 @@ export const contract = {
   gifts,
   giftsAdmin,
   giftsPublic,
+  journey,
+  journeyPublic,
   room,
   reports,
   githubLink,
