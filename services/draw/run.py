@@ -24,6 +24,7 @@ Settings, all from the environment (host.toml `env`):
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -251,6 +252,9 @@ def handler(desk):
 
 def main():
     cfg = settings()
+    # What a run that was killed left behind.
+    for old in Path(tempfile.gettempdir()).glob("miyoria-draw-*"):
+        shutil.rmtree(old, ignore_errors=True)
     with tempfile.TemporaryDirectory(prefix="miyoria-draw-", ignore_cleanup_errors=True) as root:
         desk = Desk(cfg, root)
         port = int(os.environ.get("PORT", "8786"))
