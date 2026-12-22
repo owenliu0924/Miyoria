@@ -23,6 +23,7 @@ import { FrontPage } from "@/pages/public/landing/front";
 import { OWN_PATH } from "@/pages/public/member-tabs";
 import { PublicSite } from "@/pages/public/PublicSite";
 import { LivePage } from "@/pages/public/live/LivePage";
+import { type RoomState, roomBack } from "@/pages/public/room/path";
 import { Backdrop } from "./Backdrop";
 import { ConnectionProvider, useConnection } from "./connection";
 import { PushProvider } from "./push";
@@ -217,8 +218,10 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
         return;
       }
       // Her room is a chunk of its own: fetched first, or the page loads as before if it cannot be.
+      // It leads back to the page the link was on.
+      const state: RoomState = { cameFrom: from.split("?")[0] === "/" ? OWN_PAGE : from };
       preloadRoom().then(
-        () => history.push(to),
+        () => history.push(to, state),
         () => window.location.assign(to),
       );
     };
@@ -314,7 +317,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
   if (view === "card" && serial !== null) {
     return (
       <QueryClientProvider client={queryClient}>
-        <CardVerify serial={serial} />
+        <CardVerify serial={serial} visitor={auth.status === "signed_out" || (auth.status === "public" && member === null)} />
       </QueryClientProvider>
     );
   }
@@ -325,7 +328,8 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
       <QueryClientProvider client={queryClient}>
         {/* Only a member's danmaku is pushed there (her state has its own live feed). */}
         <PushProvider audience="member">
-          <LivePage />
+          {/* Logged out here, the page stays and asks again who is watching. */}
+          <LivePage key={recheck} onLogout={logout} onBack={discordAdmin ? () => history.push("/") : undefined} />
         </PushProvider>
       </QueryClientProvider>
     );
@@ -341,7 +345,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
     return (
       <QueryClientProvider client={queryClient}>
         <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
-          <RoomPage member={member ?? undefined} home={discordAdmin ? OWN_PAGE : "/"} />
+          <RoomPage member={member ?? undefined} home={roomBack(history.location.state, document.referrer, window.location.origin)} />
         </Suspense>
       </QueryClientProvider>
     );
@@ -399,6 +403,8 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
         error={loginError}
         // Someone at the door is most likely a member: the token form is for the owner.
         tokenOpen={tokenLogin || auth.status !== "public"}
+        // A page of its own to go back to: theirs, or the front page. A Core without one shows only this.
+        home={member !== null ? { href: OWN_PAGE, label: "我的頁面" } : auth.status === "public" ? { href: "/", label: "首頁" } : undefined}
         onSaved={() => {
           setLoginError(null);
           setTokenLogin(false);

@@ -2,6 +2,7 @@
 //
 //   going live           → starting (for `starting_ms`), then chat
 //   she reads the web    → browse;  she stops → chat
+//   she plays a game     → game;  the last map ends → chat
 //   live, nobody talking for `brb_after_ms`, or she left voice → brb (back when it ends)
 //   she sings a song     → sing (its video plays there); the song ends → back to the scene
 //                          before it, unless her situation changed meanwhile (then what fits)
@@ -18,8 +19,8 @@
 //
 // It only reacts to changes (it never "corrects" the scene at boot), coalesces changes within
 // `debounce_ms`, keeps `min_switch_ms` between switches and stays out of the way for
-// `manual_hold_ms` after someone else switched in OBS. Starting, ending, songs and her override
-// are urgent: they skip the waits. Every switch is a `stage.scene` request through the gate
+// `manual_hold_ms` after someone else switched in OBS. Starting, ending, songs, games and her
+// override are urgent: they skip the waits. Every switch is a `stage.scene` request through the gate
 // (principal `director`), so pausing her autonomy also pauses the director. Its switches (and
 // the curtain's) run one at a time under one mutex, and the scene it expects is only written
 // inside it, so its own switch is never mistaken for a manual one.
@@ -269,6 +270,13 @@ export class SceneDirector implements StreamCurtain, SceneRule {
       this.#schedule(false);
     }
     if (prev.singing !== next.singing) this.#songChanged(next.singing);
+    if (prev.gaming !== next.gaming) {
+      this.#situation += 1;
+      this.#memory.returnTo = null;
+      this.#memory.lastActivity = this.#now();
+      // A map does not wait; after one, the next may already be loading.
+      this.#schedule(next.gaming);
+    }
     if (
       prev.override?.scene !== next.override?.scene ||
       prev.override?.until !== next.override?.until

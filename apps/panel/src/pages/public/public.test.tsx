@@ -128,13 +128,10 @@ interface Options {
   member?: MemberSession | null;
   me?: MemberView;
   session?: SessionInfo | null;
-  noCard?: boolean;
   /** `null`: a Core without a wallet. */
   wallet?: WalletView | null;
   /** What the next feed answers. */
   feed?: { status?: number; body: unknown };
-  /** Extra fields of `GET /api/member/card` (the prices, their coins, the pity). */
-  cardInfo?: Record<string, unknown>;
   /** What the check page answers for the card's code. */
   checked?: IssuedCard;
   /** What the next screen message answers. */
@@ -173,7 +170,6 @@ const CARD: IssuedCard = {
 
 function core(o: Options = {}) {
   const posts: { path: string; body: unknown }[] = [];
-  let latest: IssuedCard | null = o.noCard ? null : CARD;
   let wallet: WalletView = o.wallet ?? WALLET;
   let slip: IssuedFortune | null = o.slip ? SLIP : null;
   const keys: (string | null)[] = [];
@@ -272,24 +268,7 @@ function core(o: Options = {}) {
       return { body: { deleted: 2, about: 2, derived: 0, unverified: 0 } };
     }
     if (path === "/api/member/songs") return { body: { accepted: true } };
-    if (path === "/api/member/card" && method === "POST") {
-      const req = body as { foil?: boolean };
-      latest = { ...CARD, serial: "MYR-NEW0-0000-0002", number: 2, foil: req.foil === true };
-      return { body: latest };
-    }
-    if (path === "/api/member/card") {
-      return {
-        body: {
-          latest,
-          today: latest ? latest.number : 0,
-          per_day: 5,
-          prices: { card: 30, foil: null },
-          balance: 100,
-          pity: { since: 1, pity: 30, until: 29 },
-          ...o.cardInfo,
-        },
-      };
-    }
+    if (path === "/api/member/cards") return { body: { cards: [] } };
     if (path === `/api/public/card/${CARD.serial}`) return { body: o.checked ?? CARD };
     if (path.startsWith("/api/public/card/")) return { status: 404, body: { error: "這張卡不存在或已經作廢" } };
     return undefined;
@@ -316,6 +295,12 @@ const renderApp = (path?: string) => {
 const openTab = async (name: string) => {
   await userEvent.click(await screen.findByRole("tab", { name }));
   await waitFor(() => expect(screen.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true"));
+};
+
+/** Opens the header's account menu and picks `item`. */
+const openAccount = async (item: string) => {
+  await userEvent.click(await screen.findByRole("button", { name: "Alice 的選單" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: item }));
 };
 
 afterEach(() => {
@@ -369,6 +354,25 @@ describe("an anonymous visitor", () => {
     core();
     renderApp();
     expect(await screen.findByLabelText("Admin token")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "首頁" })).toHaveAttribute("href", "/");
+  });
+
+  it("finds the way back and the login on her live page", async () => {
+    core();
+    renderApp("/watch");
+    expect(await screen.findByRole("link", { name: "首頁" })).toHaveAttribute("href", "/");
+    expect(await screen.findByRole("link", { name: "登入" })).toHaveAttribute("href", "/api/auth/oauth/login?next=%2Fwatch");
+  });
+
+  it("is offered the login on a card's page; someone logged in is not", async () => {
+    core();
+    const visit = renderApp(`/card/${CARD.serial}`);
+    expect(await screen.findByRole("link", { name: "登入看她怎麼看你" })).toBeInTheDocument();
+    visit.unmount();
+    core({ member: USER });
+    renderApp(`/card/${CARD.serial}`);
+    expect(await screen.findByText("這張卡是真的")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "登入看她怎麼看你" })).toBeNull();
   });
 
   it("gets her landing without a login when Discord login is off, and her live page as the way in", async () => {
@@ -403,7 +407,7 @@ describe("a member", () => {
     expect(within(view).getByText("妳總是記得跟我打招呼。")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "一起的回憶" })).toHaveTextContent("小愛喜歡貓");
     expect(within(view).getByRole("heading", { name: "Alice" })).toBeInTheDocument();
-    await openTab("互動");
+    await openTab("和她玩");
     expect(await screen.findByRole("region", { name: "你點的歌" })).toHaveTextContent("群青");
   });
 
@@ -465,7 +469,7 @@ describe("a member", () => {
     const now = await screen.findByRole("region", { name: "現在" });
     expect(await within(now).findByText(/她在唱歌/)).toBeInTheDocument();
     expect(within(now).getByText("3 首")).toBeInTheDocument();
-    await openTab("互動");
+    await openTab("和她玩");
     const songs = await screen.findByRole("region", { name: "歌單" });
     expect(await within(songs).findByText("歌名還不知道")).toBeInTheDocument();
   });
@@ -483,6 +487,7 @@ describe("a member", () => {
   it("links to their data", async () => {
     core({ member: USER });
     renderApp();
+    await openAccount("你的資料");
     const link = await screen.findByRole("link", { name: "下載我的資料" });
     expect(link).toHaveAttribute("href", "/api/member/export");
   });
@@ -490,6 +495,7 @@ describe("a member", () => {
   it("is asked before forgetting, and told what stays", async () => {
     const { posts } = core({ member: USER });
     renderApp();
+    await openAccount("你的資料");
     await userEvent.click(await screen.findByRole("button", { name: "請她忘記我" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("不會刪除:聊天紀錄");
@@ -504,6 +510,7 @@ describe("a member", () => {
   it("can back out of forgetting", async () => {
     const { posts } = core({ member: USER });
     renderApp();
+    await openAccount("你的資料");
     await userEvent.click(await screen.findByRole("button", { name: "請她忘記我" }));
     await userEvent.click(await screen.findByRole("button", { name: "取消" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -523,7 +530,7 @@ describe("a member", () => {
   it("logs out to the public page", async () => {
     const { posts } = core({ member: USER });
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "登出" }));
+    await openAccount("登出");
     await waitFor(() => expect(posts.map((p) => p.path)).toContain("/api/auth/logout"));
   });
 });
@@ -560,78 +567,12 @@ describe("an admin", () => {
     window.history.replaceState(null, "", "/me");
     renderApp();
     expect(await screen.findByRole("heading", { name: "Alice" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "回到管理面板" }));
+    await openAccount("回到管理面板");
     await waitFor(() => expect(screen.queryByRole("region", { name: "她眼中的你" })).toBeNull());
   });
 });
 
 describe("a card she gives", () => {
-  it("is on their page, and they can draw a new one for its price, with a key for the charge", async () => {
-    const { posts, keys } = core({ member: USER });
-    renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "她給你的卡" });
-    expect(await within(section).findByRole("img", { name: /MYR-AB12-CD34-EF56/ })).toBeInTheDocument();
-    // The first card of the day costs too.
-    await userEvent.click(within(section).getByRole("button", { name: /抽一張新卡.*30/ }));
-    await waitFor(() => expect(posts.map((p) => p.path)).toContain("/api/member/card"));
-    expect(posts.find((p) => p.path === "/api/member/card")?.body).toEqual({});
-    expect(keys.at(-1)).toBeTruthy();
-    expect(await within(section).findByRole("img", { name: /MYR-NEW0-0000-0002/ })).toBeInTheDocument();
-    expect(within(section).getByRole("button", { name: "下載" })).toBeInTheDocument();
-    expect(within(section).getByRole("button", { name: "分享" })).toBeInTheDocument();
-    // The new card's digital face is a link away, the same page its code leads to.
-    const open = within(section).getByRole("link", { name: "打開數位卡面" });
-    expect(open.getAttribute("href")).toContain("/card/MYR-NEW0-0000-0002");
-    expect(open.getAttribute("href")).not.toContain("#");
-    expect(open.getAttribute("target")).toBe("_blank");
-  });
-
-  it("sends a fresh key with every card", async () => {
-    const { posts, keys } = core({ member: USER });
-    renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "她給你的卡" });
-    await userEvent.click(await within(section).findByRole("button", { name: /抽一張新卡/ }));
-    await waitFor(() => expect(posts.filter((p) => p.path === "/api/member/card")).toHaveLength(1));
-    await userEvent.click(within(section).getByRole("button", { name: /抽一張新卡/ }));
-    await waitFor(() => expect(posts.filter((p) => p.path === "/api/member/card")).toHaveLength(2));
-    const [first, second] = keys.slice(-2);
-    expect(first).toBeTruthy();
-    expect(second).toBeTruthy();
-    expect(first).not.toBe(second);
-  });
-
-  it("lets them pay for a foil finish on top of the card, and shows what both cost", async () => {
-    const { posts, keys } = core({ member: USER, cardInfo: { prices: { card: 30, foil: 50 } } });
-    renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "她給你的卡" });
-    expect(await within(section).findByRole("button", { name: /抽一張新卡.*30/ })).toBeInTheDocument();
-    // No picture to choose: her expression comes with the card.
-    expect(within(section).queryByRole("button", { name: "揮手" })).toBeNull();
-    await userEvent.click(within(section).getByRole("button", { name: "閃卡" }));
-    expect(within(section).getByRole("button", { name: /抽一張新卡.*80/ })).toBeInTheDocument();
-    await userEvent.click(within(section).getByRole("button", { name: /抽一張新卡/ }));
-    await waitFor(() => expect(posts.map((p) => p.path)).toContain("/api/member/card"));
-    expect(posts.find((p) => p.path === "/api/member/card")?.body).toEqual({ foil: true });
-    expect(keys.at(-1)).toBeTruthy();
-    expect(await within(section).findByRole("img", { name: /MYR-NEW0-0000-0002.*閃卡|閃卡.*MYR-NEW0-0000-0002/ })).toBeInTheDocument();
-  });
-
-  it("has no foil to offer when it is not on sale, and no reroll at all", async () => {
-    core({ member: USER, cardInfo: { prices: { card: 30, foil: null } } });
-    renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "她給你的卡" });
-    await within(section).findByRole("button", { name: /抽一張新卡/ });
-    expect(within(section).queryByRole("button", { name: "閃卡" })).toBeNull();
-    expect(within(section).queryByRole("button", { name: /重抽/ })).toBeNull();
-  });
-
-  it("says when today's cards are all given", async () => {
-    core({ member: USER, cardInfo: { today: 5 } });
-    renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "她給你的卡" });
-    expect(await within(section).findByRole("button", { name: "今天的卡抽完了" })).toBeDisabled();
-  });
-
   it("says an older card's voided code is void", async () => {
     core({ checked: { ...CARD, rarity: null, parts: [], expression: null, voided_at: "2026-11-08T05:00:00Z" } });
     window.history.replaceState(null, "", `/card/${CARD.serial}`);
@@ -641,10 +582,10 @@ describe("a card she gives", () => {
   });
 
   it("says plainly when there is none yet", async () => {
-    core({ member: USER, noCard: true });
+    core({ member: USER });
     renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "她給你的卡" });
-    expect(await within(section).findByText("還沒有卡,抽一張看看她怎麼看你")).toBeInTheDocument();
+    const section = await screen.findByRole("region", { name: "她發給你的卡" });
+    expect(await within(section).findByText("還沒有卡")).toBeInTheDocument();
     expect(within(section).queryByRole("button", { name: "下載" })).toBeNull();
   });
 
@@ -682,16 +623,16 @@ describe("a card she gives", () => {
   });
 });
 describe("the wallet", () => {
-  it("shows the balance, today, her hunger and the earning lines", async () => {
+  it("shows the check-in, her hunger, the balance and the earning lines", async () => {
     core({ member: USER });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
-    expect(await within(wallet).findByText("128")).toBeInTheDocument();
-    expect(within(wallet).getByText("魚幣")).toBeInTheDocument();
-    expect(within(wallet).getByText("今天 +20")).toBeInTheDocument();
-    expect(within(wallet).getByText("她現在:有點餓")).toBeInTheDocument();
-    expect(within(wallet).getByText("連續簽到 3 天")).toBeInTheDocument();
+    expect(await within(await screen.findByRole("region", { name: "簽到" })).findByText("連續簽到 3 天")).toBeInTheDocument();
+    expect(within(await screen.findByRole("region", { name: "餵她" })).getByText("她現在:有點餓")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "128 魚幣" })).toHaveAttribute("href", "/me/wallet");
     await openTab("魚幣");
+    const balance = await screen.findByRole("region", { name: "餘額" });
+    expect(within(balance).getByText("128")).toBeInTheDocument();
+    expect(within(balance).getByText("今天 +20")).toBeInTheDocument();
     const earn = await screen.findByRole("region", { name: "怎麼賺" });
     expect(await within(earn).findByText("每日簽到")).toBeInTheDocument();
     expect(within(earn).getByText("4 / 20")).toBeInTheDocument();
@@ -703,10 +644,10 @@ describe("the wallet", () => {
   it("checks in with an empty body, then cannot again today", async () => {
     const { posts } = core({ member: USER });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "簽到" });
     await userEvent.click(await within(wallet).findByRole("button", { name: /簽到/ }));
     await waitFor(() => expect(posts.find((p) => p.path === "/api/member/checkin")?.body).toEqual({}));
-    expect(await within(wallet).findByText("138")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "138 魚幣" })).toBeInTheDocument();
     expect(within(wallet).getByRole("button", { name: "今天已簽到" })).toBeDisabled();
     expect(within(wallet).getByText("連續簽到 4 天")).toBeInTheDocument();
   });
@@ -714,12 +655,12 @@ describe("the wallet", () => {
   it("feeds her with the item, a count and a fresh Idempotency-Key each click", async () => {
     const { posts, keys } = core({ member: USER });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "餵她" });
     await userEvent.click(await within(wallet).findByRole("button", { name: /一碗白飯/ }));
     await waitFor(() => expect(posts.map((p) => p.path)).toContain("/api/member/feed"));
     expect(posts.find((p) => p.path === "/api/member/feed")?.body).toEqual({ item: "rice", count: 1 });
     expect(await screen.findByText("她吃得很開心")).toBeInTheDocument();
-    expect(await within(wallet).findByText("118")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "118 魚幣" })).toBeInTheDocument();
     await userEvent.click(within(wallet).getByRole("button", { name: /鋼盆/ }));
     await waitFor(() => expect(posts.filter((p) => p.path === "/api/member/feed")).toHaveLength(2));
     const sent = keys.filter((_, i) => posts[i]?.path === "/api/member/feed");
@@ -734,10 +675,10 @@ describe("the wallet", () => {
       feed: { body: { accepted: false, eaten: 0, charged: 0, balance: 128, message: "她吃飽了,先不用" } },
     });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "餵她" });
     await userEvent.click(await within(wallet).findByRole("button", { name: /甜點/ }));
     expect(await screen.findByText("她吃飽了,先不用")).toBeInTheDocument();
-    expect(within(wallet).getByText("128")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "128 魚幣" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -747,14 +688,14 @@ describe("the wallet", () => {
       wallet: { ...WALLET, can_earn: false, balance: 0, hungry: null, earn: [], shop: [], recent: [] },
     });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "簽到" });
     expect(await within(wallet).findByText("她還不認識你,先和她說說話吧")).toBeInTheDocument();
     expect(within(wallet).queryByRole("button")).toBeNull();
     expect(document.body.textContent).not.toMatch(/封鎖|blocked/i);
     // The tabs with what they could buy or earn hold none of it; the coins' tab says the same line.
-    await openTab("互動");
+    await openTab("和她玩");
     await screen.findByRole("region", { name: "現場" });
-    await waitFor(() => expect(screen.queryByRole("region", { name: "商店" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("region", { name: "直播醒目留言" })).toBeNull());
     expect(screen.queryByRole("region", { name: "送她禮物" })).toBeNull();
     await openTab("魚幣");
     expect(await screen.findByText("她還不認識你,先和她說說話吧")).toBeInTheDocument();
@@ -769,34 +710,34 @@ describe("the wallet", () => {
   it("says an older Core has no wallet, and the rest of the page still works", async () => {
     core({ member: USER, wallet: null });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "簽到" });
     expect(await within(wallet).findByText("這個 Core 還沒有錢包")).toBeInTheDocument();
     expect(within(wallet).queryByRole("button")).toBeNull();
     expect(screen.getByRole("region", { name: "一起的回憶" })).toBeInTheDocument();
-    await openTab("互動");
+    await openTab("和她玩");
     await screen.findByRole("region", { name: "現場" });
-    await waitFor(() => expect(screen.queryByRole("region", { name: "商店" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("region", { name: "直播醒目留言" })).toBeNull());
     await openTab("卡片");
-    expect(await screen.findByRole("region", { name: "她給你的卡" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
   });
 });
 
-describe("the shop", () => {
+describe("the card frames", () => {
   it("buys a frame after asking, and selects an owned one", async () => {
     const { posts } = core({ member: USER });
-    renderApp("/me/gifts");
-    const shop = await screen.findByRole("region", { name: "商店" });
-    expect(await within(shop).findByText("已擁有")).toBeInTheDocument();
-    await userEvent.click(within(shop).getByRole("button", { name: "購買 深海" }));
+    renderApp("/me/cards");
+    const frameList = await screen.findByRole("region", { name: "卡框" });
+    expect(await within(frameList).findByText("已擁有")).toBeInTheDocument();
+    await userEvent.click(within(frameList).getByRole("button", { name: "購買 深海" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(posts.filter((p) => p.path === "/api/member/frame")).toEqual([]);
     await userEvent.click(within(dialog).getByRole("button", { name: "購買" }));
     const frames = () => posts.filter((p) => p.path === "/api/member/frame");
     await waitFor(() => expect(frames()[0]?.body).toEqual({ buy: "abyss" }));
-    await userEvent.click(await within(shop).findByRole("button", { name: "使用 深海" }));
+    await userEvent.click(await within(frameList).findByRole("button", { name: "使用 深海" }));
     await waitFor(() => expect(frames()[1]?.body).toEqual({ select: "abyss" }));
-    expect(await within(shop).findByText("使用中")).toBeInTheDocument();
-    await userEvent.click(within(shop).getByRole("button", { name: "卸下 深海" }));
+    expect(await within(frameList).findByText("使用中")).toBeInTheDocument();
+    await userEvent.click(within(frameList).getByRole("button", { name: "卸下 深海" }));
     await waitFor(() => expect(frames()[2]?.body).toEqual({ select: null }));
   });
 });
@@ -848,7 +789,7 @@ describe("the newer places to spend", () => {
   it("sends a screen message with a key, counting to 60", async () => {
     const { posts, keys } = core({ member: USER });
     renderApp("/me/gifts");
-    const shop = await screen.findByRole("region", { name: "商店" });
+    const shop = await screen.findByRole("region", { name: "直播醒目留言" });
     const box = await within(shop).findByLabelText("直播醒目留言");
     const send = within(shop).getByRole("button", { name: /送上螢幕/ });
     expect(send).toBeDisabled();
@@ -870,7 +811,7 @@ describe("the newer places to spend", () => {
   it("tells why a screen message did not go, and keeps the text", async () => {
     core({ member: USER, screen: { status: 409, body: { error: "她現在沒有開台" } } });
     renderApp("/me/gifts");
-    const shop = await screen.findByRole("region", { name: "商店" });
+    const shop = await screen.findByRole("region", { name: "直播醒目留言" });
     const box = await within(shop).findByLabelText("直播醒目留言");
     await userEvent.type(box, "晚安");
     await userEvent.click(within(shop).getByRole("button", { name: /送上螢幕/ }));
@@ -881,14 +822,14 @@ describe("the newer places to spend", () => {
   it("asks for the day's fortune with the check-in, then shows the slip", async () => {
     const { posts } = core({ member: USER });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "簽到" });
     await userEvent.click(await within(wallet).findByRole("switch", { name: /加買今日籤詩.*10/ }));
     await userEvent.click(within(wallet).getByRole("button", { name: /簽到/ }));
     await waitFor(() => expect(posts.find((p) => p.path === "/api/member/checkin")?.body).toEqual({ fortune: true }));
     expect(posts.some((p) => p.path === "/api/member/fortune")).toBe(false);
     await waitFor(() => expect(within(wallet).queryByRole("switch")).toBeNull());
-    await openTab("卡片");
-    const section = await screen.findByRole("region", { name: "今日籤詩" });
+    // Read right where it was bought.
+    const section = await within(wallet).findByRole("region", { name: "今日籤詩" });
     expect(await within(section).findByRole("button", { name: "下載" })).toBeInTheDocument();
     expect(posts.some((p) => p.path === "/api/member/fortune")).toBe(false);
   });
@@ -896,39 +837,31 @@ describe("the newer places to spend", () => {
   it("buys the slip alone on a day already checked in, until today's slip exists", async () => {
     const { posts } = core({ member: USER, wallet: { ...WALLET, checked_in_today: true, streak: 3 } });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "簽到" });
     expect(within(wallet).queryByRole("switch")).toBeNull();
     await userEvent.click(await within(wallet).findByRole("button", { name: /買今日籤詩.*10/ }));
     await waitFor(() => expect(posts.find((p) => p.path === "/api/member/checkin")?.body).toEqual({ fortune: true }));
     await waitFor(() => expect(within(wallet).queryByRole("button", { name: /買今日籤詩/ })).toBeNull());
-    await openTab("卡片");
-    const section = await screen.findByRole("region", { name: "今日籤詩" });
+    // Read right where it was bought.
+    const section = await within(wallet).findByRole("region", { name: "今日籤詩" });
     expect(await within(section).findByRole("button", { name: "下載" })).toBeInTheDocument();
   });
 
   it("offers no purchase once today's slip exists", async () => {
     core({ member: USER, slip: true, wallet: { ...WALLET, checked_in_today: true } });
     renderApp();
-    const wallet = await screen.findByRole("region", { name: "錢包" });
+    const wallet = await screen.findByRole("region", { name: "簽到" });
     await within(wallet).findByText("今天已簽到");
     expect(within(wallet).queryByRole("button", { name: /買今日籤詩/ })).toBeNull();
     expect(within(wallet).queryByRole("switch")).toBeNull();
   });
 
-  it("shows a slip already drawn today without offering another", async () => {
+  it("shows a slip already drawn today under the check-in", async () => {
     core({ member: USER, slip: true });
-    renderApp("/me/cards");
+    renderApp();
     const section = await screen.findByRole("region", { name: "今日籤詩" });
     expect(await within(section).findByRole("button", { name: "下載" })).toBeInTheDocument();
-    expect(within(section).queryByRole("button", { name: /抽籤/ })).toBeNull();
-  });
-
-  it("offers no draw button of its own: the slip comes with the check-in", async () => {
-    core({ member: USER });
-    renderApp("/me/cards");
-    const section = await screen.findByRole("region", { name: "今日籤詩" });
-    expect(await within(section).findByText(/簽到時可以加買/)).toBeInTheDocument();
-    expect(within(section).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("region", { name: "簽到" }).contains(section)).toBe(true);
   });
 
   it("asks before a transfer and sends it only after the answer", async () => {
@@ -1043,7 +976,7 @@ describe("the newer places to spend", () => {
   it("leaves the quests out on a Core without them, or for someone she does not know", async () => {
     core({ member: USER });
     renderApp();
-    await screen.findByRole("region", { name: "錢包" });
+    await screen.findByRole("region", { name: "簽到" });
     await waitFor(() => expect(screen.queryByRole("region", { name: "今天的任務" })).toBeNull());
   });
 
@@ -1056,7 +989,7 @@ describe("the newer places to spend", () => {
         { id: "SB", name: "乙服" },
       ],
     });
-    renderApp("/me/play");
+    renderApp("/me");
     const section = await screen.findByRole("region", { name: "她的懸賞" });
     await waitFor(() => expect(gets).toContain("/api/member/bounties?space=SA"));
     expect(within(section).queryByRole("radio", { name: "乙服" })).toBeNull();
@@ -1066,7 +999,7 @@ describe("the newer places to spend", () => {
 
   it("lists her open bounties and says she judges them", async () => {
     core({ member: USER });
-    renderApp("/me/play");
+    renderApp("/me");
     const section = await screen.findByRole("region", { name: "她的懸賞" });
     expect(await within(section).findByText("教她一個新梗")).toBeInTheDocument();
     expect(within(section).getByText(/由她判定/)).toBeInTheDocument();

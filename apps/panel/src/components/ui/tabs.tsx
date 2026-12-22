@@ -28,7 +28,7 @@ function TabsList({
       data-slot="tabs-list"
       className={cn(
         variant === "frame"
-          ? "glass-dock sticky top-0 z-10 flex shrink-0 items-center gap-0.5 overflow-x-auto border-b px-2 text-muted-foreground sm:px-5 md:top-15"
+          ? "glass-dock sticky top-13 z-10 flex shrink-0 items-center gap-0.5 overflow-x-auto border-b px-2 text-muted-foreground sm:px-5 md:top-15"
           : "flex shrink-0 items-center gap-0.5 overflow-x-auto border-b text-muted-foreground [&>[data-slot=tabs-trigger]:first-child]:pl-0",
         className,
       )}

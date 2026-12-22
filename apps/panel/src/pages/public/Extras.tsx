@@ -1,5 +1,5 @@
 // The newer places to spend on the member page (docs/archive/design/economy.md §13): today's fortune slip
-// (drawn with the check-in, see Wallet.tsx),
+// (drawn and read with the check-in, see Wallet.tsx),
 // sending coins to a friend, the sponsor board and her bounties. A Core
 // without a route leaves its block out; someone she does not know never gets this far (the
 // wallet says so first). The board is one server's members or everyone (`board-scope.tsx`), the
@@ -20,7 +20,6 @@ import { fmtInt, fmtRelative } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { WORLD } from "@/lib/world";
 import { BoardScopePicker, useBoardScope, useOwnSpace } from "./board-scope";
-import { FortuneSlip } from "./FortuneSlip";
 import { SpacePicker } from "./member-space";
 import { newKey, priceText, usePatchWallet, useWallet } from "./spend";
 
@@ -52,31 +51,6 @@ export function useFortuneToday() {
     queryFn: ({ signal }) => api.rpc.fortune.today(undefined, { signal }),
     retry,
   });
-}
-
-/** Today's slip; there is a button for none: it is drawn with the check-in (an add-on of it). */
-export function Fortune() {
-  const currency = useWallet().data?.currency ?? "幣";
-  const today = useFortuneToday();
-  if (today.isError && isNotProvided(today.error)) return null;
-  return (
-    <Card aria-label="今日籤詩">
-      <CardHeader>
-        <CardTitle>今日籤詩</CardTitle>
-      </CardHeader>
-      <QueryView query={today} skeleton={<SkeletonRows count={2} />}>
-        {(t) =>
-          t.fortune ? (
-            <FortuneSlip fortune={t.fortune} />
-          ) : (
-            <p className="text-[13px] text-muted-foreground">
-              每天一張,是她現在為你寫的。簽到時可以加買({priceText(t.price, currency)}),簽過到了也能只買籤詩,在總覽的錢包那邊。
-            </p>
-          )
-        }
-      </QueryView>
-    </Card>
-  );
 }
 
 // ---------------------------------------------------------------------------

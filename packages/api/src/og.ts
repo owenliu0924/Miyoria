@@ -407,7 +407,7 @@ async function artOf(state: ApiState, card: IssuedCard): Promise<CardArt | null>
 }
 
 /**
- * The card as the whole picture (`renderCardImage`): the link preview's, and the one `/me card`
+ * The card as the whole picture (`renderCardImage`): the link preview's, and the one `/card`
  * attaches. Kept per serial and version of the card's data, drawn one at a time. Not rate limited:
  * a route asks `admitCardCheck` first when it is open to anyone.
  */

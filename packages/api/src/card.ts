@@ -1,76 +1,30 @@
-// Her cards (她發給你的卡) on the API: the daily card (docs/archive/design/v5-play.md §2) issued through the
-// cards plugin (`CardsKey`), and the member cards of before it, kept exactly as they were (owner
-// decision: 舊卡保持原樣).
+// Her relationship cards (她發給你的卡) on the API, not sold any more (the picture cards are
+// `picture-routes.ts`): those of the cards plugin (`CardsKey`: bought, or given free for a new tier
+// or as a keepsake), and the member cards of before it, kept exactly as they were (owner decision:
+// 舊卡保持原樣).
 //
-// * `GET /api/member/card`, `POST /api/member/card` `{ foil? }`: their latest card and what the day
-//   allows, and a new daily card (routes in `member.ts`; what goes on a card is `cardView` there).
-//   A daily card costs `[modules.cards] price` fish coins, the first of the day too, at most
-//   `daily_cap` a day; the parts are drawn by the public odds and her expression follows the
-//   relationship. Frames and the foil finish still apply; the foil is paid with the card through
-//   the cards (`CardWallet.foil`). The day and the balance (for the card and its foil) are checked
-//   before she is asked to write anything, so a refused card costs no model call.
-// * `GET /api/public/card/{serial}`: anyone may check a code, daily or older; unknown, deleted and
-//   malformed serials get the same 404. A daily card's check also lists the titles its holder made
+// * `GET /api/public/card/{serial}`: anyone may check a code; unknown, deleted and malformed serials
+//   get the same 404. The check of a card of the plugin also lists the titles its holder made
 //   public (`cards_titles.public`); a private title is never on it.
-// * A card she dropped in a channel is picked up from its button (`claimDropCard`, through
-//   `KeepsakesKey`): free, written like a daily card.
 //
-// A card holds what the member page showed, in words, the frame they chose, and on a daily card
-// the parts drawn onto it: it is built field by field from the stored snapshot, so a field added to
-// the snapshot stays private until named here.
+// A card holds what the member page showed, in words, the frame they chose, and the parts drawn
+// onto it: it is built field by field from the stored snapshot, so a field added to the snapshot
+// stays private until named here.
 
-import type {
-  CardPart,
-  CardPrices,
-  IssuedCard,
-  MemberCard,
-  MemberCards,
-  PublicCard,
-} from "@miyoria/contracts/api";
-import { type Economy, EconomyKey, STRANGER } from "@miyoria/economy";
-import {
-  CARD_TEXTS,
-  type CardFace,
-  type CardRecord,
-  type CardRelationship,
-  CardsKey,
-  CardWalletKey,
-  cardRelationship,
-  type DailyRefusal,
-  type DropRefusal,
-  portraitPose,
-  refusalText,
-} from "@miyoria/play/cards";
+import type { CardPart, IssuedCard, PublicCard } from "@miyoria/contracts/api";
+import { type CardRecord, CardsKey, portraitPose } from "@miyoria/play/cards";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import { type MemberCardRecord, MemberCardStoreKey } from "@miyoria/store";
-import {
-  type AccountRef,
-  CurrencyKey,
-  DEFAULT_CURRENCY,
-  HeartKey,
-  isJsonObject,
-  type JsonValue,
-  type PersonId,
-} from "@miyoria/types";
-import type { CardWords } from "./card-words.js";
+import { type AccountRef, isJsonObject, type JsonValue, type PersonId } from "@miyoria/types";
 import { os } from "./contract.js";
 import { ApiError } from "./errors.js";
-import { heartRows } from "./heart-rows.js";
-import type { SessionRecord } from "./session.js";
 import type { ApiContext, ApiState } from "./state.js";
 
 const log = getLogger("api.card");
 
-/** Most cards a person may be issued per local day when the cards plugin cannot say. */
-export const CARDS_PER_DAY = 5;
 /** Cards an export lists at most. */
 const MAX_EXPORTED = 1_000;
-/** Recent older cards looked at for "latest". */
-const RECENT = 100;
-
-const NO_STORE = "這個 Core 還不能發卡";
 const NO_SUCH_CARD = "這張卡不存在或已經作廢";
-const NO_WALLET = "錢包現在不能用";
 
 // ---- serials --------------------------------------------------------------------------------
 
@@ -182,265 +136,7 @@ export function dailyCard(c: CardRecord): IssuedCard {
   };
 }
 
-/** Whose cards these are. */
-export interface CardHolder {
-  /** Only who it was issued to is read: their account, name and picture. */
-  session: Pick<SessionRecord, "account" | "name" | "avatar_url">;
-  /** The session account and every account of the person she knows them as. */
-  accounts: readonly AccountRef[];
-  person: PersonId | null;
-}
-
-/** Their newest older card that is not voided. */
-async function latestOlder(state: ApiState, holder: CardHolder): Promise<IssuedCard | null> {
-  const store = state.optional(MemberCardStoreKey);
-  if (!store) return null;
-  const recent = await store.listFor(state.profile(), holder.accounts, RECENT);
-  const latest = recent.find((r) => text(r.snapshot.voided_at) === null);
-  return latest ? olderCard(latest) : null;
-}
-
-/** What `item` costs and whether it is on sale, or `null` without a wallet. */
-function offer(economy: Economy | undefined, item: "card_foil"): number | null {
-  if (!economy) return null;
-  const { price, per_day } = economy.price(item);
-  return per_day > 0 ? price : null;
-}
-
-/** `GET /api/member/card`: their latest card, today's count, the prices, their coins, the pity. */
-export async function memberCards(state: ApiState, holder: CardHolder): Promise<MemberCards> {
-  const cards = state.optional(CardsKey);
-  const economy = state.optional(EconomyKey);
-  const person = holder.person;
-  const newest = cards && person ? (cards.cards(person, { limit: 1 })[0] ?? null) : null;
-  const latest = newest ? dailyCard(newest) : await latestOlder(state, holder);
-  const prices: CardPrices = {
-    card: cards ? cards.config.price : null,
-    foil: offer(economy, "card_foil"),
-  };
-  if (!cards) {
-    return { latest, today: 0, per_day: CARDS_PER_DAY, prices, balance: null, pity: null };
-  }
-  const per_day = cards.config.daily_cap;
-  if (person === null) {
-    return { latest, today: 0, per_day, prices, balance: null, pity: null };
-  }
-  let balance: number | null = null;
-  try {
-    balance =
-      (await state.optional(CardWalletKey)?.balance({ person, account: holder.session.account })) ??
-      null;
-  } catch (error) {
-    log.warn({ error: errorMessage(error) }, "cannot read a balance for the cards");
-  }
-  return {
-    latest,
-    today: per_day - cards.dailyLeft(person),
-    per_day,
-    prices,
-    balance,
-    pity: cards.pity(person),
-  };
-}
-
-/** The frame they chose for their cards; none when the wallet cannot say. */
-async function frameOf(state: ApiState, account: AccountRef): Promise<string | null> {
-  try {
-    return (await state.optional(EconomyKey)?.selectedFrame(account)) ?? null;
-  } catch (error) {
-    log.warn({ error: errorMessage(error) }, "cannot read the card frame");
-    return null;
-  }
-}
-
-/** What each refusal of a daily card answers with. */
-const REFUSAL_STATUS: Readonly<Record<DailyRefusal["reason"], number>> = {
-  daily_cap: 429,
-  capped: 429,
-  insufficient: 402,
-  no_wallet: 503,
-  no_foil: 400,
-  refused: 403,
-};
-
-/** The coins' name of this profile (`[modules.economy] currency`). */
-const coinsOf = (state: ApiState): string => state.optional(CurrencyKey) ?? DEFAULT_CURRENCY;
-
-/** A refusal of the cards as the error the routes answer with. */
-function refusedCard(r: DailyRefusal, currency: string): ApiError {
-  // A wallet that has no balance for them will not take their coins: for the economy, someone she
-  // does not know or has blocked, who are answered alike.
-  if (r.reason === "refused" && r.message === CARD_TEXTS.no_wallet) {
-    return new ApiError(403, STRANGER);
-  }
-  const status = REFUSAL_STATUS[r.reason];
-  return new ApiError(status, r.reason === "no_wallet" ? NO_WALLET : refusalText(r, currency));
-}
-
-/** A card she gave them is evidence for her nightly reflection on them (`card`). Never throws. */
-function cardEvidence(state: ApiState, person: PersonId, card: IssuedCard) {
-  try {
-    state.optional(HeartKey)?.evidence?.({
-      person,
-      kind: "card",
-      detail: `拿到了你的第 ${card.number} 張卡片${card.rarity ? `(${card.rarity})` : ""}${card.foil ? "(閃卡)" : ""}`,
-      weight: null,
-      at: state.now(),
-    });
-  } catch (error) {
-    log.warn({ err: errorMessage(error) }, "cannot record a card as evidence");
-  }
-}
-
-/** What they ask for on top of a plain card. */
-export interface CardOrder {
-  foil: boolean;
-  /** The request's Idempotency-Key. */
-  key: string;
-}
-
-/** A daily card issued, and what this request took for it (nothing for a retry's answer). */
-export interface IssuedDaily {
-  card: IssuedCard;
-  charged: number;
-}
-
-/**
- * `POST /api/member/card`: a daily card of `view`, what the member page shows them right now,
- * with what she writes on it (`write`, asked only once the day and the coins allow the card; null
- * for no words). `hidden`: someone she will not say anything about gets a stranger's card. A foil
- * finish is paid with the card, through the cards (both charges keyed by the card's serial, both
- * given back if no card follows). A retry with the same Idempotency-Key (`order.key`), after a
- * restart too, answers the card the first try made, as it was: the cards keep the key on the card,
- * and the serial and the foil ordered before the charges.
- */
-export async function issueCard(
-  state: ApiState,
-  holder: CardHolder,
-  view: MemberCard,
-  write: () => Promise<CardWords | null>,
-  order: CardOrder = { foil: false, key: "" },
-  hidden = false,
-): Promise<IssuedCard> {
-  return (await issueDaily(state, holder, view, write, order, hidden)).card;
-}
-
-/** `issueCard`, with what it charged. */
-export async function issueDaily(
-  state: ApiState,
-  holder: CardHolder,
-  view: MemberCard,
-  write: () => Promise<CardWords | null>,
-  order: CardOrder = { foil: false, key: "" },
-  hidden = false,
-): Promise<IssuedDaily> {
-  const cards = state.optional(CardsKey);
-  if (!cards) throw ApiError.unavailable(NO_STORE);
-  const person = holder.person;
-  if (person === null) throw new ApiError(403, STRANGER);
-  // Before the day's limit is asked: the card a retry is for may be the day's last.
-  const again = cards.dailyByKey(person, order.key);
-  if (again) return { card: dailyCard(again), charged: 0 };
-  const account = holder.session.account;
-  const payer = { person, account };
-  // Nobody pays for a card the day or the wallet would refuse.
-  const quote = await cards.quote(payer, order);
-  if (!quote.ok) throw refusedCard(quote, coinsOf(state));
-  // Her line for them goes on the card as the page shows it (nobody else named, moderation passed),
-  // never as it is stored: anyone with the serial can read the card.
-  const relationship: CardRelationship = hidden
-    ? cardRelationship(null)
-    : {
-        ...cardRelationship(heartRows(state)?.get(person) ?? null),
-        public_feeling: view.public_feeling,
-      };
-  const older = await state
-    .optional(MemberCardStoreKey)
-    ?.countFor(state.profile(), holder.accounts);
-  const face = async (): Promise<CardFace> => {
-    const words = await write();
-    return {
-      name: holder.session.name,
-      avatar_url: holder.session.avatar_url,
-      call_name: view.call_name,
-      line: words?.line ?? null,
-      stamp: words?.stamp ?? null,
-      fields: words?.fields ?? [],
-      number: (older ?? 0) + cards.count(person) + 1,
-    };
-  };
-  const result = await cards.issueDaily(payer, face, {
-    frame: await frameOf(state, account),
-    foil: order.foil,
-    relationship,
-    key: order.key,
-  });
-  if (!result.ok) throw refusedCard(result, coinsOf(state));
-  const card = dailyCard(result.issued.card);
-  if (!result.issued.again) cardEvidence(state, person, card);
-  return { card, charged: result.charged };
-}
-
-/** What a refused pick-up answers with. */
-const DROP_STATUS: Readonly<Record<DropRefusal, number>> = {
-  drop_gone: 404,
-  drop_expired: 410,
-  drop_taken: 409,
-  drop_cap: 429,
-  drop_skipped: 409,
-  no_face: 403,
-};
-
-/**
- * Picks up the card she dropped as `drop` in a channel (docs/archive/design/v5-play.md §6.2) for the
- * holder: free, written like a daily card of `view` (her words through `write`, asked only once
- * the drop is theirs). Someone she does not know, or will not say anything about, cannot pick one
- * up, and is answered like a stranger.
- */
-export async function claimDropCard(
-  state: ApiState,
-  holder: CardHolder,
-  view: MemberCard,
-  write: () => Promise<CardWords | null>,
-  drop: string,
-  hidden: boolean,
-): Promise<IssuedCard> {
-  const cards = state.optional(CardsKey);
-  if (!cards) throw ApiError.unavailable(NO_STORE);
-  const person = holder.person;
-  if (person === null || hidden) throw new ApiError(403, STRANGER);
-  const relationship: CardRelationship = {
-    ...cardRelationship(heartRows(state)?.get(person) ?? null),
-    public_feeling: view.public_feeling,
-  };
-  const older = await state
-    .optional(MemberCardStoreKey)
-    ?.countFor(state.profile(), holder.accounts);
-  const result = await cards.claimDrop(person, drop, async () => {
-    const words = await write();
-    return {
-      face: {
-        name: holder.session.name,
-        avatar_url: holder.session.avatar_url,
-        call_name: view.call_name,
-        line: words?.line ?? null,
-        stamp: words?.stamp ?? null,
-        fields: words?.fields ?? [],
-        number: (older ?? 0) + cards.count(person) + 1,
-      },
-      relationship,
-    };
-  });
-  if (!result.ok) {
-    const message = result.reason === "no_face" ? STRANGER : CARD_TEXTS[result.reason];
-    throw new ApiError(DROP_STATUS[result.reason], message);
-  }
-  const card = dailyCard(result.issued.card);
-  if (!result.issued.again) cardEvidence(state, person, card);
-  return card;
-}
-
-/** Their cards for the export, newest first: daily cards, then the older ones. */
+/** Their relationship cards, newest first: the plugin's, then the older ones. */
 export async function cardsOf(
   state: ApiState,
   accounts: readonly AccountRef[],

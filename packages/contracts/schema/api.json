@@ -891,6 +891,106 @@
         "gifts"
       ]
     },
+    "ApiAdminPicture": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "stars": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "const": 3
+                },
+                {
+                  "type": "number",
+                  "const": 4
+                },
+                {
+                  "type": "number",
+                  "const": 5
+                }
+              ]
+            }
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "daily",
+            "trip",
+            "moment",
+            "own"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "happened_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "face_x": {
+          "type": "number"
+        },
+        "face_y": {
+          "type": "number"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "review",
+            "approved",
+            "retired"
+          ]
+        },
+        "form": {},
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "stars",
+        "title",
+        "kind",
+        "number",
+        "happened_at",
+        "face_x",
+        "face_y",
+        "state",
+        "form",
+        "created_at"
+      ]
+    },
+    "ApiAdminPictures": {
+      "type": "object",
+      "properties": {
+        "pictures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiAdminPicture"
+          }
+        }
+      },
+      "required": [
+        "pictures"
+      ]
+    },
     "ApiAdminSpace": {
       "type": "object",
       "properties": {
@@ -1572,204 +1672,6 @@
         "text"
       ]
     },
-    "ApiCardOdds": {
-      "type": "object",
-      "properties": {
-        "rarities": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "percent": {
-                "type": "number"
-              },
-              "shown": {
-                "type": "string"
-              },
-              "rarity": {
-                "type": "string",
-                "enum": [
-                  "N",
-                  "R",
-                  "SR",
-                  "SSR"
-                ]
-              }
-            },
-            "required": [
-              "percent",
-              "shown",
-              "rarity"
-            ]
-          }
-        },
-        "pity": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "after": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "rarities": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "percent": {
-                        "type": "number"
-                      },
-                      "shown": {
-                        "type": "string"
-                      },
-                      "rarity": {
-                        "type": "string",
-                        "enum": [
-                          "N",
-                          "R",
-                          "SR",
-                          "SSR"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "percent",
-                      "shown",
-                      "rarity"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "after",
-                "rarities"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "slots": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "slot": {
-                "type": "string",
-                "enum": [
-                  "hand",
-                  "accessory",
-                  "outfit",
-                  "pose",
-                  "background"
-                ]
-              },
-              "name": {
-                "type": "string"
-              },
-              "parts": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "percent": {
-                      "type": "number"
-                    },
-                    "shown": {
-                      "type": "string"
-                    },
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "rarity": {
-                      "type": "string",
-                      "enum": [
-                        "N",
-                        "R",
-                        "SR",
-                        "SSR"
-                      ]
-                    },
-                    "series": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "series_name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "percent",
-                    "shown",
-                    "id",
-                    "name",
-                    "rarity",
-                    "series",
-                    "series_name"
-                  ]
-                }
-              },
-              "empty": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "percent": {
-                        "type": "number"
-                      },
-                      "shown": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "percent",
-                      "shown"
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "slot",
-              "name",
-              "parts",
-              "empty"
-            ]
-          }
-        },
-        "price": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "per_day": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "rarities",
-        "pity",
-        "slots",
-        "price",
-        "per_day"
-      ]
-    },
     "ApiCardPart": {
       "type": "object",
       "properties": {
@@ -1806,50 +1708,75 @@
         "rarity"
       ]
     },
-    "ApiCardPity": {
+    "ApiCardPicture": {
       "type": "object",
       "properties": {
-        "since": {
+        "id": {
+          "type": "string"
+        },
+        "stars": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "const": 3
+                },
+                {
+                  "type": "number",
+                  "const": 4
+                },
+                {
+                  "type": "number",
+                  "const": 5
+                }
+              ]
+            }
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "daily",
+            "trip",
+            "moment",
+            "own"
+          ]
+        },
+        "number": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
-        "pity": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "until": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "since",
-        "pity",
-        "until"
-      ]
-    },
-    "ApiCardPrices": {
-      "type": "object",
-      "properties": {
-        "card": {
+        "happened_at": {
           "type": [
-            "number",
+            "string",
             "null"
           ]
         },
-        "foil": {
-          "type": [
-            "number",
-            "null"
-          ]
+        "face_x": {
+          "type": "number"
+        },
+        "face_y": {
+          "type": "number"
         }
       },
       "required": [
-        "card",
-        "foil"
+        "id",
+        "stars",
+        "title",
+        "kind",
+        "number",
+        "happened_at",
+        "face_x",
+        "face_y"
       ]
     },
     "ApiCardTitle": {
@@ -1873,26 +1800,6 @@
         "title",
         "public",
         "earned_at"
-      ]
-    },
-    "ApiCardWishlist": {
-      "type": "object",
-      "properties": {
-        "parts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ApiCardPart"
-          }
-        },
-        "max": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "parts",
-        "max"
       ]
     },
     "ApiCataloguePart": {
@@ -1943,9 +1850,6 @@
         },
         "enabled": {
           "type": "boolean"
-        },
-        "wishable": {
-          "type": "boolean"
         }
       },
       "required": [
@@ -1957,8 +1861,7 @@
         "series_name",
         "drop_only",
         "blank",
-        "enabled",
-        "wishable"
+        "enabled"
       ]
     },
     "ApiCauseChain": {
@@ -4543,6 +4446,79 @@
         "directives"
       ]
     },
+    "ApiDrawPictureRequest": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[\\w:.-]{8,128}$"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ApiDrawnPicture": {
+      "type": "object",
+      "properties": {
+        "serial": {
+          "type": "string"
+        },
+        "stars": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "const": 3
+                },
+                {
+                  "type": "number",
+                  "const": 4
+                },
+                {
+                  "type": "number",
+                  "const": 5
+                }
+              ]
+            }
+          ]
+        },
+        "picture": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiCardPicture"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "charged": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "balance": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "serial",
+        "stars",
+        "picture",
+        "charged",
+        "balance"
+      ]
+    },
     "ApiDriveName": {
       "type": "string",
       "enum": [
@@ -4879,6 +4855,24 @@
         "scheduled",
         "no_checkout"
       ]
+    },
+    "ApiExchangePictureRequest": {
+      "type": "object",
+      "properties": {
+        "picture": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "want": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "picture",
+        "want"
+      ],
+      "additionalProperties": false
     },
     "ApiExtensionInfo": {
       "type": "object",
@@ -6471,6 +6465,39 @@
         "starving"
       ]
     },
+    "ApiImportedPictures": {
+      "type": "object",
+      "properties": {
+        "imported": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiAdminPicture"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "problem": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "file",
+              "problem"
+            ]
+          }
+        }
+      },
+      "required": [
+        "imported",
+        "problems"
+      ]
+    },
     "ApiImpulseSource": {
       "type": "string",
       "enum": [
@@ -6495,15 +6522,6 @@
         "dropped",
         "failed"
       ]
-    },
-    "ApiIssueCardRequest": {
-      "type": "object",
-      "properties": {
-        "foil": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": false
     },
     "ApiIssuedCard": {
       "type": "object",
@@ -9237,70 +9255,6 @@
         "public_feeling"
       ]
     },
-    "ApiMemberCards": {
-      "type": "object",
-      "properties": {
-        "latest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ApiIssuedCard"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "today": {
-          "type": "number"
-        },
-        "per_day": {
-          "type": "number"
-        },
-        "prices": {
-          "$ref": "#/$defs/ApiCardPrices"
-        },
-        "balance": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "pity": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "since": {
-                  "type": "number"
-                },
-                "pity": {
-                  "type": "number"
-                },
-                "until": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "since",
-                "pity",
-                "until"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "latest",
-        "today",
-        "per_day",
-        "prices",
-        "balance",
-        "pity"
-      ]
-    },
     "ApiMemberDay": {
       "type": "object",
       "properties": {
@@ -9565,6 +9519,164 @@
         "text",
         "kind",
         "date"
+      ]
+    },
+    "ApiMemberPictures": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "boolean"
+        },
+        "price": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "per_day": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "left": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "to4": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to5": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "balance": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "pictures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiOwnedPicture"
+          }
+        },
+        "drawing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "serial": {
+                "type": "string"
+              },
+              "stars": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 0
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 3
+                      },
+                      {
+                        "type": "number",
+                        "const": 4
+                      },
+                      {
+                        "type": "number",
+                        "const": 5
+                      }
+                    ]
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "serial",
+              "stars",
+              "created_at"
+            ]
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "stars": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 3
+                  },
+                  {
+                    "type": "number",
+                    "const": 4
+                  },
+                  {
+                    "type": "number",
+                    "const": 5
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "trip",
+                  "moment",
+                  "own"
+                ]
+              },
+              "number": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "owned": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "stars",
+              "kind",
+              "number",
+              "owned"
+            ]
+          }
+        }
+      },
+      "required": [
+        "open",
+        "price",
+        "per_day",
+        "left",
+        "to4",
+        "to5",
+        "balance",
+        "pictures",
+        "drawing",
+        "slots"
       ]
     },
     "ApiMemberRing": {
@@ -11175,6 +11287,87 @@
         "counts"
       ]
     },
+    "ApiOwnedPicture": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "stars": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "const": 3
+                },
+                {
+                  "type": "number",
+                  "const": 4
+                },
+                {
+                  "type": "number",
+                  "const": 5
+                }
+              ]
+            }
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "daily",
+            "trip",
+            "moment",
+            "own"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "happened_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "face_x": {
+          "type": "number"
+        },
+        "face_y": {
+          "type": "number"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "last_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "stars",
+        "title",
+        "kind",
+        "number",
+        "happened_at",
+        "face_x",
+        "face_y",
+        "count",
+        "last_at"
+      ]
+    },
     "ApiPatRequest": {
       "anyOf": [
         {
@@ -11401,22 +11594,11 @@
         },
         "dex": {
           "$ref": "#/$defs/ApiCardDex"
-        },
-        "pity": {
-          "$ref": "#/$defs/ApiCardPity"
-        },
-        "wishlist": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ApiCardPart"
-          }
         }
       },
       "required": [
         "cards",
-        "dex",
-        "pity",
-        "wishlist"
+        "dex"
       ]
     },
     "ApiPersonEmotionName": {
@@ -11992,6 +12174,187 @@
       "required": [
         "key",
         "body"
+      ]
+    },
+    "ApiPictureMoment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "offered",
+            "bought",
+            "expired",
+            "refunded"
+          ]
+        },
+        "price": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "seconds_left": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "serial": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "picture": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiCardPicture"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "price",
+        "seconds_left",
+        "serial",
+        "picture"
+      ]
+    },
+    "ApiPictureOdds": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "boolean"
+        },
+        "price": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "per_day": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "stars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stars": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 3
+                  },
+                  {
+                    "type": "number",
+                    "const": 4
+                  },
+                  {
+                    "type": "number",
+                    "const": 5
+                  }
+                ]
+              },
+              "percent": {
+                "type": "number"
+              },
+              "shown": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "stars",
+              "percent",
+              "shown"
+            ]
+          }
+        },
+        "guarantee4": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "within": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "stars": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "stars": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "const": 3
+                          },
+                          {
+                            "type": "number",
+                            "const": 4
+                          },
+                          {
+                            "type": "number",
+                            "const": 5
+                          }
+                        ]
+                      },
+                      "percent": {
+                        "type": "number"
+                      },
+                      "shown": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "stars",
+                      "percent",
+                      "shown"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "within",
+                "stars"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "guarantee5": {
+          "type": "object",
+          "properties": {
+            "within": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "within"
+          ]
+        }
+      },
+      "required": [
+        "open",
+        "price",
+        "per_day",
+        "stars",
+        "guarantee4",
+        "guarantee5"
       ]
     },
     "ApiPlaceRoom": {
@@ -14563,6 +14926,68 @@
         "date"
       ]
     },
+    "ApiRoomMoment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "offered",
+            "drawing",
+            "ready",
+            "refunded"
+          ]
+        },
+        "price": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "until": {
+          "type": "string"
+        },
+        "picture": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "face_x": {
+                  "type": "number"
+                },
+                "face_y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "title",
+                "image",
+                "face_x",
+                "face_y"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "price",
+        "until",
+        "picture"
+      ]
+    },
     "ApiRoomRelation": {
       "type": "object",
       "properties": {
@@ -14788,6 +15213,16 @@
               "required": [
                 "image"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "moment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiRoomMoment"
             },
             {
               "type": "null"
@@ -15478,23 +15913,6 @@
       "required": [
         "mode"
       ]
-    },
-    "ApiSetWishlistRequest": {
-      "type": "object",
-      "properties": {
-        "parts": {
-          "maxItems": 3,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "maxLength": 64
-          }
-        }
-      },
-      "required": [
-        "parts"
-      ],
-      "additionalProperties": false
     },
     "ApiSettingField": {
       "type": "object",
@@ -18348,6 +18766,59 @@
           ]
         }
       }
+    },
+    "ApiUpdatePictureRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "stars": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 3
+            },
+            {
+              "type": "number",
+              "const": 4
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "review",
+            "approved",
+            "retired"
+          ]
+        },
+        "face_x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "face_y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "happened_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
     },
     "ApiUpsertRoleRequest": {
       "type": "object",

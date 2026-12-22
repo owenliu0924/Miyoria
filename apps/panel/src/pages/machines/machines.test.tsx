@@ -246,17 +246,17 @@ describe("Machines: hosts", () => {
     expect(names).toEqual(["studio-pc", "atlas", "laptop"]);
 
     const pending = await rowOf("studio-pc");
-    expect(within(pending).getByText("待核可")).toBeInTheDocument();
-    expect(within(pending).getByRole("button", { name: "核可" })).toBeInTheDocument();
+    expect(within(pending).getByText("待允許")).toBeInTheDocument();
+    expect(within(pending).getByRole("button", { name: "允許" })).toBeInTheDocument();
     expect(within(pending).getByText("從未連線")).toBeInTheDocument();
 
     const atlas = await rowOf("atlas");
-    expect(within(atlas).getByText("已核可")).toBeInTheDocument();
+    expect(within(atlas).getByText("已允許")).toBeInTheDocument();
     expect(within(atlas).getByText("連線中")).toBeInTheDocument();
     expect(within(atlas).getByText(/自 2 小時前/)).toBeInTheDocument();
     expect(within(atlas).getByText("win32 · 5.0.0")).toBeInTheDocument();
     expect(within(atlas).getAllByText("tts").length).toBeGreaterThan(0);
-    expect(within(atlas).queryByRole("button", { name: "核可" })).not.toBeInTheDocument();
+    expect(within(atlas).queryByRole("button", { name: "允許" })).not.toBeInTheDocument();
 
     const laptop = await rowOf("laptop");
     expect(within(laptop).getByText("離線")).toBeInTheDocument();
@@ -345,16 +345,16 @@ describe("Machines: approve and remove", () => {
     );
     const user = userEvent.setup();
     renderRoute("/machines");
-    await user.click(await screen.findByRole("button", { name: "核可" }));
+    await user.click(await screen.findByRole("button", { name: "允許" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("核可「studio-pc」")).toBeInTheDocument();
+    expect(within(dialog).getByText("允許「studio-pc」")).toBeInTheDocument();
     const boxes = await within(dialog).findAllByRole("checkbox");
     expect(boxes.map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "true", "true"]);
 
     await user.click(within(dialog).getByRole("checkbox", { name: "turn" }));
-    await user.click(within(dialog).getByRole("button", { name: "核可" }));
+    await user.click(within(dialog).getByRole("button", { name: "允許" }));
     await waitFor(() => expect(posts(f)).toEqual([{ call: "POST /api/cluster/hosts/studio-pc/approve", body: { capabilities: ["asr", "tts"] } }]));
-    expect(await screen.findByText("已核可 studio-pc")).toBeInTheDocument();
+    expect(await screen.findByText("已允許 studio-pc")).toBeInTheDocument();
   });
 
   it("takes typed capability names for an offline host that reports nothing", async () => {
@@ -363,11 +363,11 @@ describe("Machines: approve and remove", () => {
     );
     const user = userEvent.setup();
     renderRoute("/machines");
-    await user.click(await screen.findByRole("button", { name: "核可" }));
+    await user.click(await screen.findByRole("button", { name: "允許" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryAllByRole("checkbox")).toHaveLength(0);
     await user.type(within(dialog).getByRole("textbox", { name: "能力名稱" }), "asr, sing");
-    await user.click(within(dialog).getByRole("button", { name: "核可" }));
+    await user.click(within(dialog).getByRole("button", { name: "允許" }));
     await waitFor(() => expect(posts(f)[0]?.body).toEqual({ capabilities: ["asr", "sing"] }));
   });
 
@@ -379,7 +379,7 @@ describe("Machines: approve and remove", () => {
     renderRoute("/machines");
     const atlas = await rowOf("atlas");
     await user.click(within(atlas).getByRole("button", { name: "atlas 的動作" }));
-    await user.click(await screen.findByRole("menuitem", { name: "編輯核可的能力" }));
+    await user.click(await screen.findByRole("menuitem", { name: "編輯允許的能力" }));
     const dialog = await screen.findByRole("dialog");
     // Approved ones are checked, the others it reports are not.
     expect(await within(dialog).findByRole("checkbox", { name: "asr" })).toBeChecked();

@@ -29,12 +29,12 @@ export interface EarnLine {
 }
 
 /**
- * Paid things another part of her sells (docs/archive/design/economy.md §13): the card routes, the overlay, the fortune. The economy only charges, caps per day and refunds; what is bought is
+ * Paid things another part of her sells (docs/archive/design/economy.md §13): the overlay, the fortune. The economy only charges, caps per day and refunds; what is bought is
  * the caller's. Prices and daily limits are `[modules.economy]` keys of the same name.
  */
-export type PaidItem = "card_foil" | "screen_message" | "fortune";
+export type PaidItem = "screen_message" | "fortune";
 
-export const PAID_ITEMS: readonly PaidItem[] = ["card_foil", "screen_message", "fortune"];
+export const PAID_ITEMS: readonly PaidItem[] = ["screen_message", "fortune"];
 
 /** Most coins one hand adjustment may add or take (docs/archive/design/economy.md §14). */
 export const MAX_ADJUST = 100_000;
@@ -58,7 +58,7 @@ export interface Purchase {
 }
 
 export interface ShopItem {
-  /** `rice`, `frame:sakura`, `card_foil`, ... */
+  /** `rice`, `frame:sakura`, `fortune`, ... */
   id: string;
   kind: "feed" | "frame" | "card" | "stream" | "fortune";
   label: string;

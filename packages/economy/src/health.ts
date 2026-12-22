@@ -50,12 +50,14 @@ export const RECOVERED_REASONS: readonly string[] = [
   "room",
   "commission",
   "transfer_fee",
-  // The paid items of the shop: a card frame, a foil card, a fortune slip.
+  // The paid items of the shop: a card frame, a fortune slip, and the foil card there was.
   "frame",
   "card_foil",
   "fortune",
   // The cut of a prediction's pool, removed: it passed through her purse and burned there.
   BET_RAKE_REASON,
+  CARD_REASONS.picture,
+  CARD_REASONS.moment,
   CARD_REASONS.daily,
   // The weekly market (docs/archive/design/v5-play.md §11.4): the song priority ticket and lottery tickets
   // are burned.
@@ -76,7 +78,7 @@ export const RECOVERED_REASONS: readonly string[] = [
 ];
 
 /**
- * Reasons that give back part of what a recovered reason took: a daily card or a song priority
+ * Reasons that give back part of what a recovered reason took: a card or a song priority
  * ticket that was refunded, lottery tickets refunded in a week with too few buyers, the
  * lottery prize (the share of the tickets that goes back to a person; the rest stays burned), and
  * a danmaku line the overlay did not show.

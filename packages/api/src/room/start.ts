@@ -175,8 +175,9 @@ export function startRoom(ctx: ModuleContext, state: ApiState, room: Room): void
       follow();
       room.uploads.sweep();
       const now = ctx.clock.now();
-      if (!dirty && now - last < STATE_EVERY_MS) continue;
+      if (!dirty && !room.stale && now - last < STATE_EVERY_MS) continue;
       dirty = false;
+      room.stale = false;
       last = now;
       for (const hub of room.channel.watched()) await refresh(state, room, hub);
     }

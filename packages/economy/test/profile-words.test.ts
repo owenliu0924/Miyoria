@@ -1,5 +1,5 @@
 // The coins' name and her pronoun come from the profile (docs/archive/design/v5-profiles.md). This walks
-// every command the economy, the keepsakes and the `/me` panels register, with another profile's
+// every command the economy, `/card` and the `/me` panels register, with another profile's
 // words: each description, argument, reply, card line and panel label it reaches names the
 // configured coins, never 魚幣. With no profile the words are 魚幣 and 她.
 
@@ -9,7 +9,7 @@ import {
   type CommandReply,
   Permissions,
   panelDefs,
-  registerKeepsakes,
+  registerCard,
 } from "@miyoria/commands";
 import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import {
@@ -56,7 +56,7 @@ function economy(currency: string): Economy {
   } as unknown as Economy;
 }
 
-/** A registry with the economy's, the keepsakes' commands, under `words` (none: the defaults). */
+/** A registry with the economy's commands and `/card`, under `words` (none: the defaults). */
 function setup(words?: { coin: string; her: string }) {
   const registry = new CommandRegistry(Permissions.fromStrings(["discord:1", "discord:5"]));
   const services = new ServiceRegistry();
@@ -66,7 +66,7 @@ function setup(words?: { coin: string; her: string }) {
     services.provide("kernel", CharacterKey, { ...DEFAULT_CHARACTER, pronoun: words.her });
   }
   new EconomyCommands().install(registry, services);
-  registerKeepsakes(registry, services);
+  registerCard(registry, services, null);
   return { registry, services };
 }
 
@@ -117,7 +117,7 @@ describe("the profile's words", () => {
   it("name the configured coins on every command, reply and panel, never 魚幣", async () => {
     const { registry, services } = setup({ coin: "貝殼", her: "牠" });
     const { specs, replies } = await walk(registry);
-    expect(registry.specs().length).toBeGreaterThan(5);
+    expect(registry.specs().length).toBeGreaterThan(3);
     expect(specs).toContain("貝殼");
     expect(specs).not.toContain("魚幣");
     for (const r of replies) expect(r).not.toContain("魚幣");
@@ -126,7 +126,7 @@ describe("the profile's words", () => {
     expect(all).toContain("**120 貝殼**");
     expect(all).toContain("簽到了，+10 貝殼");
     expect(specs).toContain("用貝殼餵牠一碗飯，或自己取名送牠一樣東西");
-    expect(specs).toContain("牠給你的每日卡：今天還沒有就發一張（要花貝殼），有了就看今天的");
+    expect(registry.panelSpec("card")?.description).toBe("看你最新的卡片，也能用貝殼抽一張牠的圖");
     const panels = JSON.stringify(panelDefs({ services }));
     expect(panels).toContain("送牠東西");
     expect(panels).not.toContain("魚幣");
@@ -139,7 +139,6 @@ describe("the profile's words", () => {
       "你的魚幣和今天的簽到",
       "每日簽到，領魚幣",
       "用魚幣餵她一碗飯，或自己取名送她一樣東西",
-      "她給你的每日卡：今天還沒有就發一張（要花魚幣），有了就看今天的",
     ])
       expect(specs.split("\n"), line).toContain(line);
     expect(JSON.stringify(panelDefs({}))).toContain("送她東西");

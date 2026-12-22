@@ -3,7 +3,7 @@
 // Discord shows four commands (see `panels.ts` and `card.ts`):
 //
 //   /me     private: coins, check-in, quests, gifts, privacy, what she remembers
-//   /card   private: the latest card
+//   /card   private: the latest picture card, and drawing one
 //   /song   public: song requests and the set list
 //   /miyo   public: voice, live, how much she talks here, the emergency stop
 //

@@ -3,27 +3,31 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GithubLinkView } from "@miyoria/contracts/api";
 import { mockFetch, renderPage } from "@/test/render";
-import { CONSENT, GitHubLinkCard } from "./GitHubLink";
+import { CONSENT, GitHubLink, useGitHubOutcome } from "./GitHubLink";
 
 const linked = (mention: boolean): GithubLinkView => ({
   available: true,
   linked: { login: "octocat", mention, linked_at: "2026-11-21T12:00:00.000Z" },
 });
 
+function Returned() {
+  return useGitHubOutcome() ? <p>剛回來</p> : null;
+}
+
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("連結 GitHub", () => {
   it("is not there where linking is not set up", async () => {
     const fetch = mockFetch((_m, url) => (url.pathname === "/api/member/github" ? { body: { available: false, linked: null } } : undefined));
-    const { container } = renderPage(<GitHubLinkCard />);
+    const { container } = renderPage(<GitHubLink />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(container.querySelector("[aria-label='GitHub']")).toBeNull();
+    expect(container.textContent).toBe("");
   });
 
   it("says what naming means before linking, on by default, and the link carries the choice", async () => {
     const user = userEvent.setup();
     mockFetch((_m, url) => (url.pathname === "/api/member/github" ? { body: { available: true, linked: null } } : undefined));
-    renderPage(<GitHubLinkCard />);
+    renderPage(<GitHubLink />);
     const link = await screen.findByRole("link", { name: "連結 GitHub" });
     expect(screen.getByText(CONSENT)).toBeInTheDocument();
     expect(link.getAttribute("href")).toContain("/api/member/github/link?mention=1");
@@ -46,7 +50,7 @@ describe("連結 GitHub", () => {
       }
       return undefined;
     });
-    renderPage(<GitHubLinkCard />);
+    renderPage(<GitHubLink />);
     expect(await screen.findByText("@octocat")).toBeInTheDocument();
     await user.click(screen.getByRole("switch", { name: "在我回報的問題上標記我" }));
     await waitFor(() => expect(posted).toEqual(['mention {"on":false}']));
@@ -60,8 +64,9 @@ describe("連結 GitHub", () => {
   it("says what came back from GitHub and takes it off the address", async () => {
     window.history.replaceState(null, "", "/me?github=taken");
     mockFetch((_m, url) => (url.pathname === "/api/member/github" ? { body: { available: true, linked: null } } : undefined));
-    renderPage(<GitHubLinkCard />);
+    renderPage(<Returned />);
     expect(await screen.findByText(/已經連到另一個人了/)).toBeInTheDocument();
+    expect(screen.getByText("剛回來")).toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
 });

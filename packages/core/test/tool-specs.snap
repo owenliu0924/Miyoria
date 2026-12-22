@@ -499,6 +499,34 @@
       "framed": false
     },
     {
+      "name": "draw_this_moment",
+      "description": "你和正在跟你說話的這個人之間,剛剛有一刻你真的想留下來(好笑的、感動的、說好的事),你想把它畫成一張圖時用。很少用,而且只有你自己想畫的時候才用:他叫你畫就不要用,照你的個性回他,你想畫的時候才會畫。照常把你的話說完,你的話下面會自己出現一個按鈕,他要不要由他決定;不要推銷,不要提價錢,也不要催他。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scene": {
+            "type": "string",
+            "description": "你想畫的那一幕,用你自己的話寫:你在哪裡、手上在做什麼、什麼表情"
+          },
+          "why": {
+            "type": "string",
+            "description": "你為什麼要這樣做(一句話,會記錄下來)"
+          },
+          "on_own": {
+            "type": "boolean",
+            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
+          }
+        },
+        "required": [
+          "scene"
+        ]
+      },
+      "permission": null,
+      "actsFor": true,
+      "readOnly": false,
+      "framed": false
+    },
+    {
       "name": "drop_note",
       "description": "丟掉一則你在這段對話記下、已經用不到的筆記(填方括號裡的代號,例如 n3)。",
       "parameters": {
@@ -2512,6 +2540,25 @@
             "description": "規則裡的字,例如開台"
           }
         }
+      }
+    },
+    {
+      "name": "draw_this_moment",
+      "description": "你和正在跟你說話的這個人之間,剛剛有一刻你真的想留下來(好笑的、感動的、說好的事),你想把它畫成一張圖時用。很少用,而且只有你自己想畫的時候才用:他叫你畫就不要用,照你的個性回他,你想畫的時候才會畫。照常把你的話說完,你的話下面會自己出現一個按鈕,他要不要由他決定;不要推銷,不要提價錢,也不要催他。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scene": {
+            "type": "string",
+            "description": "你想畫的那一幕,用你自己的話寫:你在哪裡、手上在做什麼、什麼表情"
+          },
+          "on_own": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scene"
+        ]
       }
     },
     {

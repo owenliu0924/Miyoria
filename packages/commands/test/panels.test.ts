@@ -79,8 +79,8 @@ const INVENTORY = [
   "voice mode",
 ];
 
-/** Operations with another way in: the person menu, and the keepsakes' old cards. */
-const ELSEWHERE = ["admin person show", "me card"];
+/** Operations with another way in: the person menu. */
+const ELSEWHERE = ["admin person show"];
 
 const SITE_ORIGIN = "https://miyo.example";
 

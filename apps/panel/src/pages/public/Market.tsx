@@ -1,4 +1,5 @@
-// 市集 on the member page (docs/archive/design/v5-play.md §11.4): this week's lottery and the tickets
+// 樂透 on the member page (docs/archive/design/v5-play.md §11.4), all that is left of the weekly
+// market: this week's lottery and the tickets
 // they bought. Everything is what `/api/member/market/*` answers; a refusal is the Core's own
 // sentence under the button. A Core without the routes leaves the block out, the market module
 // stopped is one line, and someone she does not know never gets this far (the wallet says so first).
@@ -226,7 +227,7 @@ function TicketsList({ currency, space }: { currency: string; space: string | nu
   );
 }
 
-/** The weekly market: this week's lottery, then their own tickets. */
+/** 樂透: this week's lottery, then their own tickets. */
 export function Market() {
   const wallet = useWallet();
   // Their server's market; the parts below wait until it is known, so nothing is asked twice.
@@ -238,18 +239,18 @@ export function Market() {
   const off = lottery.isError && isApiError(lottery.error) && lottery.error.kind === "unavailable";
   const currency = lottery.data?.currency ?? wallet.data?.currency ?? WORLD.currency;
   return (
-    <Card aria-label="市集">
+    <Card aria-label="樂透">
       <CardHeader>
-        <CardTitle>市集</CardTitle>
+        <CardTitle>樂透</CardTitle>
       </CardHeader>
       <SpacePicker value={space} spaces={own.spaces} onChange={own.setSpace} />
       {off ? (
-        <OffLine title="市集現在沒有開" onRetry={() => void lottery.refetch()} />
+        <OffLine title="樂透現在沒有開" onRetry={() => void lottery.refetch()} />
       ) : lottery.isError ? (
         // Anything else that failed fails for both parts alike: one line, not two.
         <ErrorLine error={lottery.error} onRetry={() => void lottery.refetch()} />
       ) : (
-        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-x-(--stage-gap)">
+        <div className="grid gap-6">
           <Lottery query={lottery} space={space} />
           <TicketsList currency={currency} space={space} />
         </div>

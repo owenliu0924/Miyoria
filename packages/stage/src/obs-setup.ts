@@ -10,7 +10,7 @@
 //   must use a transparent background, which no API can set);
 // * the song video media source inside the frame scene `◇ 影片框`, rounded by an image mask
 //   (`mask-video-rounded.png`, written into `[stage] data_dir`);
-// * the game scene: the same with the game she plays (`game_capture` in `◇ 遊戲框`);
+// * the game scene: the same with the game she plays (`window_capture` in `◇ 遊戲框`);
 // * the sing scene: backdrop, the frame at `SING.video`, her model at `SING.model`, the sing
 //   overlay on top. `SING` must match `--pad` / `--video-*` in apps/overlay/src/style.css;
 // * the chat scene: backdrop, her model filling the frame, the overlay.
@@ -387,14 +387,16 @@ export function planObsSetup(snap: ObsSnapshot, options: ObsSetupOptions): Step[
       settings: browser("?layer=backdrop&layout=game"),
     },
     [SOURCES.overlayGame]: { kind: "browser_source", settings: browser("?layout=game") },
-    // With its sound: the song is half of it.
+    // With its sound: the song is half of it. Through Windows' own capture (method 2): a game
+    // capture hooks into the game, and the first one that did (2026-12-22) saw it crash.
     [SOURCES.game]: {
-      kind: "game_capture",
+      kind: "window_capture",
       settings: {
-        capture_mode: "window",
         window: GAME_WINDOW,
         priority: 2,
-        capture_cursor: false,
+        method: 2,
+        cursor: false,
+        client_area: true,
         capture_audio: true,
       },
     },

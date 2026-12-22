@@ -79,7 +79,7 @@ describe("picture renderer", () => {
         },
       }),
     });
-    const file = await renderer.draw("odds", PICTURE_SAMPLES.odds);
+    const file = await renderer.draw("week", PICTURE_SAMPLES.week);
     expect(file.artifact_id).toBeNull();
   }, 30_000);
 
@@ -159,7 +159,7 @@ describe("picture renderer", () => {
     const renderer = new PictureRenderer({
       background: () => join(import.meta.dirname, "no-such.jpg"),
     });
-    const file = await renderer.draw("dex", PICTURE_SAMPLES.dex);
+    const file = await renderer.draw("week", PICTURE_SAMPLES.week);
     expect(pngSize(file.data).width).toBe(1080);
   }, 30_000);
 

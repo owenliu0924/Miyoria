@@ -68,11 +68,11 @@
 //   `eval/`, which also holds the `eval` module that starts the nightly run)
 // * `GET /api/public/status|songs` (anyone; see `public.ts`), `GET /api/public/card/{serial}`
 //   (checks a card's code; see `card.ts`)
-// * `GET /api/member/session|me|export|card`, `POST /api/member/forget|songs|card` (a logged-in
-//   person's own data; see `member.ts`, `card.ts`)
+// * `GET /api/member/session|me|export`, `POST /api/member/forget|songs` (a logged-in
+//   person's own data; see `member.ts`), their cards
+//   (`/api/member/pictures…`, `/api/member/cards…`; see `picture-routes.ts`, `cards-routes.ts`)
 
 export { type ApiRpc, contract } from "@miyoria/contracts/api";
-export { CARDS_PER_DAY } from "./card.js";
 export {
   ClientError,
   type ClientErrorKind,

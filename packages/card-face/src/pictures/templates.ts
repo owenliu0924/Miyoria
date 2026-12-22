@@ -6,10 +6,8 @@
 
 import type {
   AdminProfilePicture,
-  DexPictureData,
   LotteryPictureData,
   MemberProfilePicture,
-  OddsPictureData,
   PictureDataMap,
   PictureKind,
   ProfilePictureData,
@@ -39,7 +37,6 @@ import {
   plainLine,
   ring,
   rows,
-  SECONDARY_LINE,
   SPACE,
   segmentBar,
   shortDate,
@@ -65,6 +62,9 @@ const RARITY_COLORS: Readonly<Record<string, string>> = {
   R: T.chart3,
   SR: T.chart2,
   SSR: T.chart1,
+  三星: T.chart3,
+  四星: T.chart2,
+  五星: T.chart1,
 };
 const rarityColor = (r: string): string => RARITY_COLORS[r] ?? T.chartFaint;
 
@@ -332,93 +332,6 @@ export const weekPicture: Template<WeekPictureData> = (d) => {
   return { drawn: finish(c, y), alt };
 };
 
-// ---- the dex --------------------------------------------------------------------------------
-
-export const dexPicture: Template<DexPictureData> = (d) => {
-  const { canvas: c, top } = page("圖鑑", d.name, null);
-  const cards = sum(d.rarities.map((r) => r.count));
-  const done = d.series.filter((s) => s.complete).length;
-  let y = facts(c, top, [
-    { label: "部件", value: `${num(d.parts.owned)} / ${num(d.parts.total)}` },
-    { label: "卡", value: num(cards), unit: "張" },
-    { label: "完成的系列", value: `${done} / ${d.series.length}` },
-    {
-      label: "保底",
-      value: d.pity === null ? "—" : d.pity.until === 0 ? "下一張" : `再 ${num(d.pity.until)} 張`,
-    },
-  ]);
-  y += SPACE.stage - 8;
-  y = blockTitle(c, y, "系列");
-  if (d.series.length === 0) y = plainLine(c, y, "還沒有系列");
-  for (const s of d.series) {
-    const valueW = 64;
-    const nameW = CONTENT * 0.42;
-    const ty = baseline(y, TYPE.label);
-    const w = c.text(X0, ty, s.name, { size: TYPE.label, max: nameW });
-    // The title only where it has room to be read.
-    if (s.complete && s.title !== "" && nameW - w - 8 >= TYPE.small * 4) {
-      c.text(X0 + w + 8, ty, `「${s.title}」`, { size: TYPE.small, fill: T.primary, max: nameW - w - 8 });
-    }
-    meter(c, X0 + nameW + 10, y + 6, CONTENT - nameW - 10 - valueW, s.total > 0 ? s.owned / s.total : 0, s.complete ? T.primary : SECONDARY_LINE);
-    c.text(X0 + CONTENT, ty, `${num(s.owned)} / ${num(s.total)}`, { size: TYPE.label, anchor: "end" });
-    y += 26;
-  }
-  y += SPACE.stage - 16;
-  y = blockTitle(c, y, "稀有度");
-  y = segmentBar(
-    c,
-    y,
-    d.rarities.map((r) => ({ label: r.rarity, count: r.count, color: rarityColor(r.rarity) })),
-  );
-  if (d.titles.length > 0) {
-    y += SPACE.stage - 8;
-    y = blockTitle(c, y, "稱號");
-    y = paragraph(c, y, d.titles.join("、"), 2);
-  }
-  const alt = `${d.name}的圖鑑：部件 ${num(d.parts.owned)} / ${num(d.parts.total)}；${d.series.map((s) => `${s.name} ${s.owned} / ${s.total}`).join("、") || "還沒有系列"}；${num(cards)} 張卡（${d.rarities.map((r) => `${r.rarity} ${r.count}`).join("、")}）${d.pity === null ? "" : d.pity.until === 0 ? "；下一張保證 SR 以上" : `；再 ${d.pity.until} 張保證 SR 以上`}。`;
-  return { drawn: finish(c, y), alt };
-};
-
-// ---- the odds -------------------------------------------------------------------------------
-
-const pct = (shown: string): string => (shown.endsWith("%") ? shown : `${shown}%`);
-const pctValue = (shown: string): number => Number.parseFloat(shown) || 0;
-
-export const oddsPicture: Template<OddsPictureData> = (d) => {
-  const { canvas: c, top } = page("機率表", "每日卡", null);
-  let y = facts(c, top, [
-    { label: "一張", value: num(d.price), unit: d.currency },
-    { label: "一天", value: num(d.per_day), unit: "張" },
-    { label: "保底", value: d.pity_after === null ? "沒有" : `連續 ${num(d.pity_after)} 張` },
-  ]);
-  const valueWidth = 56;
-  y += SPACE.stage - 8;
-  y = blockTitle(c, y, "稀有度");
-  y = barList(
-    c,
-    y,
-    d.rarities.map((r) => ({ label: "", value: pctValue(r.shown), shown: pct(r.shown), rarity: r.rarity })),
-    SECONDARY_LINE,
-    { max: Math.max(...d.rarities.map((r) => pctValue(r.shown)), 0), labelShare: 0.1, valueWidth },
-  );
-  for (const slot of d.slots) {
-    y += SPACE.stage - 8;
-    y = blockTitle(c, y, slot.name);
-    y =
-      slot.parts.length === 0
-        ? plainLine(c, y, "沒有部件")
-        : barList(
-            c,
-            y,
-            slot.parts.map((p) => ({ label: p.name, value: pctValue(p.shown), shown: pct(p.shown), rarity: p.rarity })),
-            SECONDARY_LINE,
-            { max: Math.max(...slot.parts.map((p) => pctValue(p.shown))), labelShare: 0.42, valueWidth },
-          );
-  }
-  const alt = `每日卡的機率：一張 ${num(d.price)} ${d.currency}，一天最多 ${num(d.per_day)} 張；${d.rarities.map((r) => `${r.rarity} ${pct(r.shown)}`).join("、")}${d.pity_after === null ? "" : `；連續 ${d.pity_after} 張沒有 SR 以上，下一張保證有`}。`;
-  return { drawn: finish(c, y), alt };
-};
-
 // ---- lottery ----------------------------------------------------------------------------------
 
 const LOTTERY_STATE: Readonly<Record<LotteryPictureData["state"], string>> = {
@@ -482,8 +395,6 @@ export const TEMPLATES: { readonly [K in PictureKind]: Template<PictureDataMap[K
   wallet: walletPicture,
   profile: profilePicture,
   week: weekPicture,
-  dex: dexPicture,
-  odds: oddsPicture,
   lottery: lotteryPicture,
   gift: giftPicture,
 };

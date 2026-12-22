@@ -14,9 +14,7 @@
 //   `priority`, paid with a song priority ticket (`409` with the reason when it cannot be). It is
 //   sung in one server: the one asked for (`404` / `403` as every member route), else their own;
 //   while she is in voice in another server it waits for her there, and the answer says so.
-// * `GET /api/member/card`, `POST /api/member/card` `{ foil? }`: the daily card she gives them,
-//   the card view below frozen with a serial and the parts drawn onto it (`card.ts`); the rest of
-//   their cards (the dex, the pity, the wishlist) is `cards-routes.ts`.
+// * the cards: `picture-routes.ts` and `cards-routes.ts`.
 // * `/api/member/wallet`, `checkin`, `feed`, `frame`: their coins
 //   (`wallet.ts`). Forgetting keeps the wallet: coins are not her memory of them.
 //
@@ -28,12 +26,10 @@
 // on the page says they are blocked: an empty view, a forget that finds nothing, a refused song.
 
 import type {
-  IssueCardRequest,
   IssuedCard,
   IssuedFortune,
   MemberBond,
   MemberCard,
-  MemberCards,
   MemberDay,
   MemberForgetResult,
   MemberMemory,
@@ -53,6 +49,7 @@ import {
   ownMemories,
   visibleToSelf,
 } from "@miyoria/memory/memory";
+import { PictureCardsKey } from "@miyoria/play/cards";
 import { SingerKey, type SongEntry, SongPriorityError } from "@miyoria/sing";
 import { type MemoryRecord, MessageLogKey, PeopleStoreKey, type Person } from "@miyoria/store";
 import {
@@ -76,9 +73,7 @@ import {
   toTimestamp,
   trustBand,
 } from "@miyoria/types";
-import { type CardHolder, cardsOf, deleteCards, issueCard, memberCards } from "./card.js";
-import { keepsakeFor } from "./card-faces.js";
-import { type CardWords, writeCard } from "./card-words.js";
+import { cardsOf, deleteCards } from "./card.js";
 import { os } from "./contract.js";
 import { ApiError } from "./errors.js";
 import { deleteFortunes, fortunesOf } from "./fortune.js";
@@ -88,7 +83,7 @@ import type { Route } from "./route.js";
 import type { SessionRecord } from "./session.js";
 import { memberSpace } from "./space-param.js";
 import type { ApiContext, ApiState } from "./state.js";
-import { keyOf, walletExport } from "./wallet.js";
+import { walletExport } from "./wallet.js";
 
 /** `GET /api/member/export` (a file, so not on the route table). */
 export interface MemberExport {
@@ -100,6 +95,8 @@ export interface MemberExport {
   songs: MemberSong[];
   /** The cards she gave them, newest first. */
   cards: IssuedCard[];
+  /** The picture cards they drew, newest first; no title: she is still drawing it. */
+  pictures: { serial: string; stars: number; title: string | null; got_at: string }[];
   /** Their coins: the balance and every line of the ledger, newest first. */
   wallet: WalletExport;
   /** The fortune slips she wrote for them, newest first. */
@@ -423,6 +420,15 @@ async function exportMine(state: ApiState, c: ApiContext): Promise<Response> {
     songs: allowed ? ownSongs(state, who) : [],
     // Their cards are theirs whatever she thinks of them now: each holds what it held then.
     cards: await cardsOf(state, accountsOf(who), who.person?.id ?? null),
+    pictures: (who.person
+      ? (state.optional(PictureCardsKey)?.copies(who.person.id) ?? [])
+      : []
+    ).map((c) => ({
+      serial: c.serial,
+      stars: c.stars,
+      title: c.picture?.title ?? null,
+      got_at: c.created_at,
+    })),
     // A blocked person's wallet is a stranger's, like everywhere else.
     wallet: await walletExport(state, account),
     // Their fortune slips, like their cards.
@@ -554,75 +560,6 @@ async function requestSong(
     : { accepted: true };
 }
 
-function holderOf(c: ApiContext, who: Member): CardHolder {
-  return cardHolder(record(c), who);
-}
-
-/** Whose cards these are: the session's account and name and every account of the person. */
-export function cardHolder(session: CardHolder["session"], who: Member): CardHolder {
-  return { session, accounts: accountsOf(who), person: who.person?.id ?? null };
-}
-
-async function cardsMine(state: ApiState, c: ApiContext): Promise<MemberCards> {
-  const who = await member(state, c);
-  // Someone from before the cards finds their keepsake the first time they look.
-  await keepsakeFor(state, who, record(c).name, record(c).avatar_url);
-  return memberCards(state, holderOf(c, who));
-}
-
-/**
- * What she writes on a card, for the card routes: only for someone she knows (a hidden person's
- * card stays a stranger's and says nothing),.
- */
-export async function cardWords(
-  state: ApiState,
-  name: string,
-  who: Member,
-  view: MemberCard,
-): Promise<CardWords | null> {
-  if (who.hidden || view.relationship === null) return null;
-  const names = await namesFor(state, who);
-  return writeCard(
-    state,
-    {
-      name,
-      view,
-      memories: (await shownMemories(state, who, names)).slice(0, 5).map((m) => m.text),
-      poses: [],
-      names,
-    },
-    (text) => shown(state, text, names),
-  );
-}
-
-/**
- * A daily card of what the page shows them now, with a foil finish if they pay for it. A hidden
- * person gets a stranger's card with no words, and pays and counts like anyone, so neither the card
- * nor the limit says anything. She writes only once the day and the coins allow the card.
- */
-async function issueMine(
-  state: ApiState,
-  c: ApiContext,
-  request: IssueCardRequest,
-  idempotencyKey: string | undefined,
-): Promise<IssuedCard> {
-  const { foil = false } = request;
-  const who = await member(state, c);
-  const names = who.hidden ? null : await namesFor(state, who);
-  const view = cardView(state, who, names);
-  const card = await issueCard(
-    state,
-    holderOf(c, who),
-    view,
-    () => cardWords(state, record(c).name, who, view),
-    { foil, key: keyOf(idempotencyKey) },
-    who.hidden,
-  );
-  const actor = accountRefString(record(c).account);
-  await state.auditAs(actor, "member.card", actor, { serial: card.serial }, true);
-  return card;
-}
-
 function session(c: ApiContext): MemberSession {
   const { name, avatar_url } = record(c);
   return { name, avatar_url };
@@ -651,10 +588,6 @@ export const memberRpc = {
       input.query?.space,
     ),
   ),
-  cards: os.member.cards.handler(({ context }) => cardsMine(context.state, context.c)),
-  issueCard: os.member.issueCard.handler(({ input, context }) => {
-    return issueMine(context.state, context.c, input.body, input.headers?.["idempotency-key"]);
-  }),
 };
 
 // What `fortune-routes.ts` builds a slip from and `pictures.ts` draws someone's own pictures from:

@@ -124,7 +124,6 @@ export function LandingPage({ content, loginUrl, notice }: { content: LandingCon
         <nav aria-label="其他" className="ml-auto flex gap-4">
           <a href={LIVE_PAGE}>直播間</a>
           {loginUrl && <a href={loginUrl}>登入</a>}
-          <a href="/login">管理面板</a>
         </nav>
       </footer>
     </div>

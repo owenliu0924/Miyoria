@@ -5,6 +5,7 @@ import {
   createRouter,
   lazyRouteComponent,
   redirect,
+  retainSearchParams,
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { LlmCallKind } from "@miyoria/contracts/api";
@@ -29,8 +30,6 @@ import {
 import { routerPageTransition } from "./page-transition";
 import { Shell } from "./Shell";
 
-const rootRoute = createRootRoute({ component: Shell, notFoundComponent: NotFoundPage });
-
 // Each page is its own chunk, fetched when it is first opened: the public site and the sign-in
 // screen load without the panel's pages, and the panel loads only the page it opens on.
 const OverviewPage = lazyRouteComponent(() => import("@/pages/overview/OverviewPage"), "OverviewPage");
@@ -39,6 +38,7 @@ const LivePage = lazyRouteComponent(() => import("@/pages/live/LivePage"), "Live
 const CharacterPage = lazyRouteComponent(() => import("@/pages/character/CharacterPage"), "CharacterPage");
 const InnerPage = lazyRouteComponent(() => import("@/pages/inner/InnerPage"), "InnerPage");
 const LifePage = lazyRouteComponent(() => import("@/pages/life/LifePage"), "LifePage");
+const PicturesPage = lazyRouteComponent(() => import("@/pages/pictures/PicturesPage"), "PicturesPage");
 const EconomyPage = lazyRouteComponent(() => import("@/pages/economy/EconomyPage"), "EconomyPage");
 const LlmPage = lazyRouteComponent(() => import("@/pages/llm/LlmPage"), "LlmPage");
 const SystemPage = lazyRouteComponent(() => import("@/pages/system/SystemPage"), "SystemPage");
@@ -52,6 +52,15 @@ const DataPage = lazyRouteComponent(() => import("@/pages/data/DataPage"), "Data
 const SettingsPage = lazyRouteComponent(() => import("@/pages/settings/SettingsPage"), "SettingsPage");
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
+const rootRoute = createRootRoute({
+  component: Shell,
+  notFoundComponent: NotFoundPage,
+  // The server the panel is about (`useAdminSpace`) stays in the address through every link, tab
+  // and redirect; only the server choice itself takes it out.
+  validateSearch: (s: Record<string, unknown>): { space?: string } => ({ space: str(s.space) }),
+  search: { middlewares: [retainSearchParams(["space"])] },
+});
 
 export const activityRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -174,6 +183,7 @@ const routeTree = rootRoute.addChildren([
   characterRoute,
   innerRoute,
   lifeRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/pictures", component: PicturesPage }),
   economyRoute,
   llmRoute,
   systemRoute,

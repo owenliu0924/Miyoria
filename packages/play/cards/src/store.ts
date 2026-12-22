@@ -1,14 +1,12 @@
-// The `cards` plugin's tables on the store's database (`schema.ts`): the catalogue, the cards,
-// the pity, the dex, wishlists, titles and the old collectibles (`CardStore`).
+// The `cards` plugin's tables on the store's database (`schema.ts`): the catalogue, the
+// relationship cards, the dex, titles and the old collectibles (`CardStore`), and the picture cards
+// people draw (`PictureStore`, `picture-store.ts`).
 //
-// A card is written by `issue` only: in one `Db.tx` it checks the day's cap again, reads the pity,
-// the catalogue and the wishlist, draws (`draw.ts`), writes the card, moves the pity, adds the
-// parts to the dex, gives the titles of any series it completes and appends `cards.drawn` (and
-// `cards.titled`) to the event log, as the heart writes `heart_person` with `heart.changed`. Paying
-// for it is the service's (`service.ts`), outside the transaction. A card issued for something once
-// per person (a milestone's tier, the keepsake) carries that as its `issue_key`, unique per person:
-// asked again, `issue` answers the card already there. A card nobody paid for neither uses nor
-// moves the pity (`pity: false`).
+// A relationship card is written by `issue` only: in one `Db.tx` it draws (`draw.ts`), writes the
+// card, adds the parts to the dex, gives the titles of any series it completes and appends
+// `cards.drawn` (and `cards.titled`) to the event log, as the heart writes `heart_person` with
+// `heart.changed`. It is issued for something once per person (a milestone's tier, the keepsake),
+// its `issue_key`, unique per person: asked again, `issue` answers the card already there.
 //
 // Core's store opens this plugin (`STORE_PLUGINS`); the module `cards` (`module.ts`) owns it. Cards
 // are not tradable: nothing here moves a card to another person except a merge of two persons
@@ -34,40 +32,23 @@ import {
   type Timestamp,
   toTimestamp,
 } from "@miyoria/types";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { isRarity, isSlot, type Part, type Rarity } from "./catalogue.js";
-import { completedBy, type WishlistProblem, wishlistProblem } from "./dex.js";
+import { completedBy } from "./dex.js";
 import {
   CardsError,
   type DrawnPart,
   type DrawRules,
   type DrawSnapshot,
   drawCard,
-  nextSince,
-  type PityView,
-  pityView,
   type Random,
-  wishedOn,
-  withDropPart,
 } from "./draw.js";
 import { drawnWrite, titledWrite } from "./events.js";
 import type { Expression } from "./expressions.js";
 import { LEGACY_ITEMS, type LegacyItem } from "./legacy.js";
 import { cardsSchema } from "./migrations.js";
+import { MomentStore } from "./moments.js";
+import { PictureStore } from "./picture-store.js";
 import {
   type CardsCardRow,
   type CardsPartRow,
@@ -85,6 +66,7 @@ import {
   cardsWishlist,
 } from "./schema.js";
 
+/** `daily` and `drop` are no longer given; people still have some. */
 export const CARD_KINDS = ["daily", "milestone", "keepsake", "drop"] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
@@ -177,72 +159,31 @@ export interface IssueInput {
   person: PersonId;
   kind: CardKind;
   serial: string;
-  price: number;
   face: CardFace;
   relationship: CardRelationship;
   rules: DrawRules;
   random: Random;
   /** Epoch ms. */
   now: number;
-  /** At most `max` cards of `kind` since `since` (epoch ms): checked inside the transaction. */
-  cap?: { max: number; since: number };
-  /** The frame they chose; default none. */
-  frame?: string | null;
-  /** A shine they bought for it (an SSR card shines anyway). */
-  foil?: boolean;
   /**
    * What the card is issued for, once per person (`issueKey`): when they already have the card of
-   * this key, that card is the answer and nothing is drawn or written. Default none.
+   * this key, that card is the answer and nothing is drawn or written.
    */
-  key?: string | null;
-  /**
-   * Whether the pity counts this card (default `true`): a card nobody paid for is drawn at the
-   * plain odds and leaves the counter where it is.
-   */
-  pity?: boolean;
-  /** A dropped card: one of its parts is one only a drop can give (`withDropPart`). */
-  dropPart?: boolean;
-}
-
-/** A card she dropped in a channel (`cards_drop`). */
-export interface DropRecord {
-  id: string;
-  /** `contextKeyString` of the channel. */
-  channel: string;
-  created_at: Timestamp;
-  expires_at: Timestamp;
-  claimed_by: PersonId | null;
-  claimed_at: Timestamp | null;
-  serial: string | null;
-}
-
-/** What the cards came to over a span (`CardStore.daySummary`). */
-export interface CardsDaySummary {
-  /** Cards issued, every kind. */
-  cards: number;
-  /** Coins their price took. */
-  coins: number;
-  /** Cards the pity gave an SR-or-better part. */
-  pity: number;
-  /** Cards she dropped in a channel, picked up or not. */
-  drops: number;
+  key: string;
 }
 
 /** The serial a paid card asked for under a key is charged under, kept until the card is written. */
 export interface PendingCard {
   person: PersonId;
-  /** The card's `issue_key` (`daily:<request key>`). */
+  /** What it is for (`picture:<request key>`, `moment:<id>`; `daily:…` of the older cards). */
   key: string;
   serial: string;
   created_at: Timestamp;
-  /** Ordered with a foil finish. */
-  foil: boolean;
 }
 
 /** What `issue` did. */
 export interface IssuedCard {
   card: CardRecord;
-  pity: PityView;
   /** Parts the person had never had. */
   new_parts: string[];
   /** Titles this card earned. */
@@ -257,10 +198,10 @@ export const issueKey = {
   milestone: (min: number) => `milestone:${min}`,
   /** The keepsake card of someone migrated from the old records. */
   keepsake: "keepsake",
-  /** The card a drop in a channel became. */
-  drop: (id: string) => `drop:${id}`,
-  /** A daily card asked for with a request's Idempotency-Key. */
-  daily: (key: string) => `daily:${key}`,
+  /** A picture card drawn with a request's key: what its coins are kept under until it is written. */
+  picture: (key: string) => `picture:${key}`,
+  /** The same for the moment `id` she offered. */
+  moment: (id: string) => `moment:${id}`,
 } as const;
 
 /** The lowest bond of the tier a milestone card's `issue_key` names; `null` for any other key. */
@@ -283,26 +224,11 @@ export function milestoneTier(card: Pick<CardRecord, "kind" | "issue_key">): Bon
  */
 export const KEEPSAKE_LINE_TRIES = 3;
 
-/** The kinds of card a day's limit counts (`cards_tally`). */
-export const TALLIED_KINDS = ["daily", "drop"] as const;
-export type TalliedKind = (typeof TALLIED_KINDS)[number];
-
-const isTallied = (kind: CardKind): kind is TalliedKind =>
-  (TALLIED_KINDS as readonly string[]).includes(kind);
-
-/** How long a tally row is kept: a local day starts at most a day back. */
-export const TALLY_KEPT_MS = 2 * 86_400_000;
-
 /**
  * Who picked up a drop, once they asked her to forget them: the drop stays taken and counts for its
  * channel's day, and names nobody.
  */
 export const FORGOTTEN_CLAIMER = "";
-
-/** The day's cap was reached (by a card issued meanwhile). */
-export class CardCapError extends CardsError {
-  override name = "CardCapError";
-}
 
 // ---- rows -----------------------------------------------------------------------------------
 
@@ -364,7 +290,6 @@ function pendingOf(row: typeof cardsPending.$inferSelect): PendingCard {
     key: row.issue_key,
     serial: row.serial,
     created_at: row.created_at,
-    foil: row.foil,
   };
 }
 
@@ -381,10 +306,14 @@ function accountsOf(db: Db, persons: readonly PersonId[]) {
 export class CardStore {
   readonly #db: Db;
   readonly #events: EventStore;
+  readonly pictures: PictureStore;
+  readonly moments: MomentStore;
 
   constructor(db: Db, events: EventStore) {
     this.#db = db;
     this.#events = events;
+    this.pictures = new PictureStore(db, events);
+    this.moments = new MomentStore(db, events, this.pictures);
   }
 
   /** The whole catalogue, by slot then id. */
@@ -406,10 +335,9 @@ export class CardStore {
 
   /**
    * The serial a paid card asked for under `key` is charged under: the one kept from an earlier
-   * try (`cards_pending`), or `serial`, kept now with whether a foil finish is ordered with it. A
-   * retry after a restart is thus the same charge.
+   * try (`cards_pending`), or `serial`, kept now. A retry after a restart is thus the same charge.
    */
-  reserve(person: PersonId, key: string, serial: string, now: number, foil = false): string {
+  reserve(person: PersonId, key: string, serial: string, now: number): string {
     return this.#write(() => {
       const P = cardsPending;
       const kept = this.#db.orm
@@ -420,7 +348,7 @@ export class CardStore {
       if (kept !== undefined) return kept.serial;
       this.#db.orm
         .insert(P)
-        .values({ person_id: person, issue_key: key, serial, created_at: at(now), foil })
+        .values({ person_id: person, issue_key: key, serial, created_at: at(now) })
         .run();
       return serial;
     });
@@ -525,11 +453,12 @@ export class CardStore {
       .map(cardOf);
   }
 
-  /** Deletes the cards of `person`; how many. */
+  /** Deletes the cards of `person` and everything of their picture cards; how many cards. */
   deleteCards(person: PersonId): number {
-    return this.#write(() =>
-      Number(this.#db.orm.delete(cardsCard).where(eq(cardsCard.person_id, person)).run().changes),
-    );
+    return this.#write(() => {
+      const cards = this.#db.orm.delete(cardsCard).where(eq(cardsCard.person_id, person)).run();
+      return Number(cards.changes) + (this.pictures.forget([person]).cards_copy ?? 0);
+    });
   }
 
   /** How many cards a person has. */
@@ -541,108 +470,6 @@ export class CardStore {
       .where(eq(cardsCard.person_id, person))
       .get();
     return row?.n ?? 0;
-  }
-
-  /**
-   * Cards of `kind` (a daily or a dropped one) a person got since `since` (epoch ms, at most
-   * `TALLY_KEPT_MS` back), counted from `cards_tally`: the cards they asked her to forget too.
-   */
-  countSince(person: PersonId, kind: TalliedKind, since: number): number {
-    this.#db.ensureOpen();
-    const T = cardsTally;
-    const row = this.#db.orm
-      .select({ n: count() })
-      .from(T)
-      .where(and(eq(T.person_id, person), eq(T.kind, kind), gte(T.at, at(since))))
-      .get();
-    return row?.n ?? 0;
-  }
-
-  /**
-   * What the cards came to since `since` (epoch ms), for the module's card on the panel: the cards
-   * issued, the coins their price took (a foil, paid apart, not counted), the cards that were the
-   * pity's, and the cards she dropped in a channel. The cards of someone she was asked to forget
-   * are gone and not counted.
-   */
-  daySummary(since: number): CardsDaySummary {
-    this.#db.ensureOpen();
-    const C = cardsCard;
-    const issued = this.#db.orm
-      .select({
-        cards: count(),
-        coins: sql<number>`coalesce(sum(${C.price}), 0)`.mapWith(Number),
-        pity: sql<number>`coalesce(sum(${C.pity_hit}), 0)`.mapWith(Number),
-      })
-      .from(C)
-      .where(gte(C.created_at, at(since)))
-      .get();
-    const dropped = this.#db.orm
-      .select({ n: count() })
-      .from(cardsDrop)
-      .where(gte(cardsDrop.created_at, at(since)))
-      .get();
-    return {
-      cards: issued?.cards ?? 0,
-      coins: issued?.coins ?? 0,
-      pity: issued?.pity ?? 0,
-      drops: dropped?.n ?? 0,
-    };
-  }
-
-  /** Cards in a row without SR or better. */
-  pitySince(person: PersonId): number {
-    this.#db.ensureOpen();
-    const row = this.#db.orm
-      .select({ since: cardsPity.since })
-      .from(cardsPity)
-      .where(eq(cardsPity.person_id, person))
-      .get();
-    return row?.since ?? 0;
-  }
-
-  wishlist(person: PersonId): string[] {
-    this.#db.ensureOpen();
-    return this.#db.orm
-      .select({ part: cardsWishlist.part_id })
-      .from(cardsWishlist)
-      .where(eq(cardsWishlist.person_id, person))
-      .orderBy(asc(cardsWishlist.position))
-      .all()
-      .map((r) => r.part);
-  }
-
-  /**
-   * Replaces the wishlist with `ids` (at most three, each once, each a collectable part). Returns
-   * why not, or `null` once written. An empty list clears it.
-   */
-  setWishlist(person: PersonId, ids: readonly string[], now: number): WishlistProblem | null {
-    return this.#write(() => {
-      const problem = wishlistProblem(this.catalogue(), ids);
-      if (problem !== null) return problem;
-      this.#db.orm.delete(cardsWishlist).where(eq(cardsWishlist.person_id, person)).run();
-      if (ids.length > 0) {
-        this.#db.orm
-          .insert(cardsWishlist)
-          .values(
-            ids.map((part, i) => ({
-              person_id: person,
-              part_id: part,
-              position: i + 1,
-              added_at: at(now),
-            })),
-          )
-          .run();
-      }
-      return null;
-    });
-  }
-
-  clearWishlist(person: PersonId): number {
-    return this.#write(() =>
-      Number(
-        this.#db.orm.delete(cardsWishlist).where(eq(cardsWishlist.person_id, person)).run().changes,
-      ),
-    );
   }
 
   /** The parts a person has, first drawn first. */
@@ -769,47 +596,26 @@ export class CardStore {
   }
 
   /**
-   * Draws and writes one card, its pity, dex entries, titles and events, in one transaction.
-   * Throws a `CardCapError` when `cap` is already reached, a `CardsError` when the catalogue has
-   * nothing to draw; nothing is written then.
+   * Draws and writes one card, its dex entries, titles and events, in one transaction. Throws a
+   * `CardsError` when the catalogue has nothing to draw; nothing is written then.
    */
   issue(input: IssueInput): IssuedCard {
-    const { person, now } = input;
-    const key = input.key ?? null;
-    const counted = input.pity !== false;
+    const { person, now, key } = input;
     return this.#write(() => {
-      const since = this.pitySince(person);
-      if (key !== null) {
-        const found = this.byKey(person, key);
-        if (found !== null) {
-          const pity = pityView(since, input.rules.pity);
-          return { card: found, pity, new_parts: [], titles: [], again: true };
-        }
-      }
-      if (input.cap) {
-        if (!isTallied(input.kind)) throw new CardsError(`no day's cap for ${input.kind} cards`);
-        if (this.countSince(person, input.kind, input.cap.since) >= input.cap.max) {
-          throw new CardCapError(
-            `${person} already has ${input.cap.max} ${input.kind} cards today`,
-          );
-        }
-      }
+      const found = this.byKey(person, key);
+      if (found !== null) return { card: found, new_parts: [], titles: [], again: true };
       const ts = at(now);
       const catalogue = this.catalogue();
-      const plain = drawCard({
+      const drawn = drawCard({
         catalogue,
         rules: input.rules,
-        // A card the pity does not count is drawn at the plain odds.
-        since: counted ? since : 0,
         tier: input.relationship.tier,
         random: input.random,
       });
-      const drawn = input.dropPart ? withDropPart(plain, catalogue, input.random) : plain;
-      const wished = wishedOn(drawn, this.wishlist(person));
       const snapshot: DrawSnapshot = {
         parts: drawn.parts,
         expression: drawn.expression,
-        foil: drawn.foil || input.foil === true,
+        foil: drawn.foil,
         seed: drawn.seed,
       };
       this.#db.orm
@@ -822,30 +628,10 @@ export class CardStore {
           parts: snapshot,
           face: { ...input.face },
           relationship: { ...input.relationship },
-          price: input.price,
-          pity_hit: drawn.pity_hit,
-          wished,
-          frame: input.frame ?? null,
           created_at: ts,
           issue_key: key,
         })
         .run();
-      if (key !== null) {
-        this.#db.orm
-          .delete(cardsPending)
-          .where(and(eq(cardsPending.person_id, person), eq(cardsPending.issue_key, key)))
-          .run();
-      }
-      if (isTallied(input.kind)) {
-        this.#db.orm
-          .insert(cardsTally)
-          .values({ person_id: person, kind: input.kind, at: ts })
-          .run();
-        this.#db.orm
-          .delete(cardsTally)
-          .where(lt(cardsTally.at, at(now - TALLY_KEPT_MS)))
-          .run();
-      }
       const tier = input.kind === "milestone" ? milestoneMin(key) : null;
       if (tier !== null) {
         this.#db.orm
@@ -859,17 +645,6 @@ export class CardStore {
           .insert(cardsKeepsake)
           .values({ person_id: person, given_at: ts })
           .onConflictDoNothing()
-          .run();
-      }
-      const after = counted ? nextSince(since, drawn.rarity) : since;
-      if (counted) {
-        this.#db.orm
-          .insert(cardsPity)
-          .values({ person_id: person, since: after, drawn: 1, updated_at: ts })
-          .onConflictDoUpdate({
-            target: cardsPity.person_id,
-            set: { since: after, drawn: sql`${cardsPity.drawn} + 1`, updated_at: ts },
-          })
           .run();
       }
       const before = new Set(this.dex(person).map((e) => e.part));
@@ -924,10 +699,10 @@ export class CardStore {
             rarity: drawn.rarity,
             parts: drawn.parts.map((p) => p.id),
             expression: drawn.expression.id,
-            price: input.price,
-            pity_hit: drawn.pity_hit,
-            pity_since: after,
-            wished,
+            price: 0,
+            pity_hit: false,
+            pity_since: 0,
+            wished: [],
             new_parts: newParts,
           },
           ts,
@@ -942,100 +717,10 @@ export class CardStore {
       if (card === null) throw new CardsError(`card ${input.serial} was not written`);
       return {
         card,
-        pity: pityView(after, input.rules.pity),
         new_parts: newParts,
         titles,
         again: false,
       };
-    });
-  }
-
-  // ---- cards dropped in a channel ------------------------------------------------------------
-
-  /** Records a card she dropped in `channel`, to be picked up until `expires` (epoch ms). */
-  addDrop(id: string, channel: string, now: number, expires: number): void {
-    this.#write(() => {
-      this.#db.orm
-        .insert(cardsDrop)
-        .values({ id, channel, created_at: at(now), expires_at: at(expires) })
-        .run();
-    });
-  }
-
-  /** Forgets a drop that never reached the channel. */
-  removeDrop(id: string): void {
-    this.#write(() => {
-      this.#db.orm.delete(cardsDrop).where(eq(cardsDrop.id, id)).run();
-    });
-  }
-
-  drop(id: string): DropRecord | null {
-    this.#db.ensureOpen();
-    const row = this.#db.orm.select().from(cardsDrop).where(eq(cardsDrop.id, id)).get();
-    return row === undefined ? null : { ...row };
-  }
-
-  /** The drops of `channel` since `since` (epoch ms), and the latest one's time. */
-  dropsSince(channel: string, since: number): { count: number; last: Timestamp | null } {
-    this.#db.ensureOpen();
-    const D = cardsDrop;
-    const today = this.#db.orm
-      .select({ n: count() })
-      .from(D)
-      .where(and(eq(D.channel, channel), gte(D.created_at, at(since))))
-      .get();
-    const last = this.#db.orm
-      .select({ at: D.created_at })
-      .from(D)
-      .where(eq(D.channel, channel))
-      .orderBy(desc(D.created_at))
-      .limit(1)
-      .get();
-    return { count: today?.n ?? 0, last: last?.at ?? null };
-  }
-
-  /** Who picked up the last card picked up in `channel`; `null`: nobody yet. */
-  lastClaimer(channel: string): PersonId | null {
-    this.#db.ensureOpen();
-    const D = cardsDrop;
-    const row = this.#db.orm
-      .select({ by: D.claimed_by })
-      .from(D)
-      .where(and(eq(D.channel, channel), isNotNull(D.claimed_by)))
-      .orderBy(desc(D.claimed_at))
-      .limit(1)
-      .get();
-    return row?.by ?? null;
-  }
-
-  /**
-   * Takes drop `id` for `person` as the card `serial`, if nobody has and it has not expired at
-   * `now`: whether it did. One statement, so of two people at once only one gets it.
-   */
-  claimDrop(id: string, person: PersonId, serial: string, now: number): boolean {
-    const D = cardsDrop;
-    return (
-      this.#write(() =>
-        Number(
-          this.#db.orm
-            .update(D)
-            .set({ claimed_by: person, claimed_at: at(now), serial })
-            .where(and(eq(D.id, id), isNull(D.claimed_by), gt(D.expires_at, at(now))))
-            .run().changes,
-        ),
-      ) > 0
-    );
-  }
-
-  /** Puts back drop `id` that `person` took but got no card from. */
-  releaseDrop(id: string, person: PersonId): void {
-    const D = cardsDrop;
-    this.#write(() => {
-      this.#db.orm
-        .update(D)
-        .set({ claimed_by: null, claimed_at: null, serial: null })
-        .where(and(eq(D.id, id), eq(D.claimed_by, person)))
-        .run();
     });
   }
 
@@ -1144,7 +829,8 @@ export class CardStore {
    * at most), so a forget is no way to a fresh day's cards; and a drop they picked up stays taken,
    * naming nobody (`FORGOTTEN_CLAIMER`), so its channel's day keeps its count. And so do the tiers
    * they were given a milestone card for (`cards_milestone`): the heart forgets their tier floor,
-   * and climbing back is no way to a second card for a tier.
+   * and climbing back is no way to a second card for a tier. The files of their own pictures go
+   * once this is committed (`PictureStore.onRemoved`).
    */
   forgetPerson(ids: readonly PersonId[]): Record<string, number> {
     if (ids.length === 0) return {};
@@ -1174,6 +860,7 @@ export class CardStore {
             .where(inArray(cardsDrop.claimed_by, list))
             .run().changes,
         ),
+        ...this.pictures.forget(list),
       };
     });
   }
@@ -1229,7 +916,12 @@ export class CardStore {
       const titles = Number(
         this.#db.orm.delete(cardsTitles).where(eq(cardsTitles.person_id, absorb)).run().changes,
       );
-      if (this.wishlist(keep).length === 0) {
+      const wishes = this.#db.orm
+        .select({ part: cardsWishlist.part_id })
+        .from(cardsWishlist)
+        .where(eq(cardsWishlist.person_id, keep))
+        .get();
+      if (wishes === undefined) {
         this.#db.orm
           .update(cardsWishlist)
           .set({ person_id: keep })
@@ -1274,7 +966,8 @@ export class CardStore {
         p,
       );
       this.#db.orm.delete(cardsKeepsake).where(eq(cardsKeepsake.person_id, absorb)).run();
-      return { counts: { cards, pity, dex, titles } };
+      const copies = this.pictures.merge(keep, absorb);
+      return { counts: { cards, pity, dex, titles, copies } };
     });
   }
 
@@ -1353,6 +1046,61 @@ const cardsData: readonly CategoryData[] = [
         kind: "text",
         at: "ts",
       }),
+      tablePart("cards_copy", "cards_copy", "node", "created_at", "created_at", {
+        serial: "text",
+        person_id: "text",
+        picture_id: "text",
+        stars: "num",
+        state: "text",
+        idea: "json",
+        attempts: "num",
+        next_try_at: "ts",
+        last_error: "text",
+        price: "num",
+        place: "json",
+        created_at: "ts",
+        draw_key: "text",
+      }),
+      tablePart("cards_moment", "cards_moment", "node", "offered_at", "offered_at", {
+        id: "text",
+        person_id: "text",
+        place: "json",
+        idea: "json",
+        price: "num",
+        state: "text",
+        copy_serial: "text",
+        offered_at: "ts",
+        expires_at: "ts",
+      }),
+      tablePart("cards_luck", "cards_luck", "node", null, "person_id", {
+        person_id: "text",
+        since4: "num",
+        since5: "num",
+      }),
+      // A person's own pictures; the pool everyone draws from is nobody's and stays.
+      tablePart(
+        "cards_picture",
+        "cards_picture",
+        "node",
+        "created_at",
+        "stars, number",
+        {
+          id: "text",
+          stars: "num",
+          title: "text",
+          kind: "text",
+          happened_at: "text",
+          person_id: "text",
+          number: "num",
+          file: "text",
+          face_x: "num",
+          face_y: "num",
+          state: "text",
+          form: "json",
+          created_at: "ts",
+        },
+        { where: "person_id IS NOT NULL" },
+      ),
       tablePart("cards_legacy", "cards_legacy", "node", "acquired_at", "account_id, acquired_at", {
         id: "text",
         account_id: "text",

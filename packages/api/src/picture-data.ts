@@ -6,19 +6,14 @@
 
 import { EconomyKey, type LedgerLine } from "@miyoria/economy";
 import { publicBond } from "@miyoria/heart/person";
-import { CardsKey } from "@miyoria/play/cards";
-import {
-  CurrencyKey,
-  DEFAULT_CURRENCY,
-  type DexPictureData,
-  KeepsakesKey,
-  type MemberPictureKind,
-  type MemberProfilePicture,
-  type OddsPictureData,
-  type PersonId,
-  type PictureWho,
-  type WalletPictureData,
-  type WeekPictureData,
+import { CardsKey, PictureCardsKey } from "@miyoria/play/cards";
+import type {
+  MemberPictureKind,
+  MemberProfilePicture,
+  PersonId,
+  PictureWho,
+  WalletPictureData,
+  WeekPictureData,
 } from "@miyoria/types";
 import { activity, cardView, loadMemberOf, namesFor, ownSongs } from "./member.js";
 import type { MemberPicture } from "./pictures.js";
@@ -28,6 +23,12 @@ import type { ApiState } from "./state.js";
 /** Days a week picture covers, today last. */
 export const WEEK_DAYS = 7;
 const RARITIES = ["N", "R", "SR", "SSR"] as const;
+/** What a picture card's stars are called. */
+const STARS = [
+  [3, "三星"],
+  [4, "四星"],
+  [5, "五星"],
+] as const;
 /** Cards read for the counts at most. */
 const MAX_CARDS = 500;
 
@@ -81,31 +82,12 @@ function byRarity(rarities: readonly (string | null)[]): { rarity: string; count
     .map(([rarity, count]) => ({ rarity, count }));
 }
 
-async function odds(state: ApiState, who: PictureWho): Promise<MemberPicture<"odds"> | null> {
-  const table = await state.optional(KeepsakesKey)?.cardOdds();
-  if (!table) return null;
-  const currency =
-    (await state.optional(EconomyKey)?.wallet(who.account))?.currency ??
-    state.optional(CurrencyKey) ??
-    DEFAULT_CURRENCY;
-  const data: OddsPictureData = {
-    currency,
-    price: table.price,
-    per_day: table.per_day,
-    pity_after: table.pity_after,
-    rarities: table.rarities,
-    slots: table.slots,
-  };
-  return { kind: "odds", data, person: null };
-}
-
 /** Puts `kind` together for `who`; `null` when they may not have it or it has nothing to draw. */
 export async function memberPicture(
   state: ApiState,
   who: PictureWho,
   kind: MemberPictureKind,
 ): Promise<MemberPicture | null> {
-  if (kind === "odds") return odds(state, who);
   const member = await loadMemberOf(state, who.account);
   if (member.hidden || member.person === null) return null;
   const person: PersonId = member.person.id;
@@ -157,50 +139,38 @@ export async function memberPicture(
 
   const cards = state.optional(CardsKey);
 
-  if (kind === "week") {
-    const days = (await activity(state, member)).slice(-WEEK_DAYS);
-    const songs = ownSongs(state, member).filter((s) => {
-      const ms = Date.parse(s.requested_at);
-      return Number.isFinite(ms) && localDay(ms, offset) >= first;
-    });
-    const drawn = (cards?.cards(person, { limit: MAX_CARDS }) ?? []).filter(
-      (c) => localDay(Date.parse(c.created_at), offset) >= first,
-    );
-    let coins: WeekPictureData["coins"] = null;
-    if (economy) {
-      const view = await economy.wallet(who.account);
-      const { ledger } = await economy.exportWallet(who.account);
-      const week = weekLedger(ledger, first, today, offset);
-      coins = {
-        currency: view.currency,
-        earned: week.days.reduce((t, d) => t + d.income, 0),
-        spent: week.days.reduce((t, d) => t + d.spending, 0),
-      };
-    }
-    const data: WeekPictureData = {
-      name,
-      days,
-      songs: songs.map((s) => ({ title: s.title, artist: s.artist })),
-      song_count: songs.length,
-      cards: byRarity(drawn.map((c) => c.rarity)).filter((r) => r.count > 0),
-      coins,
+  const days = (await activity(state, member)).slice(-WEEK_DAYS);
+  const songs = ownSongs(state, member).filter((s) => {
+    const ms = Date.parse(s.requested_at);
+    return Number.isFinite(ms) && localDay(ms, offset) >= first;
+  });
+  const lately = (c: { created_at: string }) => localDay(Date.parse(c.created_at), offset) >= first;
+  const given = (cards?.cards(person, { limit: MAX_CARDS }) ?? []).filter(lately);
+  const drawn = (state.optional(PictureCardsKey)?.copies(person) ?? []).filter(lately);
+  let coins: WeekPictureData["coins"] = null;
+  if (economy) {
+    const view = await economy.wallet(who.account);
+    const { ledger } = await economy.exportWallet(who.account);
+    const week = weekLedger(ledger, first, today, offset);
+    coins = {
+      currency: view.currency,
+      earned: week.days.reduce((t, d) => t + d.income, 0),
+      spent: week.days.reduce((t, d) => t + d.spending, 0),
     };
-    return { kind, data, person };
   }
-
-  // The dex: what `/me card action:圖鑑` shows, and their cards by rarity.
-  const keepsakes = state.optional(KeepsakesKey);
-  if (!keepsakes || !cards) return null;
-  const book = await keepsakes.cardBook(who.account);
-  if (!book.ok) return null;
-  const owned = cards.cards(person, { limit: MAX_CARDS });
-  const data: DexPictureData = {
+  const data: WeekPictureData = {
     name,
-    parts: book.value.parts,
-    series: book.value.series,
-    rarities: byRarity(owned.map((c) => c.rarity)),
-    titles: book.value.titles,
-    pity: book.value.pity,
+    days,
+    songs: songs.map((s) => ({ title: s.title, artist: s.artist })),
+    song_count: songs.length,
+    cards: [
+      ...byRarity(given.map((c) => c.rarity)),
+      ...STARS.map(([stars, rarity]) => ({
+        rarity,
+        count: drawn.filter((c) => c.stars === stars).length,
+      })),
+    ].filter((r) => r.count > 0),
+    coins,
   };
-  return { kind: "dex", data, person };
+  return { kind, data, person };
 }

@@ -16,7 +16,7 @@ import { type BoardLine, PAID_ITEMS } from "./types.js";
 
 /**
  * Ledger reasons that are coins spent on her: food, frames, every paid item
- * (cards, screen messages, fortunes), the daily cards, and the rows of what is not sold any more (a goal's pledge, a
+ * (screen messages, fortunes), the picture cards, and the rows of what is not sold any more (a daily card and its foil, a goal's pledge, a
  * song ticket, a dedication, the escrow of a deal she kept, a card re-drawn or its picture picked). Rows that were refunded do not count, which is how a failed goal gives its pledges back. Coins given to other people
  * (`transfer_out`, a bounty's escrow, `purse_gift`) are not spent on her.
  */
@@ -26,7 +26,10 @@ export const BOARD_REASONS: readonly string[] = [
     // A gift named in words (gifts.ts); one she said no to was refunded, so it does not count.
     "gift",
     "frame",
+    CARD_REASONS.picture,
+    CARD_REASONS.moment,
     CARD_REASONS.daily,
+    "card_foil",
     ...PAID_ITEMS,
     "goal_pledge",
     "song_ticket",

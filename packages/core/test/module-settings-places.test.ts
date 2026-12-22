@@ -2,7 +2,7 @@
 // v5-places.md, v5-settings.md §13): read with where each comes from, written to `place_settings`
 // without a restart, refused where a field cannot differ, and listed in the place's history.
 
-import { DROP_CONFIG } from "@miyoria/play/cards";
+import { ArbiterConfigSchema } from "@miyoria/brain/arbiter";
 import { MarketConfigSchema } from "@miyoria/play/market";
 import {
   Config,
@@ -28,7 +28,7 @@ const PlacedSchema = MarketConfigSchema.pick({ utc_offset_minutes: true }).exten
   ),
   hours: S.lottery_min_buyers.meta(setting({ kind: "number", scope: "space", label: "幾小時" })),
   count: S.song_priority_per_day.meta(setting({ kind: "number", scope: "room", label: "幾張" })),
-  forbidden: DROP_CONFIG.drop_channels.meta(
+  forbidden: ArbiterConfigSchema.shape.disabled_contexts.meta(
     setting({ kind: "multi", scope: "room", merge: "union", label: "不能用" }),
   ),
   step: S.lottery_price.meta(setting({ kind: "coins", label: "每次加" })),

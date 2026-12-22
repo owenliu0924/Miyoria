@@ -110,7 +110,7 @@ default_mode = "quiet"        # text channels: off | mention-only | quiet | norm
 start = "decide"              # she picks the moment; a requested song starts on its own if she lets every reminder pass
 ```
 
-On Discord there are four commands: `/me` (coins, check-in, gifts, privacy, what she remembers), `/card` (your latest card), `/song` (requests and the set list) and `/miyo` (voice, live, how talkative she is, the emergency stop). Everything else is on the site.
+On Discord there are four commands: `/me` (coins, check-in, gifts, privacy, what she remembers), `/card` (your newest picture of her, and drawing another), `/song` (requests and the set list) and `/miyo` (voice, live, how talkative she is, the emergency stop). Everything else is on the site.
 
 The emergency stop on `/miyo` stops her at once. The privacy page of `/me` lets anyone opt out of DMs or of being approached. Text from other people (chat lines, song titles, web content) always reaches the model as quoted data, never as instructions.
 

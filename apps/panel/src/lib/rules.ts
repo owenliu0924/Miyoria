@@ -15,7 +15,7 @@ export const AUTHORITY_LABEL: Record<DirectiveAuthority, string> = {
 
 export const EFFECT_LABEL: Record<DirectiveEffect, string> = {
   deny: "禁止",
-  require_approval: "需要核准",
+  require_approval: "需要你允許",
   prefer: "偏好",
   avoid: "避免",
 };

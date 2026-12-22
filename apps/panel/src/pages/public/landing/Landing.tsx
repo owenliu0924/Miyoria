@@ -610,7 +610,6 @@ export default function Landing({ discord, notice }: { discord: boolean; notice?
           <nav aria-label="其他">
             <h4>其他</h4>
             {loginUrl && <a href={loginUrl}>登入</a>}
-            <a href="/login">管理面板</a>
           </nav>
         </div>
         <div className="ml-wrap ml-fbot">

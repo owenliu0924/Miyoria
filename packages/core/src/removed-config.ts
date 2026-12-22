@@ -255,6 +255,26 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
     "prediction_auto_wait_minutes",
     "play_rewards.prediction_join",
   ].map((key) => `modules.economy.${key}`),
+  // The daily card and its foil, and the cards dropped in channels (removed 2026-12): the picture
+  // cards took their place (`draw_price`, `draw_daily_cap`, `star_weights`).
+  ...[
+    "price",
+    "daily_cap",
+    "pity",
+    "drops",
+    "drop_channels",
+    "drop_window_mins",
+    "drop_min_people",
+    "drop_min_lines",
+    "drop_chance",
+    "drops_per_channel_day",
+    "drop_gap_mins",
+    "drop_delay_min_secs",
+    "drop_delay_max_secs",
+    "drop_expire_mins",
+    "drops_per_person_day",
+  ].map((key) => `modules.cards.${key}`),
+  ...["card_foil", "card_foils_per_day"].map((key) => `modules.economy.${key}`),
 ];
 
 /** The removed paths `config` still holds, in the order of `REMOVED_CONFIG_KEYS`. */

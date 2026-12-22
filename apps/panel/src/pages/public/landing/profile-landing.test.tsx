@@ -68,14 +68,14 @@ describe("another profile's front page", () => {
     ]);
   });
 
-  it("draws the plain page: her name, one line, the live room, login when there is one, the panel", () => {
+  it("draws the plain page: her name, one line, the live room, login when there is one, and no way to the panel", () => {
     render(<LandingPage content={{ ...PLAIN, name: "Kuro", line: plainLine("Kuro") }} loginUrl="/api/auth/oauth/login?next=%2F" notice="登入失敗" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Kuro");
     expect(screen.getByText("Kuro 是住在 Discord 和直播裡的 AI VTuber。")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("登入失敗");
     expect(screen.getAllByRole("link", { name: /Discord 登入/ })[0]).toHaveAttribute("href", "/api/auth/oauth/login?next=%2F");
     expect(screen.getAllByRole("link", { name: "直播間" })[0]).toHaveAttribute("href", "/watch");
-    expect(screen.getByRole("link", { name: "管理面板" })).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("link", { name: "管理面板" })).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
   });
 

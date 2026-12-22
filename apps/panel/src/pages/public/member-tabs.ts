@@ -4,39 +4,41 @@
 //
 // A tab is a real address: links, back and forward and a reload keep it. `/me` (and `/` for a
 // member, the page they land on after logging in) is the overview; `/me?github=…` (the way back
-// from linking GitHub) lands there too, where the GitHub block is. An address under `/me/` that is
-// no tab goes to the overview.
+// from linking GitHub) lands there too. A deeper address (`/me/cards/gallery`) belongs to its tab,
+// which reads the rest itself. An address under `/me/` that is no tab goes to the overview; so does
+// `/me/play`, the tab that held her bounties (there now) and the lottery (with the coins).
 
 import { WORLD } from "@/lib/world";
 
 /** Every block of the member area. Each one is placed in exactly one tab below. */
 export type SectionKey =
   | "profile"
-  | "wallet"
+  | "checkin"
+  | "feed"
   | "quests"
+  | "bounties"
   | "now"
   | "activity"
   | "herDays"
   | "memories"
-  | "github"
-  | "yourData"
   | "live"
+  | "screen"
   | "giftForm"
   | "requestSong"
   | "yourSongs"
   | "songs"
-  | "shop"
   | "giftsReceived"
   | "madeForMe"
+  | "balance"
   | "earn"
   | "recent"
   | "transfer"
+  | "lottery"
   | "board"
-  | "card"
-  | "fortune"
-  | "album"
-  | "bounties"
-  | "market";
+  | "draw"
+  | "gallery"
+  | "frames"
+  | "album";
 
 /**
  * One column of a row: its blocks top to bottom, and the classes it needs from `lg` (`span`: it
@@ -54,7 +56,7 @@ export type Row = { full: SectionKey } | { cols: Col[]; template?: string };
 /** The blocks of one column. */
 export const colSections = (col: Col): SectionKey[] => (Array.isArray(col) ? col : col.keys);
 
-export const MEMBER_TAB_IDS = ["overview", "gifts", "wallet", "cards", "play"] as const;
+export const MEMBER_TAB_IDS = ["overview", "cards", "gifts", "wallet"] as const;
 export type MemberTab = (typeof MEMBER_TAB_IDS)[number];
 
 export interface MemberTabDef {
@@ -67,32 +69,40 @@ export interface MemberTabDef {
   empty: string;
 }
 
-/** The overview's right column. */
-const SIDE = "lg:grid-cols-[minmax(0,1fr)_20rem]";
+/** The overview's right column; what the tall column leaves over goes under the last row. */
+const SIDE = "lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]";
 
 export const MEMBER_TABS: readonly MemberTabDef[] = [
   {
     id: "overview",
-    label: "總覽",
-    perServer: false,
+    label: "今天",
+    perServer: true,
     empty: "這裡還沒有東西",
     rows: [
-      // On a phone: who they are to her and what she is doing, then the check-in and today's
-      // quests, then the charts. From `lg` the wallet and the quests run down the right.
-      { cols: [["profile", "now"], { keys: ["wallet", "quests"], span: true }, ["activity"]], template: SIDE },
-      { cols: [["herDays"], ["memories"]] },
-      { cols: [["github"], ["yourData"]] },
+      // On a phone: who they are to her, what there is to do today, then what she is doing and the
+      // charts. From `lg` the check-in, feeding her and the quests run down the right.
+      {
+        cols: [["profile"], { keys: ["checkin", "feed", "quests"], span: true }, ["bounties", "now", "activity", "herDays", "memories"]],
+        template: SIDE,
+      },
     ],
   },
   {
+    id: "cards",
+    label: "卡片",
+    perServer: false,
+    empty: "這個 Core 還沒有卡片",
+    // The pictures first; the cards she gives away herself, and what they wear, under them.
+    rows: [{ full: "draw" }, { full: "gallery" }, { full: "album" }, { full: "frames" }],
+  },
+  {
     id: "gifts",
-    label: "互動",
+    label: "和她玩",
     perServer: true,
     empty: "這裡還沒有東西",
     rows: [
       { full: "live" },
-      { cols: [["giftForm", "giftsReceived"], ["requestSong", "yourSongs", "songs"]] },
-      { full: "shop" },
+      { cols: [["screen", "giftForm", "giftsReceived"], ["requestSong", "yourSongs", "songs"]] },
       { full: "madeForMe" },
     ],
   },
@@ -101,22 +111,7 @@ export const MEMBER_TABS: readonly MemberTabDef[] = [
     label: WORLD.currency,
     perServer: true,
     empty: "這個 Core 還沒有錢包",
-    rows: [{ cols: [["earn", "recent"], ["transfer", "board"]] }],
-  },
-  {
-    id: "cards",
-    label: "卡片",
-    perServer: false,
-    empty: "這個 Core 還沒有卡片",
-    // The card keeps the width it had in the old rail; the slip takes the rest.
-    rows: [{ cols: [["card"], ["fortune"]], template: "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" }, { full: "album" }],
-  },
-  {
-    id: "play",
-    label: "遊戲",
-    perServer: true,
-    empty: "現在沒有可以玩的",
-    rows: [{ full: "bounties" }, { full: "market" }],
+    rows: [{ cols: [["balance", "earn", "recent"], ["transfer"]] }, { cols: [["lottery"], ["board"]] }],
   },
 ];
 
@@ -139,14 +134,15 @@ export function memberTabPath(tab: MemberTab): string {
 
 /**
  * The tab `path` (path and query) shows. `null`: an address under `/me/` that is no tab, which
- * goes to the overview. Any other address a member is on (`/`) is the overview.
+ * goes to the overview. An address deeper under a tab is that tab's. Any other address a member is
+ * on (`/`) is the overview.
  */
 export function memberTabIn(path: string): MemberTab | null {
   const bare = (path.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
   if (bare !== OWN_PATH && !bare.startsWith(`${OWN_PATH}/`)) return "overview";
-  const rest = bare.slice(OWN_PATH.length + 1);
-  if (rest === "") return "overview";
-  const tab = MEMBER_TAB_IDS.find((t) => t === rest && t !== "overview");
+  const first = bare.slice(OWN_PATH.length + 1).split("/")[0] ?? "";
+  if (first === "") return "overview";
+  const tab = MEMBER_TAB_IDS.find((t) => t === first && t !== "overview");
   return tab ?? null;
 }
 
@@ -155,3 +151,6 @@ export function isOwnPath(path: string): boolean {
   const bare = path.split(/[?#]/)[0] ?? "";
   return bare === OWN_PATH || bare.startsWith(`${OWN_PATH}/`);
 }
+
+/** A plain left click follows a link in the page; any other (a new tab, a copied link) is the browser's. */
+export const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;

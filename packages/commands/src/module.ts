@@ -9,7 +9,6 @@ import {
 import { type AccountRef, AuthorizerKey, Events } from "@miyoria/types";
 import { z } from "zod";
 import { registerCard } from "./card.js";
-import { registerKeepsakes } from "./keepsakes.js";
 import { registerMenus } from "./menus.js";
 import { registerPanels } from "./panels.js";
 import { Permissions, parseAccount } from "./perms.js";
@@ -171,7 +170,6 @@ export function registerBuiltins(
 ): void {
   const site = options.site ?? null;
   registerMenus(registry, { services: ctx.services });
-  registerKeepsakes(registry, ctx.services);
   registerCard(registry, ctx.services, site);
   registerPanels(registry, {
     services: ctx.services,

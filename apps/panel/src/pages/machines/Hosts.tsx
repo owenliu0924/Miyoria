@@ -124,7 +124,7 @@ function HostRow({
                     {c}
                   </Badge>
                 ))}
-                {host.capabilities.length === 0 && <span className="text-xs text-muted-foreground">沒有核可任何能力</span>}
+                {host.capabilities.length === 0 && <span className="text-xs text-muted-foreground">沒有允許任何能力</span>}
               </div>
             )}
           </div>
@@ -132,14 +132,14 @@ function HostRow({
         <div className="flex items-center gap-1.5">
           {pending && (
             <Button writes onClick={() => setApproving(true)}>
-              核可
+              允許
             </Button>
           )}
           <RowActions label={`${host.name} 的動作`}>
             {host.status !== "revoked" && !pending && (
               <DropdownMenuItem onSelect={() => setApproving(true)}>
                 <Pencil />
-                編輯核可的能力
+                編輯允許的能力
               </DropdownMenuItem>
             )}
             <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>

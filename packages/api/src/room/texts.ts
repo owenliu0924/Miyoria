@@ -27,6 +27,8 @@ export const ROOM_TEXT = {
  */
 export function stepLabel(tool: string): string {
   const name = tool.toLowerCase().replaceAll(".", "_");
+  // What it brings comes after her words; until then it is not told.
+  if (name === "draw_this_moment") return "想事情";
   if (/^(web_search|search|knowledge|recall|memory|lookup)/.test(name)) return "查資料";
   if (/^(web_|browse|fetch|read_url|page_read)/.test(name)) return "看網頁";
   if (/^(image|draw|picture|imagegen)/.test(name)) return "畫圖";

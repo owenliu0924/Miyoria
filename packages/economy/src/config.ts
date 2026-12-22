@@ -99,13 +99,6 @@ export const EconomyConfigSchema = z
     gift_trust_cap: z.number().nonnegative().default(0.5),
     // Paid things beyond food and gifts (docs/archive/design/economy.md §13): a price, and how many one
     // person may buy per local day (refunded ones do not count); `0` per day takes it off sale.
-    /** A foil finish on the next card; looks only, like a frame. */
-    card_foil: coins
-      .default(50)
-      .meta(
-        setting({ kind: "coins", label: "閃卡加工", help: "下一張卡做成閃卡", group: "prices" }),
-      ),
-    card_foils_per_day: coins.default(5),
     /** A short message shown on the stream overlay (she may read it out). */
     screen_message: coins.default(30).meta(
       setting({

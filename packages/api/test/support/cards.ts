@@ -1,6 +1,6 @@
-// Her cards (`@miyoria/play/cards`) for the API tests: the cards service over a store's tables with
-// a seeded draw, and a wallet that holds coins by person. A card paid through a real economy's
-// ledger uses the economy's own wallet (`EconomyCardWallet`).
+// Her cards (`@miyoria/play/cards`) for the API tests: the services over a store's tables with a
+// seeded draw, and a wallet that holds coins by person. A card paid through a real economy's ledger
+// uses the economy's own wallet (`EconomyCardWallet`).
 
 import type { HeartStore } from "@miyoria/heart/person";
 import {
@@ -8,28 +8,41 @@ import {
   type CardPayer,
   CardService,
   type CardStore,
-  type CardsConfig,
   type CardWallet,
-  cardRelationship,
   cardsConfig,
+  PictureFiles,
+  PictureService,
   seededRandom,
 } from "@miyoria/play/cards";
 import type { PersonId } from "@miyoria/types";
 
-/** The cards service as the module builds it, with the wallet looked up at each use. */
-export function cardService(
-  store: CardStore,
-  heart: HeartStore,
-  wallet: () => CardWallet | null,
-  config: Partial<CardsConfig> = {},
-): CardService {
+/** The relationship cards' service as the module builds it. */
+export function cardService(store: CardStore, heart: HeartStore): CardService {
   return new CardService(store, {
-    config: cardsConfig(config),
+    config: cardsConfig(),
     clock: { now: () => Date.now() },
-    wallet,
-    relationship: (person) => cardRelationship(heart.get(person)),
     random: seededRandom(7),
     migrated: (person) => typeof heart.get(person)?.legacy.migrated_at === "string",
+  });
+}
+
+/** The picture cards' service, its files in `dir`, with the wallet looked up at each use. */
+export function pictureService(
+  store: CardStore,
+  dir: string,
+  wallet: () => CardWallet | null,
+): PictureService {
+  return new PictureService(store, {
+    config: cardsConfig(),
+    clock: { now: () => Date.now() },
+    files: new PictureFiles(dir),
+    wallet,
+    account: async () => null,
+    artist: () => null,
+    draw: async () => {
+      throw new Error("nothing draws here");
+    },
+    random: seededRandom(7),
   });
 }
 
@@ -58,15 +71,6 @@ export class CoinPurse implements CardWallet {
     this.coins.set(person, balance - amount);
     this.charges.push({ person, amount, reason, key });
     return { ok: true, receipt: `r-${key}`, balance: balance - amount };
-  }
-
-  /** No foil is sold here: the economy's wallet sells it. */
-  foilPrice(): number | null {
-    return null;
-  }
-
-  async foil(): Promise<CardCharge> {
-    return { ok: false, reason: "refused", message: "not on sale" };
   }
 
   async refund({ person }: CardPayer, key: string): Promise<number> {

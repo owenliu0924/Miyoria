@@ -1,6 +1,5 @@
-// The daily card through the store's tables: the price (the first card too), the daily cap by her
-// local day, too few coins, a refund when a card cannot be written, the pity counter, the dex with
-// series titles, wishlists and their events, and forgetting and merging a person.
+// The relationship cards through the store's tables: a milestone and a keepsake are given once, the
+// dex with series titles and their events, and forgetting and merging a person.
 
 import { identitySchema, migrate } from "@miyoria/store";
 import { openTestDb, type TestDb } from "@miyoria/store/testing";
@@ -8,19 +7,15 @@ import type { PersonId } from "@miyoria/types";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   type CardOccasion,
-  type CardPayer,
   CardService,
   type CardServiceOptions,
   CardStore,
-  type CardWallet,
   cardsConfig,
   cardsSchema,
-  dayStart,
   drawRules,
   type IssueInput,
   type Part,
   SEED_PARTS,
-  SETTLE_GRACE_MS,
   seededRandom,
 } from "../src/index.js";
 
@@ -46,73 +41,8 @@ const FRIEND = {
   public_feeling: null,
 };
 
-class FakeWallet implements CardWallet {
-  readonly balances = new Map<PersonId, number>();
-  readonly charges: { person: PersonId; amount: number; reason: string; key: string }[] = [];
-  readonly refunds: { person: PersonId; key: string }[] = [];
-
-  async balance({ person }: CardPayer) {
-    return this.balances.get(person) ?? 0;
-  }
-
-  /** What a foil costs; `null`: not on sale. */
-  foilCost: number | null = 50;
-  /** Foils a day. */
-  foilsPerDay = 5;
-
-  /**
-   * Keyed like the economy's: the same key (and reason) is the same charge, and one given back is
-   * refused.
-   */
-  async spend({ person }: CardPayer, amount: number, reason: string, key: string) {
-    const balance = this.balances.get(person) ?? 0;
-    if (this.charges.some((c) => c.key === key && c.reason === reason)) {
-      if (this.refunds.some((r) => r.key === key)) {
-        return { ok: false as const, reason: "refused" as const, message: "given back" };
-      }
-      return { ok: true as const, receipt: `r-${reason}-${key}`, balance };
-    }
-    if (balance < amount) return { ok: false as const, reason: "insufficient" as const, balance };
-    this.balances.set(person, balance - amount);
-    this.charges.push({ person, amount, reason, key });
-    return { ok: true as const, receipt: `r-${reason}-${key}`, balance: balance - amount };
-  }
-
-  foilPrice() {
-    return this.foilCost;
-  }
-
-  async foil(payer: CardPayer, key: string) {
-    const kept = this.charges.filter((c) => c.reason === "card_foil" && c.person === payer.person);
-    const live = kept.filter((c) => !this.refunds.some((r) => r.key === c.key));
-    if (!kept.some((c) => c.key === key) && live.length >= this.foilsPerDay) {
-      return { ok: false as const, reason: "capped" as const, message: "今天最多 5 次" };
-    }
-    return this.spend(payer, this.foilCost ?? 0, "card_foil", key);
-  }
-
-  /** Keyed by the card like the economy's: its card and foil, once; nothing for no charge. */
-  async refund({ person }: CardPayer, key: string) {
-    if (this.refunds.some((r) => r.key === key)) return 0;
-    const charges = this.charges.filter((c) => c.key === key && c.person === person);
-    if (charges.length === 0) return 0;
-    const back = charges.reduce((sum, c) => sum + c.amount, 0);
-    this.balances.set(person, (this.balances.get(person) ?? 0) + back);
-    this.refunds.push({ person, key });
-    return back;
-  }
-}
-
-/** The person paying through a Discord account of theirs. */
-const payer = (person: PersonId): CardPayer => ({
-  person,
-  account: { platform: "discord", id: `acc-${person}` },
-});
-const face = async () => FACE;
-
 let t: TestDb;
 let store: CardStore;
-let wallet: FakeWallet;
 let now: number;
 let serials: number;
 
@@ -121,7 +51,6 @@ beforeEach(() => {
   serials = 0;
   t = openTestDb({ identity: true, plugins: [cardsSchema], clock: { now: () => now } });
   store = new CardStore(t.db, t.events);
-  wallet = new FakeWallet();
 });
 
 afterEach(() => t.close());
@@ -130,8 +59,6 @@ function service(overrides: Partial<CardServiceOptions> = {}): CardService {
   return new CardService(store, {
     config: cardsConfig(),
     clock: { now: () => now },
-    wallet: () => wallet,
-    relationship: () => FRIEND,
     random: seededRandom(1),
     newSerial: () => `MYR-TEST-0000-${String(++serials).padStart(4, "0")}`,
     ...overrides,
@@ -142,9 +69,9 @@ function service(overrides: Partial<CardServiceOptions> = {}): CardService {
 function issue(person: PersonId, overrides: Partial<IssueInput> = {}) {
   return store.issue({
     person,
-    kind: "daily",
+    kind: "milestone",
     serial: `MYR-DRAW-0000-${String(++serials).padStart(4, "0")}`,
-    price: 30,
+    key: `test:${serials}`,
     face: FACE,
     relationship: FRIEND,
     rules: drawRules(cardsConfig()),
@@ -165,357 +92,6 @@ describe("the catalogue", () => {
   });
 });
 
-describe("a daily card", () => {
-  it("costs the price, the first card of the day too", async () => {
-    wallet.balances.set("p1", 100);
-    const result = await service().issueDaily(payer("p1"), face);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(wallet.charges).toEqual([
-      { person: "p1", amount: 30, reason: "card_daily", key: result.issued.card.serial },
-    ]);
-    expect(wallet.balances.get("p1")).toBe(70);
-    const card = store.card(result.issued.card.serial);
-    expect(card).toMatchObject({
-      person: "p1",
-      kind: "daily",
-      price: 30,
-      face: FACE,
-      relationship: FRIEND,
-    });
-    expect(card?.parts).toHaveLength(5);
-  });
-
-  it("stops at five a day, without charging the sixth, and starts again the next local day", async () => {
-    wallet.balances.set("p1", 1000);
-    const cards = service();
-    for (let i = 0; i < 5; i++) expect((await cards.issueDaily(payer("p1"), face)).ok).toBe(true);
-    expect(await cards.issueDaily(payer("p1"), face)).toEqual({
-      ok: false,
-      reason: "daily_cap",
-      cap: 5,
-    });
-    expect(wallet.charges).toHaveLength(5);
-    expect(cards.dailyLeft("p1")).toBe(0);
-    // Someone else is not affected.
-    wallet.balances.set("p2", 30);
-    expect((await cards.issueDaily(payer("p2"), face)).ok).toBe(true);
-    // Her day starts at midnight UTC+8 (16:00 UTC).
-    now = dayStart(T0, 480) + DAY;
-    expect(cards.dailyLeft("p1")).toBe(5);
-    expect((await cards.issueDaily(payer("p1"), face)).ok).toBe(true);
-  });
-
-  it("holds the cap when several are asked for at once", async () => {
-    wallet.balances.set("p1", 1000);
-    const cards = service();
-    const results = await Promise.all(
-      Array.from({ length: 8 }, () => cards.issueDaily(payer("p1"), face)),
-    );
-    expect(results.filter((r) => r.ok)).toHaveLength(5);
-    expect(wallet.charges).toHaveLength(5);
-  });
-
-  it("is refused without enough coins, and nothing is written", async () => {
-    wallet.balances.set("p1", 29);
-    expect(await service().issueDaily(payer("p1"), face)).toEqual({
-      ok: false,
-      reason: "insufficient",
-      price: 30,
-      balance: 29,
-    });
-    expect(store.cards("p1")).toEqual([]);
-    expect(store.pitySince("p1")).toBe(0);
-    expect(events("cards.drawn")).toEqual([]);
-  });
-
-  it("is refused without a wallet, unless it is free", async () => {
-    expect(await service({ wallet: () => null }).issueDaily(payer("p1"), face)).toEqual({
-      ok: false,
-      reason: "no_wallet",
-    });
-    const free = service({ wallet: () => null, config: cardsConfig({ price: 0 }) });
-    expect((await free.issueDaily(payer("p1"), face)).ok).toBe(true);
-  });
-
-  it("gives the coins back when the card cannot be written", async () => {
-    wallet.balances.set("p1", 30);
-    t.db.run("UPDATE cards_parts SET enabled = 0");
-    await expect(service().issueDaily(payer("p1"), face)).rejects.toThrow(/nothing to draw/);
-    expect(wallet.refunds).toHaveLength(1);
-    expect(wallet.balances.get("p1")).toBe(30);
-    expect(store.cards("p1")).toEqual([]);
-  });
-
-  it("keeps the serial of a keyed card whose refund failed, for the settling", async () => {
-    wallet.balances.set("p1", 30);
-    t.db.run("UPDATE cards_parts SET enabled = 0");
-    wallet.refund = async () => {
-      throw new Error("ledger busy");
-    };
-    await expect(service().issueDaily(payer("p1"), face, { key: "kf" })).rejects.toThrow(
-      /nothing to draw/,
-    );
-    expect(wallet.balances.get("p1")).toBe(0);
-    expect(store.pending()).toMatchObject([{ person: "p1", key: "daily:kf" }]);
-  });
-
-  it("writes cards.drawn in her DM scope with the card's parts", async () => {
-    wallet.balances.set("p1", 30);
-    const result = await service().issueDaily(payer("p1"), face);
-    if (!result.ok) throw new Error("refused");
-    const [event] = events("cards.drawn");
-    expect(event).toMatchObject({ person_id: "p1", scope: "dm", tier: "long", source: "cards" });
-    expect(event?.data).toMatchObject({
-      serial: result.issued.card.serial,
-      rarity: result.issued.card.rarity,
-      parts: result.issued.card.parts.map((p) => p.id),
-      pity_hit: false,
-      pity_since: result.issued.pity.since,
-      wished: [],
-      price: 30,
-    });
-  });
-});
-
-describe("a daily card asked for under a key", () => {
-  it("is the one card of its key, after a restart too, charged once", async () => {
-    wallet.balances.set("p1", 100);
-    const first = await service().issueDaily(payer("p1"), face, { key: "k1" });
-    if (!first.ok) throw new Error("refused");
-    expect(first.issued.card.issue_key).toBe("daily:k1");
-    const again = await service().issueDaily(payer("p1"), face, { key: "k1" });
-    expect(again.ok && again.issued).toMatchObject({ again: true, card: first.issued.card });
-    expect(wallet.charges).toHaveLength(1);
-    expect(service().dailyByKey("p1", "k1")?.serial).toBe(first.issued.card.serial);
-    // The same key of someone else is theirs.
-    wallet.balances.set("p2", 30);
-    expect((await service().issueDaily(payer("p2"), face, { key: "k1" })).ok).toBe(true);
-  });
-
-  it("is the card a try charged before Core stopped, and that charge", async () => {
-    wallet.balances.set("p1", 100);
-    const kept = store.reserve("p1", "daily:k2", "MYR-KEPT-0000-0001", now);
-    await wallet.spend(payer("p1"), 30, "card_daily", kept);
-    const retry = await service().issueDaily(payer("p1"), face, { key: "k2" });
-    expect(retry.ok && retry.issued.card.serial).toBe("MYR-KEPT-0000-0001");
-    expect(wallet.charges).toHaveLength(1);
-    expect(wallet.balances.get("p1")).toBe(70);
-    // Written: nothing is kept for the key any more.
-    expect(store.reserve("p1", "daily:k2", "MYR-NEXT-0000-0001", now)).toBe("MYR-NEXT-0000-0001");
-  });
-
-  it("is a new charge again once a failed try gave the coins back", async () => {
-    wallet.balances.set("p1", 30);
-    const cards = service();
-    await expect(
-      cards.issueDaily(
-        payer("p1"),
-        async () => {
-          throw new Error("she could not write");
-        },
-        { key: "k3" },
-      ),
-    ).rejects.toThrow("she could not write");
-    expect(wallet.balances.get("p1")).toBe(30);
-    const retry = await cards.issueDaily(payer("p1"), face, { key: "k3" });
-    expect(retry.ok).toBe(true);
-    expect(wallet.charges).toHaveLength(2);
-    expect(wallet.balances.get("p1")).toBe(0);
-  });
-});
-
-describe("a daily card with a foil finish", () => {
-  it("costs the card and the foil, both under the card's serial", async () => {
-    wallet.balances.set("p1", 100);
-    const result = await service().issueDaily(payer("p1"), face, { foil: true, key: "f1" });
-    if (!result.ok) throw new Error("refused");
-    expect(result.issued.card.foil).toBe(true);
-    expect(result.charged).toBe(80);
-    const serial = result.issued.card.serial;
-    expect(wallet.charges.map((c) => [c.reason, c.amount, c.key])).toEqual([
-      ["card_daily", 30, serial],
-      ["card_foil", 50, serial],
-    ]);
-    expect(wallet.balances.get("p1")).toBe(20);
-    // Asked again: the card as it was, nothing charged.
-    const again = await service().issueDaily(payer("p1"), face, { key: "f1" });
-    expect(again.ok && again).toMatchObject({ charged: 0, issued: { again: true } });
-    expect(again.ok && again.issued.card.foil).toBe(true);
-    expect(wallet.balances.get("p1")).toBe(20);
-  });
-
-  it("is refused before any charge without coins for both, or with no foil on sale", async () => {
-    wallet.balances.set("p1", 79);
-    expect(await service().issueDaily(payer("p1"), face, { foil: true })).toEqual({
-      ok: false,
-      reason: "insufficient",
-      price: 80,
-      balance: 79,
-    });
-    wallet.foilCost = null;
-    expect(await service().issueDaily(payer("p1"), face, { foil: true })).toEqual({
-      ok: false,
-      reason: "no_foil",
-    });
-    // Even when the card itself is free.
-    const free = service({ config: cardsConfig({ price: 0 }) });
-    expect(await free.issueDaily(payer("p1"), face, { foil: true })).toEqual({
-      ok: false,
-      reason: "no_foil",
-    });
-    expect(wallet.charges).toEqual([]);
-    expect(store.pending()).toEqual([]);
-  });
-
-  it("gives the card's coins back when the foil is refused", async () => {
-    wallet.balances.set("p1", 1000);
-    wallet.foilsPerDay = 0;
-    expect(await service().issueDaily(payer("p1"), face, { foil: true, key: "f2" })).toEqual({
-      ok: false,
-      reason: "capped",
-      message: "今天最多 5 次",
-    });
-    expect(wallet.balances.get("p1")).toBe(1000);
-    expect(store.cards("p1")).toEqual([]);
-    expect(store.pending()).toEqual([]);
-  });
-
-  it("is never free on a retry: the card and the foil are paid again after a give-back", async () => {
-    wallet.balances.set("p1", 160);
-    const cards = service();
-    const failing = async () => {
-      throw new Error("she could not write");
-    };
-    await expect(cards.issueDaily(payer("p1"), failing, { foil: true, key: "f3" })).rejects.toThrow(
-      "she could not write",
-    );
-    expect(wallet.balances.get("p1")).toBe(160);
-    const retry = await cards.issueDaily(payer("p1"), face, { foil: true, key: "f3" });
-    expect(retry.ok && retry.issued.card.foil).toBe(true);
-    expect(wallet.balances.get("p1")).toBe(80);
-  });
-
-  it("keeps the foil a stopped try ordered: its retry is the same order", async () => {
-    wallet.balances.set("p1", 100);
-    const kept = store.reserve("p1", "daily:f4", "MYR-KEPT-0000-00F4", now, true);
-    await wallet.spend(payer("p1"), 30, "card_daily", kept);
-    await wallet.foil(payer("p1"), kept);
-    expect(wallet.balances.get("p1")).toBe(20);
-    // The balance is below a card now, and the retry asks for no foil: the paid order stands.
-    const retry = await service().issueDaily(payer("p1"), face, { key: "f4" });
-    expect(retry.ok && retry.issued.card).toMatchObject({ serial: kept, foil: true });
-    expect(wallet.balances.get("p1")).toBe(20);
-    expect(wallet.charges).toHaveLength(2);
-  });
-
-  it("is refused, not answered as paid, for a charge that was given back", async () => {
-    wallet.balances.set("p1", 100);
-    // A serial still kept although its charges went back (the row's delete failed).
-    const kept = store.reserve("p1", "daily:f5", "MYR-KEPT-0000-00F5", now, true);
-    await wallet.spend(payer("p1"), 30, "card_daily", kept);
-    await wallet.refund(payer("p1"), kept);
-    const retry = await service().issueDaily(payer("p1"), face, { key: "f5" });
-    expect(retry).toEqual({ ok: false, reason: "refused", message: "given back" });
-    expect(store.cards("p1")).toEqual([]);
-    // The kept serial went: the next try is a new order.
-    expect(store.pending()).toEqual([]);
-    const next = await service().issueDaily(payer("p1"), face, { foil: true, key: "f5" });
-    expect(next.ok && next.issued.card.foil).toBe(true);
-    expect(wallet.balances.get("p1")).toBe(20);
-  });
-});
-
-describe("a paid card charged and never written", () => {
-  const account = async (person: PersonId) => payer(person).account;
-  /** A first try that kept `serial` under `key`, was charged, and stopped. */
-  async function stopped(person: PersonId, key: string, serial: string) {
-    store.reserve(person, `daily:${key}`, serial, now);
-    await wallet.spend(payer(person), 30, "card_daily", serial);
-  }
-
-  it("gets its coins back once nobody retried it, once, and a later retry is a new charge", async () => {
-    wallet.balances.set("p1", 100);
-    await stopped("p1", "k1", "MYR-KEPT-0000-0001");
-    expect(wallet.balances.get("p1")).toBe(70);
-    const cards = service({ account });
-    // A try still going is not raced: nothing younger than the grace period is touched.
-    now += SETTLE_GRACE_MS - 1;
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 0, waiting: 1 });
-    expect(wallet.balances.get("p1")).toBe(70);
-    now += 1;
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 1, waiting: 0 });
-    expect(wallet.balances.get("p1")).toBe(100);
-    expect(wallet.refunds).toEqual([{ person: "p1", key: "MYR-KEPT-0000-0001" }]);
-    expect(store.pending()).toEqual([]);
-    // Again: nothing left to settle, nothing given twice.
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 0, waiting: 0 });
-    expect(wallet.balances.get("p1")).toBe(100);
-    // The same key later is a new try: a new serial, a new charge, one card.
-    const retry = await cards.issueDaily(payer("p1"), face, { key: "k1" });
-    expect(retry.ok && retry.issued.card.serial).not.toBe("MYR-KEPT-0000-0001");
-    expect(wallet.balances.get("p1")).toBe(70);
-    expect(store.cards("p1")).toHaveLength(1);
-  });
-
-  it("clears the row of a card written after all, and refunds nothing", async () => {
-    wallet.balances.set("p1", 100);
-    const cards = service({ account });
-    const issued = await cards.issueDaily(payer("p1"), face, { key: "k2" });
-    if (!issued.ok) throw new Error("refused");
-    // A row left behind next to its card (it is normally deleted with the card's write).
-    store.reserve("p1", "daily:k2", issued.issued.card.serial, now);
-    now += SETTLE_GRACE_MS;
-    expect(await cards.settlePending()).toEqual({ cleared: 1, refunded: 0, waiting: 0 });
-    expect(wallet.refunds).toEqual([]);
-    expect(wallet.balances.get("p1")).toBe(70);
-    expect(store.pending()).toEqual([]);
-  });
-
-  it("waits for the wallet and an account, and settles once they are there", async () => {
-    wallet.balances.set("p1", 100);
-    await stopped("p1", "k3", "MYR-KEPT-0000-0003");
-    now += SETTLE_GRACE_MS;
-    let open: FakeWallet | null = null;
-    const noAccount = service({ account: async () => null });
-    expect(await noAccount.settlePending()).toEqual({ cleared: 0, refunded: 0, waiting: 1 });
-    const cards = service({ account, wallet: () => open });
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 0, waiting: 1 });
-    expect(store.pending()).toHaveLength(1);
-    open = wallet;
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 1, waiting: 0 });
-    expect(wallet.balances.get("p1")).toBe(100);
-  });
-
-  it("keeps the row when the refund fails, for the next pass", async () => {
-    wallet.balances.set("p1", 100);
-    await stopped("p1", "k4", "MYR-KEPT-0000-0004");
-    now += SETTLE_GRACE_MS;
-    const refund = wallet.refund.bind(wallet);
-    wallet.refund = async () => {
-      throw new Error("ledger busy");
-    };
-    const cards = service({ account });
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 0, waiting: 1 });
-    wallet.refund = refund;
-    expect(await cards.settlePending()).toEqual({ cleared: 0, refunded: 1, waiting: 0 });
-    expect(wallet.balances.get("p1")).toBe(100);
-  });
-
-  it("also settles a try that kept its serial and stopped before the charge", async () => {
-    wallet.balances.set("p1", 100);
-    store.reserve("p1", "daily:k5", "MYR-KEPT-0000-0005", now);
-    now += SETTLE_GRACE_MS;
-    expect(await service({ account }).settlePending()).toEqual({
-      cleared: 0,
-      refunded: 1,
-      waiting: 0,
-    });
-    expect(wallet.balances.get("p1")).toBe(100);
-    expect(store.pending()).toEqual([]);
-  });
-});
-
 describe("a milestone card", () => {
   const friends = { min: 15, label: "朋友" } as const;
   const occasion = (faces: number[]) => async () => {
@@ -523,11 +99,8 @@ describe("a milestone card", () => {
     return { face: FACE, relationship: FRIEND };
   };
 
-  it("is free, once per tier, outside the day's cap and the pity", async () => {
-    wallet.balances.set("p1", 1000);
+  it("is free and once per tier", async () => {
     const cards = service();
-    for (let i = 0; i < 5; i++) await cards.issueDaily(payer("p1"), face);
-    const pity = store.pitySince("p1");
     const asked: number[] = [];
     const first = await cards.issueMilestone("p1", friends, occasion(asked));
     if (!first.ok) throw new Error("refused");
@@ -538,9 +111,6 @@ describe("a milestone card", () => {
       issue_key: "milestone:15",
       pity_hit: false,
     });
-    expect(wallet.charges).toHaveLength(5);
-    expect(store.pitySince("p1")).toBe(pity);
-    expect(cards.dailyLeft("p1")).toBe(0);
     // Asked again (down and up again, or a restart): the same card, her words not asked for.
     const again = await service().issueMilestone("p1", friends, occasion(asked));
     expect(again.ok && again.issued).toMatchObject({ again: true, card: first.issued.card });
@@ -638,7 +208,7 @@ describe("a keepsake card", () => {
   const migrated = (p: PersonId) => store.importedLegacy(p) !== null;
   const words = async () => ({ face: FACE, relationship: FRIEND });
 
-  it("is for someone the import brought, once, free and outside the pity", async () => {
+  it("is for someone the import brought, once, free", async () => {
     t.db.run(
       "INSERT INTO persons (id, name, handle, created_at, legacy) VALUES ('p9', '小九', '小九', 1, $legacy)",
       { legacy: JSON.stringify(LEGACY) },
@@ -652,8 +222,6 @@ describe("a keepsake card", () => {
     const first = await cards.keepsake("p9", words);
     if (!first.ok) throw new Error("refused");
     expect(first.issued.card).toMatchObject({ kind: "keepsake", price: 0, issue_key: "keepsake" });
-    expect(store.pitySince("p9")).toBe(0);
-    expect(wallet.charges).toEqual([]);
     const again = await cards.keepsake("p9", async () => {
       throw new Error("not asked again");
     });
@@ -778,24 +346,6 @@ describe("a keepsake card", () => {
   });
 });
 
-describe("the pity", () => {
-  it("counts up to 20 and gives SR or better on the 21st, then starts again", () => {
-    for (let i = 1; i <= 20; i++) {
-      const issued = issue("p1");
-      expect(issued.card.rarity).toBe("N");
-      expect(issued.pity).toEqual({ since: i, pity: 20, until: 20 - i });
-    }
-    const hit = issue("p1");
-    expect(["SR", "SSR"]).toContain(hit.card.rarity);
-    expect(hit.card.pity_hit).toBe(true);
-    expect(hit.pity.since).toBe(0);
-    expect(store.pitySince("p1")).toBe(0);
-    const drawn = events("cards.drawn");
-    expect(drawn.at(-1)?.data).toMatchObject({ pity_hit: true, pity_since: 0 });
-    expect(drawn.filter((e) => (e.data as { pity_hit: boolean }).pity_hit)).toHaveLength(1);
-  });
-});
-
 describe("the dex", () => {
   it("collects parts, not blanks, and counts repeats", () => {
     const first = issue("p1");
@@ -853,82 +403,17 @@ describe("the dex", () => {
   });
 });
 
-describe("the wishlist", () => {
-  it("holds up to three parts, each once, each collectable", () => {
-    const cards = service();
-    expect(cards.setWishlist("p1", ["pose.sway", "pose.shy", "pose.front"])).toBeNull();
-    expect(cards.wishlist("p1")).toEqual(["pose.sway", "pose.shy", "pose.front"]);
-    expect(cards.setWishlist("p1", ["pose.sway", "pose.shy", "pose.front", "pose.look_up"])).toBe(
-      "too_many",
-    );
-    expect(cards.setWishlist("p1", ["pose.sway", "pose.sway"])).toBe("duplicate");
-    expect(cards.setWishlist("p1", ["pose.moonwalk"])).toBe("unknown_part");
-    expect(cards.setWishlist("p1", ["hand.none"])).toBe("unknown_part");
-    // A refused list leaves the old one.
-    expect(cards.wishlist("p1")).toEqual(["pose.sway", "pose.shy", "pose.front"]);
-    expect(cards.setWishlist("p1", ["background.aurora"])).toBeNull();
-    expect(cards.wishlist("p1")).toEqual(["background.aurora"]);
-    // A part only a drop gives can be wished for; one no card can give now cannot.
-    expect(cards.setWishlist("p1", ["background.fireworks"])).toBeNull();
-    t.db.run("UPDATE cards_parts SET enabled = 0 WHERE id = 'pose.sway'");
-    expect(cards.setWishlist("p1", ["pose.sway"])).toBe("unknown_part");
-    cards.clearWishlist("p1");
-    expect(cards.wishlist("p1")).toEqual([]);
-  });
-
-  it("flags a draw with a wished part, and changes nothing about the draw", () => {
-    const plain = issue("p2");
-    const wished = plain.card.parts.find((p) => !p.blank)?.id as string;
-    service().setWishlist("p1", ["background.aurora", wished]);
-    const card = issue("p1").card;
-    expect(card.parts).toEqual(plain.card.parts);
-    expect(card.wished).toEqual([wished]);
-    expect(events("cards.drawn").at(-1)?.data).toMatchObject({ wished: [wished] });
-  });
-});
-
 describe("a person", () => {
   it("forgotten loses every row of theirs, nobody else's", () => {
     issue("p1");
     issue("p2");
-    service().setWishlist("p1", ["pose.sway"]);
+    t.db.run("INSERT INTO cards_pity (person_id, since, updated_at) VALUES ('p1', 3, 1)");
+    t.db.run("INSERT INTO cards_wishlist VALUES ('p1', 'pose.sway', 1, 1)");
     const counts = store.forgetPerson(["p1"]);
     expect(counts).toMatchObject({ cards_card: 1, cards_pity: 1, cards_wishlist: 1 });
     expect(store.cards("p1")).toEqual([]);
     expect(store.dex("p1")).toEqual([]);
     expect(store.cards("p2")).toHaveLength(1);
-  });
-
-  it("forgotten, still has had the day's cards: a forget resets no limit", async () => {
-    wallet.balances.set("p1", 1000);
-    const cards = service();
-    for (let i = 0; i < 5; i++) expect((await cards.issueDaily(payer("p1"), face)).ok).toBe(true);
-    expect(store.forgetPerson(["p1"])).toMatchObject({ cards_card: 5 });
-    expect(store.cards("p1")).toEqual([]);
-    expect(cards.dailyLeft("p1")).toBe(0);
-    expect(await cards.issueDaily(payer("p1"), face)).toEqual({
-      ok: false,
-      reason: "daily_cap",
-      cap: 5,
-    });
-    // The next local day is a new day, and what the limits counted two days back is gone.
-    now = dayStart(T0, 480) + DAY;
-    expect(cards.dailyLeft("p1")).toBe(5);
-    expect((await cards.issueDaily(payer("p1"), face)).ok).toBe(true);
-    now += 2 * DAY + 3_600_000;
-    expect((await cards.issueDaily(payer("p1"), face)).ok).toBe(true);
-    expect(t.db.all("SELECT kind, at FROM cards_tally WHERE person_id = 'p1'")).toHaveLength(1);
-  });
-
-  it("merged, keeps what the day's limits counted of both", async () => {
-    wallet.balances.set("a", 1000);
-    wallet.balances.set("k", 1000);
-    const cards = service();
-    for (let i = 0; i < 3; i++) await cards.issueDaily(payer("a"), face);
-    for (let i = 0; i < 2; i++) await cards.issueDaily(payer("k"), face);
-    store.merge("k", "a");
-    expect(cards.dailyLeft("k")).toBe(0);
-    expect(cards.dailyLeft("a")).toBe(5);
   });
 
   it("has today's cards counted when the count comes apart from them (migration 7)", () => {
@@ -949,9 +434,6 @@ describe("a person", () => {
         { person_id: "p1", kind: "daily" },
         { person_id: "p1", kind: "drop" },
       ]);
-      const migrated = new CardStore(old.db, old.events);
-      expect(migrated.countSince("p1", "daily", Date.now() - DAY)).toBe(1);
-      expect(migrated.countSince("p2", "daily", Date.now() - 4 * DAY)).toBe(0);
     } finally {
       old.close();
     }
@@ -960,73 +442,22 @@ describe("a person", () => {
   it("merged into another keeps the cards, adds up the dex and keeps the longer pity run", () => {
     for (let i = 0; i < 3; i++) issue("a");
     issue("k");
+    t.db.run(
+      "INSERT INTO cards_pity (person_id, since, updated_at) VALUES ('a', 3, 1), ('k', 1, 1)",
+    );
     store.merge("k", "a");
     expect(store.cards("k")).toHaveLength(4);
     expect(store.cards("a")).toEqual([]);
-    expect(store.pitySince("k")).toBe(3);
+    expect(t.db.all("SELECT person_id, since FROM cards_pity")).toEqual([
+      { person_id: "k", since: 3 },
+    ]);
     expect(store.dex("k").every((e) => e.count === 4)).toBe(true);
     expect(store.dex("a")).toEqual([]);
   });
 
-  it("forgotten, still gets back what a card never written was charged", async () => {
-    wallet.balances.set("p1", 100);
-    store.reserve("p1", "daily:k1", "MYR-KEPT-0000-0001", now);
-    await wallet.spend(payer("p1"), 30, "card_daily", "MYR-KEPT-0000-0001");
-    store.forgetPerson(["p1"]);
-    expect(store.pending()).toHaveLength(1);
-    now += SETTLE_GRACE_MS;
-    const account = async (p: PersonId) => payer(p).account;
-    expect(await service({ account }).settlePending()).toMatchObject({ refunded: 1 });
-    expect(wallet.balances.get("p1")).toBe(100);
-    expect(store.pending()).toEqual([]);
-  });
-
-  it("merged, hands a try still pending to the kept person, and never pays for one twice", async () => {
-    wallet.balances.set("a", 100);
-    wallet.balances.set("k", 100);
-    const account = async (p: PersonId) => payer(p).account;
-    // Both stopped after paying for a try under the same key; the kept person's also got its card.
-    store.reserve("a", "daily:k1", "MYR-KEPT-0000-000A", now);
-    await wallet.spend(payer("a"), 30, "card_daily", "MYR-KEPT-0000-000A");
-    store.reserve("a", "daily:k2", "MYR-KEPT-0000-00A2", now);
-    await wallet.spend(payer("a"), 30, "card_daily", "MYR-KEPT-0000-00A2");
-    store.reserve("a", "daily:k3", "MYR-KEPT-0000-00A3", now);
-    await wallet.spend(payer("a"), 30, "card_daily", "MYR-KEPT-0000-00A3");
-    const written = await service().issueDaily(payer("k"), face, { key: "k1" });
-    if (!written.ok) throw new Error("refused");
-    // The kept person's own try of k3 stopped before it was charged.
-    store.reserve("k", "daily:k3", "MYR-KEPT-0000-00K3", now);
-    store.merge("k", "a");
-    // The economy's wallet of the kept person is theirs and the absorbed one's together.
-    for (const c of wallet.charges) if (c.person === "a") c.person = "k";
-    wallet.balances.set("k", (wallet.balances.get("k") ?? 0) + (wallet.balances.get("a") ?? 0));
-    wallet.balances.delete("a");
-    expect(wallet.balances.get("k")).toBe(80);
-    expect(store.pending().map((p) => [p.person, p.key, p.serial])).toEqual([
-      ["k", "daily:k1", "MYR-KEPT-0000-000A"],
-      ["k", "daily:k2", "MYR-KEPT-0000-00A2"],
-      ["k", "daily:k3", "MYR-KEPT-0000-00K3"],
-      ["k", "daily:k3#MYR-KEPT-0000-00A3", "MYR-KEPT-0000-00A3"],
-    ]);
-    // The kept person retries the absorbed try of k2: the card it paid for, nothing more.
-    const retry = await service().issueDaily(payer("k"), face, { key: "k2" });
-    expect(retry.ok && retry.issued.card.serial).toBe("MYR-KEPT-0000-00A2");
-    expect(wallet.balances.get("k")).toBe(80);
-    // Of k1 the card is the kept person's own, and k3's kept serial is theirs: the absorbed tries
-    // of both paid for no card and go back; the kept person's uncharged one just goes.
-    now += SETTLE_GRACE_MS;
-    expect(await service({ account }).settlePending()).toEqual({
-      cleared: 0,
-      refunded: 3,
-      waiting: 0,
-    });
-    expect(wallet.balances.get("k")).toBe(140);
-    expect(store.pending()).toEqual([]);
-  });
-
   it("merged, keeps both cards of a key they both had, only one as that key's", () => {
-    issue("a", { kind: "milestone", key: "milestone:15", pity: false });
-    issue("k", { kind: "milestone", key: "milestone:15", pity: false });
+    issue("a", { kind: "milestone", key: "milestone:15" });
+    issue("k", { kind: "milestone", key: "milestone:15" });
     store.merge("k", "a");
     const cards = store.cards("k");
     expect(cards).toHaveLength(2);

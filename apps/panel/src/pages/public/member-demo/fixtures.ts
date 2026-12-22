@@ -3,6 +3,7 @@
 // `answer` is a router-like handler: the route's answer, or `undefined` for a route it does not
 // know (the caller answers that like the Core's fallback, a 404).
 
+import { picturesDemo } from "../pictures/demo";
 import type {
   IssuedCard,
   IssuedFortune,
@@ -11,6 +12,7 @@ import type {
   PublicSongs,
   PublicStatus,
   WalletView,
+  RoomState,
 } from "@miyoria/contracts/api";
 import { WORLD } from "@/lib/world";
 
@@ -204,7 +206,6 @@ const TICKETS = {
   weeks: [{ week: 20_411, draw_at: iso(3 * DAY), tickets: 3, paid: 30, state: "open", won: false, prize: 0 }],
 };
 
-const chance = (percent: number) => ({ percent, shown: percent.toFixed(2) });
 
 const LISTED = [
   { ...CARD, kind: "daily", pity_hit: false, wished: [], price: 30, portrait: "fixed" },
@@ -228,10 +229,10 @@ const LISTED = [
 
 const CATALOGUE = {
   parts: [
-    { id: "accessory.none", slot: "accessory", name: "無配件", rarity: "N", series: null, series_name: null, drop_only: false, blank: true, enabled: true, wishable: false },
-    { id: "accessory.monocle", slot: "accessory", name: "單片眼鏡", rarity: "SR", series: "glasses", series_name: "眼鏡系列", drop_only: false, blank: false, enabled: true, wishable: true },
-    { id: "background.stars", slot: "background", name: "星點", rarity: "R", series: "sky", series_name: "天空系列", drop_only: false, blank: false, enabled: true, wishable: true },
-    { id: "background.aurora", slot: "background", name: "極光", rarity: "SSR", series: "sky", series_name: "天空系列", drop_only: false, blank: false, enabled: true, wishable: true },
+    { id: "accessory.none", slot: "accessory", name: "無配件", rarity: "N", series: null, series_name: null, drop_only: false, blank: true, enabled: true },
+    { id: "accessory.monocle", slot: "accessory", name: "單片眼鏡", rarity: "SR", series: "glasses", series_name: "眼鏡系列", drop_only: false, blank: false, enabled: true },
+    { id: "background.stars", slot: "background", name: "星點", rarity: "R", series: "sky", series_name: "天空系列", drop_only: false, blank: false, enabled: true },
+    { id: "background.aurora", slot: "background", name: "極光", rarity: "SSR", series: "sky", series_name: "天空系列", drop_only: false, blank: false, enabled: true },
   ],
   series: [
     { id: "glasses", name: "眼鏡系列", title: "眼鏡控" },
@@ -250,29 +251,6 @@ const DEX = {
   ],
   titles: [{ series: "sky", title: "摘星的人", public: true, earned_at: iso(-2 * DAY) }],
   legacy: null,
-};
-
-const ODDS = {
-  rarities: [
-    { rarity: "N", ...chance(70) },
-    { rarity: "R", ...chance(22) },
-    { rarity: "SR", ...chance(7) },
-    { rarity: "SSR", ...chance(1) },
-  ],
-  pity: { after: 20, rarities: [{ rarity: "SR", ...chance(87.5) }, { rarity: "SSR", ...chance(12.5) }] },
-  slots: [
-    {
-      slot: "background",
-      name: "背景",
-      parts: [
-        { id: "background.stars", name: "星點", rarity: "R", series: "sky", series_name: "天空系列", ...chance(99) },
-        { id: "background.aurora", name: "極光", rarity: "SSR", series: "sky", series_name: "天空系列", ...chance(1) },
-      ],
-      empty: null,
-    },
-  ],
-  price: 30,
-  per_day: 5,
 };
 
 const GIFTS_MINE = {
@@ -356,6 +334,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
   const spaces = (o.spaces ?? DEFAULT_SPACES).map((s, i) => ({ ...s, platform: "discord", external_id: s.id, primary: i === 0, established: i === 0 }));
   let wallet: WalletView = { ...WALLET };
   let slip: IssuedFortune | null = null;
+  const pictures = picturesDemo();
   const spaceOf = (url: URL) => spaces.find((s) => s.id === url.searchParams.get("space")) ?? spaces[0] ?? null;
   return (method: string, url: URL, body: unknown): { status?: number; body?: unknown } | undefined => {
     const path = url.pathname;
@@ -370,8 +349,6 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
         return { body: SONGS };
       case "/api/public/gifts":
         return { body: GIFTS_PUBLIC };
-      case "/api/public/cards/odds":
-        return { body: ODDS };
       case "/api/member/session":
         return { body: DEMO_MEMBER };
       case "/api/member/spaces":
@@ -420,24 +397,18 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
         };
       case "/api/member/danmaku":
         return { body: DANMAKU };
-      case "/api/member/card":
-        return {
-          body: { latest: CARD, today: 1, per_day: 5, prices: { card: 30, foil: 20 }, balance: wallet.balance, pity: { since: 6, pity: 20, until: 14 } },
-        };
       case "/api/member/cards":
         return { body: { cards: LISTED } };
       case "/api/member/cards/catalogue":
         return { body: CATALOGUE };
       case "/api/member/cards/dex":
         return { body: DEX };
-      case "/api/member/cards/pity":
-        return { body: { since: 6, pity: 20, until: 14 } };
-      case "/api/member/cards/wishlist":
-        return { body: { parts: [{ id: "accessory.monocle", slot: "accessory", name: "單片眼鏡", rarity: "SR" }], max: 3 } };
       case "/api/member/gifts":
         return { body: GIFTS_MINE };
       case "/api/member/files":
         return { body: FILES };
+      case "/api/member/room":
+        return { body: ROOM };
       case "/api/member/github":
         return { body: { available: true, linked: null } };
       case "/api/member/market/lottery":
@@ -445,10 +416,23 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
       case "/api/member/market/tickets":
         return { body: TICKETS };
       default:
-        return undefined;
+        return pictures(path, body);
     }
   };
 }
+
+/** Her room, open to them: what the header asks before it links there. */
+const ROOM: RoomState = {
+  open: true,
+  closed: null,
+  mood: null,
+  doing: "singing",
+  detail: null,
+  watch: true,
+  paused: false,
+  voice: { available: false, reason: null },
+  limits: { max_text_chars: 2000, max_files: 4, max_image_bytes: 5_242_880, max_file_bytes: 8_388_608 },
+};
 
 /** The live feed's first word: she is in voice, singing, nothing on video. */
 export const DEMO_LIVE_HELLO = {
