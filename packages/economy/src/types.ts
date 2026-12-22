@@ -312,6 +312,8 @@ export interface ScreenEvent {
   name: string;
   /** The message; already screened. */
   text: string;
+  /** What it cost, in coins. */
+  price?: number | undefined;
 }
 
 export const EconomyKey = serviceKey<Economy>("Economy");

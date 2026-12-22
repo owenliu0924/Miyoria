@@ -605,7 +605,7 @@ describe("a paid gift and affinity", () => {
 });
 
 describe("screen messages", () => {
-  it("are charged, shown on the stream and told to her without opening a turn", async () => {
+  it("are charged, shown on the stream and told to her as something to answer", async () => {
     const r = await rig();
     await funded(r, ALICE, 100);
     expect(await r.economy.screenMessage(ALICE, "  加油  喔 ", "k")).toMatchObject({
@@ -613,16 +613,16 @@ describe("screen messages", () => {
       charged: 30,
       balance: 70,
     });
-    expect(topics(r, SCREEN_TOPIC)).toEqual([{ name: "Alice", text: "加油 喔" }]);
+    expect(topics(r, SCREEN_TOPIC)).toEqual([{ name: "Alice", text: "加油 喔", price: 30 }]);
     // Her purse note may land after it, so look for the line instead of taking the last.
     expect(r.observed).toContainEqual({
       source: "economy.screen_message",
-      summary: "Alice把一則留言放上了大螢幕:「加油 喔」",
+      summary: "Alice花了 30 魚幣送你一則付費留言,正在等你唸出來並回應:「加油 喔」",
     });
     // The same key answers what the first did.
     expect(await r.economy.screenMessage(ALICE, "加油 喔", "k")).toMatchObject({ balance: 70 });
     expect(topics(r, SCREEN_TOPIC)).toHaveLength(1);
-    // She keeps singing: a message is not a reason to interrupt.
+    // Taken while she sings too: the Arbiter has it wait for the song's end.
     r.singing.now = true;
     r.clock.at += 601_000;
     expect((await r.economy.screenMessage(ALICE, "唱得好", "k2")).accepted).toBe(true);

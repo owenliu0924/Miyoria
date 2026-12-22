@@ -222,7 +222,7 @@ function ScreenMessage({ item, currency }: { item: ShopItem; currency: string })
   return (
     <form className="grid content-start gap-2" onSubmit={submit}>
       <label htmlFor={id} className="text-xs text-muted-foreground">
-        留言上大螢幕
+        直播醒目留言
       </label>
       <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="她直播時才送得出去" />
       <div className="flex items-center justify-between gap-3">

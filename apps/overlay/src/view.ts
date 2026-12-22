@@ -9,13 +9,12 @@ import {
   type Action,
   initialState,
   type OverlayState,
-  type QueueItem,
   reduce,
   type ScreenCard,
   shownActivity,
 } from "./feed.js";
 import { emotionColor } from "./emotion.js";
-import { isPresent, present, reflow, removeAfterExit, Swap } from "./motion.js";
+import { isPresent, present, Swap } from "./motion.js";
 import {
   advance,
   cpLength,
@@ -27,7 +26,6 @@ import {
 import { MAX_TOUCHES, type Touch, TouchSet } from "./touch.js";
 import { Wave } from "./wave.js";
 
-const QUEUE_SHOWN = 5;
 /** How long one paid message stays up before the next one comes. */
 export const SCREEN_SHOW_MS = 12_000;
 
@@ -42,16 +40,6 @@ function el<K extends keyof HTMLElementTagNameMap>(
   if (text !== undefined) e.textContent = text;
   parent?.append(e);
   return e;
-}
-
-/**
- * A block that folds open and shut (its height through a 0fr → 1fr grid row, plus a fade), so the
- * panel around it resizes smoothly. Content goes into `body`. Starts folded.
- */
-function fold(className: string, parent: Element): { el: HTMLElement; body: HTMLElement } {
-  const e = el("div", `fold ${className} is-out`, parent);
-  e.hidden = true;
-  return { el: e, body: el("div", "fold__in", e) };
 }
 
 export class Overlay {
@@ -74,21 +62,10 @@ export class Overlay {
   private readonly subtitle: HTMLElement;
   private readonly shownEl: HTMLElement;
   private readonly restEl: HTMLElement;
-  private readonly panel: HTMLElement;
-  /** The panel's sections, top to bottom (the first one shown has no hairline above it). */
-  private readonly sections: HTMLElement[];
-  private readonly emotionRow: HTMLElement;
-  private readonly emotionDot: HTMLElement;
-  private readonly emotionName: Swap;
-  private readonly statusBox: HTMLElement;
-  private readonly liveRow: HTMLElement;
-  private readonly sceneRow: HTMLElement;
-  private readonly sceneName: Swap;
-  private readonly chips: Record<"core" | "vts" | "obs", HTMLElement>;
-  private readonly queueBox: HTMLElement;
-  private readonly queueList: QueueList;
-  private readonly queueMore: HTMLElement;
-  private readonly queueMoreText: Swap;
+  private readonly subtitleClip: HTMLElement;
+  /** 直播中, and what the stream is when she does nothing in particular. */
+  private readonly live: HTMLElement;
+  private readonly idle: HTMLElement;
   private readonly offline: HTMLElement;
   private readonly wave: Wave;
   private readonly activity: ActivityCapsule;
@@ -115,69 +92,39 @@ export class Overlay {
     const main = el("main", "overlay", root);
 
     this.wave = new Wave(main);
-    this.wave.hidden = !cfg.show.has("wave");
+    // The chat layout has the chat along the left edge, where the bars would stand.
+    const singing = cfg.layout === "sing";
+    this.wave.hidden = !singing || !cfg.show.has("wave");
 
     // Paid lines crossing the top of the picture. Under every plate (the panel, the gift line, the
-    // paid message), so those stay readable; a line passes behind them and comes out again.
-    this.danmaku = cfg.show.has("danmaku") ? new DanmakuLayer(main, cfg.danmakuBand, reply) : null;
+    // paid message), so those stay readable; a line passes behind them and comes out again. In the
+    // chat layout they pass behind her instead, on the backdrop (backdrop.ts).
+    this.danmaku = singing && cfg.show.has("danmaku") ? new DanmakuLayer(main, cfg.danmakuBand, reply) : null;
 
     this.subtitle = el("section", "subtitle is-hidden", main);
-    const p = el("p", "subtitle__text", this.subtitle);
+    this.subtitleClip = el("div", "subtitle__clip", this.subtitle);
+    const p = el("p", "subtitle__text", this.subtitleClip);
     this.shownEl = el("span", "subtitle__shown", p);
     this.restEl = el("span", "subtitle__rest", p);
     this.subtitle.hidden = !cfg.show.has("subtitles");
 
-    this.panel = el("aside", "panel is-out", main);
-    this.panel.hidden = true;
+    // Top left: 直播中 and, beside it, what she is doing.
+    this.live = el("div", "live is-out", main, "直播中");
+    this.live.hidden = true;
+    this.idle = el("div", "idle is-out", main, "和大家聊天");
+    this.idle.hidden = true;
 
-    const emotion = fold("panel__sec", this.panel);
-    this.emotionRow = emotion.el;
-    const emotionBody = el("div", "emotion", emotion.body);
-    this.emotionDot = el("i", "emotion__dot", emotionBody);
-    this.emotionName = new Swap(el("span", "emotion__name", emotionBody));
-
-    const status = fold("panel__sec", this.panel);
-    this.statusBox = status.el;
-    const statusBody = el("div", "status", status.body);
-    const live = fold("status__row", statusBody);
-    this.liveRow = live.el;
-    const liveBody = el("div", "status__live", live.body);
-    el("i", "status__pulse", liveBody);
-    el("span", "", liveBody, "直播中");
-    const scene = fold("status__row", statusBody);
-    this.sceneRow = scene.el;
-    this.sceneName = new Swap(el("div", "status__scene", scene.body));
-    const chips = el("div", "status__chips", statusBody);
-    const chip = (label: string): HTMLElement => {
-      const c = el("span", "chip", chips);
-      el("i", "chip__dot", c);
-      el("span", "", c, label);
-      return c;
-    };
-    this.chips = { core: chip("Core"), vts: chip("VTS"), obs: chip("OBS") };
-
-    const queue = fold("panel__sec", this.panel);
-    this.queueBox = queue.el;
-    const queueBody = el("div", "queue", queue.body);
-    el("h2", "queue__title", queueBody, "接下來");
-    this.queueList = new QueueList(el("ol", "queue__list", queueBody));
-    const more = fold("queue__more", queueBody);
-    this.queueMore = more.el;
-    this.queueMoreText = new Swap(more.body);
-
-    this.sections = [this.emotionRow, this.statusBox, this.queueBox];
-
-    // What she is doing (bottom left, right of the voice bars). Also shows an older Core's notice
+    // What she is doing. Also shows an older Core's notice
     // (「準備歌曲中…」).
     this.activity = new ActivityCapsule(main);
 
-    // The line for what people fed her (top centre, over the model's head room).
+    // The line for what people fed her (top centre; the chat layout has it in the chat).
     this.gift = el("div", "gift is-out", main);
     this.gift.hidden = true;
     this.gift.setAttribute("role", "status");
     this.giftText = new Swap(el("span", "gift__text", this.gift));
 
-    // Paid messages, one at a time (top centre, under the gift line).
+    // Paid messages, one at a time (under the gift line; the chat layout has them in the chat).
     this.screen = el("div", "shout is-out", main);
     this.screen.hidden = true;
     this.screen.setAttribute("role", "status");
@@ -192,7 +139,7 @@ export class Overlay {
     this.offline = el("div", "offline is-out", main, "feed offline");
     this.offline.hidden = true;
 
-    this.renderPanel();
+    this.render();
   }
 
   dispatch(action: Action): void {
@@ -223,7 +170,7 @@ export class Overlay {
     if (this.state === prev) return;
     if (action.type === "speaking" && !this.state.speaking) this.quietSince = this.lastFrame;
     if (this.state.subtitleSeq !== this.seenSeq) this.onSubtitle();
-    this.renderPanel();
+    this.render();
   }
 
   /** Call once per animation frame with the rAF timestamp. */
@@ -333,13 +280,19 @@ export class Overlay {
     const [a, b] = splitAt(this.text, n);
     this.shownEl.textContent = a;
     this.restEl.textContent = b;
+    // A long turn is taller than its place: the words being said stay in view.
+    const clip = this.subtitleClip;
+    if (clip.scrollHeight > clip.clientHeight + 1) {
+      const end = this.shownEl.getBoundingClientRect().bottom - clip.getBoundingClientRect().top;
+      clip.scrollTop += end - clip.clientHeight;
+    } else clip.scrollTop = 0;
   }
 
   // ── paid screen messages ─────────────────────────────────────────────────
 
   /** Shows the first card of the queue for `SCREEN_SHOW_MS`, then tells the reducer it is done. */
   private renderScreen(): void {
-    const card = this.cfg.show.has("screen") ? (this.state.screens[0] ?? null) : null;
+    const card = this.cfg.layout === "sing" && this.cfg.show.has("screen") ? (this.state.screens[0] ?? null) : null;
     if (card === null) {
       clearTimeout(this.screenTimer);
       this.screenTimer = undefined;
@@ -355,66 +308,29 @@ export class Overlay {
     this.screenTimer = setTimeout(() => this.dispatch({ type: "screen_done", id: card.id }), SCREEN_SHOW_MS);
   }
 
-  // ── side panel and activity ──────────────────────────────────────────────
+  // ── everything else ──────────────────────────────────────────────────────
 
-  private renderPanel(): void {
-    const { emotion, status, queue } = this.state;
+  private render(): void {
+    const { emotion, status } = this.state;
     const show = this.cfg.show;
+    const singing = this.cfg.layout === "sing";
 
     if (emotion) {
       const c = emotionColor(emotion.name);
       this.wave.accent(c);
       this.activity.accent(c);
     }
-    this.activity.show(show.has("activity") ? shownActivity(this.state) : null);
+    const doing = show.has("activity") ? shownActivity(this.state) : null;
+    this.activity.show(doing);
+    const live = show.has("live") && status?.streaming === true;
+    present(this.live, live);
+    present(this.idle, live && !singing && doing === null);
 
-    const gift = show.has("gifts") ? this.state.gift : null;
+    const gift = singing && show.has("gifts") ? this.state.gift : null;
     if (gift !== null) this.giftText.text(gift, !isPresent(this.gift));
     present(this.gift, gift !== null);
 
     this.renderScreen();
-
-    // A panel that is fading in opens its sections at once instead of unfolding them behind the fade.
-    const instant = !isPresent(this.panel);
-
-    const emotionOn = show.has("emotion") && emotion !== null;
-    if (emotion) {
-      this.emotionName.text(emotion.name, instant || !isPresent(this.emotionRow));
-      this.emotionDot.style.setProperty("--dot", emotionColor(emotion.name));
-      this.emotionDot.style.setProperty("--level", String(0.45 + 0.55 * emotion.intensity));
-    }
-
-    const statusOn = show.has("status") && status !== null;
-    if (status) {
-      present(this.liveRow, status.streaming, instant);
-      if (status.scene) this.sceneName.text(status.scene, instant || !isPresent(this.sceneRow));
-      present(this.sceneRow, status.scene !== null, instant);
-      for (const k of ["core", "vts", "obs"] as const) this.chips[k].classList.toggle("is-ok", status[k]);
-    }
-
-    const queueOn = show.has("queue") && queue.length > 0;
-    if (queueOn) {
-      this.queueList.render(queue.slice(0, QUEUE_SHOWN), instant || !isPresent(this.queueBox));
-      const more = queue.length - QUEUE_SHOWN;
-      if (more > 0) this.queueMoreText.text(`還有 ${more} 項`, instant || !isPresent(this.queueMore));
-      present(this.queueMore, more > 0, instant);
-    }
-
-    const on = [emotionOn, statusOn, queueOn];
-    const panelOn = on.some(Boolean);
-    if (panelOn) present(this.panel, true);
-    let first = true;
-    this.sections.forEach((sec, i) => {
-      // A section folding shut keeps its hairline until it is gone.
-      if (!on[i]) {
-        present(sec, false, instant);
-        return;
-      }
-      sec.classList.toggle("is-first", first);
-      first = false;
-      present(sec, true, instant);
-    });
-    if (!panelOn) present(this.panel, false);
   }
 }
 
@@ -425,84 +341,4 @@ function screenCard(item: HTMLElement, card: ScreenCard): void {
   el("span", "shout__tag", head, "留言");
   el("span", "shout__name", head, card.name);
   el("div", "shout__text", item, card.text);
-}
-
-/** Keys of queue items; a repeated item gets its occurrence number. */
-function queueKeys(items: readonly QueueItem[]): string[] {
-  const seen = new Map<string, number>();
-  return items.map((q) => {
-    const base = `${q.title}\u0000${q.by ?? ""}`;
-    const n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
-    return `${base}\u0000${n}`;
-  });
-}
-
-/**
- * The queue list, keyed by item: new items unfold in, removed ones fold out before they are dropped,
- * and items that change place slide there (FLIP) instead of jumping.
- */
-class QueueList {
-  private readonly items = new Map<string, HTMLElement>();
-
-  constructor(private readonly list: HTMLElement) {}
-
-  render(queue: readonly QueueItem[], instant: boolean): void {
-    const keys = queueKeys(queue);
-    const wanted = new Set(keys);
-    // First: where the items that stay are now.
-    const before = new Map<HTMLElement, number>();
-    for (const li of this.items.values()) before.set(li, li.getBoundingClientRect().top);
-
-    for (const [key, li] of this.items) {
-      if (wanted.has(key)) continue;
-      this.items.delete(key);
-      before.delete(li);
-      if (instant) li.remove();
-      else {
-        li.classList.add("is-out");
-        removeAfterExit(li);
-      }
-    }
-
-    const entering: HTMLElement[] = [];
-    let prev: Element | null = null;
-    queue.forEach((q, i) => {
-      const key = keys[i] as string;
-      let li = this.items.get(key);
-      if (!li) {
-        li = el("li", instant ? "fold queue__item" : "fold queue__item is-out");
-        const row = el("div", "queue__row", el("div", "fold__in", li));
-        el("span", "queue__n", row);
-        el("span", "queue__what", row, q.title);
-        if (q.by) el("span", "queue__by", row, q.by);
-        this.items.set(key, li);
-        if (!instant) entering.push(li);
-      }
-      const n = li.querySelector(".queue__n");
-      if (n) n.textContent = String(i + 1);
-      // Items on their way out stay where they are; the others go in queue order around them.
-      const at: ChildNode | null = prev ? prev.nextSibling : this.list.firstChild;
-      if (at !== li) this.list.insertBefore(li, at);
-      prev = li;
-    });
-
-    // Last, invert, play: items that moved start where they were and slide into place.
-    const moved: HTMLElement[] = [];
-    if (!instant) {
-      for (const [li, top] of before) {
-        const dy = top - li.getBoundingClientRect().top;
-        if (Math.abs(dy) < 0.5) continue;
-        li.classList.add("no-motion");
-        li.style.transform = `translateY(${dy}px)`;
-        moved.push(li);
-      }
-    }
-    if (moved.length > 0 || entering.length > 0) reflow(this.list);
-    for (const li of moved) {
-      li.classList.remove("no-motion");
-      li.style.transform = "";
-    }
-    for (const li of entering) li.classList.remove("is-out");
-  }
 }

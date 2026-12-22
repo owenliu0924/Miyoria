@@ -100,6 +100,57 @@
         "label"
       ]
     },
+    "OverlayChatFocusMessage": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "chat_focus"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ]
+    },
+    "OverlayChatMessage": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "chat"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "text",
+            "voice"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "name",
+        "text",
+        "via"
+      ]
+    },
     "OverlayDanmakuClearMessage": {
       "type": "object",
       "properties": {
@@ -284,6 +335,12 @@
           "$ref": "#/$defs/OverlayScreenMessage"
         },
         {
+          "$ref": "#/$defs/OverlayChatMessage"
+        },
+        {
+          "$ref": "#/$defs/OverlayChatFocusMessage"
+        },
+        {
           "$ref": "#/$defs/OverlayDanmakuMessage"
         },
         {
@@ -344,6 +401,9 @@
         },
         "text": {
           "type": "string"
+        },
+        "price": {
+          "type": "number"
         }
       },
       "required": [

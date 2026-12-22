@@ -70,6 +70,8 @@ export const ScreenLineSchema = z
     name: z.string(),
     /** The message; already screened. */
     text: z.string(),
+    /** What it cost, in coins. */
+    price: z.number().int().positive().optional(),
   })
   .meta({ id: "EventsScreenLine" });
 export type ScreenLineData = z.output<typeof ScreenLineSchema>;

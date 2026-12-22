@@ -34,6 +34,6 @@ export function waitMinutes(ms: number): number {
   return Math.max(Math.ceil(ms / 60_000), 1);
 }
 
-export function screenEvent(name: string, text: string): ScreenEvent {
-  return { name, text };
+export function screenEvent(name: string, text: string, price: number): ScreenEvent {
+  return price > 0 ? { name, text, price } : { name, text };
 }

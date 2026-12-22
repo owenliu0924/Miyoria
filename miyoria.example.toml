@@ -468,7 +468,7 @@ dirs = ["extensions"]
 # # ---- 花在卡片、歌、畫面上(docs/archive/design/economy.md §13):價格,和一個人一天最多買幾次(每日 0 = 下架;退款的不算)
 # card_foil = 50              # 下一張卡的亮面,只是外觀
 # card_foils_per_day = 5
-# screen_message = 30         # 在直播 overlay 顯示一則短訊息(她可能念出來)
+# screen_message = 30         # 直播聊天室的醒目留言,她會回(唱歌時等唱完)
 # screen_messages_per_day = 10
 # screen_message_cooldown_s = 600   # 每個人多久能送一則
 # # ---- 直播彈幕(docs/archive/design/v5-play.md §11.6):她開台時,會員花魚幣發一則從畫面右邊飄過的短句。
@@ -1436,6 +1436,8 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # (別的頻道、沒列的討論串、私訊永遠不會);pats = true 才讓成員在頁面上摸她的頭
 # [modules.live]
 # channels = []                  # 頻道 id(文字或語音,要加引號)。空的 = 不顯示任何話,只有位置、活動和表情
+# chat = true                    # 這些頻道裡大家說的話,帶著名字顯示在直播畫面的聊天室
+# chat_voice = true              # 語音頻道裡說的話也放進去(要開語音辨識)
 # max_viewers = 500              # 同時最多幾個頁面在看,多的先擋掉
 # pats = false                   # 成員可以在頁面上摸她的頭;每一批摸頭變成一則她可以回應的觀察
 # pat_salience = "ambient"       # ambient:她知道,講話時順便可以提 | notable:一批摸頭也可以要麥克風(要 arbiter 接 live.pat)
@@ -1514,7 +1516,7 @@ token = "${STAGE_LINK_TOKEN:-}"
 # emotion_intensity = 0.85
 # chat_burst_messages = 8        # chat_burst_secs 秒內這麼多句就算聊天室炸開(0 = 關)
 # chat_burst_secs = 20
-# overlay_backdrop = "data/stage/backdrop.jpg"   # 直播背景圖(overlay 的 ?layer=backdrop 會模糊、壓暗它)
+# overlay_backdrop = "data/stage/backdrop.jpg"   # 直播背景圖(overlay 的 ?layer=backdrop 會壓暗它)
 
 [stage.vts]
 enabled = true                 # VTube Studio:設定 → 開啟 API(port 8001)

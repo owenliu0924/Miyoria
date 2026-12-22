@@ -116,7 +116,7 @@ const WALLET: WalletView = {
     { id: "frame:sakura", kind: "frame", label: "櫻花", price: 100, available: true, why: null },
     { id: "frame:abyss", kind: "frame", label: "深海", price: 150, available: true, why: null },
     { id: "frame:gold", kind: "frame", label: "金框", price: 300, available: true, why: null },
-    { id: "screen_message", kind: "stream", label: "留言上大螢幕", price: 30, available: true, why: null },
+    { id: "screen_message", kind: "stream", label: "直播醒目留言", price: 30, available: true, why: null },
     { id: "fortune", kind: "fortune", label: "今日籤詩", price: 10, available: true, why: null },
   ],
   frames: { owned: ["sakura"], selected: "sakura" },

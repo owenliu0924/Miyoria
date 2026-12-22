@@ -6,7 +6,6 @@
 //   {"type":"emotion","name":"happy","intensity":0..1}
 //   {"type":"speaking","state":"started"|"stopped"}
 //   {"type":"status","core":bool,"vts":bool,"obs":bool,"scene":"…"|null,"streaming":bool}
-//   {"type":"queue","items":[…]}                demo only (src/demo.ts); Core never sends it, the contract has no such message
 //   {"type":"levels","rms":0..1,"bands":[…]?}   her voice level, once per avatar frame (~60/s)
 //   {"type":"notice","text":"準備歌曲中…"}       a status line; "" clears it (older Cores)
 //   {"type":"activity","kind":"thinking"|"synthesizing"|"tool"|"song_prepare"|"singing"|null,
@@ -15,8 +14,11 @@
 //                                               what she is doing; kind null hides it; `secondary`:
 //                                               a song being prepared beside the main line
 //   {"type":"gift","text":"Owen 餵了她一碗白飯"}  the gift line (the Stage merges gifts); "" hides it
-//   {"type":"screen","name":"Owen","text":"加油"}
+//   {"type":"screen","name":"Owen","text":"加油","price":30?}
 //                                               a paid message; not merged, queued here
+//   {"type":"chat","id":"…","name":"Mia","text":"…","via":"text"|"voice"}
+//                                               what someone said to her (src/chat.ts)
+//   {"type":"chat_focus","id":"…"|null}         the chat line she is answering
 //   {"type":"touch","x":0..1,"y":0..1,"part":"head"|"face"|"body"|"screen"}
 //                                               a viewer touched the stream; drawn at (x·W, y·H), not kept in state
 //   {"type":"danmaku","id":"…","name":"Owen"|null,"text":"…","max_on_screen":n,"queue_max":n,"max_wait_ms":n}
@@ -75,13 +77,6 @@ export interface ActivitySide {
   progress: number | null;
 }
 
-export interface QueueItem {
-  /** What is queued (song / request / topic). */
-  title: string;
-  /** Who asked for it. */
-  by: string | null;
-}
-
 /** A paid message waiting for, or on, the screen. */
 export interface ScreenCard {
   /** Counts up per card; a repeated message is still a new card. */
@@ -102,7 +97,6 @@ export interface OverlayState {
   subtitle: Subtitle | null;
   emotion: Emotion | null;
   status: Status | null;
-  queue: QueueItem[];
   /** A status line such as 「準備歌曲中…」 from an older Core, or null. Shown in the activity capsule when there is no activity. */
   notice: string | null;
   activity: Activity | null;
@@ -139,6 +133,10 @@ interface Parsed {
   gift: { type: "gift"; text: string | null };
   /** A paid message; the reducer queues it. */
   screen: Wire<"screen">;
+  /** A line of the chat (src/chat.ts), never part of the reduced state. */
+  chat: Wire<"chat">;
+  /** The chat line she is answering. */
+  chat_focus: Wire<"chat_focus">;
   /** A viewer's touch on the picture: drawn once by the view, never part of the reduced state. */
   touch: Wire<"touch">;
   /** A paid line for the danmaku layer (src/danmaku.ts), never part of the reduced state. */
@@ -147,16 +145,7 @@ interface Parsed {
   danmaku_clear: Wire<"danmaku_clear">;
 }
 
-/**
- * DEMO ONLY, not part of the contract: `?demo` (src/demo.ts) emits a request queue to show the
- * panel. Core never sends one, but the parser still reads it so the demo and tests go through it.
- */
-export interface DemoQueueMessage {
-  type: "queue";
-  items: QueueItem[];
-}
-
-export type FeedMessage = Parsed[keyof Parsed] | DemoQueueMessage;
+export type FeedMessage = Parsed[keyof Parsed];
 
 /**
  * Everything the reducer accepts: feed messages, the connection state (reported by the transport)
@@ -164,7 +153,6 @@ export type FeedMessage = Parsed[keyof Parsed] | DemoQueueMessage;
  */
 export type Action = FeedMessage | { type: "connection"; connected: boolean } | { type: "screen_done"; id: number };
 
-export const MAX_QUEUE_ITEMS = 12;
 /** Cards on the screen plus waiting; past this the oldest waiting one is dropped. */
 export const MAX_SCREEN_CARDS = 5;
 const MAX_NAME = 32;
@@ -184,7 +172,6 @@ export function initialState(): OverlayState {
     subtitle: null,
     emotion: null,
     status: null,
-    queue: [],
     notice: null,
     activity: null,
     gift: null,
@@ -213,28 +200,6 @@ function within(v: unknown, min: number, max: number): number | null {
 
 function clamp01(n: number): number {
   return n < 0 ? 0 : Math.min(n, 1);
-}
-
-/** First non-empty string among `keys` of `o`. */
-function pick(o: Record<string, unknown>, keys: readonly string[]): string | null {
-  for (const k of keys) {
-    const s = nonEmpty(o[k]);
-    if (s) return s;
-  }
-  return null;
-}
-
-/** The queue is described loosely ("items":[…]); accept plain strings or objects with the usual field names. */
-export function parseQueueItem(raw: unknown): QueueItem | null {
-  if (typeof raw === "string") {
-    const title = raw.trim();
-    return title ? { title: title.slice(0, MAX_TITLE), by: null } : null;
-  }
-  if (!isRecord(raw)) return null;
-  const title = pick(raw, ["title", "text", "name", "song", "request", "goal", "label", "query"]);
-  if (!title) return null;
-  const by = pick(raw, ["by", "user", "requester", "requested_by", "author", "display_name", "from"]);
-  return { title: title.slice(0, MAX_TITLE), by: by ? by.slice(0, 48) : null };
 }
 
 type Raw = Record<string, unknown>;
@@ -303,7 +268,24 @@ const PARSERS: { [K in OverlayMessage["type"]]: (raw: Raw) => Parsed[K] | null }
       type: "screen",
       name: name.slice(0, MAX_NAME),
       text: text.slice(0, MAX_SCREEN_TEXT),
+      ...(typeof raw.price === "number" && raw.price > 0 && Number.isFinite(raw.price) ? { price: raw.price } : {}),
     };
+  },
+  chat(raw) {
+    const id = nonEmpty(raw.id);
+    const name = nonEmpty(raw.name);
+    const text = nonEmpty(raw.text);
+    if (!id || !name || !text) return null;
+    return {
+      type: "chat",
+      id,
+      name: name.slice(0, MAX_NAME),
+      text: text.slice(0, MAX_SCREEN_TEXT),
+      via: raw.via === "voice" ? "voice" : "text",
+    };
+  },
+  chat_focus(raw) {
+    return { type: "chat_focus", id: nonEmpty(raw.id) };
   },
   touch(raw) {
     const touch = parseTouch(raw);
@@ -337,19 +319,6 @@ function parseDanmaku(raw: Raw): Parsed["danmaku"] | null {
   };
 }
 
-/** The demo's queue frame: loose on purpose ("items":[…]); see `DemoQueueMessage`. */
-function parseQueueMessage(raw: Raw): DemoQueueMessage | null {
-  const items = raw.items;
-  if (!Array.isArray(items)) return null;
-  const out: QueueItem[] = [];
-  for (const it of items) {
-    const q = parseQueueItem(it);
-    if (q) out.push(q);
-    if (out.length >= MAX_QUEUE_ITEMS) break;
-  }
-  return { type: "queue", items: out };
-}
-
 /** Parses one text frame. Unknown or malformed frames give null (the overlay must never throw on the feed). */
 export function parseMessage(text: string): FeedMessage | null {
   let raw: unknown;
@@ -360,7 +329,6 @@ export function parseMessage(text: string): FeedMessage | null {
   }
   if (!isRecord(raw)) return null;
   const type = raw.type;
-  if (type === "queue") return parseQueueMessage(raw);
   if (typeof type !== "string" || !Object.hasOwn(PARSERS, type)) return null;
   return (PARSERS[type as OverlayMessage["type"]] as (raw: Raw) => FeedMessage | null)(raw);
 }
@@ -443,8 +411,6 @@ export function reduce(state: OverlayState, action: Action): OverlayState {
       return { ...state, emotion: { name: action.name, intensity: action.intensity } };
     case "status":
       return { ...state, status: action.status };
-    case "queue":
-      return { ...state, queue: action.items };
     case "notice": {
       const notice = action.text === "" ? null : action.text;
       return notice === state.notice ? state : { ...state, notice };
@@ -464,6 +430,8 @@ export function reduce(state: OverlayState, action: Action): OverlayState {
       return reduceSubtitle(state, action);
     case "levels":
     case "touch":
+    case "chat":
+    case "chat_focus":
     case "danmaku":
     case "danmaku_clear":
       return state;

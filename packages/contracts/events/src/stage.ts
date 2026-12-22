@@ -76,6 +76,32 @@ export const LiveTouchSchema = z
   .meta({ id: "EventsLiveTouch" });
 export type LiveTouchData = z.output<typeof LiveTouchSchema>;
 
+/** Longest id, name and line of `live.chat`, in characters. */
+export const LIVE_CHAT_ID_MAX = 64;
+export const LIVE_CHAT_NAME_MAX = 32;
+export const LIVE_CHAT_TEXT_MAX = 120;
+
+/**
+ * Something said to her in a listed channel, as the stream's chat may show it: `live.chat`. Already
+ * screened, without mentions or links.
+ */
+export const LiveChatSchema = z
+  .object({
+    id: z.string().min(1).max(LIVE_CHAT_ID_MAX),
+    /** Display name of who said it (untrusted). */
+    name: z.string().min(1).max(LIVE_CHAT_NAME_MAX),
+    text: z.string().min(1).max(LIVE_CHAT_TEXT_MAX),
+    via: z.enum(["text", "voice"]),
+  })
+  .meta({ id: "EventsLiveChat" });
+export type LiveChatData = z.output<typeof LiveChatSchema>;
+
+/** The chat line she is answering: `live.chat.focus`. `null`: none of the lines shown. */
+export const LiveChatFocusSchema = z
+  .object({ id: z.string().min(1).max(LIVE_CHAT_ID_MAX).nullable() })
+  .meta({ id: "EventsLiveChatFocus" });
+export type LiveChatFocusData = z.output<typeof LiveChatFocusSchema>;
+
 export const StageStatus = defineEvent({
   type: "stage.status",
   v: 1,
@@ -108,6 +134,22 @@ export const LiveTouch = defineEvent({
   tier: "ambient",
 });
 
+export const LiveChat = defineEvent({
+  type: "live.chat",
+  v: 1,
+  data: LiveChatSchema,
+  scope: "public",
+  tier: "ambient",
+});
+
+export const LiveChatFocus = defineEvent({
+  type: "live.chat.focus",
+  v: 1,
+  data: LiveChatFocusSchema,
+  scope: "public",
+  tier: "ambient",
+});
+
 export const StageDanmaku = defineEvent({
   type: "stage.danmaku",
   v: 1,
@@ -117,4 +159,12 @@ export const StageDanmaku = defineEvent({
 });
 
 /** Every stage and live type. */
-export const STAGE_EVENTS = [StageStatus, StageError, StageClip, LiveTouch, StageDanmaku] as const;
+export const STAGE_EVENTS = [
+  StageStatus,
+  StageError,
+  StageClip,
+  LiveTouch,
+  LiveChat,
+  LiveChatFocus,
+  StageDanmaku,
+] as const;

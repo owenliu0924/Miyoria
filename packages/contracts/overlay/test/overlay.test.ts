@@ -31,7 +31,9 @@ const messages: OverlayMessage[] = [
     duration_ms: null,
   },
   { type: "gift", text: "Mia 送了 3 碗飯" },
-  { type: "screen", name: "Mia", text: "hi" },
+  { type: "screen", name: "Mia", text: "hi", price: 30 },
+  { type: "chat", id: "m1", name: "Mia", text: "hi", via: "voice" },
+  { type: "chat_focus", id: "m1" },
   {
     type: "danmaku",
     id: "01J",

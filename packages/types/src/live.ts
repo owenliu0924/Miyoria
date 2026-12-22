@@ -9,6 +9,15 @@
 // gets in (see `packages/live/src/privacy.ts`), nothing downstream filters again.
 
 import type { LiveTouchData } from "@miyoria/contracts/events";
+
+export {
+  LIVE_CHAT_ID_MAX,
+  LIVE_CHAT_NAME_MAX,
+  LIVE_CHAT_TEXT_MAX,
+  type LiveChatData,
+  type LiveChatFocusData,
+} from "@miyoria/contracts/events";
+
 import type { AccountRef } from "./platform.js";
 import { serviceKey } from "./service-key.js";
 

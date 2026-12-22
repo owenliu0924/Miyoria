@@ -17,6 +17,7 @@ function problems(topic: string, payload: unknown) {
 interface ScreenEvent {
   name: string;
   text: string;
+  price?: number | undefined;
 }
 
 interface GiftEvent {

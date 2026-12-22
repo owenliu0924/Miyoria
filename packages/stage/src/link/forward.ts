@@ -31,6 +31,9 @@ export const EMOTION_TOPIC = Events.AgentEmotion.type;
 export const GIFT_TOPIC = Events.EconomyGift.type;
 /** Topic of a paid screen message (`{name, text}`). */
 export const SCREEN_TOPIC = Events.EconomyScreen.type;
+/** Topics of the stream's chat: a line, and the one she is answering. */
+export const CHAT_TOPIC = Events.LiveChat.type;
+export const CHAT_FOCUS_TOPIC = Events.LiveChatFocus.type;
 /**
  * Topics of a paid danmaku line and of taking them all off the overlay. A line is sent by the
  * module (it must answer one that cannot go out, `danmakuMessage`); the clear goes through here.
@@ -258,6 +261,11 @@ export class Forwarder {
       if (event.type === GIFT_TOPIC) return giftMessage(event.data as JsonValue);
       if (event.type === TOUCH_TOPIC) return touchMessage(event.data as JsonValue);
       if (event.type === SCREEN_TOPIC) return screenMessage(event.data as JsonValue);
+      if (is(Events.LiveChat, event)) {
+        const { id, name, text, via } = event.data;
+        return [{ type: "chat", id, name, text, via }];
+      }
+      if (is(Events.LiveChatFocus, event)) return [{ type: "chat_focus", line: event.data.id }];
       if (event.type === DANMAKU_CLEAR_TOPIC) return [{ type: "danmaku_clear" }];
       if (event.type === Events.AffectChanged.type) return this.#onAffect(event.data as JsonValue);
       return event.type === EMOTION_TOPIC ? this.#onEmotion(event.data as JsonValue) : [];
@@ -427,11 +435,13 @@ function screenMessage(payload: JsonValue): CoreMessage[] {
   const name = typeof p.name === "string" ? p.name.trim() : "";
   const text = typeof p.text === "string" ? p.text.trim() : "";
   if (name === "" || text === "") return [];
+  const price = typeof p.price === "number" && Number.isInteger(p.price) ? p.price : 0;
   return [
     {
       type: "screen",
       name: name.slice(0, SCREEN_NAME_MAX),
       text: text.slice(0, SCREEN_TEXT_MAX),
+      ...(price > 0 ? { price } : {}),
     },
   ];
 }

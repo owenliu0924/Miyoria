@@ -1,12 +1,13 @@
 /*
  * Miyoria stream overlay (OBS browser source). Dark, quiet, and legible over any footage.
  *
- * The page background stays transparent; everything that carries text sits on its own plate (near-black
- * with a cool tint, 82% opaque) so contrast does not depend on what is behind it. One accent family:
- * the emotion dot. Sizes are in rem, and rem follows the frame (16px at 1920x1080), so the layout is the
+ * The page background stays transparent. Words over the picture (her subtitle, danmaku, the line at
+ * the top) are bare text with a dark outline; what is a surface of its own (the chat, a paid message)
+ * is glass or solid. The sing layout keeps its words on dark plates: a video moves under them. One
+ * accent family: the emotion dot. Sizes are in rem, and rem follows the frame (16px at 1920x1080), so the layout is the
  * same at 720p, 1440p or 4K; ?scale= adjusts it.
  *
- * Motion: one language for everything. Things enter (fade + a small move, or a fold that opens) in
+ * Motion: one language for everything. Things enter (fade + a small move) in
  * --t-enter with --ease-out, leave in --t-exit with --ease-exit, and text that changes cross-fades in
  * --t-change. Nothing bounces; under prefers-reduced-motion every duration is 1ms.
  */
@@ -19,6 +20,10 @@
   --plate-edge: rgb(255 255 255 / 0.15);
   --plate-shadow: 0 0.75rem 2.25rem rgb(0 0 0 / 0.28);
   --radius: 0.875rem;
+  /* Text straight on the picture: a dark edge all round and a soft shade under it. */
+  --on-picture: 0 0.1rem 0.25rem rgb(8 17 28 / 0.9), 0 0 0.9rem rgb(8 17 28 / 0.75), 0 0 2rem rgb(8 17 28 / 0.6);
+  /* Light on blue: the line she is answering. */
+  --answer: oklch(0.86 0.09 235);
   --rule: oklch(1 0 0 / 0.09);
   --ink: oklch(0.97 0.006 275);
   --ink-dim: oklch(0.78 0.012 275);
@@ -106,29 +111,6 @@ body {
 
 /* ── shared motion pieces ─────────────────────────────────────────────── */
 
-/* A block whose height folds open and shut, so whatever contains it resizes smoothly. */
-.fold {
-  display: grid;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows var(--t-enter) var(--ease-out),
-    opacity var(--t-enter) var(--ease-out),
-    transform var(--t-move) var(--ease-out);
-}
-
-.fold.is-out {
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition-duration: var(--t-exit);
-  transition-timing-function: var(--ease-exit);
-}
-
-.fold__in {
-  min-height: 0;
-  overflow: hidden;
-}
-
 /* Text that cross-fades: old and new item share one grid cell while one fades out and the other in. */
 .swap {
   display: grid;
@@ -162,18 +144,10 @@ body {
 
 .subtitle {
   position: absolute;
-  left: 50%;
-  bottom: 5.5rem;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(88rem, 92%);
-  padding: 0.65rem 1.4rem 0.75rem;
-  background: var(--plate);
-  border: 1px solid var(--plate-edge);
-  border-radius: var(--radius);
-  box-shadow: var(--plate-shadow);
-  transform: translateX(-50%);
-  /* Faster than the other panels: the words arrive with her voice, so they are readable at once. */
+  left: 3.5rem;
+  bottom: 3.25rem;
+  width: 70rem;
+  /* Faster than the rest: the words arrive with her voice, so they are readable at once. */
   transition:
     opacity var(--t-subtitle-enter) var(--ease-out),
     transform var(--t-subtitle-enter) var(--ease-out);
@@ -181,19 +155,27 @@ body {
 
 .subtitle.is-hidden {
   opacity: 0;
-  transform: translate(-50%, var(--shift));
+  transform: translateY(var(--shift));
   transition-duration: var(--t-exit);
   transition-timing-function: var(--ease-exit);
 }
 
+/* Three lines at most; view.ts keeps the one being said in view. The padding is for the shade. */
+.subtitle__clip {
+  max-height: calc(2.7rem * 1.38 * 3);
+  overflow: hidden;
+  margin: -1rem;
+  padding: 1rem;
+  box-sizing: content-box;
+}
+
 .subtitle__text {
   margin: 0;
-  font-size: 2.45rem;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  text-align: center;
-  text-wrap: pretty;
+  font-size: 2.7rem;
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: 0.01em;
+  text-shadow: var(--on-picture);
   overflow-wrap: anywhere;
   line-break: strict;
   white-space: pre-wrap;
@@ -202,6 +184,7 @@ body {
 /* The not-yet-typed part keeps its place in the layout but cannot be seen. */
 .subtitle__rest {
   color: transparent;
+  text-shadow: none;
 }
 
 /* ── gift line (top centre) ───────────────────────────────────────────── */
@@ -348,37 +331,28 @@ body {
   height: calc(var(--video-h) / 3 - 0.75rem);
 }
 
-/*
- * One line, never wrapped. No full plate (it would hide the picture as it crosses): the ink sits on
- * a faint glass pill and carries a dark outline of layered shadows, so it reads over a white sky
- * as well as over a night scene.
- */
+/* Behind her, lines are gone before they reach the chat and the line at the top left. */
+.backdrop .danmaku {
+  mask-image: linear-gradient(90deg, transparent 35%, #000 43%);
+}
+
+/* One line, never wrapped: bare text with an even dark outline, so it reads over snow and night. */
 .danmaku__line {
   position: absolute;
   top: 0;
   left: 0;
-  box-sizing: border-box;
   display: flex;
   align-items: baseline;
-  gap: 0.55rem;
-  height: calc(var(--dm-lane) - 0.4rem);
-  margin-top: 0.2rem;
-  padding: 0 0.85rem;
-  border-radius: 999px;
-  background: rgb(18 18 22 / 0.38);
-  color: var(--ink);
-  font-size: 1.75rem;
+  gap: 0.6rem;
+  height: var(--dm-lane);
+  padding: 0 0.3rem;
+  color: #fff;
+  font-size: 2rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: calc(var(--dm-lane) - 0.4rem);
+  line-height: var(--dm-lane);
   white-space: nowrap;
-  text-shadow:
-    0 0 0.08em rgb(0 0 0 / 0.95),
-    0.06em 0.06em 0 rgb(0 0 0 / 0.75),
-    -0.06em 0.06em 0 rgb(0 0 0 / 0.75),
-    0.06em -0.06em 0 rgb(0 0 0 / 0.75),
-    -0.06em -0.06em 0 rgb(0 0 0 / 0.75),
-    0 0.1em 0.35em rgb(0 0 0 / 0.6);
+  -webkit-text-stroke: 0.26rem rgb(10 18 30 / 0.8);
+  paint-order: stroke fill;
   will-change: transform;
   transition: opacity var(--t-exit) var(--ease-exit);
 }
@@ -395,14 +369,10 @@ body {
 
 /* Who sent it: small and dimmer, before the words. */
 .danmaku__name {
-  color: var(--ink-dim);
-  font-size: 1.15rem;
+  color: oklch(0.87 0.03 250);
+  font-size: 1.2rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  /* A lighter outline: the full one muddies text this small. */
-  text-shadow:
-    0 0 0.12em rgb(0 0 0 / 0.95),
-    0 0 0.3em rgb(0 0 0 / 0.75);
+  -webkit-text-stroke-width: 0.2rem;
 }
 
 /* ── voice waveform (left edge) ───────────────────────────────────────── */
@@ -424,7 +394,7 @@ body {
   transition-duration: calc(var(--t-exit) * 4.5);
 }
 
-/* ── activity capsule (bottom left, right of the voice bars) ──────────── */
+/* ── activity capsule (sing layout; the chat layout has it as a line, below) ── */
 
 /* Holds the capsule and the small line beside it; the capsule keeps its own size and look. */
 .activity-dock {
@@ -694,7 +664,34 @@ body {
 [data-layout="sing"] .subtitle {
   left: calc(var(--pad) + var(--video-w) / 2);
   bottom: calc(100% - var(--pad) - var(--video-h) + 1.75rem);
+  box-sizing: border-box;
+  width: max-content;
   max-width: calc(var(--video-w) - 6rem);
+  padding: 0.65rem 1.4rem 0.75rem;
+  background: var(--plate);
+  border: 1px solid var(--plate-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--plate-shadow);
+  transform: translateX(-50%);
+}
+
+[data-layout="sing"] .subtitle.is-hidden {
+  transform: translate(-50%, var(--shift));
+}
+
+[data-layout="sing"] .subtitle__clip {
+  max-height: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-layout="sing"] .subtitle__text {
+  font-size: 2.45rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: none;
+  text-wrap: pretty;
 }
 
 /* The capsule sits just under the video, flush with its left edge. */
@@ -717,9 +714,257 @@ body {
   transform-origin: 0 0;
 }
 
-[data-layout="sing"] .panel {
+/* ── top line of the chat layout: 直播中, and what she is doing ────────── */
+
+.live {
+  position: absolute;
+  top: 2.6rem;
+  left: 3.5rem;
+  display: flex;
+  align-items: center;
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  border-radius: 0.55rem;
+  background: oklch(0.58 0.2 25);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  transition: opacity var(--t-enter) var(--ease-out);
+}
+
+[data-layout="sing"] .live {
   top: var(--pad);
+  left: auto;
   right: var(--pad);
+}
+
+.idle {
+  position: absolute;
+  top: 2.6rem;
+  left: 9.6rem;
+  height: 2.2rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 2.2rem;
+  text-shadow: var(--on-picture);
+  transition: opacity var(--t-enter) var(--ease-out);
+}
+
+.live.is-out,
+.idle.is-out {
+  opacity: 0;
+  transition-duration: var(--t-exit);
+}
+
+[data-layout="default"] .activity-dock {
+  top: 2.6rem;
+  bottom: auto;
+  left: 9.6rem;
+  height: 2.2rem;
+  gap: 1.4rem;
+}
+
+[data-layout="default"] :is(.activity, .activity-side) {
+  height: 2.2rem;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 1.3rem;
+  text-shadow: var(--on-picture);
+}
+
+[data-layout="default"] .activity-side {
+  max-width: 24rem;
+  font-size: 1.1rem;
+}
+
+[data-layout="default"] .activity__dot {
+  display: none;
+}
+
+[data-layout="default"] .activity__title,
+[data-layout="default"] .activity__mark,
+[data-layout="default"] .activity-side__title {
+  color: inherit;
+}
+
+/* The box's own edge would cut the shade off. */
+[data-layout="default"] :is(.activity__label, .activity-side__text) .swap__item {
+  overflow: visible;
+}
+
+[data-layout="default"] .activity__label {
+  overflow: visible;
+}
+
+[data-layout="default"] :is(.activity__track, .activity-side__track) {
+  left: 0;
+  right: 0;
+  bottom: -0.35rem;
+  height: 0.22rem;
+  background: rgb(8 17 28 / 0.55);
+}
+
+/* ── the chat (on the backdrop page, behind her) ──────────────────────── */
+
+.chat {
+  position: absolute;
+  top: 6.4rem;
+  left: 2.75rem;
+  box-sizing: border-box;
+  width: 38rem;
+  height: 47rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 1.6rem;
+  background: rgb(16 30 48 / 0.5);
+  backdrop-filter: blur(1.6rem) saturate(1.25);
+  box-shadow: 0 1.1rem 3rem rgb(5 12 22 / 0.35);
+  transition:
+    opacity var(--t-enter) var(--ease-out),
+    transform var(--t-enter) var(--ease-out);
+}
+
+.chat.is-out {
+  opacity: 0;
+  transform: translateY(var(--shift));
+  transition-duration: var(--t-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+.chat__title {
+  margin: 0;
+  padding: 1.15rem 1.6rem 0.4rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+/* The newest at the bottom; what does not fit goes out under the fade at the top. */
+.chat__clip {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 0 0.85rem 0.85rem;
+  mask-image: linear-gradient(transparent, #000 16%);
+}
+
+.chat__list {
+  display: grid;
+  gap: 0.55rem;
+  transition: transform 420ms var(--ease-out);
+}
+
+.chat__item {
+  padding: 0.45rem 0.75rem;
+  border-radius: 1.05rem;
+  transition: background-color var(--t-enter) var(--ease-out);
+}
+
+.chat__item--line {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+.chat__item.is-answering {
+  background: oklch(0.8 0.09 235 / 0.24);
+}
+
+.chat__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: oklch(0.83 0.075 var(--hue));
+  color: oklch(0.27 0.05 var(--hue));
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.chat__who {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  color: oklch(0.85 0.03 250);
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.chat__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__via,
+.chat__answer {
+  flex: none;
+  font-size: 0.98rem;
+}
+
+.chat__answer {
+  color: var(--answer);
+  opacity: 0;
+  transition: opacity var(--t-enter) var(--ease-out);
+}
+
+.is-answering .chat__answer {
+  opacity: 1;
+}
+
+.chat__text {
+  font-size: 1.62rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+
+.chat__item--gift {
+  color: oklch(0.87 0.09 85);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.chat__item--paid {
+  padding: 0;
+  overflow: hidden;
+  background: oklch(0.85 0.115 80);
+  color: oklch(0.24 0.045 70);
+}
+
+.chat__paid {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.1rem;
+  background: oklch(0.77 0.135 75);
+  font-size: 1.22rem;
+  font-weight: 700;
+}
+
+.chat__payer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__price {
+  flex: none;
+  margin-left: auto;
+}
+
+.chat__item--paid .chat__text {
+  padding: 0.65rem 1.1rem 0.85rem;
+  font-weight: 600;
 }
 
 /* ── backdrop layer (?layer=backdrop: under every other source) ───────── */
@@ -739,10 +984,17 @@ body {
   object-fit: cover;
 }
 
-/* A neutral tint over the picture, so the video, her model and the plates stand out on it. */
+/* Darker towards the bottom left, where her words are. */
 .backdrop__shade {
   position: absolute;
   inset: 0;
+  background:
+    linear-gradient(0deg, rgb(9 16 27 / 0.66), rgb(9 16 27 / 0) 32%),
+    rgb(9 16 27 / 0.1);
+}
+
+/* An even tint, so the video, her model and the plates stand out on the picture. */
+[data-layout="sing"] .backdrop__shade {
   background: rgb(8 8 10 / 0.42);
 }
 
@@ -761,206 +1013,6 @@ body {
   border-radius: calc(var(--video-r) + 1px);
   background: rgb(24 24 27 / 0.72);
   box-shadow: 0 1.125rem 3.125rem rgb(0 0 0 / 0.35);
-}
-
-/* ── side panel ───────────────────────────────────────────────────────── */
-
-.panel {
-  position: absolute;
-  top: 2rem;
-  right: 2rem;
-  box-sizing: border-box;
-  width: 18rem;
-  display: grid;
-  padding: 0.95rem 1.1rem;
-  background: var(--plate);
-  border: 1px solid var(--plate-edge);
-  border-radius: var(--radius);
-  box-shadow: var(--plate-shadow);
-  font-size: 1.05rem;
-  line-height: 1.35;
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--t-enter) var(--ease-out),
-    transform var(--t-enter) var(--ease-out);
-}
-
-.panel.is-out {
-  opacity: 0;
-  transform: translateY(calc(var(--shift) * -1));
-  transition-duration: var(--t-exit);
-  transition-timing-function: var(--ease-exit);
-}
-
-/*
- * Sections after the first one shown are separated by a hairline, not by more boxes. The spacing
- * eases when a section above folds away, so the one below does not jump up.
- */
-.panel__sec > .fold__in > * {
-  margin-top: 0.85rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--rule);
-  transition:
-    margin-top var(--t-enter) var(--ease-out),
-    padding-top var(--t-enter) var(--ease-out),
-    border-top-color var(--t-enter) var(--ease-out);
-}
-
-.panel__sec.is-first > .fold__in > * {
-  margin-top: 0;
-  padding-top: 0;
-  border-top-color: transparent;
-}
-
-.emotion {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.emotion__dot {
-  --dot: var(--ink-faint);
-  --level: 1;
-  flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  background: var(--dot);
-  opacity: var(--level);
-  transition:
-    background-color var(--t-color) var(--ease-out),
-    opacity var(--t-color) var(--ease-out);
-}
-
-.emotion__name {
-  min-width: 0;
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.status {
-  display: grid;
-}
-
-/* Rows fold open and shut; their gap lives inside them. */
-.status__row > .fold__in > * {
-  padding-bottom: 0.5rem;
-}
-
-.status__live {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-weight: 600;
-}
-
-.status__pulse {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--live);
-  animation: pulse 2.4s ease-in-out infinite;
-}
-
-.status__scene {
-  color: var(--ink-dim);
-}
-
-.status__chips {
-  display: flex;
-  gap: 1rem;
-  color: var(--ink-faint);
-  font-size: 0.92rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  transition: color var(--t-color) var(--ease-out);
-}
-
-.chip__dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  box-sizing: border-box;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  transition:
-    background-color var(--t-color) var(--ease-out),
-    border-color var(--t-color) var(--ease-out);
-}
-
-.chip.is-ok {
-  color: var(--ink-dim);
-}
-
-.chip.is-ok .chip__dot {
-  background: var(--ok);
-  border-color: var(--ok);
-}
-
-.queue {
-  display: grid;
-}
-
-.queue__title {
-  margin: 0 0 0.5rem;
-  color: var(--ink-faint);
-  font-size: 0.92rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.queue__list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Items unfold in from the side, fold out the same way, and slide when they change place. */
-.queue__item.is-out {
-  transform: translateX(var(--shift));
-}
-
-.queue__row {
-  display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  column-gap: 0.55rem;
-  padding-bottom: 0.4rem;
-}
-
-.queue__n {
-  color: var(--ink-faint);
-  font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.queue__what {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.queue__by {
-  max-width: 6rem;
-  overflow: hidden;
-  color: var(--ink-dim);
-  font-size: 0.92rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.queue__more {
-  color: var(--ink-faint);
-  font-size: 0.92rem;
 }
 
 .offline {
@@ -987,7 +1039,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .status__pulse,
   .activity.is-busy .activity__dot,
   .activity-side__track.is-indeterminate::after,
   .activity__track.is-indeterminate::after {

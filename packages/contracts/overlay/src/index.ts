@@ -71,8 +71,26 @@ export const OverlayScreenMessageSchema = z
     type: z.literal("screen"),
     name: z.string(),
     text: z.string(),
+    /** What it cost, in coins; left out by an older Core. */
+    price: z.number().optional(),
   })
   .meta({ id: "OverlayScreenMessage" });
+
+/** A line of the chat: what someone said to her, typed or spoken. */
+export const OverlayChatMessageSchema = z
+  .object({
+    type: z.literal("chat"),
+    id: z.string(),
+    name: z.string(),
+    text: z.string(),
+    via: z.enum(["text", "voice"]),
+  })
+  .meta({ id: "OverlayChatMessage" });
+
+/** The chat line she is answering (`null`: none). */
+export const OverlayChatFocusMessageSchema = z
+  .object({ type: z.literal("chat_focus"), id: z.string().nullable() })
+  .meta({ id: "OverlayChatFocusMessage" });
 
 /**
  * A paid danmaku line: it enters from the right and crosses the screen in a lane. `name` is the
@@ -152,6 +170,8 @@ export const OverlayMessageSchema = z
     OverlayActivityMessageSchema,
     OverlayGiftMessageSchema,
     OverlayScreenMessageSchema,
+    OverlayChatMessageSchema,
+    OverlayChatFocusMessageSchema,
     OverlayDanmakuMessageSchema,
     OverlayDanmakuClearMessageSchema,
     OverlayTouchMessageSchema,
