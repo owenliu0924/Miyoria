@@ -1,0 +1,22 @@
+# Draws her pictures: a small server that hands each job to KohakuMossTrainer's sampler as a process
+# of its own, so the model holds the graphics card only while a picture is being drawn. The trainer
+# is a project of its own beside this one: `[services.draw] python` in host.toml names its .venv, and
+# `env` where it, the models and the LoRA are (docs/OPERATIONS.md).
+name = "draw"
+kind = "worker"
+summary = "她畫圖的程式(MOSS-Image 加 LoRA)"
+
+[install]
+runtime = "python"
+
+# It listens on 127.0.0.1 only.
+[run]
+command = ["{python}", "-u", "{service}/run.py"]
+port = 8786
+env = { PORT = "{port}", PYTHONIOENCODING = "utf-8", PYTHONUTF8 = "1" }
+
+[run.health]
+http = "/health"
+
+[routing]
+class = "single"
