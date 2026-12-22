@@ -60,6 +60,32 @@ export const RoomDoingSchema = z
   .meta({ id: "ApiRoomDoing" });
 export type RoomDoing = z.output<typeof RoomDoingSchema>;
 
+/**
+ * A picture of a moment between the two that she offered to draw, until they close it: `offered`
+ * (pressing pays `price`), `drawing` (paid, she is at it), `ready` (`picture`), or `refunded` (it
+ * could not be drawn and the coins went back). One that ran out unpressed is gone.
+ */
+export const RoomMomentSchema = z
+  .object({
+    id: z.string(),
+    state: z.enum(["offered", "drawing", "ready", "refunded"]),
+    price: z.number().int(),
+    /** When the offer ends (ISO 8601 UTC). */
+    until: z.string(),
+    picture: z
+      .object({
+        title: z.string(),
+        /** Its URL; `?download=1` for a file. */
+        image: z.string(),
+        /** The centre of her face, 0..1 of the width and the height. */
+        face_x: z.number(),
+        face_y: z.number(),
+      })
+      .nullable(),
+  })
+  .meta({ id: "ApiRoomMoment" });
+export type RoomMoment = z.output<typeof RoomMomentSchema>;
+
 export const RoomStateSchema = z
   .object({
     /** The room is open to them. */
@@ -93,6 +119,8 @@ export const RoomStateSchema = z
      * with the picture). Absent or `null`: the page draws its own backdrop.
      */
     backdrop: z.object({ image: z.string() }).nullable().optional(),
+    /** The picture of this moment she offered them. Absent or `null`: none. */
+    moment: RoomMomentSchema.nullable().optional(),
   })
   .meta({ id: "ApiRoomState" });
 export type RoomState = z.output<typeof RoomStateSchema>;

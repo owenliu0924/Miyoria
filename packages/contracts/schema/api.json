@@ -14818,6 +14818,68 @@
         "date"
       ]
     },
+    "ApiRoomMoment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "offered",
+            "drawing",
+            "ready",
+            "refunded"
+          ]
+        },
+        "price": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "until": {
+          "type": "string"
+        },
+        "picture": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "face_x": {
+                  "type": "number"
+                },
+                "face_y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "title",
+                "image",
+                "face_x",
+                "face_y"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "price",
+        "until",
+        "picture"
+      ]
+    },
     "ApiRoomRelation": {
       "type": "object",
       "properties": {
@@ -15043,6 +15105,16 @@
               "required": [
                 "image"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "moment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiRoomMoment"
             },
             {
               "type": "null"

@@ -895,6 +895,8 @@ export {
   RoomFileSchema,
   type RoomMemory,
   RoomMemorySchema,
+  type RoomMoment,
+  RoomMomentSchema,
   type RoomRelation,
   RoomRelationSchema,
   type RoomSendRequest,
