@@ -33,7 +33,7 @@ export function pictureService(
   wallet: () => CardWallet | null,
 ): PictureService {
   return new PictureService(store, {
-    config: cardsConfig(),
+    config: cardsConfig({ draw_price: 15 }),
     clock: { now: () => Date.now() },
     files: new PictureFiles(dir),
     wallet,
