@@ -90,8 +90,30 @@
   width: 20px;
   height: 20px;
 }
-.hr-me {
+.hr-end {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.hr-world {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--foreground);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hr-world:hover {
+  background: var(--hover);
+}
+.hr-me {
   display: flex;
   align-items: center;
   gap: 8px;

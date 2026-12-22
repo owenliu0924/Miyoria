@@ -1,6 +1,5 @@
 import type { RoomBacklog, RoomEvent, RoomMoment, RoomRelation, RoomSendResult, RoomState, RoomUpload } from "@miyoria/contracts/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -550,17 +549,13 @@ describe("a picture of this moment", () => {
 });
 
 describe("the way to her world", () => {
-  it("stands in the status line while she is out walking, and only then", async () => {
+  it("stands in the header", async () => {
     const f = fake();
-    const client = new QueryClient();
-    const room = (away?: ReactNode) => (
-      <QueryClientProvider client={client}>
-        <Room api={f.api} member={{ name: "小澄", avatar_url: null }} home="/" figure={figure} tab="test-tab" away={away} />
-      </QueryClientProvider>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Room api={f.api} member={{ name: "小澄", avatar_url: null }} home="/" figure={figure} tab="test-tab" world={<a href="/world">雪原</a>} />
+      </QueryClientProvider>,
     );
-    const { rerender } = render(room(<a href="/world">往北 12.4 公里</a>));
-    expect(await screen.findByRole("link", { name: "往北 12.4 公里" })).toHaveAttribute("href", "/world");
-    rerender(room());
-    expect(screen.queryByRole("link", { name: "往北 12.4 公里" })).toBeNull();
+    expect(within(await screen.findByRole("banner")).getByRole("link", { name: "雪原" })).toHaveAttribute("href", "/world");
   });
 });

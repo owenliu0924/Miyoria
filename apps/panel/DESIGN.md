@@ -505,8 +505,8 @@ only the site's header, two lines bottom left and one button bottom right stand 
 - No WebGL, a lost context or `prefers-reduced-motion`: the same facts as a still page in two columns.
 - A hidden tab draws nothing. Phones get fewer trees, smaller shadows and at most 1.5 pixels a point; any machine
   that falls behind loses pixels a step at a time.
-- The ways in, 她在哪裡 in 現在 and a part of her room's status line while she is out, are away when the Core has no
-  journey.
+- The ways in, 她在哪裡 in 現在 and the 雪原 button in her room's header (how far she is while she is out), are away
+  when the Core has no journey.
 - Dev server only: `/world?member-demo&journey=<walking|resting|far|home|asleep|forest|start>` (`world/demo.ts`).
 
 ## Charts

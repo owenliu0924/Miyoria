@@ -30,9 +30,7 @@ import { Relation } from "./Relation";
 import { type RoomApi, roomApiFor } from "./room-api";
 import { hasMore, isAnswering, lastHerLine, shownLine } from "./room-store";
 import { askAbout, capsuleHint, problemOf } from "./room-text";
-import { isOut } from "../world/journey";
-import { useJourney } from "../world/use-journey";
-import { WorldLink } from "../world/WorldLink";
+import { WorldButton } from "../world/WorldLink";
 import { StatusLine } from "./StatusLine";
 import { newClientId, useRoom } from "./use-room";
 import { RoomVoice, voiceKey } from "./voice";
@@ -71,7 +69,7 @@ function save(blob: Blob, name: string): void {
 /** What ← says: their own page and her live page by name, any other as going back. */
 const backLabel = (home: string) => (isOwnPath(home) ? "我的頁面" : isLivePath(home) ? "看直播" : "返回");
 
-function Top({ member, home }: { member: MemberSession | null; home: string }) {
+function Top({ member, home, world }: { member: MemberSession | null; home: string; world?: ReactNode }) {
   const label = backLabel(home);
   return (
     <header className="hr-top">
@@ -84,6 +82,8 @@ function Top({ member, home }: { member: MemberSession | null; home: string }) {
         <Logo className="text-foreground" />
         {SITE_NAME}
       </span>
+      <span className="hr-end">
+      {world}
       {member && (
         <span className="hr-me">
           {member.avatar_url ? (
@@ -96,6 +96,7 @@ function Top({ member, home }: { member: MemberSession | null; home: string }) {
           <span className="hr-name">{member.name}</span>
         </span>
       )}
+      </span>
     </header>
   );
 }
@@ -109,12 +110,12 @@ export interface RoomProps {
   figure?: () => HerFigure;
   /** This tab's id for the voice's choice of tab. */
   tab?: string;
-  /** Where she is while she is out walking, as a link to her world. */
-  away?: ReactNode;
+  /** The button to her world, in the header. */
+  world?: ReactNode;
 }
 
 /** The room itself, given its API. */
-export function Room({ api, member, home, figure, tab, away }: RoomProps) {
+export function Room({ api, member, home, figure, tab, world }: RoomProps) {
   const { model, dispatch, unavailable, send, loadOlder, exclude } = useRoom(api);
   const queryClient = useQueryClient();
   const reduced = useReducedMotion();
@@ -552,7 +553,7 @@ export function Room({ api, member, home, figure, tab, away }: RoomProps) {
 
   return (
     <div ref={root} className="her-room" data-moment={drawn ? "" : undefined}>
-      <Top member={member} home={home} />
+      <Top member={member} home={home} world={world} />
       <main ref={stage} className="hr-stage" tabIndex={-1}>
         <h1 className="hr-sr">和她在一起</h1>
         <Backdrop image={open ? (state?.backdrop?.image ?? null) : null} />
@@ -569,7 +570,7 @@ export function Room({ api, member, home, figure, tab, away }: RoomProps) {
           make={figure}
         />
         {drawn && <MomentSheet moment={drawn} done={moment.done} onDone={moment.finish} />}
-        {open && <StatusLine state={state} step={turn?.step ?? null} link={model.link} watchHref={LIVE_PAGE} away={away} />}
+        {open && <StatusLine state={state} step={turn?.step ?? null} link={model.link} watchHref={LIVE_PAGE} />}
         {open && (
           <div inert={overlay}>
             <BondMark
@@ -723,8 +724,7 @@ export function RoomPage({ member, home }: { member?: MemberSession | null; home
     queryFn: ({ signal }) => core.rpc.member.session(undefined, { signal }),
     enabled: member === undefined,
   });
-  const journey = useJourney().data;
-  return <Room api={api} member={member ?? asked.data ?? null} home={home} away={journey && isOut(journey) ? <WorldLink /> : undefined} />;
+  return <Room api={api} member={member ?? asked.data ?? null} home={home} world={<WorldButton />} />;
 }
 
 export default RoomPage;

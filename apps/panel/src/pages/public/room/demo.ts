@@ -18,6 +18,7 @@
 // the stream, which comes back and resumes from its last event.
 
 import { ApiError } from "@/api/http";
+import { journeyAnswers } from "../world/demo";
 import type {
   RoomBacklog,
   RoomEntry,
@@ -417,6 +418,8 @@ export function installRoomDemo(): void {
     const path = url.pathname;
     if (path === "/api/auth/methods") return json({ token: true, discord: true });
     if (path === "/api/auth/session") return json({ error: "no" }, 401);
+    // `&journey=<scene>`: where she is (`world/demo.ts`).
+    if (path === "/api/public/journey") return json(journeyAnswers(new URLSearchParams(window.location.search).get("journey") ?? "home")(path, null)?.body);
     if (path === "/api/public/status") {
       return json({ state: "idle", live: false, in_voice: false, today: { songs_sung: 0, hours_live: 0, hours_in_voice: 0 } });
     }

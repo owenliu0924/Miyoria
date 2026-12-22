@@ -37,14 +37,11 @@ export function StatusLine({
   step,
   link,
   watchHref,
-  away,
 }: {
   state: RoomState | null;
   step: string | null;
   link: RoomLink;
   watchHref: string;
-  /** Where she is while she is out walking (a link). */
-  away?: ReactNode;
 }) {
   const lost = linkWord(link);
   if (!state) {
@@ -86,7 +83,6 @@ export function StatusLine({
       </a>,
     );
   }
-  if (state.open && away) parts.push(<span key="away">{away}</span>);
   if (lost) parts.push(<span key="lost">{lost}</span>);
   return (
     <p className="hr-status" aria-live="polite">
