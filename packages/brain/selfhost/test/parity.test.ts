@@ -237,6 +237,9 @@ describe("the prompt's sections", () => {
               capability: null,
             }) as never,
         ),
+      record: () => {
+        throw new Error("not written here");
+      },
       summary: () => moving.life.map((t) => `- ${t}`).join("\n"),
     };
     const amy: Attitude = { ...known("amy", 10), person: "p-amy" as Attitude["person"] };

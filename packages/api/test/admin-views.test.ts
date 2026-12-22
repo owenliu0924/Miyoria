@@ -137,6 +137,9 @@ describe("her day", () => {
     h.sup.services.provide("mind", LifeLogKey, {
       entries: (since = 0) => all.filter((e) => Date.parse(e.at) >= since),
       today: () => all.slice(1),
+      record: () => {
+        throw new Error("not written here");
+      },
       summary: (scope = "today") => (scope === "today" ? "今天逛了網路" : null),
     });
     const res = await h.get("/api/life/today");

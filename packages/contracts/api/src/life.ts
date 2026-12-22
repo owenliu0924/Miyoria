@@ -18,6 +18,8 @@ export const LifeActivityIdSchema = z
     "care",
     "event",
     "sing",
+    // A find on her way through the snowfield.
+    "journey",
   ])
   .meta({ id: "ApiLifeActivityId" });
 export type LifeActivityId = z.output<typeof LifeActivityIdSchema>;

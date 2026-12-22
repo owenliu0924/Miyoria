@@ -68,6 +68,19 @@ function activity(type: string, target: string | null, since: number, phase = "r
 }
 
 describe("her life log", () => {
+  it("keeps one entry of an id", () => {
+    const b = book();
+    const entry = {
+      activity: "journey",
+      at: toTimestamp(T0),
+      minutes: null,
+      capability: null,
+    } as const;
+    b.record({ ...entry, id: "journey:pole", what: "碰到一根木桿" });
+    b.record({ ...entry, id: "journey:pole", what: "又寫一次" });
+    expect(b.entries().map((e) => e.what)).toEqual(["碰到一根木桿"]);
+  });
+
   it("writes her own allowed calls, never what she did for someone or what was refused", () => {
     const b = book();
     b.observe(decision("web.search", { query: "Minecraft 1.22 新生物" }));
