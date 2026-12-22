@@ -22,6 +22,12 @@ import { GIFT_STATUS, giftDate, giftPrice } from "./gift-labels";
 import { newKey, priceText, say, usePatchWallet, useWallet } from "./spend";
 
 export const MY_GIFTS = ["member", "gifts"] as const;
+/** 「3 分鐘內確認」, and near the end 「快過期了,現在確認」. */
+const confirmBy = (at: string) => {
+  const left = fmtRelative(at);
+  return left.endsWith("後") ? `${left.slice(0, -1)}內確認` : "快過期了,現在確認";
+};
+
 const POLL_MS = 60_000;
 /** What a name may be on the page; the Core takes up to 80 and says no on its own terms. */
 export const GIFT_NAME_MAX = 24;
@@ -124,7 +130,7 @@ function Quote({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground" title={fmtDateTime(quote.expires_at)}>
-        {expired ? "這個報價過期了,再問一次價" : short ? `${quote.currency}不夠,你有 ${fmtInt(quote.balance)}` : `${fmtRelative(quote.expires_at)}前確認`}
+        {expired ? "這個報價過期了,再問一次價" : short ? `${quote.currency}不夠,你有 ${fmtInt(quote.balance)}` : confirmBy(quote.expires_at)}
       </p>
     </section>
   );
