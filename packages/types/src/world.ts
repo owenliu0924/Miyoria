@@ -218,7 +218,7 @@ export type SalientEvent = SalientEventData;
 // ---- privacy --------------------------------------------------------------------------------
 
 /**
- * Whether her platform modules may read someone's presence (`/me privacy`). Provided by the
+ * Whether her platform modules may read someone's presence (`/me`). Provided by the
  * `world` module; answers from memory. Platform modules drop the presence of accounts it
  * refuses before publishing it.
  */
@@ -226,7 +226,7 @@ export interface PresencePrivacy {
   /** The privacy records could be read; until then every presence is refused. */
   readonly loaded: boolean;
   presenceAllowed(account: AccountRef): boolean;
-  /** Records `account`'s choice (`/me privacy presence`); opting out also drops what she knows. */
+  /** Records `account`'s choice (`/me`); opting out also drops what she knows. */
   setPresence(account: AccountRef, allowed: boolean): Promise<void>;
 }
 

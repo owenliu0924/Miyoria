@@ -22,7 +22,7 @@ import { micros } from "../orm.js";
 
 /**
  * A person's own choices, one entry per feature that owns it, stored as that feature wrote it:
- * `privacy` is the `/me privacy` record (`@miyoria/types` `PersonPrivacy` fields), and
+ * `privacy` is the `/me` record (`@miyoria/types` `PersonPrivacy` fields), and
  * `voice_consent` the voice module's flag, `exchange_colors` the exchange's colours of up and
  * down (`"tw"` or `"us"`). A missing entry means the feature's default.
  */

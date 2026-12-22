@@ -148,7 +148,7 @@ export interface Browse {
   sessions: BrowseSessions;
   /** Whether a browser can be opened for `forWho` now, and why not (her words). */
   availability(forWho?: SandboxFor): BrowseAvailability;
-  /** One line for `/admin autonomy status`. */
+  /** One line for the emergency stop's page on `/miyo`. */
   statusLine(): string;
   /** Closes every session (module stop); their downloads come back first. */
   close(): Promise<void>;

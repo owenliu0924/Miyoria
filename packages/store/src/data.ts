@@ -1,6 +1,6 @@
 // Data categories (docs/archive/design/v5-data.md §3.4): every kind of data she has, what makes it up, and
 // how to count, export and delete it. One definition, shared by the panel's data page
-// (`/api/data/*`), the Discord `/admin memory wipe` and the factory reset.
+// (`/api/data/*`) and the factory reset.
 //
 // Two halves:
 // - The catalog (`CATEGORY_SPECS`): the categories themselves, in display order, with what deleting

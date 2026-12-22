@@ -25,7 +25,7 @@ export const ChannelLevelViewSchema = z
     /** The channel's name when the platform knows it. */
     label: z.string().nullable(),
     mode: z.string(),
-    /** Set at runtime (`/channel mode` or the panel); `false`: from config or the profile. */
+    /** Set at runtime (`/miyo` or the panel); `false`: from config or the profile. */
     custom: z.boolean(),
     /** The mode without the runtime setting: what resetting goes back to. */
     default: z.string(),
@@ -88,7 +88,7 @@ export const channels = {
     // Optional, so a caller from before phase 6 (no `?space=`) still fits: the primary's.
     .input(z.object({ query: SpaceQuery }).optional())
     .output(ChannelLevelsViewSchema),
-  /** Sets or resets one channel's level, like `/channel mode`; needs the same node. */
+  /** Sets or resets one channel's level, like `/miyo`; needs the same node. */
   setLevel: route
     .meta({ audience: "admin", permission: "admin.channel.mode" })
     .route({ method: "PUT", path: "/api/channels/level" })
@@ -96,7 +96,7 @@ export const channels = {
     .output(ChannelLevelViewSchema),
   /**
    * Sets or resets the level of a whole Space (`?space=`, default the primary): what its
-   * channels without one of their own get, like `/channel mode 範圍:整個伺服器`.
+   * channels without one of their own get, like `/miyo` for the whole server.
    */
   setSpaceLevel: route
     .meta({ audience: "admin", permission: "admin.channel.mode" })

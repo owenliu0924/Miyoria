@@ -152,7 +152,7 @@ export interface RelationshipNumbers {
 }
 
 /**
- * The tier name shown for someone, everywhere (the member page, `/me profile`, the people API, the
+ * The tier name shown for someone, everywhere (the member page, `/me`, the people API, the
  * prompt, the card): the bond-only ladder (`BOND_LADDER`, `tierProgress`), 討厭 and 很討厭 below
  * it, 陌生人 for someone she has not met. Familiarity no longer gates a tier: from 知心 up the
  * anchors do (H4).

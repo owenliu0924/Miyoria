@@ -1,4 +1,4 @@
-// Per-person privacy choices (`/me privacy`), one settings record per account so every feature
+// Per-person privacy choices (`/me`), one settings record per account so every feature
 // that respects a choice reads the same place. Stored like voice consent: under the global
 // settings profile, because the choice belongs to the person, not to a character.
 //

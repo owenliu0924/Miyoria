@@ -382,7 +382,7 @@ describe("the installed plugins' merge hooks", () => {
       done: false,
       superseded_by: null,
     });
-    // What `/me link` calls: the store's `IdentityStore`.
+    // What `me link` calls: the store's `IdentityStore`.
     // It returns what each hook did, so the caller can say how many memories moved.
     const result = await store.identity.mergePeople(owen, alt);
     expect(result === null ? null : hookCounts(result, "memory")).toEqual({ records: 1 });
