@@ -152,6 +152,9 @@ describe("everything people write is judged", () => {
       "packages/heart/person/src/module.ts",
       "packages/stage/src/link/module.ts",
       "packages/memory/world/src/module.ts",
+      // Whose private place it is (her tool goes there) and the id of her own line: never the text.
+      // The talk her picture is thought of from is the log's, checked in api/src/picture-artist.ts.
+      "packages/play/moments/src/index.ts",
       // Lines for the stream's picture, screened one by one (its own test); nothing she reads.
       "packages/live/src/chat.ts",
     ];
@@ -165,6 +168,8 @@ describe("everything people write is judged", () => {
       }[file] as string;
       expect(read(path), path).toContain("inspectInput(");
     }
+    const artist = read("packages/api/src/picture-artist.ts");
+    expect(bodyOf(artist, "async said(")).toContain("inspectInput(");
   });
 
   it("what tools bring back is outside content", () => {

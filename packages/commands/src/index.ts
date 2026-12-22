@@ -79,6 +79,7 @@ export {
   moduleList,
   registerBuiltins,
 } from "./module.js";
+export { MOMENT_ROUTES, type MomentButtons, MomentButtonsKey } from "./moments.js";
 export { CommandMount } from "./mount.js";
 export {
   type BuiltinRole,

@@ -1,7 +1,7 @@
 {
   "name": "@miyoria/play",
   "version": "0.1.0",
-  "description": "queue: User request queue: fair ordering, voting mode, persistence and commands; cards: Her cards for each person (module `cards`): the paid daily card, its draw by public odds with a pity, the expression by relationship, the dex with series titles and the old collectibles, the wishlist; market: The weekly market (module `market`): the song priority ticket and a weekly lottery; karaoke: the tables left by the removed online karaoke (a store plugin, no module); exchange: the tables left by the removed deep-sea exchange (a store plugin, no module; its last migration gave members back what they still had in it)",
+  "description": "queue: User request queue: fair ordering, voting mode, persistence and commands; cards: Her cards for each person (module `cards`): the paid daily card, its draw by public odds with a pity, the expression by relationship, the dex with series titles and the old collectibles, the wishlist; market: The weekly market (module `market`): the song priority ticket and a weekly lottery; karaoke: the tables left by the removed online karaoke (a store plugin, no module); exchange: the tables left by the removed deep-sea exchange (a store plugin, no module; its last migration gave members back what they still had in it); moments: A picture of this moment, offered in a DM or her room (started by the api, no module)",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -36,6 +36,11 @@
       "@miyoria/source": "./osu/src/index.ts",
       "types": "./dist/osu/src/index.d.ts",
       "default": "./dist/osu/src/index.js"
+    },
+    "./moments": {
+      "@miyoria/source": "./moments/src/index.ts",
+      "types": "./dist/moments/src/index.d.ts",
+      "default": "./dist/moments/src/index.js"
     }
   },
   "files": [

@@ -28,6 +28,7 @@ import {
   newId,
   PicturesKey,
 } from "@miyoria/types";
+import { momentRoutes } from "./moments.js";
 import type { CommandRegistry } from "./registry.js";
 import {
   type CardBlock,
@@ -255,5 +256,6 @@ export function registerKeepsakes(registry: CommandRegistry, services: ServiceLo
         if (!drawn.ok) return refusal(drawn);
         return show(drawn.value, paidLine(drawn.charged, drawn.balance));
       }),
+    { components: momentRoutes(services) },
   );
 }

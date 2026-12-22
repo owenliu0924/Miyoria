@@ -33,6 +33,7 @@ import {
   AffectStateKey,
   type ContextKey,
   ConversationStatesKey,
+  inspectInput,
   type LifeEntry,
   LifeLogKey,
   mentionsAnother,
@@ -321,7 +322,7 @@ export class PictureArtistService implements PictureArtist {
     const { person, place, hint, signal } = asked;
     const about = await this.#about(person);
     if (about === null) throw new PictureIdeaError("not for someone she says nothing about");
-    const said = await this.#said(place);
+    const said = await this.said(place);
     return pictureIdea(this.state, about, signal, { scene: hint, said });
   }
 
@@ -361,8 +362,12 @@ export class PictureArtistService implements PictureArtist {
     };
   }
 
-  /** What the two said last in `place`, oldest first. */
-  async #said(place: ContextKey): Promise<Moment["said"]> {
+  /**
+   * What the two said last in `place`, oldest first, without lines the input defence would mark.
+   * They are asked about without their author: a line counted when it came in, and would count
+   * towards that person's limits once more.
+   */
+  async said(place: ContextKey): Promise<Moment["said"]> {
     const { state } = this;
     const lines = await state
       .optional(MessageLogKey)
@@ -371,6 +376,10 @@ export class PictureArtistService implements PictureArtist {
     return (lines ?? []).flatMap((line) => {
       const text = [...withoutMarkup(line.text).replace(/\s+/g, " ").trim()];
       if (text.length === 0) return [];
+      const verdict = line.is_self
+        ? null
+        : inspectInput(state.ctx.services, { text: line.text, source: "chat" });
+      if (verdict !== null && verdict.action !== "pass") return [];
       return [{ hers: line.is_self, text: text.slice(0, SAID_CHARS).join("") }];
     });
   }
