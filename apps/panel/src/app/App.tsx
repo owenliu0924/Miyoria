@@ -219,7 +219,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
       }
       // Her room is a chunk of its own: fetched first, or the page loads as before if it cannot be.
       // It leads back to the page the link was on.
-      const state: RoomState = { cameFrom: from };
+      const state: RoomState = { cameFrom: from.split("?")[0] === "/" ? OWN_PAGE : from };
       preloadRoom().then(
         () => history.push(to, state),
         () => window.location.assign(to),

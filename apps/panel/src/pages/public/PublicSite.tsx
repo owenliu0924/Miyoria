@@ -299,7 +299,7 @@ function MemberTabs({ tab, onPick }: { tab: MemberTab; onPick: (t: MemberTab) =>
     row.scrollTo?.({ left: Math.max(0, left) });
   }, [tab]);
   return (
-    <TabsList ref={list} aria-label="我的頁面" className="top-13 z-20 md:top-13">
+    <TabsList ref={list} aria-label="我的頁面" className="z-20 md:top-13">
       {MEMBER_TABS.map((t) => (
         <TabsTrigger key={t.id} value={t.id} asChild>
           <a

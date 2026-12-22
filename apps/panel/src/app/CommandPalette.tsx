@@ -93,7 +93,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               <CommandItem
                 key={m.id}
                 value={`module ${m.name} ${m.id}`}
-                onSelect={() => go(() => void navigate({ to: "/system", search: { tab: "modules", q: m.id } }))}
+                onSelect={() => go(() => void navigate({ to: "/system/$id", params: { id: m.id } }))}
               >
                 <Boxes />
                 {m.name}

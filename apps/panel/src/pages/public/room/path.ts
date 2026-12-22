@@ -26,10 +26,12 @@ export function roomBack(state: unknown, referrer: string, origin: string): stri
   if (from === null && referrer !== "") {
     try {
       const url = new URL(referrer);
-      if (url.origin === origin) from = `${url.pathname}${url.search}`;
+      // `/` after a load is the front page, or their own page by its old address.
+      if (url.origin === origin && url.pathname !== "/") from = `${url.pathname}${url.search}`;
     } catch {
       // Not an address: as if there were none.
     }
   }
-  return from?.startsWith("/") && !from.startsWith("//") && from !== "/" && !isRoomPath(from) && !from.startsWith("/api/") && !from.startsWith("/login") ? from : "/me";
+  if (from === null || !from.startsWith("/") || from.startsWith("//")) return "/me";
+  return isRoomPath(from) || from.startsWith("/api/") || from.startsWith("/login") ? "/me" : from;
 }

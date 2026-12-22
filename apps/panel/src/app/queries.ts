@@ -254,7 +254,8 @@ export function usePlaceRooms(kind: "text" | "voice" | "thread" | null, enabled:
 /** The cluster's answers change while the owner watches: poll, and retry only a dropped network. */
 const clusterRetry = (count: number, error: Error) => isApiError(error) && error.kind === "network" && count < 2;
 
-export function useClusterHosts() {
+/** `every`: how often to ask while nothing updates (the menu's count needs it less often than the page). */
+export function useClusterHosts(every = 10_000) {
   const api = useApi();
   return useQuery({
     queryKey: queryKeys.clusterHosts,
@@ -262,7 +263,7 @@ export function useClusterHosts() {
     // Every 2 s while a host updates, so its steps show as they happen.
     refetchInterval: (query) => {
       const active = query.state.data?.some((h) => h.upgrade?.state === "running" || h.upgrade?.state === "waiting");
-      return poll(active ? 2_000 : 10_000)(query);
+      return poll(active ? 2_000 : every)(query);
     },
     retry: clusterRetry,
   });
@@ -815,9 +816,9 @@ export function useReflection(days = 7) {
   return useQuery({ queryKey: queryKeys.reflection, queryFn: ({ signal }) => api.rpc.reflection({ query: { days } }, { signal }), refetchInterval: poll(30_000) });
 }
 
-export function useApprovals() {
+export function useApprovals(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.approvals, queryFn: ({ signal }) => api.rpc.mind.approvals(undefined, { signal }), refetchInterval: poll(5_000) });
+  return useQuery({ queryKey: queryKeys.approvals, queryFn: ({ signal }) => api.rpc.mind.approvals(undefined, { signal }), refetchInterval: poll(5_000), enabled });
 }
 
 export function useMindMutations() {

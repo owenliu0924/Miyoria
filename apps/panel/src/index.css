@@ -463,6 +463,21 @@
   }
 }
 
+/* A finger needs more room than a pointer: every button and choice is at least 36 px there. Outside
+   the layers, so it holds over the size classes; a mouse sees no difference. */
+@media (pointer: coarse) {
+  [data-slot="button"] {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  [data-slot="segmented-option"],
+  [data-slot="select-trigger"],
+  [data-slot="sidebar-menu-button"] {
+    min-height: 36px;
+  }
+}
+
 /* The digital card (HoloCard.tsx): it tilts toward the pointer and catches light. The variables are
    written each frame: --rx/--ry the turn, --mx/--my and --px/--py where the pointer is, --hyp how far
    from the middle (0 to 1), --on how lit it is, --s its size. Radii are the SVG's 26 of 630 x 880. */

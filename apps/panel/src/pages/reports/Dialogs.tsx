@@ -53,7 +53,7 @@ function Frame({
   );
 }
 
-/** 核准: the title and the body GitHub gets, as the report would send them, editable. */
+/** 允許: the title and the body GitHub gets, as the report would send them, editable. */
 export function ApproveDialog({ draft, onClose }: { draft: ReportDraftView; onClose: () => void }) {
   const { approve } = useReportMutations();
   const id = useId();
@@ -75,7 +75,7 @@ export function ApproveDialog({ draft, onClose }: { draft: ReportDraftView; onCl
       },
     );
   return (
-    <Frame title="核准並開 issue" submit="開 issue" busy={approve.isPending} disabled={title.trim() === ""} onClose={onClose} onSubmit={save}>
+    <Frame title="允許並開 issue" submit="開 issue" busy={approve.isPending} disabled={title.trim() === ""} onClose={onClose} onSubmit={save}>
       <Field label="標題" htmlFor={`${id}-t`}>
         <Input id={`${id}-t`} value={title} maxLength={256} onChange={(e) => setTitle(e.target.value)} />
       </Field>

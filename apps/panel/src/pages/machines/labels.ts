@@ -6,8 +6,8 @@ export type ServiceState = ServiceStatus["state"];
 export type HostStatus = ClusterHostView["status"];
 
 export const HOST_STATUS: Record<HostStatus, { label: string; tone: Tone }> = {
-  pending: { label: "待核可", tone: "warning" },
-  approved: { label: "已核可", tone: "success" },
+  pending: { label: "待允許", tone: "warning" },
+  approved: { label: "已允許", tone: "success" },
   revoked: { label: "已撤銷", tone: "neutral" },
 };
 
@@ -237,7 +237,7 @@ export const upgradeActive = (job: ClusterHostView["upgrade"]): boolean =>
  * again by its own rules; this only keeps the obvious no from being sent.
  */
 export function updatable(host: ClusterHostView): { ok: boolean; reason?: string } {
-  if (host.status !== "approved") return { ok: false, reason: "還沒核可" };
+  if (host.status !== "approved") return { ok: false, reason: "還沒允許" };
   if (!host.connected) return { ok: false, reason: "沒有連線" };
   if (host.remote_update === undefined) return { ok: false, reason: "這台的 hostd 比較舊,版本不明" };
   if (!host.remote_update.allowed) return { ok: false, reason: host.remote_update.reason ?? "這台不接受遠端更新" };

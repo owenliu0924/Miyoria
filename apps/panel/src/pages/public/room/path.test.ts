@@ -8,6 +8,8 @@ const ORIGIN = "https://her.test";
 describe("the way back from her room", () => {
   it("is the page the link was on, as the history entry noted it", () => {
     expect(roomBack({ cameFrom: "/me/cards" }, "", ORIGIN)).toBe("/me/cards");
+    // The admin panel's own front page.
+    expect(roomBack({ cameFrom: "/" }, "", ORIGIN)).toBe("/");
     // The note is newer than the browser's referrer, which is from when the page loaded.
     expect(roomBack({ cameFrom: "/watch" }, `${ORIGIN}/me`, ORIGIN)).toBe("/watch");
   });
