@@ -1,4 +1,4 @@
-// The weekly market's states in words, shared by the member page's 市集 and the admin's 經濟 / 市集.
+// The weekly market's states in words, shared by the member page's 樂透 and the admin's 經濟 / 市集.
 
 import type { LotteryResult, LotteryView } from "@miyoria/contracts/api";
 

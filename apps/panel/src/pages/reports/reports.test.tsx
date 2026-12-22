@@ -97,7 +97,7 @@ describe("Reports", () => {
       return undefined;
     });
     renderRoute("/reports");
-    await user.click(await screen.findByRole("button", { name: "核准" }));
+    await user.click(await screen.findByRole("button", { name: "允許" }));
     const dialog = await screen.findByRole("dialog");
     const title = within(dialog).getByLabelText("標題");
     expect(title).toHaveValue("[voice] 語音頻道裡她聽不到人說話");
@@ -110,7 +110,7 @@ describe("Reports", () => {
   it("cannot approve without the GitHub App or a token", async () => {
     mockFetch((_m, url) => (url.pathname === "/api/reports" ? { body: list([draft("r1")], { ready: false, repo: "", auth: null }) } : undefined));
     renderRoute("/reports");
-    expect(await screen.findByRole("button", { name: "核准" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "允許" })).toBeDisabled();
     expect(screen.getByText(/沒有設定 GitHub App 或 token/)).toBeInTheDocument();
   });
 

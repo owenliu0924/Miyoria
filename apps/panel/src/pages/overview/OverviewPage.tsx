@@ -1,8 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
 import type { CostReport, ModuleInfo, ModuleStateKind } from "@miyoria/contracts/api";
 import { useCost, useExtensions, useMcpServers, useModules, useSelf } from "@/app/queries";
+import { useWaiting, useWaitingActions } from "@/app/waiting";
 import { ChartBlock, type Part, SegmentBar } from "@/components/charts/charts";
 import { ConsciousnessBlock } from "@/components/consciousness";
 import { NowStrip, useHerNow } from "@/components/live-state";
@@ -21,20 +21,22 @@ import {
 } from "@/components/trends";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
+import { useRailBelow } from "@/hooks/use-mobile";
 import { fmtUsd } from "@/lib/format";
 import { SayCard } from "@/pages/live/SayCard";
 import { VoiceCard } from "@/pages/live/VoiceCard";
 import { RulesRail } from "@/pages/rules/RulesRail";
 
-interface Issue {
+interface Item {
   key: string;
   tone: Tone;
   title: string;
   detail?: string | null;
-  to: ReactNode;
+  /** Where it is answered or looked into. */
+  to: Pick<LinkProps, "to" | "params" | "search">;
 }
 
-function budgetIssue(cost: CostReport): Issue | null {
+function budgetItem(cost: CostReport): Item | null {
   if (cost.state === "ok") return null;
   const limit = cost.daily_usd !== null ? ` / ${fmtUsd(cost.daily_usd)}` : "";
   return {
@@ -42,70 +44,75 @@ function budgetIssue(cost: CostReport): Issue | null {
     tone: cost.state === "exhausted" ? "danger" : "warning",
     title: cost.state === "exhausted" ? "LLM 預算用盡" : "LLM 預算已降級",
     detail: `${fmtUsd(cost.today.total_usd)}${limit}`,
-    to: null,
+    to: { to: "/llm", search: { tab: "prices" } },
   };
 }
 
-const go = (label: string, search: { tab: "modules" | "mcp" | "extensions"; q?: string }) => (
-  <Link to="/system" search={search} aria-label={`查看 ${label}`}>
-    <ChevronRight className="size-4" />
-  </Link>
-);
-
-const toLlm = (
-  <Link to="/llm" search={{ tab: "prices" }} aria-label="查看 LLM 花費">
-    <ChevronRight className="size-4" />
-  </Link>
-);
-
-/** What is wrong right now; nothing at all when nothing is. */
-function Attention() {
+/** What waits for the owner's yes, then what is wrong. */
+function useItems(): Item[] {
+  const waiting = useWaiting();
+  const actions = useWaitingActions(waiting.actions);
   const modules = useModules();
   const cost = useCost();
   const mcp = useMcpServers();
   const extensions = useExtensions();
 
-  const issues: Issue[] = [];
+  const items: Item[] = [];
+  if (waiting.actions > 0) {
+    items.push({ key: "actions", tone: "brand", title: `${waiting.actions} 件動作等你允許`, detail: actions.join("、"), to: { to: "/inner", search: { tab: "thoughts" } } });
+  }
+  if (waiting.reports.length > 0) {
+    items.push({ key: "reports", tone: "brand", title: `${waiting.reports.length} 份回報等你允許`, detail: waiting.reports.join("、"), to: { to: "/reports" } });
+  }
+  if (waiting.hosts.length > 0) {
+    items.push({ key: "hosts", tone: "brand", title: `${waiting.hosts.length} 台電腦等你允許`, detail: waiting.hosts.join("、"), to: { to: "/machines" } });
+  }
+  const budget = cost.data ? budgetItem(cost.data) : null;
+  if (budget) items.push(budget);
   for (const m of modules.data ?? []) {
     const bad = m.state === "failed" || m.state === "degraded" || (m.enabled && m.state === "stopped");
     if (bad) {
-      issues.push({ key: `m:${m.id}`, tone: m.state === "failed" ? "danger" : "warning", title: `${m.name} ${STATE_LABEL[m.state]}`, detail: m.reason, to: go(m.name, { tab: "modules", q: m.id }) });
+      items.push({ key: `m:${m.id}`, tone: m.state === "failed" ? "danger" : "warning", title: `${m.name} ${STATE_LABEL[m.state]}`, detail: m.reason, to: { to: "/system/$id", params: { id: m.id } } });
     }
   }
   for (const s of mcp.data ?? []) {
-    if (s.state === "failed") issues.push({ key: `mcp:${s.name}`, tone: "danger", title: `MCP ${s.name} 連線失敗`, detail: s.error, to: go(s.name, { tab: "mcp", q: s.name }) });
+    if (s.state === "failed") items.push({ key: `mcp:${s.name}`, tone: "danger", title: `MCP ${s.name} 連線失敗`, detail: s.error, to: { to: "/system", search: { tab: "mcp", q: s.name } } });
   }
   for (const x of extensions.data ?? []) {
     if (x.state === "failed" || x.state === "degraded") {
-      issues.push({ key: `ext:${x.id}`, tone: x.state === "failed" ? "danger" : "warning", title: `${x.name} ${STATE_LABEL[x.state]}`, detail: x.reason, to: go(x.name, { tab: "extensions", q: x.id }) });
+      items.push({ key: `ext:${x.id}`, tone: x.state === "failed" ? "danger" : "warning", title: `${x.name} ${STATE_LABEL[x.state]}`, detail: x.reason, to: { to: "/system", search: { tab: "extensions", q: x.id } } });
     }
   }
-  const b = cost.data ? budgetIssue(cost.data) : null;
-  if (b) issues.unshift({ ...b, to: toLlm });
+  return items;
+}
 
-  if (modules.isPending || issues.length === 0) return null;
+/** 等你處理: each line opens the exact place. Nothing at all when nothing waits. */
+function Todo() {
+  const items = useItems();
+  if (items.length === 0) return null;
   return (
-    <Card aria-label="需要注意">
+    <Card aria-label="等你處理">
       <CardHeader>
-        <CardTitle>需要注意</CardTitle>
+        <CardTitle>等你處理</CardTitle>
       </CardHeader>
       <ul className="divide-y divide-line-soft">
-        {issues.map((i) => (
-          <li key={i.key} className="flex items-start gap-2.5 py-(--row-y)">
-            <Dot tone={i.tone} className="mt-1.5" />
-            <p className="grid min-w-0 flex-1 text-[13px]">
-              <span className="font-medium">{i.title}</span>
-              {i.detail && (
-                <span className="truncate text-xs text-muted-foreground" title={i.detail}>
-                  {i.detail}
-                </span>
-              )}
-            </p>
-            {i.to && (
-              <span className="text-muted-foreground [&_a]:flex [&_a]:size-7 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-md hover:[&_a]:bg-hover hover:[&_a]:text-foreground">
-                {i.to}
+        {items.map((i) => (
+          <li key={i.key}>
+            <Link
+              {...i.to}
+              className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-md px-2 py-(--row-y) outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Dot tone={i.tone} />
+              <span className="grid min-w-0 flex-1 text-[13px]">
+                <span className="font-medium">{i.title}</span>
+                {i.detail && (
+                  <span className="truncate text-xs text-muted-foreground" title={i.detail}>
+                    {i.detail}
+                  </span>
+                )}
               </span>
-            )}
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </Link>
           </li>
         ))}
       </ul>
@@ -189,22 +196,30 @@ export function OverviewPage() {
   const [range, setRange] = useRange();
   const trend = useTrend(range);
   const self = useSelf();
+  // Without the rail beside the page, what the owner does comes before the charts.
+  const below = useRailBelow();
+  const act = (
+    <>
+      <VoiceCard />
+      <SayCard />
+    </>
+  );
   return (
     <>
       <Opening />
       <Page
         rail={
           <>
-            <Attention />
             <RulesRail />
-            <VoiceCard />
-            <SayCard />
+            {!below && act}
             <SpendBlock />
             <ModulesBlock />
           </>
         }
       >
         <PageHeader title="總覽" />
+        <Todo />
+        {below && act}
         <ConsciousnessBlock />
         <div className="-mb-5 flex min-h-[26px] items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em]">趨勢</h2>

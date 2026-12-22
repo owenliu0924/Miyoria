@@ -24,7 +24,7 @@ function ClusterOff() {
       </p>
       <div>
         <Button asChild variant="outline">
-          <Link to="/system" search={{ tab: "modules", q: "cluster" }}>
+          <Link to="/system/$id" params={{ id: "cluster" }}>
             到子系統頁看它的狀態
           </Link>
         </Button>

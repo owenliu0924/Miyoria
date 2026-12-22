@@ -26,8 +26,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   label: string;
   disabled?: boolean;
-  /** `lg`: a ticket's choices, 44 px tall on a touch screen. */
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md";
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -62,6 +61,7 @@ export function Segmented<T extends string>({
               refs.current[i] = el;
             }}
             type="button"
+            data-slot="segmented-option"
             role="radio"
             aria-checked={on}
             tabIndex={tabbable ? 0 : -1}
@@ -71,7 +71,7 @@ export function Segmented<T extends string>({
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
               "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] px-2.5 font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5",
-              size === "sm" ? "h-[22px] text-xs" : size === "md" ? "h-7 text-[13px]" : "h-8 px-3.5 text-[13px] pointer-coarse:h-11",
+              size === "sm" ? "h-[22px] text-xs" : "h-7 text-[13px]",
               on && "bg-secondary text-secondary-foreground [text-shadow:none] hover:text-secondary-foreground",
             )}
           >

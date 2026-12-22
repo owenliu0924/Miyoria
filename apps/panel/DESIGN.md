@@ -154,28 +154,35 @@ Navigation is four levels, each visible at once:
 
 | Level | Where |
 |---|---|
-| Group | Sidebar labels: 現場 (總覽, 直播, 動態), 她 (內心, 角色, 生活, 規則), 運作 (LLM, 系統, 經濟, 評測), 管理 (權限, 資料, 設定) |
+| Group | Sidebar labels: 現場 (總覽, 直播, 動態), 她 (內心, 角色, 生活, 規則), 運作 (LLM, 系統, 電腦, 經濟, 評測, 回報), 管理 (權限, 資料, 設定) |
 | Page | Sidebar items; the header shows `分類 / 頁面` |
 | Tab | The underlined row under the header, from `nav.ts` |
 | Block | Block title 15, inner title 13, rail title 13 |
 
 - Sidebar: 13 rem, flush to the left edge, collapses to 3.25 rem icons (`⌘/Ctrl+B`). Top down: the
-  mark, her name and current state, search (`Ctrl K`), the groups, then connection and account. The
-  selected item is a neutral fill with the icon in the primary colour. A primary dot on 直播 while
-  she is live, a count on 內心 while approvals wait.
+  mark, her name and current state, search (`Ctrl K`), the groups, then connection, the member side (我的頁面, 她的房間
+  while it is open, 看直播) and the account. The selected item is a neutral fill with the icon in the
+  primary colour. A primary dot on 直播 while she is live; a count on 內心, 回報 and 電腦 while
+  something there waits for the owner's yes (`app/waiting.ts`), and 內心 then opens 想法.
 - Below `md` the sidebar becomes a row across the top: the mark and a horizontally scrolling list
-  of pages. Groups, her state and the search box fold away; search stays as an icon in the header.
-- Header: 60 px, flush. Sidebar toggle, `分類 / 頁面`, the page's own tags and actions (a portal
-  from `PageHeader`), "自主行動已暫停" while her autonomy is stopped, the server switch (a small
-  `Select` with a server icon, `?space=` through `useAdminSpace`; nothing at all with one server or
-  none), then the appearance button and 緊急停止, which is in the header on every page. On 總覽 it has no surface until the page scrolls.
+  of pages, with the open one scrolled into view. Groups, her state and the search box fold away;
+  search stays as an icon in the header.
+- Header: 60 px, flush, always in view (52 px on phones, where the page's tags and actions sit in a
+  row under it that scrolls away). `分類 / 頁面`, the page's own tags and actions (a portal
+  from `PageHeader`), "已緊急停止" while she is stopped, the server switch (a small
+  `Select` with a server icon, `?space=` through `useAdminSpace`, kept through every link, tab and
+  redirect by the root route; nothing at all with one server or none), then the appearance button and 緊急停止, which is in the header on every page. On 總覽 it has no surface until the page scrolls.
 - 總覽 alone opens on the picture: her state in one 24 px line and the now strip over a soft
-  scrim. Every other page starts at the content directly.
+  scrim. Every other page starts at the content directly. Its content starts with 等你處理: what
+  waits for the owner's yes (actions, reports, computers), then what is wrong (the budget, modules,
+  MCP servers, extensions), a row each that opens the exact place; no block when there is nothing.
+- The button that says yes is 允許 everywhere.
 - Page: `Page` is the content surface, 28 px padding (16 px on phones), `--stage-gap` (32 px)
   between blocks. `Page rail={...}` adds the right rail (19.5 rem, under the content below 1180 px).
-  A rail holds things to act on, and only pages with real content for it have one: 總覽 (needs
-  attention, voice, say, spend, modules), 直播 (voice, say, channel levels). Rail blocks are
-  split by hairlines.
+  A rail holds things to act on, and only pages with real content for it have one: 總覽 (rules,
+  voice, say, spend, modules), 直播 (voice, say, channel levels). Rail blocks are
+  split by hairlines. Where the rail does not fit beside the page, 總覽's voice and say come before
+  its charts instead of after them (`useRailBelow`).
 - Rows: hairlines, `--row-y` vertical padding, no horizontal inset, so rows align with block titles.
 - Chart blocks (`ChartBlock`): title 13 muted, headline value 24 semibold with its unit and one
   muted aside, legend, then the plot. Two per row from `lg`, one below.
@@ -207,6 +214,8 @@ answer is one plain line. Nothing here is invented: a number the Core does not s
     怎麼算 as a `dl`, and 每天 as a table.
   - 房間: 她的房間 as a table
     with a `Meter` for how much of the price is funded.
+  - 市集: settling the week's lottery by hand and what the past weeks paid, by server.
+  - 禮物: what members sent her, fixed prices and blocked things.
   - No ranking of people. Someone's own quests show in their page under 角色 / 人.
 - 評測 (`/eval`): the participation metrics under 參與度指標, `ChartBlock`s 回合怎麼結束 and
   沒接話的原因 (a `SegmentBar` each, counts in the legend). Words for outcomes, never a score.
@@ -299,7 +308,7 @@ are never mounted, so nothing there can call an admin route. They are not downlo
 `AdminApp` (shell, router, command palette, queries, event stream) is a chunk `App` loads only for
 an admin, and the pages are chunks of their own. Without a public side on the Core
 (`[modules.api.public] enabled = false`, or an older Core) the login screen shows as before. The
-token form stays at `#/login`, with no link to it from the page.
+token form stays at `/login`, with no link to it from the page; it has a way back.
 
 | Who | Sees |
 |---|---|
@@ -307,8 +316,13 @@ token form stays at `#/login`, with no link to it from the page.
 | Logged in | Their own page in tabs (see "Member area" below) |
 | Someone she does not know, or a blocked person | The same page, "她還不認識你", no 點歌. The two cannot be told apart |
 
-- Frame: a `.glass-dock` header like the shell's: the mark, her name, her state, then login or the
-  person and 登出. No sidebar. Someone logged in also gets the member area's tab row under it.
+- Frame: a `.glass-dock` header, 52 px, always in view. No sidebar. Someone logged in has the same one
+  on every member page (`MemberHeader.tsx`): the logo to `/me`, the balance to the coins' tab, 看直播
+  with a dot while she is live, 她的房間 as the one filled link, and the avatar's menu (你的資料, GitHub,
+  回到管理面板 for an admin, 登出). On a phone the words fold to icons with their names kept for
+  assistive technology. Her live page has ← 我的頁面 in place of 看直播; a visitor there gets ← 首頁 and
+  登入. The tab row sits under it on the member area.
+- One primary button per page: 簽到 on 今天, the draw on 卡片, 摸摸頭 on 和她玩 and her live page.
 - Content: `Page` straight away. There is no opening on the picture; that stays 總覽's.
 - 現在, 今天 and the bands of 她眼中的你 are strips of facts, label over value, at 14. Never tiles.
 - Words, not numbers, for anything she feels: 信任 and 熟悉 arrive as bands from the Core and show
@@ -316,16 +330,15 @@ token form stays at `#/login`, with no link to it from the page.
   fill, in twentieths), the tier with its stage, and 離「知心 III」還有一段 while there is a next
   step. The header says 關係 with the same tier. A Core without the ring keeps the six steps.
 - No ranking of people, anywhere.
-- Member area (`PublicSite.tsx`, `member-tabs.ts`): the logged-in page is five tabs, each its own
+- Member area (`PublicSite.tsx`, `member-tabs.ts`): the logged-in page is four tabs, each its own
   address, in the admin panel's frame tab row (`TabsList`, the underline in the primary, the same
-  hover and focus) right under the header, with each tab a link (`/me`, `/me/gifts`, …).
+  hover and focus) right under the header, with each tab a link (`/me`, `/me/cards`, …).
   | Tab | Address | Holds |
   |---|---|---|
-  | 總覽 | `/me` (and `/`) | 她眼中的你, 現在, 你和她說的話; 錢包 (balance, check-in, feeding) and 今天的任務 down the right from `lg`; 她這兩週, 一起的回憶; GitHub, 你的資料 |
-  | 互動 | `/me/gifts` | 現場 (pat, danmaku), 送她禮物, 她收到的東西, 點歌, 你點的歌, 歌單, 商店, 她做給我的 |
-  | the coins' name | `/me/wallet` | 怎麼賺, 最近, 轉給朋友, 贊助排行榜 |
-  | 卡片 | `/me/cards` | 她給你的卡 (in a 22 rem column from `lg`, the width it had in the old rail), 今日籤詩, 卡冊 |
-  | 遊戲 | `/me/play` | 她的懸賞, 市集 |
+  | 今天 | `/me` (and `/`) | 她眼中的你; 簽到 (with 今日籤詩, bought and read there), 餵她 and 今天的任務 down the right from `lg`; 她的懸賞, 現在, 你和她說的話, 她這兩週, 一起的回憶 |
+  | 卡片 | `/me/cards` | 她給你的卡 (in a 22 rem column from `lg`), 卡框, 卡冊 |
+  | 和她玩 | `/me/gifts` | 現場 (pat, danmaku), 直播醒目留言, 送她禮物, 她收到的東西, 點歌, 你點的歌, 歌單, 她做給我的 |
+  | the coins' name | `/me/wallet` | 餘額, 怎麼賺, 最近, 轉給朋友, 樂透, 贊助排行榜 |
   - Every block is in exactly one tab (`SECTIONS` and `MEMBER_TABS`, checked by a test). A tab is a
     column of rows; a row is one block across, or columns from `lg` (two equal by default). On a
     phone the columns stack in their order, so what matters today (the check-in) comes early.
@@ -334,10 +347,11 @@ token form stays at `#/login`, with no link to it from the page.
   - On a phone the row is the same underlined row, scrolling sideways when the names do not fit,
     with the open tab kept in view. Arrow keys, Home and End move along it (Radix).
   - The server choice is one for the whole area (`MemberSpaceProvider`) and drawn once, at the top of
-    a tab that has something per server (互動, the coins, 遊戲), as a `SpacePicker` with a
+    a tab that has something per server (every one but 卡片), as a `SpacePicker` with a
     server icon; no block draws its own. Nothing with one server or none.
   - A tab whose blocks all leave themselves out shows one plain line instead (`.member-tab-empty`).
-  - `/me/<anything else>` goes to `/me`. Dev server only: `/me?member-demo` shows the area over
+  - An address deeper under a tab (`/me/cards/gallery`) is that tab's. `/me/<anything else>` goes to
+    `/me`, and so does the old `/me/play`. Dev server only: `/me?member-demo` shows the area over
     made-up data (`member-demo/`), without Discord or a Core.
 - The logged-in page also holds the keepsakes (`CardSection`, `FortuneSlip`, `HoloCard`): the member
   card and today's fortune slip, the same things `/me card` and `/me checkin fortune:true` give on Discord,
@@ -388,9 +402,10 @@ token form stays at `#/login`, with no link to it from the page.
   come as they are said, with a cursor until a line is final. All motion is CSS and stops under
   `prefers-reduced-motion` (the hands and hearts just stay a moment).
 - 請她忘記我 confirms with what goes and what stays, in the words `/me memory forget` uses.
-- 她的房間 in the header (`room/link.tsx`, beside 唱歌) links to `/her`, shown only while
+- 她的房間 in the header (`useRoomOpen` in `room/link.tsx`) links to `/her`, shown only while
   `GET /api/member/room` answers `open: true`; a Core without the room (404) or a room closed to
-  them shows nothing. See "Her room" below.
+  them shows nothing. Its ← goes back to the page the link was on (`roomBack`), else `/me`. See "Her
+  room" below.
 
 ## Landing
 
@@ -424,7 +439,7 @@ does. Strategy and the direction contract live in `.impeccable/surfaces/src-page
 - Motion: headings come in a character at a time, sections rise as they arrive, her pictures drift
   with scroll. All of it stops under `prefers-reduced-motion`, and the shaders draw one frame.
 - Without WebGL the cover and sea are plain black.
-- The token form stays at `/login` with no link from the landing.
+- The token form stays at `/login` with no link from the landing (no 管理面板 in the footer).
 
 ## Her room
 
@@ -475,7 +490,8 @@ Core without it shows one line at the chart's height instead.
 ## Components
 
 Button (default = primary / secondary / outline = neutral / ghost / link / stop; sizes sm, default,
-icon, icon-sm; `busy` spinner; `writes` disables with the read-only hint). `stop` is the emergency
+icon, icon-sm; at least 36 px both ways under a finger, `pointer: coarse`; `busy` spinner; `writes`
+disables with the read-only hint). `stop` is the emergency
 stop's alone. Badge (outline, secondary, success, warning, destructive, brand), StatusBadge /
 StateBadge / Dot, Meter / Bipolar, `BondRing` (the bond: `ring` with the number on the heart for
 the admin, without it for a member, `mark` at 28 px for table rows), `Segmented` (radio group of short options), Card (a named
@@ -511,7 +527,7 @@ A change of page is a 180 ms cross-fade of the whole view (View Transitions, typ
 the member area's tabs, the switch between the panel and an admin's own page, and the moves between
 the member page, her room, her live page and a card's page, pushed or by back and forward. Links
 between those pages open in the page instead of loading it again, so the fade goes from page to
-page; singing stays a full load, without a fade. A filter, a sheet or any other search change is instant. Only the root is captured, never the
+page. A filter, a sheet or any other search change is instant. Only the root is captured, never the
 content alone (a captured element would lose the glass's blur in its snapshot); unchanged chrome
 stays still because the two views blend with `plus-lighter`. None without transition types or under
 reduced motion.

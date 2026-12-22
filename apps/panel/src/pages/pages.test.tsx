@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { VoiceState } from "@/api/types";
 import type { ChannelLevelsView, ChannelLevelView, ModuleInfo, PersonProfile, PersonRow, SongsState, SongView, StageState, WorldView } from "@miyoria/contracts/api";
 import { ConnectionProvider, STORAGE_TOKEN } from "@/app/connection";
@@ -150,16 +150,58 @@ describe("System", () => {
 });
 
 describe("Overview", () => {
-  it("lists what needs attention", async () => {
+  it("starts with what waits for the owner, each line opening the exact place", async () => {
     mockFetch((_m, url) => {
       if (url.pathname === "/api/modules") return { body: [mod("agent"), mod("voice", { state: "failed", reason: "TTS down" })] };
       if (url.pathname === "/api/llm/usage") return { body: {} };
+      if (url.pathname === "/api/mind") return { body: { pending_approvals: 1 } };
+      if (url.pathname === "/api/mind/approvals") return { body: [{ id: "a1", summary: "寄一封信給小明", capability: "mail.send" }] };
+      if (url.pathname === "/api/reports") {
+        return { body: { drafts: [{ id: "r1", status: "draft", title: "點歌沒反應" }, { id: "r2", status: "opened", title: "舊的" }] } };
+      }
+      if (url.pathname === "/api/cluster/hosts") return { body: [{ id: "h1", name: "studio-pc", status: "pending" }, { id: "h2", name: "atlas", status: "approved" }] };
       return undefined;
     });
     renderRoute("/");
-    expect(await screen.findByText("VOICE 失敗")).toBeInTheDocument();
-    expect(screen.getByText("TTS down")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "查看 VOICE" })).toHaveAttribute("href", "/system?tab=modules&q=voice");
+    const todo = await screen.findByRole("region", { name: "等你處理" });
+    expect(await within(todo).findByText("寄一封信給小明")).toBeInTheDocument();
+    await waitFor(() => expect(within(todo).getAllByRole("link")).toHaveLength(4));
+    expect(within(todo).getByRole("link", { name: /1 件動作等你允許/ })).toHaveAttribute("href", "/inner?tab=thoughts");
+    expect(within(todo).getByRole("link", { name: /1 份回報等你允許.*點歌沒反應/ })).toHaveAttribute("href", "/reports");
+    expect(within(todo).getByRole("link", { name: /1 台電腦等你允許.*studio-pc/ })).toHaveAttribute("href", "/machines");
+    expect(within(todo).getByRole("link", { name: /VOICE 失敗.*TTS down/ })).toHaveAttribute("href", "/system/voice");
+    // The menu counts them, and 內心 opens where they are answered.
+    const menu = screen.getByRole("navigation", { name: "頁面" });
+    expect(within(menu).getByRole("link", { name: "內心 1" })).toHaveAttribute("href", "/inner?tab=thoughts");
+    // Dressed as a menu button, like every page beside it.
+    expect(within(menu).getByRole("link", { name: "內心 1" })).toHaveAttribute("data-slot", "sidebar-menu-button");
+    expect(within(menu).getByRole("link", { name: "回報 1" })).toHaveAttribute("href", "/reports");
+    expect(within(menu).getByRole("link", { name: "電腦 1" })).toHaveAttribute("href", "/machines");
+  });
+
+  it("says nothing of it when nothing waits", async () => {
+    const fetch = mockFetch((_m, url) => {
+      if (url.pathname === "/api/modules") return { body: [mod("agent")] };
+      if (url.pathname === "/api/mind") return { body: { pending_approvals: 0 } };
+      return undefined;
+    });
+    renderRoute("/");
+    await screen.findByRole("heading", { level: 1, name: "總覽" });
+    await waitFor(() => expect(fetch.mock.calls.some(([u]) => String(u).includes("/api/reports"))).toBe(true));
+    expect(screen.queryByRole("region", { name: "等你處理" })).toBeNull();
+    expect(screen.getByRole("link", { name: "內心" })).toHaveAttribute("href", "/inner");
+  });
+
+  it("puts the voice and saying before the charts where the rail does not fit beside them", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) => ({ matches: query.includes("1179"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+    );
+    mockFetch(() => undefined);
+    renderRoute("/");
+    const charts = await screen.findByRole("heading", { name: "趨勢" });
+    const say = screen.getAllByText("讓她說");
+    expect(say).toHaveLength(1);
+    expect(say[0]?.compareDocumentPosition(charts)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
