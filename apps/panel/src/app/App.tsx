@@ -1,7 +1,6 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { createBrowserHistory, type RouterHistory } from "@tanstack/react-router";
 import {
-  type ComponentProps,
   type ComponentType,
   lazy,
   Suspense,
@@ -48,36 +47,39 @@ import {
 } from "./session";
 
 
-/** Her room (`/her`): a member alone with her, loaded when opened. */
-const loadRoom = () => import("@/pages/public/room/RoomPage");
-const LazyRoom = lazy(loadRoom);
-type RoomProps = ComponentProps<typeof LazyRoom>;
-
-let roomReady: ComponentType<RoomProps> | undefined;
-let roomPending: Promise<void> | undefined;
-
 /**
- * Fetches her room before a link opens it, so the page transition fades to the room itself rather
- * than to the empty frame of `Suspense`.
+ * A page of its own chunk. `preload` fetches it before a link opens it, so the page transition fades to the
+ * page itself rather than to the empty frame of `Suspense`; it is then drawn at once.
  */
-function preloadRoom(): Promise<void> {
-  roomPending ??= loadRoom().then(
-    (m) => {
-      roomReady = m.default;
+function chunkPage<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  const Lazy = lazy(load) as unknown as ComponentType<P>;
+  let ready: ComponentType<P> | undefined;
+  let pending: Promise<void> | undefined;
+  return {
+    preload(): Promise<void> {
+      pending ??= load().then(
+        (m) => {
+          ready = m.default;
+        },
+        (error: unknown) => {
+          pending = undefined;
+          throw error;
+        },
+      );
+      return pending;
     },
-    (error: unknown) => {
-      roomPending = undefined;
-      throw error;
+    /** Read once per mount, so it never remounts. */
+    Page(props: P) {
+      const [Ready] = useState(() => ready);
+      return Ready ? <Ready {...props} /> : <Lazy {...props} />;
     },
-  );
-  return roomPending;
+  };
 }
 
-/** The room, drawn at once when it was fetched. Read once per mount, so it never remounts. */
-function RoomPage(props: RoomProps) {
-  const [Ready] = useState(() => roomReady);
-  return Ready ? <Ready {...props} /> : <LazyRoom {...props} />;
-}
+/** Her room (`/her`): a member alone with her. */
+const room = chunkPage(() => import("@/pages/public/room/RoomPage"));
+/** Her world (`/world`): the snowfield she walks in, for anyone. */
+const world = chunkPage(() => import("@/pages/public/world/WorldPage"));
 
 /** The title `index.html` came with; a page that sets none of its own shows it. */
 const FIRST_TITLE = typeof document === "undefined" ? "" : document.title;
@@ -213,15 +215,15 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
       const toView = viewOf(to);
       if (!opensInApp({ path: from, view: viewOf(from) }, { path: to, view: toView })) return;
       e.preventDefault();
-      if (toView !== "her") {
+      if (toView !== "her" && toView !== "world") {
         history.push(to);
         return;
       }
-      // Her room is a chunk of its own: fetched first, or the page loads as before if it cannot be.
-      // It leads back to the page the link was on.
+      // These two are chunks of their own: fetched first, or the page loads as before if it cannot be.
+      // Her room leads back to the page the link was on.
       const state: RoomState = { cameFrom: from.split("?")[0] === "/" ? OWN_PAGE : from };
-      preloadRoom().then(
-        () => history.push(to, state),
+      (toView === "her" ? room : world).preload().then(
+        () => history.push(to, toView === "her" ? state : undefined),
         () => window.location.assign(to),
       );
     };
@@ -335,6 +337,17 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
     );
   }
 
+  // Her world; anyone may look, and only a member can give her something.
+  if (view === "world") {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
+          <world.Page key={recheck} onLogout={logout} onBack={discordAdmin ? () => history.push("/") : undefined} />
+        </Suspense>
+      </QueryClientProvider>
+    );
+  }
+
   if (view === "checking") {
     return <div className="min-h-svh" aria-busy="true" aria-label="確認登入狀態中" />;
   }
@@ -345,7 +358,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
     return (
       <QueryClientProvider client={queryClient}>
         <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
-          <RoomPage member={member ?? undefined} home={roomBack(history.location.state, document.referrer, window.location.origin)} />
+          <room.Page member={member ?? undefined} home={roomBack(history.location.state, document.referrer, window.location.origin)} />
         </Suspense>
       </QueryClientProvider>
     );

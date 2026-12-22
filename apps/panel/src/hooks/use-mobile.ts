@@ -15,5 +15,8 @@ function mediaHook(query: string): () => boolean {
 /** Below Tailwind's `md` breakpoint. */
 export const useIsMobile = mediaHook("(max-width: 767px)");
 
+/** They asked for less motion. */
+export const useReducedMotion = mediaHook("(prefers-reduced-motion: reduce)");
+
 /** Too narrow for the rail beside the page (`Page`, 1180 px): it comes after the page's content. */
 export const useRailBelow = mediaHook("(max-width: 1179.98px)");

@@ -1,11 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { LogIn } from "lucide-react";
 import { useApi } from "@/app/connection";
-import { Logo } from "@/components/logo";
-import { SITE_NAME } from "@/lib/site-name";
 import { Page } from "@/components/page";
-import { Button } from "@/components/ui/button";
-import { BackLink, MemberHeader, SiteHeader } from "../MemberHeader";
+import { OpenHeader } from "../MemberHeader";
 import { LiveStage } from "./LiveStage";
 import type { SourceFactory } from "./feed";
 import { LIVE_PAGE } from "./path";
@@ -38,26 +34,7 @@ export function LivePage({
   const loginUrl = methods.data?.discord ? api.discordLoginUrl(LIVE_PAGE) : null;
   return (
     <div className="flex min-h-svh flex-col">
-      {who ? (
-        <MemberHeader member={who} onLogout={onLogout} onBack={onBack} watching />
-      ) : (
-        <SiteHeader>
-          {!member.isPending && <BackLink href="/">首頁</BackLink>}
-          <h1 className="flex items-center gap-2.5 px-1 text-[15px] font-semibold">
-            <Logo className="size-5 shrink-0 text-primary" />
-            {SITE_NAME}
-          </h1>
-          <span className="flex-1" />
-          {!member.isPending && loginUrl && (
-            <Button asChild variant="outline">
-              <a href={loginUrl}>
-                <LogIn aria-hidden />
-                登入
-              </a>
-            </Button>
-          )}
-        </SiteHeader>
-      )}
+      <OpenHeader member={who} pending={member.isPending} loginUrl={loginUrl} onLogout={onLogout} onBack={onBack} />
       <main className="flex min-w-0 flex-1 flex-col">
         <Page>
           {member.isPending ? (
