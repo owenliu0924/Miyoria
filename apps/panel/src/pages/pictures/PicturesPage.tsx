@@ -59,6 +59,36 @@ function beside(list: readonly AdminPicture[], id: string, step: 1 | -1): string
   return next && next.id !== id ? next.id : null;
 }
 
+/** Lets in every picture that waits, one after another; one the Core refuses stays waiting. */
+function LetAllIn({ waiting }: { waiting: AdminPicture[] }) {
+  const api = useApi();
+  const client = useQueryClient();
+  const all = useMutation({
+    mutationFn: async () => {
+      const refused: unknown[] = [];
+      for (const { id } of waiting) {
+        try {
+          await api.rpc.picturesAdmin.update({ params: { id }, body: { state: "approved" } });
+        } catch (e) {
+          refused.push(e);
+        }
+      }
+      return refused;
+    },
+    onSuccess: (refused) => {
+      const done = waiting.length - refused.length;
+      if (refused.length === 0) notify.ok(`${done} 張都可以抽了`);
+      else notify.error(refused[0], `${done} 張可以抽了，${refused.length} 張放不進去`);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: POOL }),
+  });
+  return (
+    <Button writes size="sm" busy={all.isPending} onClick={() => all.mutate()}>
+      全部放進卡池
+    </Button>
+  );
+}
+
 function Pool({ pictures }: { pictures: AdminPicture[] }) {
   const [tab, setTab] = useState<PictureState>("review");
   const [open, setOpen] = useState<string | null>(null);
@@ -90,14 +120,16 @@ function Pool({ pictures }: { pictures: AdminPicture[] }) {
 
   return (
     <div className="grid gap-4">
-      <Segmented
-        label="狀態"
-        size="md"
-        className="justify-self-start"
-        value={tab}
-        onChange={setTab}
-        options={STATES.map((s) => ({ value: s, label: `${STATE_LABEL[s]} ${of(s).length}` }))}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented
+          label="狀態"
+          size="md"
+          value={tab}
+          onChange={setTab}
+          options={STATES.map((s) => ({ value: s, label: `${STATE_LABEL[s]} ${of(s).length}` }))}
+        />
+        {tab === "review" && shown.length > 1 && <LetAllIn waiting={shown} />}
+      </div>
       {shown.length === 0 ? (
         <EmptyLine>{STATE_EMPTY[tab]}</EmptyLine>
       ) : (
