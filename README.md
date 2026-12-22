@@ -124,7 +124,7 @@ start = "decide"              # she picks the moment; a requested song starts on
 | Web | Searches and reads web pages (up to 12,000 characters each, treated as data, never as instructions) and browses on stream |
 | Workspace | A named sandbox workspace where she writes files and runs code, with a network that only reaches an allow-list |
 | Notebook | Recent talk, a profile per person and her own notebook pages, with local embeddings; plus skills she writes and reuses and reminders anyone can ask for |
-| Together | A live page and a party mode where viewers order, vote and earn rewards, with an economy of cards, songs and goals |
+| Together | A live page where viewers order songs and vote, with an economy of coins, cards and gifts |
 | Evaluation | A blind persona test, ten multi-step tool tasks and the incident set |
 | Extensions | TypeScript extensions, MCP servers, and sandboxed tools she can write and propose herself |
 
@@ -174,7 +174,7 @@ pnpm --filter miyoria build   # the npm package (esbuild) in packages/cli/dist/
 
 ## Status
 
-Since November 2026 she has run on a real Discord server: text and voice chat, Go Live, VTube Studio, OBS and singing. In December the project was cut back to that core. Online karaoke, watching friends' streams, the Threads extension, the exchange game and playing video games were removed; what was learned is in [docs/archive](docs/archive/README.md). The December changes have not run live yet. [docs/NOW.md](docs/NOW.md) has the current state and [docs/BACKLOG.md](docs/BACKLOG.md) what comes next.
+Since November 2026 she has run on a real Discord server: text and voice chat, Go Live, VTube Studio, OBS and singing. In December the project was cut back to that core. Online karaoke, watching friends' streams, the Threads extension, the exchange game, party games and playing video games were removed; what was learned is in [docs/archive](docs/archive/README.md). The December changes have not run live yet. [docs/NOW.md](docs/NOW.md) has the current state and [docs/BACKLOG.md](docs/BACKLOG.md) what comes next.
 
 ## License
 
