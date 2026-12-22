@@ -17,6 +17,8 @@
 //   wish, a title).
 // - `faces.ts`: the port her words on a card nobody asked for come through (`CardFacesKey`, the
 //   api's to provide): a milestone card.
+// - `picture-prompt.ts`, `draw-client.ts`, `picture-artist.ts`: the form a picture is drawn from, the
+//   drawing service, and the port a five-star picture comes through (`PictureArtistKey`).
 // - `portrait.ts`: the seam for her rendered picture (`CardPortraitKey`), and the fixed portrait
 //   nearest each expression until it exists.
 // - `wallet.ts`: the port through which a card is paid (`CardWalletKey`, the economy's to provide).
@@ -73,6 +75,7 @@ export {
   wishedOn,
   withDropPart,
 } from "./draw.js";
+export { DrawClient, DrawError, type DrawJob } from "./draw-client.js";
 export { DROP_CONFIG } from "./drop-config.js";
 export {
   type ChannelLine,
@@ -113,6 +116,22 @@ export {
   oddsTable,
   shownPercents,
 } from "./odds.js";
+export {
+  type CardPictureKind,
+  type DrawnPicture,
+  PICTURE_KINDS,
+  type PictureArtist,
+  PictureArtistKey,
+} from "./picture-artist.js";
+export {
+  formProblems,
+  PICTURE_FORM_GUIDE,
+  PICTURE_NEGATIVE,
+  PICTURE_SIZE,
+  type PictureForm,
+  PictureFormSchema,
+  picturePrompt,
+} from "./picture-prompt.js";
 export {
   type CardPortrait,
   CardPortraitKey,
