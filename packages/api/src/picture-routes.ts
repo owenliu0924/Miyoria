@@ -247,7 +247,7 @@ export const picturesAdminRpc = {
 // ---- the images ---------------------------------------------------------------------------------
 
 /** The file of `picture`. One picture's file never changes, so the browser may keep it a day. */
-async function imageOf(
+export async function imageOf(
   pictures: PictureService,
   picture: Picture | null,
   download: boolean,

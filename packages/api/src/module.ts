@@ -27,6 +27,7 @@ import { GiftPricerKey, QuestPickerKey } from "@miyoria/economy";
 import { BondRingImagesKey } from "@miyoria/heart/person";
 import { tokenize } from "@miyoria/memory/memory";
 import { CardFacesKey, PictureArtistKey } from "@miyoria/play/cards";
+import { JourneyWriterKey } from "@miyoria/play/journey";
 import { startMoments } from "@miyoria/play/moments";
 import {
   defineManifest,
@@ -63,6 +64,7 @@ import { fileOriginApp } from "./files/serve.js";
 import type { FilesSide } from "./files/side.js";
 import { Tickets } from "./files/tickets.js";
 import { GiftPriceService } from "./gift-price.js";
+import { JourneyWriterService } from "./journey-writer.js";
 import { KeepsakeService } from "./keepsakes.js";
 import { MONITOR_TOPICS, Monitor } from "./monitor.js";
 import { DiscordOAuthConfigSchema, OAuth, recheckMs, sessionTtlMs } from "./oauth.js";
@@ -374,6 +376,8 @@ export class ApiModule implements Module {
     // What she draws: on a five-star card, of her own day, and of a moment with somebody.
     const artist = new PictureArtistService(state);
     ctx.provide(PictureArtistKey, artist);
+    // What she decides and says on her way through the snowfield.
+    ctx.provide(JourneyWriterKey, new JourneyWriterService(state));
     // The daily quest she thinks of for each person, from what the member page shows them.
     ctx.provide(QuestPickerKey, new QuestPickService(state));
     // The tier of a gift a member named in words (one small model call per new name).

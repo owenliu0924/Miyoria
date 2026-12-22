@@ -126,6 +126,8 @@ export const MAX_FEED_COUNT = 5;
 /** How long the big bowl's face shows. */
 export const BIG_BOWL_SECONDS = 5;
 const RECENT_LINES = 20;
+/** People who left the boards, read at most. */
+const MAX_LEFT = 5_000;
 const MAX_EXPORTED = 10_000;
 /** Today's rows read for caps and gifts; a day of one person is far less. */
 const MAX_DAY_ROWS = 2_000;
@@ -629,6 +631,10 @@ export class EconomyService implements Economy {
 
   #dayStart(day: number): string {
     return toTimestamp(day * DAY_MS - this.#d.config.utc_offset_minutes * 60_000);
+  }
+
+  async offBoard(): Promise<ReadonlySet<PersonId>> {
+    return new Set(await this.ledger().offBoard(this.profile, MAX_LEFT));
   }
 
   // ---- the ledger -----------------------------------------------------------------------
