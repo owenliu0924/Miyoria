@@ -17,6 +17,7 @@ import {
   cardsSchema,
   type Picture,
   type PictureArtist,
+  type PictureCopy,
   PictureFiles,
   type PictureIdea,
   PictureService,
@@ -24,6 +25,7 @@ import {
   SETTLE_GRACE_MS,
   seededRandom,
 } from "../src/index.js";
+import { RETRY_MAX_MS, RETRY_MIN_MS } from "../src/paint.js";
 import {
   drawStars,
   NO_LUCK,
@@ -32,7 +34,6 @@ import {
   shownPercents,
   starChances,
 } from "../src/picture-draw.js";
-import { RETRY_MAX_MS, RETRY_MIN_MS } from "../src/pictures.js";
 
 /** 2026-12-22 10:00 in her time zone (UTC+8). */
 const T0 = Date.UTC(2026, 11, 22, 2, 0, 0);
@@ -157,6 +158,12 @@ function give(person: PersonId, id: string, n: number, stars = 3): void {
     );
   }
 }
+
+/** Someone who thinks of a picture; of her own day nothing, unless told. */
+const artist = (
+  think: PictureArtist["think"] = async () => IDEA,
+  thinkOfDay: PictureArtist["thinkOfDay"] = async () => null,
+): PictureArtist => ({ think, thinkOfDay });
 
 const five = { star_weights: { s3: 0, s4: 0, s5: 1 } };
 
@@ -418,8 +425,6 @@ describe("bringing pictures in", () => {
 });
 
 describe("a five-star card", () => {
-  const artist = (think: PictureArtist["think"] = async () => IDEA) => ({ think });
-
   it("is theirs at once, and gets its own picture afterwards", async () => {
     add("nap", 3);
     const ready: string[] = [];
@@ -542,5 +547,211 @@ describe("a five-star card", () => {
     expect(store.pictures.copies("k")).toHaveLength(4);
     expect(store.pictures.luck("k")).toEqual({ since4: 7, since5: 20 });
     expect(store.pictures.copies("a")).toEqual([]);
+  });
+});
+
+describe("a moment of a chat", () => {
+  const PLACE = { platform: "discord", scope: "1", channel: "2", kind: "channel" as const };
+  /** Everybody may be offered one, but for the limits. */
+  const always = { moment_chance: 1 };
+  const offer = (pictures: PictureService, person = "p1") =>
+    pictures.offerMoment({ person, place: PLACE, idea: IDEA });
+  /** The id of a moment `person` was just offered. */
+  function offered(pictures: PictureService, person = "p1"): string {
+    const made = offer(pictures, person);
+    if (!made.ok) throw new Error(made.reason);
+    return made.moment.id;
+  }
+
+  it("is offered to a person once in a while, to few a day, by one roll a day", () => {
+    const pictures = service({}, always);
+    expect(pictures.mayOffer("p1")).toBe(true);
+    offered(pictures);
+    expect(offer(pictures)).toEqual({ ok: false, reason: "recent" });
+    offered(pictures, "p2");
+    expect(offer(pictures, "p3")).toEqual({ ok: false, reason: "day_full" });
+    now += DAY;
+    expect(pictures.mayOffer("p3")).toBe(true);
+    expect(pictures.mayOffer("p1")).toBe(false);
+    now += 6 * DAY;
+    expect(pictures.mayOffer("p1")).toBe(true);
+    expect(offer(service({}, { ...always, moment_per_day: 0 }))).toEqual({
+      ok: false,
+      reason: "off",
+    });
+    // About three in ten of the people, and the same ones however often it is asked that day.
+    const people = Array.from({ length: 1000 }, (_, i) => `x${i}`);
+    const lucky = () => people.filter((p) => service().mayOffer(p));
+    const first = lucky();
+    expect(first.length).toBeGreaterThan(240);
+    expect(first.length).toBeLessThan(360);
+    now += 3 * 3_600_000;
+    expect(lucky()).toEqual(first);
+    now += DAY;
+    expect(lucky()).not.toEqual(first);
+  });
+
+  it("is paid for once by the one it is for, and drawn before a five-star card", async () => {
+    add("nap", 3);
+    const ready: PictureCopy[] = [];
+    const pictures = service(
+      { artist: () => artist(), onReady: (c) => ready.push(c) },
+      { ...always, ...five },
+    );
+    await pictures.draw(payer("p1"), "k1");
+    const { left, to5 } = pictures.view("p1");
+    now += 1000;
+    const id = offered(pictures);
+    expect(await pictures.buyMoment(payer("p2"), id)).toMatchObject({ ok: false, reason: "gone" });
+    const [first, second] = await Promise.all([
+      pictures.buyMoment(payer("p1"), id),
+      pictures.buyMoment(payer("p1"), id),
+    ]);
+    if (!first.ok || !second.ok) throw new Error("refused");
+    expect(first).toMatchObject({ charged: 60, copy: { stars: 0, picture: null } });
+    expect(second).toMatchObject({ charged: 0, copy: { serial: first.copy.serial } });
+    expect(wallet.coins).toBe(1000 - 15 - 60);
+    expect(store.pending()).toEqual([]);
+    // No draw: neither the day nor the guarantees moved.
+    expect(pictures.view("p1")).toMatchObject({
+      left,
+      to5,
+      drawing: [{ stars: 0 }, { stars: 5 }],
+    });
+    expect(await pictures.drawNext(signal())).toBe(true);
+    expect(ready.map((c) => c.stars)).toEqual([0]);
+    expect(pictures.moment("p1", id)).toMatchObject({
+      state: "bought",
+      copy: { picture: { stars: 0, kind: "own", title: "只給你看", person: "p1" } },
+    });
+    expect(pictures.moment("p2", id)).toBeNull();
+    const view = pictures.view("p1");
+    expect(view.pictures).toMatchObject([{ picture: { stars: 0 }, count: 1 }]);
+    expect(view.slots.map((s) => s.picture.id)).toEqual(["nap"]);
+    const events = t.db.all("SELECT type FROM events ORDER BY seq");
+    expect(events.map((e) => e.type)).toEqual([
+      "cards.picture_drawn",
+      "cards.moment_offered",
+      "cards.moment_bought",
+      "cards.picture_ready",
+    ]);
+  });
+
+  it("is over after its minutes, and costs nothing when it cannot be paid or written", async () => {
+    const pictures = service({}, always);
+    const id = offered(pictures);
+    wallet.coins = 59;
+    expect(await pictures.buyMoment(payer("p1"), id)).toMatchObject({ reason: "insufficient" });
+    wallet.coins = 60;
+    t.db.run("CREATE TRIGGER no BEFORE INSERT ON cards_copy BEGIN SELECT RAISE(ABORT, 'no'); END");
+    await expect(pictures.buyMoment(payer("p1"), id)).rejects.toThrow();
+    t.db.run("DROP TRIGGER no");
+    expect(wallet.coins).toBe(60);
+    expect(store.pending()).toEqual([]);
+    now += 10 * 60_000;
+    expect(await pictures.buyMoment(payer("p1"), id)).toMatchObject({ reason: "expired" });
+    expect(pictures.latestMoment("p1")).toMatchObject({ id, state: "expired" });
+    expect(wallet.coins).toBe(60);
+  });
+
+  it("is given back when it cannot be drawn, while a five-star card keeps waiting", async () => {
+    const draw = async () => {
+      throw new Error("the drawing service does not answer");
+    };
+    const pictures = service({ draw }, always);
+    const id = offered(pictures);
+    await pictures.buyMoment(payer("p1"), id);
+    for (let i = 0; i < 6; i++) {
+      expect(await pictures.drawNext(signal())).toBe(true);
+      now += i < 5 ? RETRY_MAX_MS : 0;
+    }
+    expect(pictures.moment("p1", id)?.state).toBe("bought");
+    // The wallet is away: it waits, and nothing is lost.
+    expect(await service({ wallet: () => null }).drawNext(signal())).toBe(true);
+    expect(pictures.moment("p1", id)?.state).toBe("bought");
+    now += RETRY_MAX_MS;
+    expect(await pictures.drawNext(signal())).toBe(true);
+    expect(wallet.coins).toBe(1000);
+    expect(pictures.moment("p1", id)).toMatchObject({ state: "refunded", copy: null });
+    expect(pictures.view("p1").drawing).toEqual([]);
+    expect(await pictures.buyMoment(payer("p1"), id)).toMatchObject({ reason: "refunded" });
+    expect(await pictures.drawNext(signal())).toBe(false);
+  });
+
+  it("goes with its person, and moves with them", async () => {
+    const pictures = service({}, always);
+    const id = offered(pictures);
+    store.merge("p2", "p1");
+    expect(pictures.moment("p2", id)).toMatchObject({ state: "offered" });
+    expect(store.forgetPerson(["p2"])).toMatchObject({ cards_moment: 1 });
+    expect(pictures.latestMoment("p2")).toBeNull();
+    expect(await pictures.buyMoment(payer("p2"), id)).toMatchObject({ reason: "gone" });
+  });
+});
+
+describe("a picture of her own day", () => {
+  const DAY_IDEA = { ...IDEA, title: "午睡", kind: "daily" as const };
+  /** The end of her day: every time of it has come. */
+  const LATE = 13 * 3_600_000 + 59 * 60_000;
+  const own = (
+    thinkOfDay: PictureArtist["thinkOfDay"],
+    over: Partial<PictureServiceOptions> = {},
+  ) =>
+    ({
+      artist: () => artist(undefined, thinkOfDay),
+      ...over,
+    }) satisfies Partial<PictureServiceOptions>;
+
+  it("is drawn once a day at its time, to be looked at, after a restart too", async () => {
+    const think = vi.fn(async () => DAY_IDEA);
+    // Before eight none is due.
+    now = T0 - 3 * 3_600_000;
+    expect(await service(own(think)).drawOwn(signal())).toBe(false);
+    now = T0 + LATE;
+    expect(await service(own(think), { own_drawings_per_day: 0 }).drawOwn(signal())).toBe(false);
+    expect(think).not.toHaveBeenCalled();
+    expect(await service(own(think)).drawOwn(signal())).toBe(true);
+    expect(store.pictures.pool()).toMatchObject([
+      { stars: 3, title: "午睡", kind: "daily", state: "review", happened_at: null, person: null },
+    ]);
+    expect(await service(own(think)).drawOwn(signal())).toBe(false);
+    // The next day, one that happened in the group; not looked at first, when the owner says so.
+    now += DAY;
+    const moment = own(async () => ({ ...DAY_IDEA, kind: "moment", happened_at: "2026-12-22" }));
+    expect(await service(moment, { own_drawings_review: false }).drawOwn(signal())).toBe(true);
+    expect(store.pictures.pool("approved")).toMatchObject([
+      { stars: 4, happened_at: "2026-12-22" },
+    ]);
+  });
+
+  it("waits for whoever paid, and a day with nothing to draw is done with", async () => {
+    add("nap", 3);
+    now = T0 + LATE;
+    const think = vi.fn(async () => null);
+    const pictures = service(own(think), five);
+    await pictures.draw(payer("p1"), "k1");
+    expect(await pictures.drawOwn(signal())).toBe(false);
+    expect(think).not.toHaveBeenCalled();
+    await pictures.drawNext(signal());
+    expect(await pictures.drawOwn(signal())).toBe(false);
+    expect(await pictures.drawOwn(signal())).toBe(false);
+    expect(think).toHaveBeenCalledTimes(1);
+  });
+
+  it("is tried a few times a day, with what she thought of", async () => {
+    now = T0 + 11 * 3_600_000;
+    const think = vi.fn(async () => DAY_IDEA);
+    const draw = vi.fn(async () => {
+      throw new Error("the drawing service does not answer");
+    });
+    // As many a day as there may be, so that one is due by now.
+    const pictures = service(own(think, { draw }), { own_drawings_per_day: 10 });
+    for (let i = 0; i < 10; i++) {
+      expect(await pictures.drawOwn(signal())).toBe(false);
+      now += 15 * 60_000;
+    }
+    expect(draw).toHaveBeenCalledTimes(3);
+    expect(think).toHaveBeenCalledTimes(1);
+    expect(store.pictures.pool()).toEqual([]);
   });
 });

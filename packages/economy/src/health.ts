@@ -57,6 +57,7 @@ export const RECOVERED_REASONS: readonly string[] = [
   // The cut of a prediction's pool, removed: it passed through her purse and burned there.
   BET_RAKE_REASON,
   CARD_REASONS.picture,
+  CARD_REASONS.moment,
   CARD_REASONS.daily,
   // The weekly market (docs/archive/design/v5-play.md §11.4): the song priority ticket and lottery tickets
   // are burned.

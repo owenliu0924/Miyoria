@@ -1,5 +1,5 @@
 // The picture cards on the API (`PictureCardsKey` of `@miyoria/play/cards`): a member's own page
-// (the collection, drawing one, exchanging spare copies), the public odds, and the pool for the
+// (the collection, drawing one, exchanging spare copies, a moment she offered them), the public odds, and the pool for the
 // owner. The images are file routes. Which picture an image is of says nothing by itself: a member
 // gets one they have, or one they could exchange spare copies for now, and a 404 for any other,
 // whether it exists or not; the owner sees the pool's, never one she drew for one person.
@@ -20,6 +20,7 @@ import {
   PictureCardsKey,
   type PictureCopy,
   type PictureService,
+  type Stars,
 } from "@miyoria/play/cards";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import { type AccountRef, accountRefString, type ContextKey } from "@miyoria/types";
@@ -34,6 +35,7 @@ const log = getLogger("api.card");
 
 const NO_CARDS = "這個 Core 還不能抽卡";
 const NO_PICTURE = "沒有這張圖";
+const NO_MOMENT = "這張已經不在了";
 const NO_DATE = "四星要填發生的日子才能核可";
 
 const REFUSED: Readonly<Record<DrawRefusal["reason"], number>> = {
@@ -43,6 +45,9 @@ const REFUSED: Readonly<Record<DrawRefusal["reason"], number>> = {
   insufficient: 402,
   no_wallet: 503,
   refused: 403,
+  gone: 404,
+  expired: 409,
+  refunded: 409,
 };
 
 function service(state: ApiState): PictureService {
@@ -116,6 +121,28 @@ export async function drawPicture(
   return drawn;
 }
 
+/**
+ * Buys the moment `id` she offered `who`, paid from `account`: what the page and the button in a
+ * chat both do. A refusal is thrown with its sentence.
+ */
+export async function buyMoment(
+  state: ApiState,
+  who: MemberContext,
+  account: AccountRef,
+  id: string,
+): Promise<{ copy: PictureCopy; charged: number; balance: number | null }> {
+  const pictures = service(state);
+  if (who.person === null) throw new ApiError(403, STRANGER);
+  const bought = await pictures.buyMoment({ person: who.person.id, account }, id);
+  if (!bought.ok) throw new ApiError(REFUSED[bought.reason], bought.message);
+  if (bought.charged > 0) {
+    const actor = accountRefString(account);
+    const { serial } = bought.copy;
+    await state.auditAs(actor, "member.picture.moment", id, { serial }, true);
+  }
+  return bought;
+}
+
 async function mine(state: ApiState, c: ApiContext): Promise<MemberPictures> {
   const pictures = service(state);
   const who = await loadMember(state, c);
@@ -133,10 +160,11 @@ async function mine(state: ApiState, c: ApiContext): Promise<MemberPictures> {
       count,
       last_at,
     })),
-    drawing: view.drawing.map(({ serial, created_at }) => ({ serial, created_at })),
+    drawing: view.drawing.map(({ serial, stars, created_at }) => ({ serial, stars, created_at })),
     slots: view.slots.map(({ picture: { id, stars, kind, number }, owned }) => ({
       id,
-      stars,
+      // The pool's have stars, all of them.
+      stars: stars as Stars,
       kind,
       number,
       owned,
@@ -162,6 +190,30 @@ export const picturesRpc = {
     const done = await pictures.exchange(who.person.id, picture, want);
     if (!done.ok) throw ApiError.conflict(done.message);
     return drawnOf(done.copy, 0, null);
+  }),
+  moment: os.pictures.moment.handler(async ({ input, context }) => {
+    const { state, c } = context;
+    const pictures = service(state);
+    const who = await loadMember(state, c);
+    const moment = who.person === null ? null : pictures.moment(who.person.id, input.params.id);
+    if (moment === null) throw ApiError.notFound(NO_MOMENT);
+    const left = (Date.parse(moment.expires_at) - state.now()) / 1000;
+    const picture = moment.copy?.picture ?? null;
+    return {
+      id: moment.id,
+      state: moment.state,
+      price: moment.price,
+      seconds_left: moment.state === "offered" ? Math.max(Math.ceil(left), 0) : 0,
+      serial: moment.copy?.serial ?? null,
+      picture: picture === null ? null : pictureOf(picture),
+    };
+  }),
+  buyMoment: os.pictures.buyMoment.handler(async ({ input, context }) => {
+    const { state, c } = context;
+    const { account } = c.get("member");
+    const who = await loadMember(state, c);
+    const { copy, charged, balance } = await buyMoment(state, who, account, input.params.id);
+    return drawnOf(copy, charged, balance);
   }),
   odds: os.pictures.odds.handler(({ context }) => service(context.state).odds()),
 };
@@ -204,7 +256,8 @@ async function imageOf(
   if (picture === null || image === null) throw ApiError.notFound(NO_PICTURE);
   const no = String(picture.number).padStart(2, "0");
   const ext = image.type.slice("image/".length).replace("jpeg", "jpg");
-  const name = `miyoria-${picture.stars}star-no${no}.${ext}`;
+  const what = picture.stars === 0 ? "moment" : `${picture.stars}star`;
+  const name = `miyoria-${what}-no${no}.${ext}`;
   return new Response(image.bytes as unknown as ArrayBuffer, {
     status: 200,
     headers: {

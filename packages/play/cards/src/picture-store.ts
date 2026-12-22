@@ -45,6 +45,7 @@ import {
   type CardsPictureRow,
   cardsCopy,
   cardsLuck,
+  cardsMoment,
   cardsPending,
   cardsPicture,
   cardsTally,
@@ -56,12 +57,18 @@ export const EXCHANGE_COPIES = 3;
 /** How long a tally row is kept: a local day starts at most a day back. */
 export const TALLY_KEPT_MS = 2 * 86_400_000;
 const TALLY = "picture";
+/** What the pictures she draws herself are counted as, under no person. */
+const OWN_TALLY = "own_drawing";
+const NOBODY = "" as PersonId;
+
+/** The stars of a picture or a copy; 0: a moment, which has none. */
+export type PictureStars = Stars | 0;
 
 export type PictureState = "review" | "approved" | "retired";
 
 export interface Picture {
   id: string;
-  stars: Stars;
+  stars: PictureStars;
   title: string;
   kind: CardPictureKind;
   /** `2026-12-20`; `null`: no particular day. */
@@ -80,7 +87,7 @@ export interface Picture {
 export interface PictureCopy {
   serial: string;
   person: PersonId;
-  stars: Stars;
+  stars: PictureStars;
   /** `null` while it is being drawn. */
   picture: Picture | null;
   price: number;
@@ -89,10 +96,12 @@ export interface PictureCopy {
   created_at: Timestamp;
 }
 
-/** A five-star copy whose picture is still to be drawn. */
+/** A copy of a moment or with five stars whose picture is still to be drawn. */
 export interface DrawingCopy {
   serial: string;
   person: PersonId;
+  stars: PictureStars;
+  price: number;
   attempts: number;
   /** What she thought of already. */
   idea: PictureIdea | null;
@@ -123,10 +132,10 @@ export interface PicturePatch {
   happened_at?: string | null;
 }
 
-/** Nothing was drawn: the day is used up (by a draw meanwhile), or no picture can come. */
+/** Nothing was drawn: the day is used up (by a draw meanwhile), no picture can come, or it is gone. */
 export class PictureDrawError extends Error {
   override readonly name = "PictureDrawError";
-  constructor(readonly reason: "daily_cap" | "closed") {
+  constructor(readonly reason: "daily_cap" | "closed" | "gone") {
     super(reason);
   }
 }
@@ -135,14 +144,14 @@ const at = (ms: number): Timestamp => toTimestamp(ms);
 
 function pictureOf(row: CardsPictureRow): Picture {
   const { person_id, ...rest } = row;
-  return { ...rest, stars: row.stars as Stars, person: person_id };
+  return { ...rest, stars: row.stars as PictureStars, person: person_id };
 }
 
 function copyOf(row: CardsCopyRow, picture: CardsPictureRow | null): PictureCopy {
   return {
     serial: row.serial,
     person: row.person_id,
-    stars: row.stars as Stars,
+    stars: row.stars as PictureStars,
     picture: picture === null ? null : pictureOf(picture),
     price: row.price,
     place: row.place,
@@ -219,7 +228,7 @@ export class PictureStore {
     });
   }
 
-  #nextNumber(stars: Stars): number {
+  #nextNumber(stars: PictureStars): number {
     const row = this.#db.orm
       .select({ n: max(cardsPicture.number) })
       .from(cardsPicture)
@@ -280,12 +289,45 @@ export class PictureStore {
    * to forget too.
    */
   drawnSince(person: PersonId, since: number): number {
+    return this.#tallied(person, TALLY, since);
+  }
+
+  /** How many pictures she drew for the pool since `since`, those that came to nothing too. */
+  ownDrawnSince(since: number): number {
+    return this.#tallied(NOBODY, OWN_TALLY, since);
+  }
+
+  /** Counts one she would have drawn at `now` (epoch ms). */
+  ownDrawn(now: number): void {
+    this.#write(() => this.#tally(NOBODY, OWN_TALLY, now));
+  }
+
+  /** Adds a picture she drew for the pool, and counts it. */
+  addOwnDrawn(picture: Omit<Picture, "number" | "created_at">, now: number): Picture {
+    return this.#write(() => {
+      this.#tally(NOBODY, OWN_TALLY, now);
+      return this.add(picture, now);
+    });
+  }
+
+  #tally(person: PersonId, kind: string, now: number): void {
+    this.#db.orm
+      .insert(cardsTally)
+      .values({ person_id: person, kind, at: at(now) })
+      .run();
+    this.#db.orm
+      .delete(cardsTally)
+      .where(lt(cardsTally.at, at(now - TALLY_KEPT_MS)))
+      .run();
+  }
+
+  #tallied(person: PersonId, kind: string, since: number): number {
     this.#db.ensureOpen();
     const T = cardsTally;
     const row = this.#db.orm
       .select({ n: count() })
       .from(T)
-      .where(and(eq(T.person_id, person), eq(T.kind, TALLY), gte(T.at, at(since))))
+      .where(and(eq(T.person_id, person), eq(T.kind, kind), gte(T.at, at(since))))
       .get();
     return row?.n ?? 0;
   }
@@ -331,11 +373,7 @@ export class PictureStore {
         .values({ person_id: person, ...after })
         .onConflictDoUpdate({ target: cardsLuck.person_id, set: after })
         .run();
-      this.#db.orm.insert(cardsTally).values({ person_id: person, kind: TALLY, at: ts }).run();
-      this.#db.orm
-        .delete(cardsTally)
-        .where(lt(cardsTally.at, at(now - TALLY_KEPT_MS)))
-        .run();
+      this.#tally(person, TALLY, now);
       this.#db.orm.delete(cardsPending).where(eq(cardsPending.serial, serial)).run();
       this.#events.appendNow(
         pictureDrawnWrite(
@@ -391,9 +429,12 @@ export class PictureStore {
     });
   }
 
-  // ---- five stars -----------------------------------------------------------------------------
+  // ---- pictures for one person -----------------------------------------------------------------------------
 
-  /** The oldest copy whose picture is to be drawn and may be tried at `now`. */
+  /**
+   * The copy whose picture is to be drawn and may be tried at `now`: a moment before five stars,
+   * then the oldest.
+   */
   nextDrawing(now: number): DrawingCopy | null {
     this.#db.ensureOpen();
     const C = cardsCopy;
@@ -401,7 +442,7 @@ export class PictureStore {
       .select()
       .from(C)
       .where(and(eq(C.state, "drawing"), or(isNull(C.next_try_at), lte(C.next_try_at, at(now)))))
-      .orderBy(asc(C.created_at), asc(C.serial))
+      .orderBy(asc(C.stars), asc(C.created_at), asc(C.serial))
       .limit(1)
       .get();
     if (row === undefined) return null;
@@ -410,6 +451,8 @@ export class PictureStore {
     return {
       serial: row.serial,
       person: row.person_id,
+      stars: row.stars as PictureStars,
+      price: row.price,
       attempts: row.attempts,
       idea: usable ? row.idea : null,
     };
@@ -454,7 +497,7 @@ export class PictureStore {
       const picture = this.add(
         {
           ...drawn,
-          stars: 5,
+          stars: copy.stars,
           happened_at: null,
           person: copy.person,
           face_x: 0.5,
@@ -474,32 +517,47 @@ export class PictureStore {
         })
         .where(eq(cardsCopy.serial, serial))
         .run();
+      const moment = this.#db.orm
+        .select({ id: cardsMoment.id })
+        .from(cardsMoment)
+        .where(eq(cardsMoment.copy_serial, serial))
+        .get();
       this.#events.appendNow(
-        pictureReadyWrite({ serial, person: copy.person, picture: picture.id }, at(now)),
+        pictureReadyWrite(
+          { serial, person: copy.person, picture: picture.id, moment: moment?.id ?? null },
+          at(now),
+        ),
       );
       return this.copy(serial);
     });
   }
 
-  /** What was drawn since `since` (epoch ms), and how many pictures she still has to draw. */
+  /** How many copies wait for their picture. */
+  waiting(): number {
+    this.#db.ensureOpen();
+    const C = cardsCopy;
+    const row = this.#db.orm.select({ n: count() }).from(C).where(eq(C.state, "drawing")).get();
+    return row?.n ?? 0;
+  }
+
+  /** What was drawn and paid since `since` (epoch ms), and how many pictures she still has to draw. */
   daySummary(since: number): { copies: number; coins: number; drawing: number } {
     this.#db.ensureOpen();
     const C = cardsCopy;
     const day = this.#db.orm
       .select({
-        copies: count(),
+        copies: count(C.draw_key),
         coins: sql<number>`coalesce(sum(${C.price}), 0)`.mapWith(Number),
       })
       .from(C)
-      .where(and(gte(C.created_at, at(since)), sql`${C.draw_key} IS NOT NULL`))
+      .where(gte(C.created_at, at(since)))
       .get();
-    const waiting = this.#db.orm.select({ n: count() }).from(C).where(eq(C.state, "drawing")).get();
-    return { copies: day?.copies ?? 0, coins: day?.coins ?? 0, drawing: waiting?.n ?? 0 };
+    return { copies: day?.copies ?? 0, coins: day?.coins ?? 0, drawing: this.waiting() };
   }
 
   // ---- people ---------------------------------------------------------------------------------
 
-  /** Deletes the copies, the luck and the own pictures of `ids`; rows per table. */
+  /** Deletes the copies, the moments, the luck and the own pictures of `ids`; rows per table. */
   forget(ids: readonly PersonId[]): Record<string, number> {
     const list = [...ids];
     return this.#write(() => {
@@ -515,6 +573,9 @@ export class PictureStore {
       return {
         cards_copy: Number(
           o.delete(cardsCopy).where(inArray(cardsCopy.person_id, list)).run().changes,
+        ),
+        cards_moment: Number(
+          o.delete(cardsMoment).where(inArray(cardsMoment.person_id, list)).run().changes,
         ),
         cards_luck: Number(
           o.delete(cardsLuck).where(inArray(cardsLuck.person_id, list)).run().changes,
@@ -544,6 +605,11 @@ export class PictureStore {
         .update(cardsPicture)
         .set({ person_id: keep })
         .where(eq(cardsPicture.person_id, absorb))
+        .run();
+      this.#db.orm
+        .update(cardsMoment)
+        .set({ person_id: keep })
+        .where(eq(cardsMoment.person_id, absorb))
         .run();
       return Number(
         this.#db.orm

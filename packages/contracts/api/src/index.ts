@@ -195,6 +195,8 @@ export {
   type PersonCards,
   PersonCardsSchema,
   PICTURES_PATH,
+  type PictureMoment,
+  PictureMomentSchema,
   type PictureOdds,
   PictureOddsSchema,
   type SetCardTitleRequest,

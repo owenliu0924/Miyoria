@@ -500,7 +500,9 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 - **放圖**:把 `<名字>.png`(或 jpg、webp)和 `<名字>.json` 放進 `pictures_dir`(預設 `data/cards/pictures`)底下的 `inbox/`,json 是 `{ "stars": 3, "title": "午睡", "kind": "daily", "happened_at": "2026-12-01", "face_x": 0.5, "face_y": 0.35 }`(`kind` 是 `daily`、`trip` 或 `moment`,後三個可以不寫)。模組啟動時或 `POST /api/pictures/import` 會收進來,狀態是 `review`,核准(`PATCH /api/pictures/<id>`)之後才抽得到;四星要有日期才能核准。不合格的留在 `inbox/`,原因在回應和日誌裡,不會刪。
 - **五星**:抽到時還沒有圖,她想好之後由畫圖的服務(`draw_url`,預設 `http://127.0.0.1:8786`)畫,一次一張,先抽到的先畫,圖存在 `pictures_dir/own/`。失敗時五分鐘後再試,每次加倍、最多隔六小時,重啟也不會丟。
-- **帳本**的原因是 `card_picture` 和 `card_refund`。同一個 `key` 重送拿到的是同一張,不會再扣錢;Core 剛好停在扣款和寫卡之間時,啟動後會自己退錢。
+- **她自己畫的**:每天 `own_drawings_per_day`(1)張,在她的一天裡隨機的時間,沒有人在等圖時才畫。畫她自己做的事(三星)或伺服器裡發生的事(四星),和 `inbox/` 收進來的一樣先等核准;`own_drawings_review = false` 就直接放進去。失敗一天最多試三次。
+- **畫下這一刻**:聊天時只有她會提,沒有指令也沒有按鈕可以叫她畫。價格 `moment_price`(60),`moment_minutes`(10)分鐘內要決定,同一個人隔 `moment_person_days`(7)天,所有人加起來一天最多 `moment_per_day`(2)次(0 = 關掉),每人每天擲一次 `moment_chance`(0.3)。付了錢會排在五星前面畫,不算進每天的抽數和保底;試了六次都畫不出來就退錢。
+- **帳本**的原因是 `card_picture`、`card_moment` 和 `card_refund`。同一個 `key` 重送拿到的是同一張,不會再扣錢;Core 剛好停在扣款和寫卡之間時,啟動後會自己退錢。
 
 **關係卡**:以前的每日卡、里程碑卡和紀念卡。每日卡不再賣了,已經有的照樣看得到、驗得到、分享得出去。
 

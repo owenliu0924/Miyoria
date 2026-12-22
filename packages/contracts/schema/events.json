@@ -1435,6 +1435,56 @@
         "new_parts"
       ]
     },
+    "EventsCardMomentBought": {
+      "type": "object",
+      "properties": {
+        "moment": {
+          "type": "string"
+        },
+        "person": {
+          "type": "string"
+        },
+        "serial": {
+          "type": "string"
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "moment",
+        "person",
+        "serial",
+        "price"
+      ]
+    },
+    "EventsCardMomentOffered": {
+      "type": "object",
+      "properties": {
+        "moment": {
+          "type": "string"
+        },
+        "person": {
+          "type": "string"
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "moment",
+        "person",
+        "price",
+        "expires_at"
+      ]
+    },
     "EventsCardPictureDrawn": {
       "type": "object",
       "properties": {
@@ -1484,12 +1534,19 @@
         },
         "picture": {
           "type": "string"
+        },
+        "moment": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "serial",
         "person",
-        "picture"
+        "picture",
+        "moment"
       ]
     },
     "EventsCardRarity": {

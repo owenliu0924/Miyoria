@@ -47,6 +47,7 @@ import { drawnWrite, titledWrite } from "./events.js";
 import type { Expression } from "./expressions.js";
 import { LEGACY_ITEMS, type LegacyItem } from "./legacy.js";
 import { cardsSchema } from "./migrations.js";
+import { MomentStore } from "./moments.js";
 import { PictureStore } from "./picture-store.js";
 import {
   type CardsCardRow,
@@ -174,7 +175,7 @@ export interface IssueInput {
 /** The serial a paid card asked for under a key is charged under, kept until the card is written. */
 export interface PendingCard {
   person: PersonId;
-  /** What it is for (`picture:<request key>`; `daily:…` of the older cards). */
+  /** What it is for (`picture:<request key>`, `moment:<id>`; `daily:…` of the older cards). */
   key: string;
   serial: string;
   created_at: Timestamp;
@@ -199,6 +200,8 @@ export const issueKey = {
   keepsake: "keepsake",
   /** A picture card drawn with a request's key: what its coins are kept under until it is written. */
   picture: (key: string) => `picture:${key}`,
+  /** The same for the moment `id` she offered. */
+  moment: (id: string) => `moment:${id}`,
 } as const;
 
 /** The lowest bond of the tier a milestone card's `issue_key` names; `null` for any other key. */
@@ -304,11 +307,13 @@ export class CardStore {
   readonly #db: Db;
   readonly #events: EventStore;
   readonly pictures: PictureStore;
+  readonly moments: MomentStore;
 
   constructor(db: Db, events: EventStore) {
     this.#db = db;
     this.#events = events;
     this.pictures = new PictureStore(db, events);
+    this.moments = new MomentStore(db, events, this.pictures);
   }
 
   /** The whole catalogue, by slot then id. */
@@ -1055,6 +1060,17 @@ const cardsData: readonly CategoryData[] = [
         place: "json",
         created_at: "ts",
         draw_key: "text",
+      }),
+      tablePart("cards_moment", "cards_moment", "node", "offered_at", "offered_at", {
+        id: "text",
+        person_id: "text",
+        place: "json",
+        idea: "json",
+        price: "num",
+        state: "text",
+        copy_serial: "text",
+        offered_at: "ts",
+        expires_at: "ts",
       }),
       tablePart("cards_luck", "cards_luck", "node", null, "person_id", {
         person_id: "text",

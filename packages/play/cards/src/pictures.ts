@@ -9,8 +9,10 @@
 // between is settled later (`settlePending`). A five-star copy is written at once without its
 // picture: she thinks of one for its person (`PictureArtistKey`), the drawing service draws it
 // (`drawNext`), and a failure is tried again later, for as long as it takes.
+//
+// A moment she offers to draw in a chat (`moments.ts`) is paid for the same way and drawn before
+// any five-star picture; after `MOMENT_TRIES` failures its coins go back instead.
 
-import { randomInt } from "node:crypto";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
@@ -23,12 +25,14 @@ import {
 } from "@miyoria/types";
 import { type CardsConfig, starRules } from "./config.js";
 import type { Random } from "./draw.js";
-import type { DrawJob } from "./draw-client.js";
-import type { PictureArtist } from "./picture-artist.js";
+import { type Moment, type MomentRefusal, rolled } from "./moments.js";
+import { OwnDrawings } from "./own-drawings.js";
+import { type Draw, paint, retryWait } from "./paint.js";
+import type { PictureArtist, PictureIdea } from "./picture-artist.js";
 import { drawsLeft, NO_LUCK, type StarOdds, starChances, starOdds } from "./picture-draw.js";
 import type { InboxProblem, PictureFiles, PictureImage } from "./picture-files.js";
-import { PICTURE_NEGATIVE, PICTURE_SIZE, picturePrompt } from "./picture-prompt.js";
 import {
+  type DrawingCopy,
   EXCHANGE_COPIES,
   type Picture,
   type PictureCopy,
@@ -44,9 +48,10 @@ import { CARD_REASONS, type CardPayer, type CardWallet } from "./wallet.js";
 
 const log = getLogger("cards");
 
-/** The first wait after a failed drawing; it doubles up to `RETRY_MAX_MS`. */
-export const RETRY_MIN_MS = 5 * 60_000;
-export const RETRY_MAX_MS = 6 * 3_600_000;
+/** Failed tries to draw a moment after which its coins go back. */
+export const MOMENT_TRIES = 6;
+
+const DAY_MS = 86_400_000;
 
 /** How old a kept serial must be before it is settled: a try still going is not raced. */
 export const SETTLE_GRACE_MS = 2 * 60_000;
@@ -59,12 +64,25 @@ const TEXTS = {
   too_few: `要有 ${EXCHANGE_COPIES + 1} 張一樣的才能換,會留一張給你`,
   owned: "這張你已經有了",
   not_offered: "這張不能換",
+  gone: "這張已經不在了",
+  expired: "來不及了,那一刻過去了",
+  refunded: "這張沒畫成,錢已經退給你了",
 } as const;
 
 /** A sentence for the person goes with every refusal. */
 export type DrawRefusal = {
   ok: false;
-  reason: "closed" | "daily_cap" | "insufficient" | "capped" | "refused" | "no_wallet";
+  reason:
+    | "closed"
+    | "daily_cap"
+    | "insufficient"
+    | "capped"
+    | "refused"
+    | "no_wallet"
+    // Of a moment: not theirs or not there, over, or already given back.
+    | "gone"
+    | "expired"
+    | "refunded";
   message: string;
 };
 export type DrawResult =
@@ -96,7 +114,7 @@ export interface PictureCollection {
   to5: number;
   /** Newest first. */
   pictures: OwnedPicture[];
-  /** Five-star copies she is still drawing, newest first. */
+  /** Copies she is still drawing (five stars, or a moment), newest first. */
   drawing: PictureCopy[];
   /** Every approved picture of the pool, theirs or not, by stars and number. */
   slots: { picture: Picture; owned: boolean }[];
@@ -131,13 +149,12 @@ export interface PictureServiceOptions {
   wallet: () => CardWallet | null;
   /** An account of `person` a refund can be paid back through; `null`: none now. */
   account: (person: PersonId) => Promise<AccountRef | null>;
-  /** Who thinks of a five-star picture, looked up at each use; `null`: nobody now. */
+  /** Who thinks of a picture, looked up at each use; `null`: nobody now. */
   artist: () => PictureArtist | null;
-  /** Draws a picture (`DrawClient.draw`). */
-  draw: (job: DrawJob, signal: AbortSignal) => Promise<Uint8Array>;
+  draw: Draw;
   /** The coins' name. */
   currency?: string;
-  /** Told of every copy drawn, and of a five-star one once it has its picture. */
+  /** Told of every card drawn, and of a five-star one or a moment once it has its picture. */
   onDrawn?: (copy: PictureCopy) => void;
   onReady?: (copy: PictureCopy) => void;
   random?: Random;
@@ -150,6 +167,7 @@ export class PictureService {
   readonly #random: Random;
   readonly #serial: () => string;
   readonly #turns = new Turns();
+  readonly #own: OwnDrawings;
   #importing: Promise<unknown> = Promise.resolve();
 
   constructor(cards: CardStore, options: PictureServiceOptions) {
@@ -157,6 +175,7 @@ export class PictureService {
     this.#o = options;
     this.#random = options.random ?? Math.random;
     this.#serial = options.newSerial ?? newSerial;
+    this.#own = new OwnDrawings(cards.pictures, options);
     cards.pictures.onRemoved = (files) => {
       for (const file of files) {
         options.files.remove(file).catch((error: unknown) => {
@@ -274,28 +293,9 @@ export class PictureService {
     if (again !== null) return { ok: true, copy: again, charged: 0, balance: null };
     if (this.left(person) === 0) return this.#refused("daily_cap");
     if (!this.#pictures.pool("approved").some((p) => p.stars === 3)) return this.#refused("closed");
-    // Kept before the charge: a retry after a restart is the same order and the same charge.
-    const kept = issueKey.picture(key);
-    const serial = this.#cards.reserve(person, kept, this.#serial(), clock.now());
-    const unkeep = () => this.#cards.unreserve(person, kept, serial);
-    const wallet = this.#o.wallet();
-    let balance: number | null = null;
-    if (price > 0) {
-      if (wallet === null) {
-        unkeep();
-        return this.#refused("no_wallet");
-      }
-      const charge = await wallet.spend(payer, price, CARD_REASONS.picture, serial);
-      if (!charge.ok) {
-        unkeep();
-        if (charge.reason === "insufficient") return this.#refused("insufficient");
-        return this.#refused(charge.reason, charge.message);
-      }
-      balance = charge.balance;
-    }
-    let copy: PictureCopy;
-    try {
-      copy = this.#pictures.draw({
+    const order = { kept: issueKey.picture(key), price, reason: CARD_REASONS.picture };
+    const drawn = await this.#paid(payer, order, (serial) =>
+      this.#pictures.draw({
         person,
         key,
         serial,
@@ -305,15 +305,48 @@ export class PictureService {
         random: this.#random,
         now: clock.now(),
         cap: { max: config.draw_daily_cap, since: this.#today() },
-      });
+      }),
+    );
+    if (drawn.ok) this.#tell(this.#o.onDrawn, drawn.copy);
+    return drawn;
+  }
+
+  /**
+   * Charges `payer` for a copy and has `write` write it, in the person's turn: the coins go back
+   * when it cannot. The serial is kept under `kept` before the charge, so a retry after a restart
+   * is the same order and the same charge.
+   */
+  async #paid(
+    payer: CardPayer,
+    { kept, price, reason }: { kept: string; price: number; reason: string },
+    write: (serial: string) => PictureCopy,
+  ): Promise<DrawResult> {
+    const { person } = payer;
+    const serial = this.#cards.reserve(person, kept, this.#serial(), this.#o.clock.now());
+    const unkeep = () => this.#cards.unreserve(person, kept, serial);
+    const wallet = this.#o.wallet();
+    let balance: number | null = null;
+    if (price > 0) {
+      if (wallet === null) {
+        unkeep();
+        return this.#refused("no_wallet");
+      }
+      const charge = await wallet.spend(payer, price, reason, serial);
+      if (!charge.ok) {
+        unkeep();
+        if (charge.reason === "insufficient") return this.#refused("insufficient");
+        return this.#refused(charge.reason, charge.message);
+      }
+      balance = charge.balance;
+    }
+    try {
+      return { ok: true, copy: write(serial), charged: price, balance };
     } catch (error) {
       if (price > 0 && wallet !== null) await this.#giveBack(payer, wallet, serial, unkeep);
       else unkeep();
       if (error instanceof PictureDrawError) return this.#refused(error.reason);
       throw error;
     }
-    this.#tell(this.#o.onDrawn, copy);
-    return { ok: true, copy, charged: price, balance };
   }
 
   #refused(reason: DrawRefusal["reason"], message?: string): DrawRefusal {
@@ -416,6 +449,80 @@ export class PictureService {
     });
   }
 
+  // ---- moments of a chat ----------------------------------------------------------------------
+
+  /** Whether she may offer `person` to draw a moment now; the same all day, but for the limits. */
+  mayOffer(person: PersonId): boolean {
+    return this.#momentRefusal(person) === null;
+  }
+
+  #momentRefusal(person: PersonId): MomentRefusal | null {
+    const { config, clock } = this.#o;
+    const now = clock.now();
+    if (config.moment_per_day === 0) return "off";
+    if (rolled(`moment:${person}:${this.#today()}`) >= config.moment_chance) return "not_today";
+    const last = this.#cards.moments.latest(person, now);
+    if (last !== null) {
+      const next = Date.parse(last.offered_at) + config.moment_person_days * DAY_MS;
+      if (last.state === "offered" || next > now) return "recent";
+    }
+    return this.#cards.moments.offeredSince(this.#today()) >= config.moment_per_day
+      ? "day_full"
+      : null;
+  }
+
+  /** Offers `person` to draw `idea`, a moment in `place`, for `moment_minutes`. */
+  offerMoment(asked: {
+    person: PersonId;
+    place: ContextKey;
+    idea: PictureIdea;
+  }): { ok: true; moment: Moment } | { ok: false; reason: MomentRefusal } {
+    const { config, clock } = this.#o;
+    const reason = this.#momentRefusal(asked.person);
+    if (reason !== null) return { ok: false, reason };
+    const now = clock.now();
+    const moment = this.#cards.moments.offer({
+      ...asked,
+      id: newId(),
+      price: config.moment_price,
+      now,
+      until: now + config.moment_minutes * 60_000,
+    });
+    return { ok: true, moment };
+  }
+
+  /** Moment `id` if it was offered to `person`. */
+  moment(person: PersonId, id: string): Moment | null {
+    const moment = this.#cards.moments.get(id, this.#o.clock.now());
+    return moment?.person === person ? moment : null;
+  }
+
+  /** The newest moment offered to `person`, whatever became of it. */
+  latestMoment(person: PersonId): Moment | null {
+    return this.#cards.moments.latest(person, this.#o.clock.now());
+  }
+
+  /**
+   * `payer` takes the moment she offered them: it is paid for and she draws it next. Asked again,
+   * the answer is the same copy and nothing more is charged.
+   */
+  buyMoment(payer: CardPayer, id: string): Promise<DrawResult> {
+    return this.#turns.run(payer.person, async (): Promise<DrawResult> => {
+      const moment = this.moment(payer.person, id);
+      if (moment === null) return this.#refused("gone");
+      const { state, copy, price } = moment;
+      if (copy !== null) return { ok: true, copy, charged: 0, balance: null };
+      if (state !== "offered") return this.#refused(state === "expired" ? "expired" : "refunded");
+      const order = { kept: issueKey.moment(id), price, reason: CARD_REASONS.moment };
+      return this.#paid(payer, order, (serial) => {
+        const bought = this.#cards.moments.buy(id, serial, this.#o.clock.now());
+        // Its person was forgotten while it was paid.
+        if (bought === null) throw new PictureDrawError("gone");
+        return bought;
+      });
+    });
+  }
+
   // ---- the pictures ---------------------------------------------------------------------------
 
   /** The pictures of the pool, for the owner. */
@@ -480,17 +587,22 @@ export class PictureService {
     return this.#o.files.sweepOwn(this.#pictures.ownFiles());
   }
 
-  // ---- five stars -----------------------------------------------------------------------------
+  // ---- pictures drawn now -----------------------------------------------------------------------------
 
   /**
-   * Has the oldest waiting five-star picture thought of and drawn. Whether there was one to try;
-   * a failure waits longer each time. One at a time: the module's loop calls it.
+   * Has the next waiting picture thought of and drawn, a moment before a five-star one. Whether
+   * there was one to try; a failure waits longer each time, and a moment that failed too often is
+   * given back. One at a time: the module's loop calls it.
    */
   async drawNext(signal: AbortSignal): Promise<boolean> {
     const { clock, files } = this.#o;
     const copy = this.#pictures.nextDrawing(clock.now());
     if (copy === null) return false;
-    const { serial, person } = copy;
+    const { serial, person, stars, attempts } = copy;
+    if (stars === 0 && attempts >= MOMENT_TRIES) {
+      await this.#turns.run(person, () => this.#giveMomentBack(copy));
+      return true;
+    }
     let { idea } = copy;
     try {
       if (idea === null) {
@@ -500,22 +612,13 @@ export class PictureService {
         // Kept, so that a drawing that fails does not ask her again.
         if (!this.#pictures.setIdea(serial, idea)) return true;
       }
-      const { prompt, lora } = picturePrompt(idea.form);
-      const seed = randomInt(2 ** 32);
-      const image = await this.#o.draw(
-        { prompt, negative: PICTURE_NEGATIVE, size: PICTURE_SIZE, seed, lora },
-        signal,
-      );
+      const { image, form } = await paint(this.#o.draw, idea.form, signal);
       const id = newId();
-      const file = await files.writeOwn(id, image);
+      const file = await files.save(id, image, true);
       let done: PictureCopy | null = null;
       try {
-        const { title, kind, form } = idea;
-        done = this.#pictures.fill(
-          serial,
-          { id, file, title, kind, form: { ...form, seed } },
-          clock.now(),
-        );
+        const { title, kind } = idea;
+        done = this.#pictures.fill(serial, { id, file, title, kind, form }, clock.now());
       } finally {
         // Its person was forgotten meanwhile, or it could not be written.
         if (done === null) await files.remove(file);
@@ -523,14 +626,40 @@ export class PictureService {
       if (done !== null) this.#tell(this.#o.onReady, done);
     } catch (error) {
       if (signal.aborted) return false;
-      const wait = Math.min(RETRY_MIN_MS * 2 ** Math.min(copy.attempts, 20), RETRY_MAX_MS);
+      const last = stars === 0 && attempts + 1 >= MOMENT_TRIES;
+      const wait = last ? 0 : retryWait(attempts);
       this.#pictures.drawingFailed(serial, errorMessage(error), clock.now() + wait);
       log.warn(
         { serial, err: errorMessage(error), retry_mins: wait / 60_000 },
-        "cards: a five-star picture could not be drawn; it is tried again",
+        last
+          ? "cards: a moment could not be drawn; its coins go back"
+          : "cards: a picture could not be drawn; it is tried again",
       );
     }
     return true;
+  }
+
+  /** Gives the coins of a moment back; when that cannot be done now, it is tried again later. */
+  async #giveMomentBack({ serial, person, price, attempts }: DrawingCopy): Promise<void> {
+    try {
+      if (price > 0) {
+        const wallet = this.#o.wallet();
+        const account = wallet === null ? null : await this.#o.account(person);
+        if (wallet === null || account === null) throw new Error("the wallet is not there now");
+        await wallet.refund({ person, account }, serial, CARD_REASONS.refund);
+      }
+      this.#cards.moments.refunded(serial);
+      log.info({ person, serial }, "cards: a moment was given back");
+    } catch (error) {
+      const next = this.#o.clock.now() + retryWait(attempts - MOMENT_TRIES);
+      this.#pictures.drawingFailed(serial, errorMessage(error), next);
+      log.warn({ person, serial, err: errorMessage(error) }, "cards: cannot give a moment back");
+    }
+  }
+
+  /** Draws a picture of her own day for the pool when it is time (`OwnDrawings`). */
+  drawOwn(signal: AbortSignal): Promise<boolean> {
+    return this.#own.next(signal);
   }
 }
 

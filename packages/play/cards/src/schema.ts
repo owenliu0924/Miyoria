@@ -273,7 +273,8 @@ export const cardsMilestone = sqliteTable(
 
 /**
  * A picture of her that cards show: three and four stars are the pool everyone draws from once the
- * owner approved them, five stars belong to one person (`person_id`).
+ * owner approved them; five stars, and none for a moment of a chat, belong to one person
+ * (`person_id`).
  */
 export const cardsPicture = sqliteTable(
   "cards_picture",
@@ -302,7 +303,7 @@ export const cardsPicture = sqliteTable(
     uniqueIndex("cards_picture_number_idx").on(t.stars, t.number),
     index("cards_picture_state_idx").on(t.state, t.stars),
     index("cards_picture_person_idx").on(t.person_id),
-    check("cards_picture_stars_check", sql`${t.stars} BETWEEN 3 AND 5`),
+    check("cards_picture_stars_check", sql`${t.stars} IN (0, 3, 4, 5)`),
     check("cards_picture_kind_check", sql`${t.kind} IN ('daily', 'trip', 'moment', 'own')`),
     check("cards_picture_state_check", sql`${t.state} IN ('review', 'approved', 'retired')`),
     check(
@@ -312,7 +313,10 @@ export const cardsPicture = sqliteTable(
   ],
 );
 
-/** One copy of a picture somebody has. A five-star copy is theirs before its picture is drawn. */
+/**
+ * One copy of a picture somebody has. A five-star copy, and one of a moment (0 stars), is theirs
+ * before its picture is drawn.
+ */
 export const cardsCopy = sqliteTable(
   "cards_copy",
   {
@@ -361,6 +365,33 @@ export const cardsLuck = sqliteTable(
   (t) => [check("cards_luck_check", sql`${t.since4} >= 0 AND ${t.since5} >= 0`)],
 );
 
+/**
+ * A moment of a chat she offered to draw for one person (`moments.ts`): `offered` until it is paid
+ * for or `expires_at` comes, `refunded` when it could not be drawn.
+ */
+export const cardsMoment = sqliteTable(
+  "cards_moment",
+  {
+    id: text().primaryKey(),
+    person_id: text().notNull(),
+    place: text({ mode: "json" }).$type<ContextKey>().notNull(),
+    idea: text({ mode: "json" }).$type<PictureIdea>().notNull(),
+    price: integer().notNull(),
+    state: text().$type<"offered" | "bought" | "refunded">().notNull(),
+    /** The copy (`cards_copy`) once it is bought. */
+    copy_serial: text(),
+    offered_at: micros().notNull(),
+    expires_at: micros().notNull(),
+  },
+  (t) => [
+    index("cards_moment_person_idx").on(t.person_id, t.offered_at),
+    index("cards_moment_offered_idx").on(t.offered_at),
+    check("cards_moment_state_check", sql`${t.state} IN ('offered', 'bought', 'refunded')`),
+    check("cards_moment_price_check", sql`${t.price} >= 0`),
+  ],
+);
+
+export type CardsMomentRow = typeof cardsMoment.$inferSelect;
 export type CardsPictureRow = typeof cardsPicture.$inferSelect;
 export type CardsCopyRow = typeof cardsCopy.$inferSelect;
 export type CardsCardRow = typeof cardsCard.$inferSelect;

@@ -141,6 +141,7 @@ describe("module cards", () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(cards?.view(mei).drawing).toHaveLength(1);
     sup.services.provide("api", PictureArtistKey, {
+      thinkOfDay: async () => null,
       think: async () => ({
         title: "只給你看",
         kind: "own",

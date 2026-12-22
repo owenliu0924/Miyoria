@@ -282,6 +282,20 @@ CREATE TABLE \`cards_luck\` (
 	CONSTRAINT "cards_luck_check" CHECK("since4" >= 0 AND "since5" >= 0)
 ) STRICT;
 
+CREATE TABLE \`cards_moment\` (
+	\`id\` text PRIMARY KEY,
+	\`person_id\` text NOT NULL,
+	\`place\` text NOT NULL,
+	\`idea\` text NOT NULL,
+	\`price\` integer NOT NULL,
+	\`state\` text NOT NULL,
+	\`copy_serial\` text,
+	\`offered_at\` integer NOT NULL,
+	\`expires_at\` integer NOT NULL,
+	CONSTRAINT "cards_moment_state_check" CHECK("state" IN ('offered', 'bought', 'refunded')),
+	CONSTRAINT "cards_moment_price_check" CHECK("price" >= 0)
+) STRICT;
+
 CREATE TABLE \`cards_picture\` (
 	\`id\` text PRIMARY KEY,
 	\`stars\` integer NOT NULL,
@@ -296,7 +310,7 @@ CREATE TABLE \`cards_picture\` (
 	\`state\` text NOT NULL,
 	\`form\` text DEFAULT '{}' NOT NULL,
 	\`created_at\` integer NOT NULL,
-	CONSTRAINT "cards_picture_stars_check" CHECK("stars" BETWEEN 3 AND 5),
+	CONSTRAINT "cards_picture_stars_check" CHECK("stars" IN (0, 3, 4, 5)),
 	CONSTRAINT "cards_picture_kind_check" CHECK("kind" IN ('daily', 'trip', 'moment', 'own')),
 	CONSTRAINT "cards_picture_state_check" CHECK("state" IN ('review', 'approved', 'retired')),
 	CONSTRAINT "cards_picture_face_check" CHECK("face_x" BETWEEN 0 AND 1 AND "face_y" BETWEEN 0 AND 1)
@@ -309,6 +323,10 @@ CREATE INDEX \`cards_copy_state_idx\` ON \`cards_copy\` (\`state\`,\`created_at\
 CREATE INDEX \`cards_copy_picture_idx\` ON \`cards_copy\` (\`picture_id\`);
 
 CREATE UNIQUE INDEX \`cards_copy_key_idx\` ON \`cards_copy\` (\`person_id\`,\`draw_key\`);
+
+CREATE INDEX \`cards_moment_person_idx\` ON \`cards_moment\` (\`person_id\`,\`offered_at\`);
+
+CREATE INDEX \`cards_moment_offered_idx\` ON \`cards_moment\` (\`offered_at\`);
 
 CREATE UNIQUE INDEX \`cards_picture_number_idx\` ON \`cards_picture\` (\`stars\`,\`number\`);
 

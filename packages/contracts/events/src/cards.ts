@@ -4,7 +4,9 @@
 // `cards.titled`. Her inbox hears of the ones worth a word (a rare card, the pity, a wish, a title).
 //
 // A picture card drawn is one `cards.picture_drawn`, and one `cards.picture_ready` more when it has
-// five stars and its picture, drawn afterwards, is done.
+// five stars and its picture, drawn afterwards, is done. A moment she offers to draw in a chat is one
+// `cards.moment_offered`, and one `cards.moment_bought` when its person pays for it; its picture is
+// done with the same `cards.picture_ready`.
 //
 // About one person, so scoped to her DM with them (`dm`): a card is for the person it was given
 // to and never shown in a room. Kept a year (`long`) like the heart's evidence; the cards
@@ -90,11 +92,42 @@ export const CardPictureDrawnSchema = z
   .meta({ id: "EventsCardPictureDrawn" });
 export type CardPictureDrawnData = z.output<typeof CardPictureDrawnSchema>;
 
-/** A `cards.picture_ready` payload: a five-star copy got its picture. */
+/** A `cards.picture_ready` payload: a copy drawn for one person got its picture. */
 export const CardPictureReadySchema = z
-  .object({ serial: z.string(), person: z.string(), picture: z.string() })
+  .object({
+    serial: z.string(),
+    person: z.string(),
+    picture: z.string(),
+    /** The moment it is of; `null`: a five-star card. */
+    moment: z.string().nullable(),
+  })
   .meta({ id: "EventsCardPictureReady" });
 export type CardPictureReadyData = z.output<typeof CardPictureReadySchema>;
+
+/** A `cards.moment_offered` payload: she offered to draw this moment for them. */
+export const CardMomentOfferedSchema = z
+  .object({
+    moment: z.string(),
+    person: z.string(),
+    /** Fish coins it costs. */
+    price: z.number().int().nonnegative(),
+    /** When the offer ends (ISO 8601 UTC). */
+    expires_at: z.string(),
+  })
+  .meta({ id: "EventsCardMomentOffered" });
+export type CardMomentOfferedData = z.output<typeof CardMomentOfferedSchema>;
+
+/** A `cards.moment_bought` payload: its person paid, and she is drawing it. */
+export const CardMomentBoughtSchema = z
+  .object({
+    moment: z.string(),
+    person: z.string(),
+    /** The copy that gets the picture. */
+    serial: z.string(),
+    price: z.number().int().nonnegative(),
+  })
+  .meta({ id: "EventsCardMomentBought" });
+export type CardMomentBoughtData = z.output<typeof CardMomentBoughtSchema>;
 
 /** One picture card drawn. */
 export const CardPictureDrawn = defineEvent({
@@ -105,7 +138,7 @@ export const CardPictureDrawn = defineEvent({
   tier: "long",
 });
 
-/** A five-star copy got its picture. */
+/** A copy drawn for one person got its picture. */
 export const CardPictureReady = defineEvent({
   type: "cards.picture_ready",
   v: 1,
@@ -114,5 +147,30 @@ export const CardPictureReady = defineEvent({
   tier: "long",
 });
 
+/** A moment she offered to draw. */
+export const CardMomentOffered = defineEvent({
+  type: "cards.moment_offered",
+  v: 1,
+  data: CardMomentOfferedSchema,
+  scope: "dm",
+  tier: "long",
+});
+
+/** A moment its person paid for. */
+export const CardMomentBought = defineEvent({
+  type: "cards.moment_bought",
+  v: 1,
+  data: CardMomentBoughtSchema,
+  scope: "dm",
+  tier: "long",
+});
+
 /** The cards' log types. */
-export const CARDS_EVENTS = [CardDrawn, CardTitled, CardPictureDrawn, CardPictureReady] as const;
+export const CARDS_EVENTS = [
+  CardDrawn,
+  CardTitled,
+  CardPictureDrawn,
+  CardPictureReady,
+  CardMomentOffered,
+  CardMomentBought,
+] as const;

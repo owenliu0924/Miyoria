@@ -27,6 +27,7 @@ export const BOARD_REASONS: readonly string[] = [
     "gift",
     "frame",
     CARD_REASONS.picture,
+    CARD_REASONS.moment,
     CARD_REASONS.daily,
     "card_foil",
     ...PAID_ITEMS,

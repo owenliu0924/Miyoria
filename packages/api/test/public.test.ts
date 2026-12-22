@@ -763,6 +763,7 @@ describe("the route table", () => {
       "GET /api/member/me",
       "GET /api/member/pictures",
       "GET /api/member/pictures/:id/image",
+      "GET /api/member/pictures/moments/:id",
       "GET /api/member/quests",
       "GET /api/member/session",
       "GET /api/member/spaces",
@@ -786,6 +787,7 @@ describe("the route table", () => {
       "POST /api/member/market/lottery",
       "POST /api/member/pictures/draw",
       "POST /api/member/pictures/exchange",
+      "POST /api/member/pictures/moments/:id/buy",
       "POST /api/member/screen",
       "POST /api/member/songs",
       "POST /api/member/transfer",
@@ -805,6 +807,7 @@ describe("the route table", () => {
           .replace(":series", "")
           .replace(/^\/api\/member\/gifts\/:id\/(confirm|cancel|picture)$/, "")
           .replace("/api/member/pictures/:id/image", "")
+          .replace(/^\/api\/member\/pictures\/moments\/:id(\/buy)?$/, "")
           .replace(/^\/api\/member\/files\/:id(\/(keep|visibility|download))?$/, "")
           .includes(":"),
     );
@@ -2521,6 +2524,58 @@ describe("the picture cards", () => {
     await expect
       .poll(async () => (await readdir(join(r.picturesDir, "own"))).length, { timeout: 2000 })
       .toBe(0);
+  });
+
+  it("of a moment she offered are bought and seen by the one it is for", async () => {
+    const r = await rig();
+    const person = r.people.get(ALICE) as PersonId;
+    const now = Date.now();
+    r.cardStore.moments.offer({
+      id: "m1",
+      person,
+      place: { platform: "discord", scope: "1", channel: "2", kind: "channel" },
+      idea: { title: "SECRET-title", kind: "own", form: {} as never },
+      price: 60,
+      now,
+      until: now + 600_000,
+    });
+    const [alice, bob] = [await r.login("alice"), await r.login("bob")];
+    const path = "/api/member/pictures/moments/m1";
+    const view = await r.get(path, alice);
+    expect(view.body).toEqual({
+      id: "m1",
+      state: "offered",
+      price: 60,
+      seconds_left: expect.any(Number),
+      serial: null,
+      picture: null,
+    });
+    r.fund(BOB, 100);
+    expect((await r.get(path, bob)).status).toBe(404);
+    expect((await r.post(`${path}/buy`, bob, {})).status).toBe(404);
+    expect((await r.post(`${path}/buy`, alice, {}, false)).status).toBe(403);
+    expect((await r.post(`${path}/buy`, alice, {})).status).toBe(402);
+    r.fund(ALICE, 100);
+    const bought = await r.post(`${path}/buy`, alice, {});
+    expect(bought.body).toMatchObject({ stars: 0, picture: null, charged: 60, balance: 40 });
+    const { serial } = bought.body as { serial: string };
+    expect((await r.post(`${path}/buy`, alice, {})).body).toMatchObject({ serial, charged: 0 });
+    const page = await r.get("/api/member/pictures", alice);
+    expect(page.body).toMatchObject({ left: 5, drawing: [{ serial, stars: 0 }] });
+    // What it shows is said once it is drawn.
+    expect(page.text + (await r.get(path, alice)).text).not.toContain("SECRET");
+    await add(r, "mine", 5, { kind: "own", person });
+    r.tables
+      .plugin(probe)
+      .db.run("UPDATE cards_copy SET state = 'ready', picture_id = 'mine' WHERE serial = $s", {
+        s: serial,
+      });
+    expect((await r.get(path, alice)).body).toMatchObject({
+      state: "bought",
+      seconds_left: 0,
+      serial,
+      picture: { title: "SECRET-mine" },
+    });
   });
 
   it("are the owner's to bring in, look at and approve", async () => {

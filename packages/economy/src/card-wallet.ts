@@ -11,7 +11,7 @@ import { type EconomyService, type Member, STRANGER } from "./economy.js";
 import { EconomyError } from "./types.js";
 
 /** What a card may have been charged as. */
-const CHARGED = [CARD_REASONS.picture, CARD_REASONS.daily, "card_foil"];
+const CHARGED = [CARD_REASONS.picture, CARD_REASONS.moment, CARD_REASONS.daily, "card_foil"];
 /** A charge of this key was given back: a retry is a new try, not this one. */
 const GIVEN_BACK = "這筆已經退回了,請再試一次";
 

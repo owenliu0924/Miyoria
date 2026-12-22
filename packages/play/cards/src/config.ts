@@ -84,8 +84,82 @@ export const CardsConfigSchema = z
      * `.json` of the same name is brought in for the owner to look at.
      */
     pictures_dir: z.string().min(1).default("data/cards/pictures"),
-    /** The drawing service (`services/draw`) that draws the five-star pictures. */
+    /** The drawing service (`services/draw`). */
     draw_url: z.url().default("http://127.0.0.1:8786"),
+    /** Pictures of her own day she draws for the pool, per local day; 0: none. */
+    own_drawings_per_day: z
+      .number()
+      .int()
+      .min(0)
+      .max(10)
+      .default(1)
+      .meta(
+        setting({
+          kind: "number",
+          label: "她自己每天畫幾張",
+          help: "畫她這兩天的事,放進大家抽的圖裡;0 = 不畫",
+          group: "own",
+        }),
+      ),
+    /** Whether the owner looks at those before anyone can draw them. */
+    own_drawings_review: z
+      .boolean()
+      .default(true)
+      .meta(
+        setting({
+          kind: "switch",
+          label: "她畫的要先看過",
+          help: "關掉的話,她畫好就直接抽得到",
+          group: "own",
+        }),
+      ),
+    /** What a moment she offers to draw in a chat costs. */
+    moment_price: z
+      .number()
+      .int()
+      .nonnegative()
+      .default(60)
+      .meta(setting({ kind: "coins", label: "這一刻的價格", group: "moment" })),
+    /** Minutes an offer stands. */
+    moment_minutes: z
+      .number()
+      .positive()
+      .default(10)
+      .meta(setting({ kind: "number", label: "幾分鐘內要決定", group: "moment" })),
+    /** Days between two offers to one person. */
+    moment_person_days: z
+      .number()
+      .nonnegative()
+      .default(7)
+      .meta(setting({ kind: "number", label: "同一個人隔幾天", group: "moment" })),
+    /** Offers a local day, to everyone together; 0: she offers none. */
+    moment_per_day: z
+      .number()
+      .int()
+      .nonnegative()
+      .default(2)
+      .meta(
+        setting({
+          kind: "number",
+          label: "一天最多幾次",
+          help: "所有人加起來;0 = 她不會提",
+          group: "moment",
+        }),
+      ),
+    /** The chance that a person can be offered one at all on a day. */
+    moment_chance: z
+      .number()
+      .min(0)
+      .max(1)
+      .default(0.3)
+      .meta(
+        setting({
+          kind: "number",
+          label: "一個人一天的機會",
+          help: "0 到 1,每人每天只擲一次",
+          group: "moment",
+        }),
+      ),
     /** The chance of each rarity of a relationship card, as weights. */
     rarity_weights: z
       .object({
@@ -119,7 +193,13 @@ export const CardsConfigSchema = z
     /** Longest wait for one picture. */
     portrait_timeout_secs: z.number().positive().max(600).default(30),
   })
-  .meta(settingGroups([{ id: "draw", label: "抽卡" }]));
+  .meta(
+    settingGroups([
+      { id: "draw", label: "抽卡" },
+      { id: "own", label: "她自己畫的圖" },
+      { id: "moment", label: "畫下這一刻" },
+    ]),
+  );
 
 export type CardsConfig = z.output<typeof CardsConfigSchema>;
 

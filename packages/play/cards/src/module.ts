@@ -12,7 +12,8 @@
 // only while there is a model and the day's budget is untouched). A draw that was charged and never
 // written, and that nobody retried, gets its coins back from a pass over the kept serials at start
 // and every few minutes (`settlePending`). New pictures in the inbox are brought in at start, and a
-// loop has the five-star pictures drawn one after another.
+// loop has the pictures drawn one after another: the moments people paid for, the five-star ones,
+// and when nobody waits, one of her own day for the pool.
 //
 // The routes and the commands are the api's (`KeepsakesKey`, the `cards` route group). Config
 // changes reach it the way they reach every module: the supervisor restarts it.
@@ -106,9 +107,10 @@ async function sayReady(
   copy: PictureCopy,
   owner: { account: AccountRef } | undefined,
 ): Promise<void> {
-  const { place } = copy;
+  const { place, stars } = copy;
   const sink = ctx.services.get(ReplySinkKey);
-  if (place === null || !sink?.sendCard || sink.platform !== place.platform) return;
+  // A moment is shown where it was offered, by who offered it.
+  if (stars === 0 || place === null || !sink?.sendCard || sink.platform !== place.platform) return;
   const who = owner?.account;
   const name = who?.platform === "discord" && /^\d+$/.test(who.id) ? `<@${who.id}> ` : "";
   try {
@@ -134,15 +136,15 @@ export interface CardsModuleOptions {
   keepsakeFirstMs?: number;
   /** How often keepsake lines are looked for after that; default `KEEPSAKE_EVERY_MS`. */
   keepsakeEveryMs?: number;
-  /** Draws a five-star picture instead of the drawing service (tests). */
+  /** Draws a picture instead of the drawing service (tests). */
   draw?: PictureServiceOptions["draw"];
-  /** How often a waiting five-star picture is looked for; default `DRAW_EVERY_MS`. */
+  /** How often a picture to draw is looked for; default `DRAW_EVERY_MS`. */
   drawEveryMs?: number;
 }
 
 /** How often the serials kept for paid cards are looked at again while the module runs. */
 export const SETTLE_EVERY_MS = 5 * 60_000;
-/** How often a five-star copy waiting for its picture is looked for. */
+/** How often a picture to draw is looked for. */
 export const DRAW_EVERY_MS = 10_000;
 
 /**
@@ -266,11 +268,12 @@ export class CardsModule implements Module {
       } catch (error) {
         ctx.log.warn({ err: errorMessage(error) }, "cards: cannot look at the pictures' folder");
       }
-      // The five-star pictures, one after another; a stop ends the one being drawn, and the next
+      // The pictures to draw, one after another; a stop ends the one being drawn, and the next
       // start draws it again.
       while (!signal.aborted) {
         try {
           if (await pictures.drawNext(signal)) continue;
+          if (await pictures.drawOwn(signal)) continue;
         } catch (error) {
           ctx.log.warn({ err: errorMessage(error) }, "cards: cannot look for a picture to draw");
         }
@@ -352,8 +355,8 @@ export class CardsModule implements Module {
   }
 
   /**
-   * Today's draws (her local day, `utc_offset_minutes`), the coins they took and the five-star
-   * pictures still to be drawn; next, the day's reset at her midnight.
+   * Today's draws (her local day, `utc_offset_minutes`), the coins the pictures took and
+   * those still to be drawn; next, the day's reset at her midnight.
    */
   async card(): Promise<ModuleCard> {
     const running = this.#running;

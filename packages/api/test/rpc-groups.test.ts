@@ -93,6 +93,18 @@ const CASES: Case[] = [
   { name: "pictures.mine", method: "GET", path: "/api/member/pictures", audience: "member" },
   post("pictures.draw", "/api/member/pictures/draw", { key: "key-00001" }),
   post("pictures.exchange", "/api/member/pictures/exchange", { picture: "a", want: "b" }),
+  {
+    name: "pictures.moment",
+    method: "GET",
+    path: "/api/member/pictures/moments/m1",
+    audience: "member",
+  },
+  {
+    name: "pictures.buyMoment",
+    method: "POST",
+    path: "/api/member/pictures/moments/m1/buy",
+    audience: "member",
+  },
   { name: "pictures.odds", method: "GET", path: "/api/public/pictures/odds", audience: "public" },
 ];
 
@@ -341,11 +353,20 @@ const ANSWERS = {
     to5: 29,
     balance: null,
     pictures: [{ ...PICTURE, count: 1, last_at: "2026-12-22T03:00:00.000Z" }],
-    drawing: [{ serial: "MYR-AAAA-BBBB-CCCC", created_at: "2026-12-22T03:00:00.000Z" }],
+    drawing: [{ serial: "MYR-AAAA-BBBB-CCCC", stars: 0, created_at: "2026-12-22T03:00:00.000Z" }],
     slots: [{ id: "p2", stars: 3, kind: "trip", number: 2, owned: false }],
   } satisfies ApiOutputs["pictures"]["mine"],
   "pictures.draw": DRAWN,
   "pictures.exchange": DRAWN,
+  "pictures.moment": {
+    id: "m1",
+    state: "bought",
+    price: 60,
+    seconds_left: 0,
+    serial: "MYR-AAAA-BBBB-CCCC",
+    picture: { ...PICTURE, stars: 0, kind: "own" },
+  } satisfies ApiOutputs["pictures"]["moment"],
+  "pictures.buyMoment": { ...DRAWN, stars: 0, picture: null },
   "pictures.odds": {
     open: true,
     price: 15,
@@ -399,7 +420,7 @@ function pathOf(c: Case): string {
   if (c.name === "public.card") return "/api/public/card/:serial";
   if (c.name === "cards.one") return "/api/member/card/:serial";
   if (c.name === "cards.setTitle") return "/api/member/cards/titles/:series";
-  return c.path;
+  return c.path.replace("/moments/m1", "/moments/:id");
 }
 
 describe("the answers", () => {
@@ -441,6 +462,8 @@ describe("the answers", () => {
       mine: os.pictures.mine.handler(answer("pictures.mine")),
       draw: os.pictures.draw.handler(answer("pictures.draw")),
       exchange: os.pictures.exchange.handler(answer("pictures.exchange")),
+      moment: os.pictures.moment.handler(answer("pictures.moment")),
+      buyMoment: os.pictures.buyMoment.handler(answer("pictures.buyMoment")),
       odds: os.pictures.odds.handler(answer("pictures.odds")),
     },
     wallet: {

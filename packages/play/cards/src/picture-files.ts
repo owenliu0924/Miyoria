@@ -79,12 +79,12 @@ export class PictureFiles {
     }
   }
 
-  /** Writes a person's own picture `id`; its file. */
-  async writeOwn(id: string, bytes: Uint8Array): Promise<string> {
+  /** Writes picture `id`, one person's `own` or of the pool; its file. */
+  async save(id: string, bytes: Uint8Array, own = false): Promise<string> {
     const ext = EXTENSIONS[sniffImage(bytes) ?? ""];
     if (ext === undefined) throw new Error("what was drawn is not a picture");
-    await mkdir(join(this.dir, OWN), { recursive: true });
-    const file = `${OWN}/${id}${ext}`;
+    await mkdir(own ? join(this.dir, OWN) : this.dir, { recursive: true });
+    const file = own ? `${OWN}/${id}${ext}` : `${id}${ext}`;
     await writeFile(this.#path(file), bytes);
     return file;
   }

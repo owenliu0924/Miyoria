@@ -4,11 +4,13 @@
 // Picture cards:
 // - `pictures.ts`: `PictureService` (`PictureCardsKey`): the draw, the collection, exchanging spare
 //   copies, the pool the owner approves, the odds, and having a five-star picture drawn.
+// - `moments.ts`: the moments of a chat she offers to draw. `own-drawings.ts`: the pictures of her own
+//   day she draws for the pool. `paint.ts`: drawing one from its form.
 // - `picture-draw.ts`: the stars, the guarantees and the odds as pure functions.
 // - `picture-store.ts`, `picture-files.ts`: the pictures, copies and luck in the database, and the
 //   pictures' folder with its inbox.
 // - `picture-prompt.ts`, `draw-client.ts`, `picture-artist.ts`: the form a picture is drawn from,
-//   the drawing service, and the port she thinks of a five-star picture through
+//   the drawing service, and the port she thinks of a picture through
 //   (`PictureArtistKey`, the api's to provide).
 // - `wallet.ts`: the port through which a draw is paid (`CardWalletKey`, the economy's to provide).
 //
@@ -92,9 +94,11 @@ export {
   PictureCardsKey,
   SETTLE_EVERY_MS,
 } from "./module.js";
+export { type Moment, type MomentRefusal, MomentStore } from "./moments.js";
 export { cardNotes, pictureNote } from "./notes.js";
 export {
   type CardPictureKind,
+  type DayIdea,
   PICTURE_KINDS,
   type PictureArtist,
   PictureArtistKey,
@@ -130,6 +134,7 @@ export {
   type Picture,
   type PictureCopy,
   type PicturePatch,
+  type PictureStars,
   type PictureState,
   PictureStore,
 } from "./picture-store.js";
@@ -171,6 +176,7 @@ export {
   cardsLegacy,
   cardsLuck,
   cardsMilestone,
+  cardsMoment,
   cardsParts,
   cardsPicture,
   cardsPity,

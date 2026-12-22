@@ -6,7 +6,7 @@
 // an exception.
 
 import type { IssuedCard } from "@miyoria/contracts/api";
-import { CardsKey, PictureCardsKey, type PictureCopy } from "@miyoria/play/cards";
+import { CardsKey, PictureCardsKey, type PictureCopy, type Stars } from "@miyoria/play/cards";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
@@ -72,7 +72,7 @@ export class KeepsakeService implements Keepsakes {
     const given = await keepsakeFor(this.state, who, nameOf(who, account), null);
     const person = who.person?.id ?? null;
     const { open, price, per_day, left } = pictures.view(person);
-    const newest = person === null ? undefined : pictures.copies(person)[0];
+    const newest = person === null ? undefined : pictures.copies(person).find(isCard);
     return {
       open,
       price,
@@ -92,7 +92,7 @@ export class KeepsakeService implements Keepsakes {
       const member = await loadMemberOf(this.state, who.account);
       const drawn = await drawPicture(this.state, member, who.account, key, place);
       const { copy, charged, balance } = drawn;
-      return { ok: true, value: keepsakePicture(copy), charged, balance };
+      return { ok: true, value: keepsakePicture(copy as CardCopy), charged, balance };
     } catch (error) {
       return refused(error);
     }
@@ -190,8 +190,12 @@ function nameOf(who: MemberContext, account: AccountRef): string {
   return seen?.display_name ?? who.person?.display_name ?? "";
 }
 
+/** A copy with stars: a card, not a moment of a chat. */
+type CardCopy = PictureCopy & { stars: Stars };
+const isCard = (copy: PictureCopy): copy is CardCopy => copy.stars !== 0;
+
 /** A picture card as a chat reply shows it. */
-function keepsakePicture({ serial, stars, picture }: PictureCopy): KeepsakePicture {
+function keepsakePicture({ serial, stars, picture }: CardCopy): KeepsakePicture {
   if (picture === null) return { serial, stars, picture: null };
   const { title, number, happened_at } = picture;
   return { serial, stars, picture: { title, number, happened_at } };

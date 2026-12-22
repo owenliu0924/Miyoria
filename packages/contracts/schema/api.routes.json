@@ -2521,6 +2521,36 @@
           }
         }
       },
+      "moment": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {
+            "audience": "member",
+            "permission": null,
+            "limited": true
+          },
+          "route": {
+            "inputStructure": "detailed",
+            "method": "GET",
+            "path": "/api/member/pictures/moments/{id}"
+          }
+        }
+      },
+      "buyMoment": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {
+            "audience": "member",
+            "permission": null,
+            "limited": true
+          },
+          "route": {
+            "inputStructure": "detailed",
+            "method": "POST",
+            "path": "/api/member/pictures/moments/{id}/buy"
+          }
+        }
+      },
       "odds": {
         "~orpc": {
           "errorMap": {},

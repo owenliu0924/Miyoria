@@ -17,6 +17,8 @@ export const MEMBER_PICTURES_PATH = "/api/member/pictures";
 export const PICTURES_PATH = "/api/pictures";
 
 const Stars = z.union([z.literal(3), z.literal(4), z.literal(5)]);
+/** 0: a moment of a chat she drew for them, which has no stars. */
+const StarsOrNone = z.union([z.literal(0), Stars]);
 const PictureKind = z.enum(["daily", "trip", "moment", "own"]);
 const PictureStateEnum = z.enum(["review", "approved", "retired"]);
 const Unit = z.number().min(0).max(1);
@@ -26,8 +28,9 @@ const Day = z.iso.date();
 export const CardPictureSchema = z
   .object({
     id: z.string(),
-    /** 3: her days and trips; 4: something that happened in the group; 5: drawn for one person. */
-    stars: Stars,
+    /** 3: her days and trips; 4: something that happened in the group; 5: drawn for one person; 0: a
+     * moment of a chat, drawn for one person. */
+    stars: StarsOrNone,
     title: z.string(),
     kind: PictureKind,
     /** Its number among the pictures of its stars (for a five-star one, among all of those). */
@@ -69,8 +72,8 @@ export const MemberPicturesSchema = z
     balance: z.number().nullable(),
     /** Newest first. */
     pictures: z.array(OwnedPictureSchema),
-    /** Five-star cards she is still drawing, newest first. */
-    drawing: z.array(z.object({ serial: z.string(), created_at: z.string() })),
+    /** What she is still drawing for them (five stars, or a moment: 0), newest first. */
+    drawing: z.array(z.object({ serial: z.string(), stars: StarsOrNone, created_at: z.string() })),
     /** Every picture that can be drawn, by stars and number: no more than that it exists. */
     slots: z.array(
       z.object({
@@ -95,8 +98,8 @@ export type DrawPictureRequest = z.input<typeof DrawPictureRequestSchema>;
 export const DrawnPictureSchema = z
   .object({
     serial: z.string(),
-    stars: Stars,
-    /** Null: five stars, and she is drawing it now. */
+    stars: StarsOrNone,
+    /** Null: five stars or a moment, and she is drawing it now. */
     picture: CardPictureSchema.nullable(),
     /** Coins this request took (0 for a retry with the same key, and for an exchange). */
     charged: z.number().int(),
@@ -105,6 +108,24 @@ export const DrawnPictureSchema = z
   })
   .meta({ id: "ApiDrawnPicture" });
 export type DrawnPicture = z.output<typeof DrawnPictureSchema>;
+
+/** `GET /api/member/pictures/moments/{id}`: a moment she offered to draw for them. */
+export const PictureMomentSchema = z
+  .object({
+    id: z.string(),
+    /** `refunded`: it could not be drawn and the coins went back. */
+    state: z.enum(["offered", "bought", "expired", "refunded"]),
+    /** Fish coins it costs. */
+    price: z.number().int(),
+    /** Seconds the offer still stands; 0 once it does not. */
+    seconds_left: z.number().int(),
+    /** Their copy once it is bought. */
+    serial: z.string().nullable(),
+    /** Null until it is drawn. */
+    picture: CardPictureSchema.nullable(),
+  })
+  .meta({ id: "ApiPictureMoment" });
+export type PictureMoment = z.output<typeof PictureMomentSchema>;
 
 /** Body of `POST /api/member/pictures/exchange`: three spare copies of `picture` for one `want`. */
 export const ExchangePictureRequestSchema = z
@@ -336,6 +357,18 @@ export const pictures = {
     .meta({ audience: "member", permission: null, limited: true })
     .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/exchange` })
     .input(z.object({ body: ExchangePictureRequestSchema }))
+    .output(DrawnPictureSchema),
+  /** Theirs only; `404` for any other. */
+  moment: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "GET", path: `${MEMBER_PICTURES_PATH}/moments/{id}` })
+    .input(z.object({ params: z.object({ id: z.string() }) }))
+    .output(PictureMomentSchema),
+  /** Paid once: again, it is the same copy. `402` too few coins, `409` it is over or given back. */
+  buyMoment: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/moments/{id}/buy` })
+    .input(z.object({ params: z.object({ id: z.string() }) }))
     .output(DrawnPictureSchema),
   odds: route
     .meta({ audience: "public", permission: null })

@@ -49,6 +49,8 @@ export const CardWalletKey = serviceKey<CardWallet>("CardWallet");
 export const CARD_REASONS = {
   /** A picture card drawn. */
   picture: "card_picture",
+  /** A moment of a chat she drew for them. */
+  moment: "card_moment",
   /** The older daily card; no longer sold. */
   daily: "card_daily",
   refund: "card_refund",

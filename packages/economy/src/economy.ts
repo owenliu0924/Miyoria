@@ -816,6 +816,8 @@ export class EconomyService implements Economy {
         return "彈幕沒顯示,退回";
       case CARD_REASONS.picture:
         return "抽卡";
+      case CARD_REASONS.moment:
+        return "畫下這一刻";
       case CARD_REASONS.refund:
         return "抽卡退回";
       case "admin_adjust":
