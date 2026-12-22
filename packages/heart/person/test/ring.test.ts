@@ -1,4 +1,4 @@
-// The ring on `/me profile` and `/admin person show` (docs/archive/design/v5-heart.md §2.7, §2.11): a PNG
+// The ring on `admin person show` (docs/archive/design/v5-heart.md §2.7, §2.11): a PNG
 // file block when a renderer is running, the text version without one, and `bondPlace`, the exact
 // place of a bond on the ladder and the ring.
 
@@ -77,51 +77,7 @@ describe("bondPlace", () => {
   });
 });
 
-describe("/me profile", () => {
-  it("attaches the ring as a PNG, without a number, with the tier and her line", async () => {
-    const images = new FakeImages();
-    const w = await world(() => images);
-    w.people.heart.adminSet(w.me, "bond", 742.3);
-    w.people.heart.adminSet(w.me, "familiarity", 90);
-    const reply = await w.run("me profile");
-    expect(reply.files).toEqual([{ name: "bond-ring.png", data: PNG, contentType: "image/png" }]);
-    expect(reply.card?.blocks[0]).toEqual({ type: "file", name: "bond-ring.png" });
-    // The member's ring: coarse (a twentieth), nothing of the bond itself.
-    expect(images.specs).toEqual([{ lap: 7, fraction: 0.4, full: false, below: 0 }]);
-    expect(JSON.stringify(images.specs)).not.toContain("742");
-    expect(reply.text).toContain("命運相連");
-    expect(reply.text).not.toContain("742");
-  });
-
-  it("is the text version without a renderer, and for someone she has no row for", async () => {
-    const none = await world(() => undefined);
-    none.people.heart.adminSet(none.me, "bond", 50);
-    const text = await none.run("me profile");
-    expect(text.files).toBeUndefined();
-    expect(text.text).toContain("朋友");
-
-    const images = new FakeImages();
-    const fresh = await world(() => images);
-    const reply = await fresh.run("me profile");
-    expect(reply.files).toBeUndefined();
-    expect(images.specs).toEqual([]);
-  });
-
-  it("goes on without the picture when drawing fails", async () => {
-    const broken: BondRingImages = {
-      png: async () => {
-        throw new Error("no font");
-      },
-    };
-    const w = await world(() => broken);
-    w.people.heart.adminSet(w.me, "bond", 50);
-    const reply = await w.run("me profile");
-    expect(reply.files).toBeUndefined();
-    expect(reply.text).toContain("朋友");
-  });
-});
-
-describe("/admin person show", () => {
+describe("admin person show", () => {
   it("attaches the ring with the number on the heart", async () => {
     const images = new FakeImages();
     const w = await world(() => images);
@@ -131,5 +87,20 @@ describe("/admin person show", () => {
     expect(images.specs).toHaveLength(1);
     expect(images.specs[0]).toMatchObject({ lap: 7, full: false, below: 0, value: 742.3 });
     expect(images.specs[0]?.fraction).toBeCloseTo(0.423, 5);
+  });
+
+  it("goes on without the picture when drawing fails, or without a renderer", async () => {
+    const broken: BondRingImages = {
+      png: async () => {
+        throw new Error("no font");
+      },
+    };
+    for (const images of [() => broken, () => undefined]) {
+      const w = await world(images);
+      w.people.heart.adminSet(w.me, "bond", 50);
+      const reply = await w.run("admin person show", { user: `discord:${OWNER.id}` });
+      expect(reply.files).toBeUndefined();
+      expect(reply.text).toContain("羈絆 50.0");
+    }
   });
 });

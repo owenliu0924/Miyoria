@@ -12,7 +12,7 @@
 //
 // 1. pause: while paused only `command` and `panel` pass;
 // 2. hard prohibitions (config): forbidden capabilities, other guilds, DMs to strangers;
-// 3. consent: the target opted out (`/me privacy`);
+// 3. consent: the target opted out (`/me`);
 // 4. permission: a `user` principal's requester needs the capability's node (a work node: any
 //    member may, see `work.ts`); a `command` with `override` and the `panel` are
 //    allowed from here on;
@@ -189,7 +189,7 @@ const deny = (stage: GateStage, reason: string, reviewer: string | null = null):
 /** `GateDecision.reviewer` of her own review. */
 export const SELF_REVIEWER = "self";
 
-/** Extra lines for `/admin autonomy status` (e.g. the sandbox's state). */
+/** Extra lines for the emergency stop's page on `/miyo` (e.g. the sandbox's state). */
 export type StatusProvider = () => string[] | Promise<string[]>;
 
 interface Ticket {
@@ -275,7 +275,7 @@ export class ActuatorRegistry implements ActuatorExecutor {
   readonly #counted = new WeakMap<GateDecision, RateRun>();
   readonly privacy: Privacy;
   readonly escalations: Escalations;
-  /** The one button of §16: what `/admin autonomy pause` and `/api/mind/pause` run. */
+  /** The one button of §16: what `/miyo` and `/api/mind/pause` run. */
   readonly emergency: EmergencyStop;
 
   constructor(options: ActuatorRegistryOptions) {
@@ -436,7 +436,7 @@ export class ActuatorRegistry implements ActuatorExecutor {
   }
 
   /**
-   * Adds lines to `/admin autonomy status` under `name` (replacing an earlier provider of that
+   * Adds lines to the emergency stop's page on `/miyo` under `name` (replacing an earlier provider of that
    * name); returns the remove function.
    */
   addStatus(name: string, provider: StatusProvider): () => void {

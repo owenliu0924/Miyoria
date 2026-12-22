@@ -296,7 +296,7 @@ export interface Notebook {
   /** Pages readable from `where`, most recently changed first. */
   index(where: NotebookWhere): NotebookEntry[];
   read(path: string, where: NotebookWhere): NotebookPage | null;
-  /** Deletes the pages about `person` (`/me memory forget`); returns how many. */
+  /** Deletes the pages about `person` (forgetting on `/me`); returns how many. */
   forgetPerson(person: PersonId): Promise<number>;
 }
 

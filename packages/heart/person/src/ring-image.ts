@@ -1,4 +1,4 @@
-// The bond ring as a picture (docs/archive/design/v5-heart.md §2.7): `/me profile` and `/admin person
+// The bond ring as a picture (docs/archive/design/v5-heart.md §2.7): `admin person
 // show` attach it as a PNG. Drawing needs the SVG renderer and resvg, which the api package has,
 // so the heart only asks for it through this key; without one the commands answer in text.
 

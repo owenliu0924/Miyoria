@@ -14,11 +14,11 @@
 //   `heart_self`) and the code that writes a row and its event in one transaction.
 // - `place.ts`, `public.ts`: where a bond is (tier, next tier, the ring); what a member may see of
 //   it (words, the ring, the tier; no raw value).
-// - `ring-image.ts`: the key through which the api's renderer gives `/me profile` the ring's PNG.
+// - `ring-image.ts`: the key through which the api's renderer gives `admin person show` the ring's PNG.
 // - `module.ts`: module `heart`, the owner of the tables: its config section, the migration on
 //   start, the daily pass and `HeartKey` (`@miyoria/types`), through which her `feel` is applied.
-// - `directory.ts`, `commands.ts`, `call-name-tool.ts`: who people are (accounts, names, `/me link`),
-//   `SocialSignalsKey` from the rows, `/me profile | call | link`, `/admin person ...` and the tool
+// - `directory.ts`, `commands.ts`, `call-name-tool.ts`: who people are (accounts, names, `me link`),
+//   `SocialSignalsKey` from the rows, `me profile | week | call | link`, `admin person show` and the tool
 //   `set_call_name` (the old `social` module's, phase 4 step 5).
 // - `old-cards.ts`: the old `self:feeling:*` cards, read once by the migration.
 // - `effects.ts`, `together.ts`: the economy's effects (cause `evidence`) and the evidence of time
@@ -30,7 +30,6 @@ export {
   checkCallName,
   FEELINGS,
   labelOf,
-  NODE_OWNER_TAG,
   PATHS,
   type RingImages,
   registerCommands,

@@ -1,8 +1,7 @@
 // Module `directive`: the part of the rules that can be switched off. The rules themselves are the
 // service the app provides at boot (`DirectivesKey`), so stopping this module takes away the tools
-// and the commands and leaves every rule in force.
+// and leaves every rule in force.
 
-import { CommandMount } from "@miyoria/commands";
 import { ToolRegistryKey } from "@miyoria/llm/tools";
 import { defineManifest, type Module, type ModuleContext, sleep } from "@miyoria/runtime/kernel";
 import {
@@ -12,7 +11,6 @@ import {
   type LogEvent,
   type ProposalBody,
 } from "@miyoria/types";
-import { registerCommands, unregisterCommands } from "./commands.js";
 import { DirectiveConfigSchema } from "./config.js";
 import { DirectiveService } from "./service.js";
 import { directiveTools } from "./tools.js";
@@ -29,11 +27,10 @@ export class DirectiveModule implements Module {
   readonly manifest = defineManifest(DirectiveModule.ID, "Directive", {
     icon: "scroll-text",
     category: "her",
-    description: "The owner's rules: her tools and commands for them, and the proposals they stop",
-    optional: ["facts", "commands", "actions", "agent"],
+    description: "The owner's rules: her tools for them, and the proposals they stop",
+    optional: ["facts", "actions", "agent"],
     configSchema: DirectiveConfigSchema,
   });
-  #commands: CommandMount | null = null;
   #untools: (() => void) | null = null;
   #unproject: (() => void) | null = null;
 
@@ -57,13 +54,6 @@ export class DirectiveModule implements Module {
         for (const tool of ours) tools.unregister(tool.spec.name);
       };
     }
-    const commands = new CommandMount(
-      DirectiveModule.ID,
-      (registry) => registerCommands(registry, lookup),
-      unregisterCommands,
-    );
-    commands.attach(ctx);
-    this.#commands = commands;
 
     // Every proposal passes the rules as it is written. Not inside `apply`: the board follows the
     // same log, and has to have seen a proposal before it can be told what became of it.
@@ -88,8 +78,6 @@ export class DirectiveModule implements Module {
   async stop(): Promise<void> {
     this.#unproject?.();
     this.#unproject = null;
-    this.#commands?.detach();
-    this.#commands = null;
     this.#untools?.();
     this.#untools = null;
   }

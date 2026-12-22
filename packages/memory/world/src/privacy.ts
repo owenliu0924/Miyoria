@@ -1,5 +1,5 @@
 // Presence opt-out: the `PresencePrivacy` service the platform modules ask before publishing
-// someone's presence (set with `/me privacy presence`, which the `actions` module registers).
+// someone's presence (set with `/me`, which the `actions` module registers).
 // The choice is stored in the shared
 // per-person privacy record (`privacy:<platform>:<id>` under `_global`, see `@miyoria/types`).
 

@@ -94,7 +94,7 @@ export interface NotesNotebookOptions {
   clock?: Clock;
 }
 
-/** Her notebook on the notes; also the `Notebook` the panel and `/me memory forget` read. */
+/** Her notebook on the notes; also the `Notebook` the panel and forgetting on `/me` read. */
 export class NotesNotebook implements Notebook {
   readonly #notes: NotesStore;
   readonly #resolver: ScopeResolver;

@@ -1,5 +1,5 @@
-// `/voice join | leave | consent | golive start | stop | status`. The agent module adds
-// `/voice mode`.
+// `voice join | leave | golive start | stop | status` (the `/miyo` panel) and `voice consent` (a
+// toggle of `/me`, and the buttons where she joins). The agent module adds `voice mode`.
 
 import {
   type AnyComponentRoute,
@@ -13,7 +13,6 @@ import {
   commandSpec,
   componentId,
   type Invocation,
-  MAX_SESSION_TTL_MS,
   notice,
 } from "@miyoria/commands";
 import { type ActuatorRegistry, deniedText } from "@miyoria/gate/actions";
@@ -56,8 +55,6 @@ export const CONSENT_ROUTES = {
 const R = {
   consentOn: CONSENT_ROUTES.on,
   consentOff: CONSENT_ROUTES.off,
-  goliveStart: "voice:golive:start",
-  goliveStop: "voice:golive:stop",
 } as const;
 
 /** The privacy notice shown when she joins a voice channel. */
@@ -87,12 +84,9 @@ function joinedCard(policy: ConsentPolicy, extra: string | null = null): Command
   const blocks: CardBlock[] = [{ type: "text", text: joinAnnouncement(policy) }];
   if (extra) blocks.push({ type: "text", text: extra });
   blocks.push(consentButtons());
-  // Everyone may press the consent buttons (each sets their own choice) until they expire.
-  return cardReply(blocks, {
-    title: "她已加入語音頻道",
-    accent: "success",
-    session: { initiatorOnly: false, ttlMs: MAX_SESSION_TTL_MS },
-  });
+  // No session: anyone may press the consent buttons (each sets their own choice) for as long as
+  // she stays, and after a restart too.
+  return cardReply(blocks, { title: "她已加入語音頻道", accent: "success" });
 }
 
 function consentReply(allowed: boolean, changed: boolean): CommandReply {
@@ -160,18 +154,7 @@ export function registerCommands(
     const data = outcome.result.data;
     const joined = isJsonObject(data) && data.joined === true;
     const started = "已開始 Go Live，OBS 畫面連上後就會顯示。";
-    return joined
-      ? joinedCard(policy, started)
-      : cardReply(
-          [
-            { type: "text", text: started },
-            {
-              type: "buttons",
-              buttons: [{ id: componentId(R.goliveStop), label: "結束 Go Live", style: "danger" }],
-            },
-          ],
-          { title: "Go Live", accent: "success" },
-        );
+    return joined ? joinedCard(policy, started) : notice("success", started);
   };
 
   const goliveStop = async (inv: Invocation): Promise<CommandReply> => {
@@ -195,20 +178,7 @@ export function registerCommands(
     const status = link.golive(guild);
     const state = status?.state ?? "stopped";
     const detail = status ? (status.error ?? status.reason) : null;
-    const running = state === "starting" || state === "live";
-    const blocks: CardBlock[] = [{ type: "text", text: `狀態：${GOLIVE_STATE_TEXT[state]}` }];
-    if (detail) blocks.push({ type: "muted", text: detail });
-    blocks.push({
-      type: "buttons",
-      buttons: running
-        ? [{ id: componentId(R.goliveStop), label: "結束 Go Live", style: "danger" }]
-        : [{ id: componentId(R.goliveStart), label: "開始 Go Live", style: "primary" }],
-    });
-    return cardReply(blocks, {
-      title: "Go Live",
-      accent: running ? "success" : "neutral",
-      session: {},
-    });
+    return notice("info", GOLIVE_STATE_TEXT[state], detail);
   };
 
   const consentRoutes: AnyComponentRoute[] = [
@@ -292,9 +262,7 @@ export function registerCommands(
       const state = inv.str("state");
       if (state === null) {
         const allowed = await consent.allowed(inv.invoker);
-        const reply = consentReply(allowed, false);
-        reply.card?.blocks.push(consentButtons());
-        return reply;
+        return { ...consentReply(allowed, false), state: { consent: allowed } };
       }
       const allowed = state === "on";
       await consent.set(inv.invoker, allowed);
@@ -330,22 +298,6 @@ export function registerCommands(
       permission: "voice.golive.view",
     }),
     goliveStatus,
-    {
-      components: [
-        {
-          route: R.goliveStart,
-          permission: NODE_GOLIVE,
-          ephemeral: false,
-          handle: async (inv) => ComponentResult.reply(await goliveStart(inv, null)),
-        },
-        {
-          route: R.goliveStop,
-          permission: NODE_GOLIVE,
-          ephemeral: false,
-          handle: async (inv) => ComponentResult.reply(await goliveStop(inv)),
-        },
-      ],
-    },
   );
 }
 

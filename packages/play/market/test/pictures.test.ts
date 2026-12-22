@@ -1,17 +1,15 @@
 // The market's pictures (docs/archive/design/v5-play.md §11.5): the lottery's notices (the week, the draw
-// or the refund) carry the `lottery` picture above their text with its summary as the alt text;
-// `/me lottery` shows the member's own tickets on it. Without a renderer, when it answers nothing,
-// throws or is too slow, or when the channel takes no upload, the text card goes alone. A purchase
-// never waits for a picture.
+// or the refund) carry the `lottery` picture above their text with its summary as the alt text.
+// Without a renderer, when it answers nothing, throws or is too slow, or when the channel takes no
+// upload, the text card goes alone. A purchase never waits for a picture.
 
-import { type CardBlock, CommandRegistry, type CommandReply, Permissions } from "@miyoria/commands";
-import type { AccountRef, ContextKey, LotteryPictureData, Pictures } from "@miyoria/types";
+import type { CardBlock, CommandReply } from "@miyoria/commands";
+import type { LotteryPictureData, Pictures } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
-import { registerCommands } from "../src/commands.js";
-import { drawPicture } from "../src/pictures.js";
+import { marketConfig } from "../src/config.js";
+import { lotteryNotice } from "../src/notices.js";
+import { drawPicture, lotteryPictureData } from "../src/pictures.js";
 import { ALICE, BOB, CAROL, DRAW, FakePictures, rig } from "./rig.js";
-
-const ctx: ContextKey = { platform: "discord", scope: "g", channel: "100", kind: "channel" };
 
 const image = (reply: CommandReply | undefined): CardBlock | undefined =>
   reply?.card?.blocks[0]?.type === "image" ? reply.card.blocks[0] : undefined;
@@ -49,41 +47,38 @@ describe("a notice without its picture", () => {
   });
 });
 
-describe("the commands' pictures", () => {
-  const who = (account: AccountRef, name: string) => ({
-    invoker: account,
-    invoker_display_name: name,
-    context: ctx,
-    invoker_is_guild_admin: false,
-  });
-
-  it("show the member's own tickets on /me lottery and after a purchase that went through", async () => {
+describe("a purchase", () => {
+  it("never waits for a picture, and the week's data carries the buyer's own tickets", async () => {
     const pictures = new FakePictures();
+    pictures.mode = "throw";
     const r = await rig({}, { pictures });
     r.wallet.fund(BOB, 100);
-    const registry = new CommandRegistry(Permissions.fromStrings(["discord:2"]));
-    registerCommands(registry, () => r.service);
-    pictures.mode = "throw";
-    const bought = await registry.dispatch({
-      path: ["me", "lottery"],
-      args: { count: 3 },
-      ...who(BOB, "Bob"),
-    });
-    // Paid, whatever the picture did.
-    expect(bought.text).toContain("買了 3 張");
+    expect(await r.service.buyTickets(BOB, 3, "k")).toMatchObject({ ok: true, count: 3 });
     expect(r.wallet.balanceOf("p-bob")).toBe(70);
-    expect(image(bought)).toBeUndefined();
-    pictures.mode = "ok";
-    const view = await registry.dispatch({ path: ["me", "lottery"], args: {}, ...who(BOB, "Bob") });
-    expect(image(view)).toMatchObject({ alt: "lottery 的摘要" });
-    expect(view.text).toContain("你有 3 張");
-    expect(pictures.drawn.at(-1)?.data).toMatchObject({
+    expect(pictures.drawn).toEqual([]);
+    const view = await r.service.lotteryView(BOB);
+    expect(lotteryPictureData(view, marketConfig())).toMatchObject({
       state: "open",
       mine: { tickets: 3 },
       tickets: 3,
       players: 1,
       pot: 30,
     } satisfies Partial<LotteryPictureData>);
+  });
+});
+
+describe("the week's notice", () => {
+  it("links to the site where tickets are bought, and has no link without a site", async () => {
+    const r = await rig();
+    const view = await r.service.lotteryView(null);
+    const buttons = (site: string | null) =>
+      lotteryNotice(view, marketConfig(), site).card?.blocks.flatMap((b) =>
+        b.type === "buttons" ? b.buttons : [],
+      );
+    expect(buttons("https://miyo.example")).toMatchObject([
+      { label: "買彩券", url: "https://miyo.example/me/play" },
+    ]);
+    expect(buttons(null)).toEqual([]);
   });
 });
 

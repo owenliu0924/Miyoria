@@ -1,5 +1,5 @@
 // The `memory` plugin's tables on the store's database (`schema.ts`): the `MemoryRecordStore` the
-// memory engine, the social module's `/me link` and the panel read and write. Core opens the store
+// memory engine, the social module's `me link` and the panel read and write. Core opens the store
 // with `memoryTables` and provides `store.plugin(memoryTables)` as `MemoryRecordStoreKey`. Moved
 // from the store as it was (docs/archive/design/v5-data.md §8 step 9b): the same queries, ranking and
 // vector handling; phase 3 redesigns it.

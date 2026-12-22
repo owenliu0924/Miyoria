@@ -103,7 +103,7 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 {"type":"error","message":"OBS is not connected","id":13}
 ```
 
-`scenes`、`hotkeys`、`overlay_url`、`obs_collection`、`obs_warning` 是 v1 之後加的欄位:舊版 Stage 不送也沒關係,Core 會當成 `[]`、`[]`、`null`、`null`、`null`(協定版本仍是 1)。`obs_warning` 在面板的 `GET /api/stage` 是同名欄位(OBS 沒連上時是 `null`),`/stream status` 也會寫出來。`scene` 的 `transition` / `transition_ms` 也是之後加的:舊版 Stage 會忽略它們(用 OBS 目前的轉場),協定版本不變。管理面板的 `GET /api/stage` 直接用它們:`scenes` → 場景選單,`hotkeys` → `expressions`(表情 / hotkey 選單),`overlay_url` → overlay 預覽。
+`scenes`、`hotkeys`、`overlay_url`、`obs_collection`、`obs_warning` 是 v1 之後加的欄位:舊版 Stage 不送也沒關係,Core 會當成 `[]`、`[]`、`null`、`null`、`null`(協定版本仍是 1)。`obs_warning` 在面板的 `GET /api/stage` 是同名欄位(OBS 沒連上時是 `null`),`/miyo` 的「直播」頁也會寫出來。`scene` 的 `transition` / `transition_ms` 也是之後加的:舊版 Stage 會忽略它們(用 OBS 目前的轉場),協定版本不變。管理面板的 `GET /api/stage` 直接用它們:`scenes` → 場景選單,`hotkeys` → `expressions`(表情 / hotkey 選單),`overlay_url` → overlay 預覽。
 
 **請求與回覆**:`scene`、`stream`、`avatar_hotkey`、`status_request` 帶 `id` 時,Stage 一定要回一個帶同樣 `id` 的訊息:成功回 `status`(動作完成後的狀態),失敗回 `error`。`stream` 會等 OBS 真的進入(或離開)直播狀態才回,最多 `[stage.obs] stream_wait_ms`(預設 15 秒)。Core 端等 `request_timeout_ms`(預設 10 秒)沒回覆就當作失敗。沒有 `id` 的 `error` 只是通知(Core 會發佈成 `stage.error` 事件)。
 
@@ -156,7 +156,7 @@ only_while_live = false         # true:只在直播中切
   - 直播中:`brb_after_ms` 沒有任何人講話(她的語音、別人的語音、回合完成)或她離開了語音頻道 → `brb`,有人講話 / 回到語音 → 回來;
   - 停播:Go Live `stopped` / `failed`,或 OBS 停止直播 → `ending`,並停在結尾畫面直到有新的變化(開台)。
   - 只對**變化**反應(開機時不會去「修正」目前的場景);`debounce_ms` 內的變化合併;兩次自動切換至少隔 `min_switch_ms`;別人(OBS 裡手動、指令、面板、她自己的 `stage_scene`)切了之後 `manual_hold_ms` 內不插手,期間有變化就等時間到再切。開場與結尾不受這些等待限制。
-- **結尾幕(`StreamCurtainKey`)**:`stream.stop`(Go Live)與 `stage.stream stop`(`/stream stop`、面板)在真的停播前先呼叫它:切到 `ending`、停留 `ending_ms` 再停;沒有結尾場景、沒在直播或切換被閘門擋下時馬上繼續。
+- **結尾幕(`StreamCurtainKey`)**:`stream.stop`(Go Live)與 `stage.stream stop`(`/miyo` 的「結束直播」、面板)在真的停播前先呼叫它:切到 `ending`、停留 `ending_ms` 再停;沒有結尾場景、沒在直播或切換被閘門擋下時馬上繼續。
 - 轉場只用在那一次切換(目標場景的轉場覆寫),OBS「目前的轉場」不會被改掉。
 - **場景是她狀態的函式**:有 ActivityManager 時,導演從它的 snapshot(`activity.changed`)讀她在不在語音、直播、唱歌,`scene = f(presence, broadcast, activity, 她的覆寫)`(`stage.link` 也把這個規則提供成 `SceneRuleKey`,所以 `ActivitySnapshot.scene` 是同一個答案)。她(或指令、面板)用 `stage.scene` 切的場景是**有時間的覆寫**(`manual_hold_ms` 長),導演照著它、時間到再回到規則的場景,不會跟她搶;只有在 OBS 裡直接切的才算手動切換。導演和結尾幕的切換共用一把鎖,所以它自己的切換不會被當成手動切換。
 

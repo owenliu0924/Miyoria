@@ -4,7 +4,6 @@
 //
 // * Opening: the Space of the context she is in; with none (a DM, her own timer), the primary
 //   one, the default wherever no Space is given.
-// * Showing: in a server, that server's; in a DM, the person's own servers'.
 // * Taking part: only a member of the thing's Space (`Places.isMember`: they wrote there).
 // * A thing of no Space (`null`: she knew of no Space when it was made) is everyone's.
 //
@@ -31,25 +30,6 @@ export function spaceToOpen(
 ): string | null {
   if (!places) return null;
   return spaceAt(places, ctx) ?? places.primary()?.id ?? null;
-}
-
-/**
- * The Spaces a list shown in `ctx` covers: the server it is in, or in a DM the servers `person`
- * is a member of (someone who is a member nowhere: the primary, as before there were several).
- * `undefined`: no filter (no `Places`).
- */
-export function spacesToShow(
-  places: Places | undefined,
-  ctx: ContextKey | null | undefined,
-  person: PersonId | null,
-): string[] | undefined {
-  if (!places) return undefined;
-  const here = spaceAt(places, ctx);
-  if (here !== null) return [here];
-  const mine = person === null ? [] : places.spacesOf(person).map((s) => s.id);
-  if (mine.length > 0) return mine;
-  const fallback = places.primary() ?? places.spaces()[0];
-  return fallback ? [fallback.id] : [];
 }
 
 /** A Space's name for a sentence: `「名字」`, or `那個伺服器` when she does not know it. */

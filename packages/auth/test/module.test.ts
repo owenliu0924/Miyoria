@@ -3,6 +3,7 @@ import {
   CommandRegistryKey,
   CommandReply,
   CommandsModule,
+  commandName,
   commandSpec,
   Invocation,
   type ResolvedUser,
@@ -116,67 +117,19 @@ describe("auth module", () => {
     const admin = { ...subject("2", "g1"), is_guild_admin: true };
     expect(auth.allowsSubject(admin, "admin.module.toggle")).toBe(true);
     expect(auth.allowsSubject(admin, "owner.shutdown")).toBe(false);
-    expect(h.registry().get(["admin", "role", "list"])).toBeDefined();
-
-    const list = await h.run(inv("admin role list", "1"));
-    expect(list, list).toContain("**owner**　等級 100");
-    expect(list, list).toContain("**blocked**　等級 0");
-    const denied = await h.run(inv("admin role list", "5"));
+    // Only what the admin panel has no page for.
+    expect(
+      h
+        .registry()
+        .specs()
+        .map(commandName)
+        .filter((c) => c.startsWith("admin")),
+    ).toEqual(["admin perm allow", "admin perm clear", "admin perm deny", "admin role whois"]);
+    const denied = await h.run(inv("admin role whois", "5"));
     expect(denied, denied).toContain("權限");
   });
 
-  test("assign_revoke_and_rank_limits", async () => {
-    const h = await boot();
-    const auth = h.authorizer();
-
-    let reply = await h.run(
-      asGuildAdmin(inv("admin role assign", "2", { user: "<@5>", role: "moderator" })),
-    );
-    expect(reply, reply).toContain("的角色設為 `moderator`");
-    expect(auth.allowsSubject(subject("5", "g1"), "admin.channel.mode")).toBe(true);
-    expect(auth.allowsSubject(subject("5", "g2"), "admin.channel.mode")).toBe(false);
-
-    // Same rank as the guild admin: refused.
-    reply = await h.run(asGuildAdmin(inv("admin role assign", "2", { user: "5", role: "admin" })));
-    expect(reply, reply).toContain("等級不低於你的角色");
-    // Global changes need global authority.
-    reply = await h.run(
-      asGuildAdmin(inv("admin role assign", "2", { user: "5", role: "trusted", scope: "global" })),
-    );
-    expect(reply, reply).toContain("沒有進行這項變更的權限");
-
-    // The owner may grant admin globally; the guild admin cannot then block them.
-    reply = await h.run(
-      inv("admin role assign", "1", { user: "6", role: "admin", scope: "global" }),
-    );
-    expect(reply, reply).toContain("在全域的角色設為 `admin`");
-    expect(auth.allows(acc("6"), "admin.module.toggle")).toBe(true);
-    reply = await h.run(
-      asGuildAdmin(inv("admin role assign", "2", { user: "6", role: "blocked" })),
-    );
-    expect(reply, reply).toContain("的角色等級不低於你");
-
-    reply = await h.run(
-      asGuildAdmin(inv("admin role revoke", "2", { user: "5", role: "moderator" })),
-    );
-    expect(reply, reply).toContain("已收回");
-    expect(auth.allowsSubject(subject("5", "g1"), "admin.channel.mode")).toBe(false);
-    reply = await h.run(
-      asGuildAdmin(inv("admin role revoke", "2", { user: "5", role: "moderator" })),
-    );
-    expect(reply, reply).toContain("沒有被指派");
-
-    const unknown = await h.run(inv("admin role assign", "1", { user: "5", role: "ghost" }));
-    expect(unknown, unknown).toContain("找不到角色 `ghost`");
-
-    const actions = h.audit.actions();
-    expect(actions).toContainEqual(["role.assign", true]);
-    expect(actions).toContainEqual(["role.revoke", true]);
-    // The commands framework audits `admin.*` commands too, including denials.
-    expect(actions).toContainEqual(["admin role assign", true]);
-  });
-
-  test("mappings_are_preloaded_and_managed", async () => {
+  test("mappings_are_preloaded_and_explained", async () => {
     const store = new FakeAuthStore();
     store.mappingList.push({
       platform: "discord",
@@ -196,16 +149,15 @@ describe("auth module", () => {
     expect(await h.run(probe)).toBe("ok");
     expect(await h.run(inv("probe", "7"))).not.toBe("ok");
 
-    let reply = await h.run(
-      asGuildAdmin(inv("admin role map", "2", { discord_role: "<@&r-mod>", role: "moderator" })),
+    await h.services.require(AuthServiceKey).mapRole("discord:1", {
+      platform: "discord",
+      guild: "g1",
+      platform_role: "r-mod",
+      role: "moderator",
+    });
+    expect(h.authorizer().allowsSubject(subject("8", "g1", ["r-mod"]), "admin.channel.mode")).toBe(
+      true,
     );
-    expect(reply, reply).toContain("對應到角色 `moderator`");
-    const auth = h.authorizer();
-    expect(auth.allowsSubject(subject("8", "g1", ["r-mod"]), "admin.channel.mode")).toBe(true);
-    reply = await h.run(
-      asGuildAdmin(inv("admin role map", "2", { discord_role: "r-adm", role: "admin" })),
-    );
-    expect(reply, reply).toContain("等級不低於你的角色");
 
     const whois = inv("admin role whois", "1", { user: "8" });
     const resolved: ResolvedUser = {
@@ -214,15 +166,10 @@ describe("auth module", () => {
       is_guild_admin: false,
     };
     whois.resolved_users["8"] = resolved;
-    reply = await h.run(whois);
+    const reply = await h.run(whois);
     expect(reply, reply).toContain("的角色是 `moderator`");
     expect(reply, reply).toContain("<@&r-mod> 的對應");
     expect(reply, reply).toContain("`trusted`");
-
-    const unmap = () => asGuildAdmin(inv("admin role unmap", "2", { discord_role: "r-mod" }));
-    expect(await h.run(unmap())).toContain("已取消");
-    expect(await h.run(unmap())).toContain("目前沒有對應");
-    expect(auth.allowsSubject(subject("8", "g1", ["r-mod"]), "admin.channel.mode")).toBe(false);
   });
 
   test("node_overrides", async () => {
@@ -234,6 +181,12 @@ describe("auth module", () => {
     expect(reply, reply).toContain("已禁止 `user` 在這個伺服器使用 `voice.join`");
     expect(auth.allowsSubject(subject("9", "g1"), "voice.join")).toBe(false);
     expect(auth.allowsSubject(subject("9", "g2"), "voice.join")).toBe(true);
+
+    // `admin role whois` lists the overrides in force here.
+    const shown = await h.run(inv("admin role whois", "1", { user: "9" }));
+    expect(shown, shown).toContain("voice.join");
+    // The commands framework audits `admin.*` commands too, including denials.
+    expect(h.audit.actions()).toContainEqual(["admin perm deny", true]);
 
     reply = await h.run(
       asGuildAdmin(inv("admin perm allow", "2", { role: "user", node: "owner.shutdown" })),
@@ -254,7 +207,7 @@ describe("auth module", () => {
 
   test("survives_commands_restart_and_restores_fallback_on_stop", async () => {
     const h = await boot();
-    const path = ["admin", "role", "list"];
+    const path = ["admin", "role", "whois"];
     await h.sup.restart("commands");
     await eventually(() => h.services.get(CommandRegistryKey)?.get(path) !== undefined);
     // Still the RBAC authorizer.

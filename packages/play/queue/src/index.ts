@@ -1,6 +1,5 @@
 // @miyoria/play/queue: module `queue`, the fair user request queue with a voting mode.
 
-export { errorText, registerCommands } from "./commands.js";
 export {
   type QueueConfig,
   QueueConfigSchema,

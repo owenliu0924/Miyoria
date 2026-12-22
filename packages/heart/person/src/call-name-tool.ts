@@ -1,5 +1,5 @@
 // `social.set_call_name` (tool `set_call_name`): someone tells her in chat how they want to be
-// called, and she saves it into their 稱呼 on the heart's row (the `/me profile` button and the
+// called, and she saves it into their 稱呼 on the heart's row (the `/me` button and the
 // panel do the same). It only ever changes the speaker's own: the person the call acts for
 // (`for_whom` when several called her at once), never a name in its arguments. The capability
 // keeps its old name: permissions, limits and the audit refer to it.

@@ -2634,7 +2634,11 @@ describe("the picture cards", () => {
       balance: 0,
     });
     const serial = drawn.ok ? drawn.value.serial : "";
-    expect(await keepsakes.pictures(who.account)).toMatchObject({ left: 4, latest: { serial } });
+    expect(await keepsakes.pictures(who.account)).toMatchObject({
+      left: 4,
+      balance: 0,
+      latest: { serial },
+    });
     expect(await keepsakes.pictureImage(who.account, serial)).toMatchObject({
       name: `miyoria-${serial}.png`,
       contentType: "image/png",
@@ -3217,7 +3221,7 @@ describe("between people, the sponsor board and fortune slips", () => {
       cookie: string,
       body: unknown = { fortune: true },
     ) => r.spend("/api/member/checkin", cookie, body);
-    const who = (id: string, name: string) => ({ account: discord(id), name, avatar_url: null });
+    const _who = (id: string, name: string) => ({ account: discord(id), name, avatar_url: null });
 
     it("are an optional paid add-on of the check-in: written once, kept, the page shows it", async () => {
       const r = await socialRig();
@@ -3333,29 +3337,22 @@ describe("between people, the sponsor board and fortune slips", () => {
       expect(await r.balance(ALICE)).toBe(50);
     });
 
-    it("can be drawn from the Keepsakes service, and asked again for nothing", async () => {
+    it("are the same slip when asked again that day, and charge nothing more", async () => {
       const r = await socialRig();
       await gift(r, ALICE, 30);
-      const keepsakes = r.sup.services.require(KeepsakesKey);
-      const alice = who(ALICE, "Alice");
-      expect(await keepsakes.fortuneToday(alice.account)).toEqual({ fortune: null, price: 10 });
-      const drawn = await keepsakes.drawFortune(alice, "c-1");
-      expect(drawn).toMatchObject({ ok: true, charged: 10, balance: 20 });
       const cookie = await r.login("alice");
-      expect((await r.get("/api/member/fortune", cookie)).body).toEqual({
-        fortune: drawn.ok ? drawn.value : null,
-        price: 10,
+      const first = (await checkin(r, cookie)).body as { fortune: unknown };
+      expect((await checkin(r, cookie)).body).toMatchObject({
+        gained: 0,
+        fortune: first.fortune,
+        fortune_charged: 0,
+        balance: 40,
       });
-      const again = await keepsakes.drawFortune(alice, "c-2");
-      expect(again).toMatchObject({ ok: true, charged: 0, balance: 20 });
-      // Someone she does not know gets the same words as on the page.
-      expect(await keepsakes.drawFortune(who("999", "路人"), "c-3")).toMatchObject({
-        ok: false,
-        status: 403,
-      });
+      expect(r.model.asked).toBe(1);
+      expect(await r.balance(ALICE)).toBe(40);
     });
 
-    it("give the payment back when she cannot write: the check-in stands with a note, and a retried key buys nothing", async () => {
+    it("give the payment back when she cannot write: the check-in stands with a note, and a later one buys it", async () => {
       const r = await socialRig();
       await gift(r, ALICE, 30);
       const cookie = await r.login("alice");
@@ -3374,14 +3371,8 @@ describe("between people, the sponsor board and fortune slips", () => {
         price: 10,
       });
 
-      // The same key after a failed attempt finds its charge made: given back, and it is a 409.
-      const keepsakes = r.sup.services.require(KeepsakesKey);
-      const alice = who(ALICE, "Alice");
-      expect(await keepsakes.drawFortune(alice, "g-1")).toMatchObject({ ok: false, status: 503 });
       r.model.fail = false;
-      expect(await keepsakes.drawFortune(alice, "g-1")).toMatchObject({ ok: false, status: 409 });
-      expect(await r.balance(ALICE)).toBe(50);
-      expect(await keepsakes.drawFortune(alice, "g-2")).toMatchObject({ ok: true, charged: 10 });
+      expect((await checkin(r, cookie)).body).toMatchObject({ fortune_charged: 10, balance: 40 });
       expect(await r.balance(ALICE)).toBe(40);
     });
 
@@ -3397,29 +3388,18 @@ describe("between people, the sponsor board and fortune slips", () => {
       expect(await r.balance(ALICE)).toBe(50);
       // A field naming him is only left off.
       r.model.slip = () => ({ ...SLIP, fields: [{ label: "戀愛", text: "和 Bob 有緣" }] });
-      const ok = await r.sup.services.require(KeepsakesKey).drawFortune(who(ALICE, "Alice"), "n-2");
-      expect(ok).toMatchObject({ ok: true });
-      expect(ok.ok ? ok.value.fields : null).toEqual([]);
+      const ok = (await checkin(r, cookie)).body as { fortune: { fields: unknown[] } };
+      expect(ok.fortune.fields).toEqual([]);
     });
 
     it("are refused to strangers and the blocked in the words of the wallet, and without a model", async () => {
       const r = await socialRig();
       for (const id of [CAROL, DAVE, ERIN, FRANK]) await gift(r, id, 50);
-      const keepsakes = r.sup.services.require(KeepsakesKey);
-      for (const [who_, id, name] of [
-        ["carol", CAROL, "Carol"],
-        ["dave", DAVE, "Dave"],
-        ["erin", ERIN, "Erin"],
-        ["frank", FRANK, "Frank"],
-      ] as const) {
+      for (const who_ of ["carol", "dave", "erin", "frank"]) {
         // The check-in is refused as a whole, so nothing is drawn.
         const res = await checkin(r, await r.login(who_));
         expect(res.status, who_).toBe(403);
         expect(res.body).toEqual({ error: "她還不認識你,先和她說說話吧" });
-        expect(await keepsakes.drawFortune(who(id, name), "k")).toMatchObject({
-          ok: false,
-          status: 403,
-        });
         const view = await r.get("/api/member/fortune", await r.login(who_));
         expect(view.body).toEqual({ fortune: null, price: 10 });
       }
@@ -3779,14 +3759,14 @@ describe("the picture on a card", () => {
     expect((await art(bare, mine.card.serial)).res.status).toBe(404);
   });
 
-  it("is the same picture in the link preview, the card on a page and /me card", async () => {
+  it("is the same picture in the link preview, the card on a page and /card", async () => {
     const { dir } = await panel();
     const r = await rig({}, dir);
     const rendering = renderer(await swatch("#cc3366", "png"));
     r.sup.services.provide("portrait", CardPortraitKey, rendering.port);
     const { card } = await given(r);
     const keepsakes = r.sup.services.require(KeepsakesKey);
-    const chat = await keepsakes.cardImage?.(card.serial);
+    const chat = await keepsakes.cardImage(card.serial);
     expect(chat?.contentType).toBe("image/png");
     expect(chat?.name).toBe(`miyoria-card-${card.serial}.png`);
     const preview = await bytesOf(`${r.base}/og/card/${card.serial}.png`);
@@ -3796,7 +3776,7 @@ describe("the picture on a card", () => {
     expect((await art(r, card.serial)).res.status).toBe(200);
     expect(rendering.asked).toHaveLength(1);
     // A card it may not draw gets none, without an error.
-    expect(await keepsakes.cardImage?.("MYR-0000-0000-0000")).toBeNull();
-    expect(await keepsakes.cardImage?.("nonsense")).toBeNull();
+    expect(await keepsakes.cardImage("MYR-0000-0000-0000")).toBeNull();
+    expect(await keepsakes.cardImage("nonsense")).toBeNull();
   });
 });

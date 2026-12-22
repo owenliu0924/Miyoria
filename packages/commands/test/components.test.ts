@@ -90,7 +90,7 @@ describe("component router", () => {
     // Unknown route (e.g. the command is gone): a warning.
     const stale = await reg.dispatchComponent(click("mi:nothing:here", "5"));
     expect(stale?.result.type === "reply" && stale.result.reply.text).toBe(
-      "這個控制項已失效，請重新執行指令。",
+      "這個按鈕已經不能用了。",
     );
   });
 
@@ -146,11 +146,11 @@ describe("component router", () => {
     };
     const expired = await reg.dispatchComponent(click("mi:me:profile", "7"));
     expect(expired?.result.type === "reply" && expired.result.reply.text).toBe(
-      "這個面板已過期，請重新執行指令。",
+      "這張面板過期了，請重新開一次。",
     );
     const other = await reg.dispatchComponent(click("mi:me:profile", "8", { session }));
     expect(other?.result.type === "reply" && other.result.reply.text).toBe(
-      "只有執行指令的人可以操作這個面板。",
+      "只有開啟這張面板的人可以操作。",
     );
     const mine = await reg.dispatchComponent(click("mi:me:profile", "7", { session }));
     expect(mine?.result.type).toBe("update");

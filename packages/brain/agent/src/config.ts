@@ -110,7 +110,7 @@ const ACTIVENESS_WORDS: Record<Activeness, string> = { low: "低", medium: "普�
 
 /**
  * The place keys of the levels (`place_settings`, plugin `agent`; docs/archive/design/v5-places.md): set
- * per Room or per Space by `/channel mode`, `/channel activeness`, `/voice mode` and the panel. A
+ * per Room or per Space by `/miyo` and the panel. A
  * room without its own value takes its channel's (a thread), then its Space's.
  */
 export const LEVEL_KEYS = {
@@ -144,7 +144,7 @@ export const VoiceConfigSchema = z.object({
    */
   default_mode: ChannelModeSchema.default("normal"),
   /**
-   * The voice mode of one place (`voice.mode` in `place_settings`, by `/voice mode`): a voice
+   * The voice mode of one place (`voice.mode` in `place_settings`, on `/miyo`): a voice
    * room's own, or a Space's for all its voice rooms. Left unset in the file (`default_mode` is
    * the cluster's); a value there acts like `default_mode`.
    */
@@ -556,7 +556,7 @@ export const AgentConfigSchema = z
     /** Per-context activeness, keyed like `channels`. */
     activeness: z.record(z.string(), ActivenessSchema).default({}),
     /**
-     * The level of one place (`mode` in `place_settings`, by `/channel mode` and the panel): a
+     * The level of one place (`mode` in `place_settings`, on `/miyo` and the panel): a
      * room's own, its channel's for a thread, or a Space's for all its rooms. Wins over `channels`.
      * Left unset in the file (`default_mode` is the cluster's); a value there acts like
      * `default_mode`.
@@ -574,8 +574,8 @@ export const AgentConfigSchema = z
         }),
       ),
     /**
-     * The activeness of one place (`activeness_level` in `place_settings`, by `/channel
-     * activeness`), like `mode`. Not `activeness`: that key is the file's per-context map.
+     * The activeness of one place (`activeness_level` in `place_settings`, on `/miyo`
+     * and the panel), like `mode`. Not `activeness`: that key is the file's per-context map.
      */
     activeness_level: ActivenessSchema.nullable()
       .default(null)

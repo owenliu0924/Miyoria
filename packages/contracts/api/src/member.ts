@@ -106,7 +106,7 @@ export const MemberViewSchema = z
     /** The last 30 local days, oldest first, today last. */
     activity: z.array(MemberDaySchema),
     can_request_song: z.boolean(),
-    /** What forgetting takes and leaves, in the words `/me memory forget` uses. */
+    /** What forgetting takes and leaves, in the words forgetting on `/me` uses. */
     forget: z.object({ removes: z.string(), keeps: z.string() }),
   })
   .meta({ id: "ApiMemberView" });
@@ -263,7 +263,7 @@ export const member = {
     .meta({ audience: "member", permission: null, limited: true })
     .route({ method: "GET", path: "/api/member/me" })
     .output(MemberViewSchema),
-  /** `/me memory forget all`; the memory permission nodes are checked by the handler. */
+  /** Forgetting everything on `/me`; the memory permission nodes are checked by the handler. */
   forget: route
     .meta({ audience: "member", permission: null })
     .route({ method: "POST", path: "/api/member/forget" })

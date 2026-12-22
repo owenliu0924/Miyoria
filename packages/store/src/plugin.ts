@@ -49,7 +49,7 @@ export interface StorePlugin<T> {
   settings?(opened: T): readonly SettingsFamily[];
   /**
    * The parts of the data categories its tables hold, with how to count, export and delete them
-   * (`data.ts`): the panel's data page, `/admin memory wipe` and the factory reset see them on a
+   * (`data.ts`): the panel's data page and the factory reset see them on a
    * store the plugin is attached to.
    */
   readonly data?: readonly CategoryData[];

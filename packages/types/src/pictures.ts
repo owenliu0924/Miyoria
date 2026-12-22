@@ -117,16 +117,6 @@ export interface WeekPictureData {
   coins: { currency: string; earned: number; spent: number } | null;
 }
 
-/** Someone's card dex: series, parts, cards by rarity. */
-export interface DexPictureData {
-  name: string;
-  parts: { owned: number; total: number };
-  series: { name: string; owned: number; total: number; title: string; complete: boolean }[];
-  /** Cards they have by rarity, lowest first. */
-  rarities: { rarity: string; count: number }[];
-  titles: string[];
-}
-
 /**
  * The week's lottery (docs/archive/design/v5-play.md §11.4), filled by the market (`@miyoria/play/market`).
  * Times are ISO 8601; they are drawn in `utc_offset_minutes`.
@@ -177,7 +167,6 @@ export interface PictureDataMap {
   wallet: WalletPictureData;
   profile: ProfilePictureData;
   week: WeekPictureData;
-  dex: DexPictureData;
   lottery: LotteryPictureData;
   gift: GiftPictureData;
 }
@@ -185,7 +174,7 @@ export interface PictureDataMap {
 export type PictureKind = keyof PictureDataMap;
 
 /** The pictures of a member that the api puts together from their page's data. */
-export type MemberPictureKind = "profile" | "wallet" | "week" | "dex";
+export type MemberPictureKind = "profile" | "wallet" | "week";
 
 /** A drawn picture, ready to attach. */
 export interface PictureFile {

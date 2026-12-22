@@ -2,12 +2,12 @@
 // 「送你一杯珍奶」 and she calls `gift_quote` (gift-tools.ts), which lands here.
 //
 // * Nothing is charged here. A named thing goes through the same `GiftDesk.ask` as
-//   `/me feed thing:` (rules, moderation, the owner's pins and blocks, the price cache and the
+//   a gift named on the `/me` panel (rules, moderation, the owner's pins and blocks, the price cache and the
 //   price-call budget, the day's limits), and the quote is posted as a card where the words were
 //   said: a reply to the member's message in a channel or a DM, the voice room's text chat in
 //   voice, else a DM to the member. A fixed food named in words (白飯, 鋼盆, 甜點) gets a card with
 //   one 確認 too: from chat nothing is ever charged without the payer's own press, which is
-//   stricter than the slash command on purpose (there the member typed the command themselves).
+//   stricter than the panel on purpose (there the member pressed the button themselves).
 // * The card is public, so it never shows a balance, and only the payer can use it: anyone else
 //   pressing is answered privately and nothing changes. After 確認 the card says what happened,
 //   still without a balance; the payer gets their balance in a private follow-up. A quote that
@@ -651,7 +651,7 @@ export class ChatGifts {
   #notYours(): CommandReply {
     const w = this.#words;
     return privately(
-      `這張卡只有要送的那個人按得了,你按了什麼都沒變。想自己送${w.her}東西,就跟${w.her}說,或用 /me feed thing:。`,
+      `這張卡只有要送的那個人按得了,你按了什麼都沒變。想自己送${w.her}東西,就跟${w.her}說,或用 /me 的「送${w.her}東西」。`,
     );
   }
 

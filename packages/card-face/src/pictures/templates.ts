@@ -6,7 +6,6 @@
 
 import type {
   AdminProfilePicture,
-  DexPictureData,
   LotteryPictureData,
   MemberProfilePicture,
   PictureDataMap,
@@ -38,7 +37,6 @@ import {
   plainLine,
   ring,
   rows,
-  SECONDARY_LINE,
   SPACE,
   segmentBar,
   shortDate,
@@ -334,49 +332,6 @@ export const weekPicture: Template<WeekPictureData> = (d) => {
   return { drawn: finish(c, y), alt };
 };
 
-// ---- the dex --------------------------------------------------------------------------------
-
-export const dexPicture: Template<DexPictureData> = (d) => {
-  const { canvas: c, top } = page("圖鑑", d.name, null);
-  const cards = sum(d.rarities.map((r) => r.count));
-  const done = d.series.filter((s) => s.complete).length;
-  let y = facts(c, top, [
-    { label: "部件", value: `${num(d.parts.owned)} / ${num(d.parts.total)}` },
-    { label: "卡", value: num(cards), unit: "張" },
-    { label: "完成的系列", value: `${done} / ${d.series.length}` },
-  ]);
-  y += SPACE.stage - 8;
-  y = blockTitle(c, y, "系列");
-  if (d.series.length === 0) y = plainLine(c, y, "還沒有系列");
-  for (const s of d.series) {
-    const valueW = 64;
-    const nameW = CONTENT * 0.42;
-    const ty = baseline(y, TYPE.label);
-    const w = c.text(X0, ty, s.name, { size: TYPE.label, max: nameW });
-    // The title only where it has room to be read.
-    if (s.complete && s.title !== "" && nameW - w - 8 >= TYPE.small * 4) {
-      c.text(X0 + w + 8, ty, `「${s.title}」`, { size: TYPE.small, fill: T.primary, max: nameW - w - 8 });
-    }
-    meter(c, X0 + nameW + 10, y + 6, CONTENT - nameW - 10 - valueW, s.total > 0 ? s.owned / s.total : 0, s.complete ? T.primary : SECONDARY_LINE);
-    c.text(X0 + CONTENT, ty, `${num(s.owned)} / ${num(s.total)}`, { size: TYPE.label, anchor: "end" });
-    y += 26;
-  }
-  y += SPACE.stage - 16;
-  y = blockTitle(c, y, "稀有度");
-  y = segmentBar(
-    c,
-    y,
-    d.rarities.map((r) => ({ label: r.rarity, count: r.count, color: rarityColor(r.rarity) })),
-  );
-  if (d.titles.length > 0) {
-    y += SPACE.stage - 8;
-    y = blockTitle(c, y, "稱號");
-    y = paragraph(c, y, d.titles.join("、"), 2);
-  }
-  const alt = `${d.name}的圖鑑：部件 ${num(d.parts.owned)} / ${num(d.parts.total)}；${d.series.map((s) => `${s.name} ${s.owned} / ${s.total}`).join("、") || "還沒有系列"}；${num(cards)} 張卡（${d.rarities.map((r) => `${r.rarity} ${r.count}`).join("、")}）。`;
-  return { drawn: finish(c, y), alt };
-};
-
 // ---- lottery ----------------------------------------------------------------------------------
 
 const LOTTERY_STATE: Readonly<Record<LotteryPictureData["state"], string>> = {
@@ -440,7 +395,6 @@ export const TEMPLATES: { readonly [K in PictureKind]: Template<PictureDataMap[K
   wallet: walletPicture,
   profile: profilePicture,
   week: weekPicture,
-  dex: dexPicture,
   lottery: lotteryPicture,
   gift: giftPicture,
 };

@@ -1,23 +1,16 @@
-// `/me profile | call | link` and `/admin person ...`, on the heart's rows (phase 4 step 5; they
-// were the `social` module's). System text is neutral; the one line in her own voice is the
-// flavour line of `/me profile`: one per tier of the whole scale (`RELATIONSHIP_LABELS`), so a
+// `me profile | week | call | link` (the `/me` panel) and `admin person show` (the person menu), on the
+// heart's rows. Changing someone's row is on the admin panel. System text is neutral; the one
+// line in her own voice is the flavour line of `me profile`: one per tier of the whole scale (`RELATIONSHIP_LABELS`), so a
 // close tier never falls back to the line for a stranger.
 
 import {
-  type AnyComponentRoute,
   ArgKind,
   argSpec,
   type CardBlock,
   type CommandRegistry,
   type CommandReply,
-  type CommandSpec,
-  ComponentResult,
-  cancelled,
   cardReply,
   commandSpec,
-  componentId,
-  confirm,
-  defineRoute,
   type Invocation,
   notice,
   parseAccount,
@@ -27,8 +20,6 @@ import {
 import {
   type AccountRef,
   type AdminProfilePicture,
-  accountRefString,
-  DEFAULT_CURRENCY,
   type PersonId,
   type Pictures,
   type RelationshipLabel,
@@ -37,46 +28,21 @@ import {
   toTimestamp,
 } from "@miyoria/types";
 import type { LinkOutcome, PeopleDirectory } from "./directory.js";
-import { BLOCKED_TAG, type HeartPerson, hasTag, OWNER_TAG } from "./model.js";
+import { BLOCKED_TAG, type HeartPerson, hasTag } from "./model.js";
 import { bondPlace } from "./place.js";
-import { publicBond } from "./public.js";
 import type { BondRingImageSpec, BondRingImages } from "./ring-image.js";
 import { dayStart, localDay } from "./rules.js";
 
 /** Paths registered by `registerCommands`. */
 export const PATHS: readonly string[] = [
   "me profile",
+  "me week",
   "me call",
   "me link",
   "admin person show",
-  "admin person tag",
-  "admin person untag",
-  "admin person block",
-  "admin person unblock",
-  "admin person reset",
-  "admin person adjust",
 ];
 
 const MAX_CALL_NAME_CHARS = 20;
-const MAX_TAG_CHARS = 24;
-
-/** Changing the `owner` tag needs this node besides `admin.person.tag`. */
-export const NODE_OWNER_TAG = "owner.person.tag";
-const NODE_ADJUST = "owner.person.adjust";
-
-const R = {
-  callEdit: "me:call:edit",
-  callSubmit: "me:call:submit",
-  callClear: "me:call:clear",
-  linkCode: "me:link:code",
-  resetYes: "admin:person:reset:yes",
-  resetNo: "admin:person:reset:no",
-} as const;
-
-/** The `/me memory show` button (the memory module owns the route). */
-const MEMORY_SHOW = "me:memory:show";
-
-type AdminOp = "show" | "tag" | "untag" | "block" | "unblock" | "reset" | "adjust";
 
 /** Whether a call name passes moderation; `null` when it does (or nothing can screen it). */
 export type ScreenCallName = (call: string) => Promise<string | null>;
@@ -85,13 +51,10 @@ export type ScreenCallName = (call: string) => Promise<string | null>;
 export type RingImages = () => BondRingImages | undefined;
 
 /**
- * Where the picture messages come from (docs/archive/design/v5-play.md §11.5): the personal card in place
- * of the bare ring, the week's review. Asked each time; without it the ring and the text stay.
+ * Where the picture messages come from (docs/archive/design/v5-play.md §11.5): the owner's card of
+ * someone in place of the bare ring, a member's week. Asked each time; without it the ring and the text stay.
  */
 export type PictureSource = () => Pictures | undefined;
-
-/** How far under the ring a member's picture draws a bond below 0 (they are only told it is). */
-const PUBLIC_BELOW = 0.25;
 
 /** The name of the ring's picture on a reply. */
 const RING_FILE = "bond-ring.png";
@@ -122,76 +85,29 @@ export function registerCommands(
   screen: ScreenCallName = async () => null,
   images: RingImages = () => undefined,
   pictures: PictureSource = () => undefined,
-  /** The profile's coin name and pronoun (the first character's by default). */
-  words: { coin: string; her: string } = { coin: DEFAULT_CURRENCY, her: "她" },
+  /** How texts refer to her. */
+  her = "她",
 ): void {
-  const callRoutes: AnyComponentRoute[] = [
-    {
-      route: R.callEdit,
-      handle: () =>
-        ComponentResult.modal({
-          id: componentId(R.callSubmit),
-          title: "設定稱呼",
-          fields: [
-            {
-              id: "call",
-              label: "想讓她怎麼稱呼你",
-              placeholder: "例如：小明",
-              maxLength: MAX_CALL_NAME_CHARS,
-            },
-          ],
-        }),
-    },
-    {
-      route: R.callSubmit,
-      handle: async (inv) => {
-        const result = await setCall(people, screen, inv, inv.field("call"));
-        if (result.tone === "warn" || result.tone === "error" || inv.messageId === null) {
-          return ComponentResult.reply(result);
-        }
-        return ComponentResult.update(await profile(people, images, inv, result.text, pictures));
-      },
-    },
-    {
-      route: R.callClear,
-      handle: async (inv) => {
-        const result = await setCall(people, screen, inv, "清除");
-        if (result.tone === "warn" || result.tone === "error") return ComponentResult.reply(result);
-        return ComponentResult.update(await profile(people, images, inv, result.text, pictures));
-      },
-    },
-  ];
-
   registry.register(
-    commandSpec("me profile", `查看${words.her}對你的印象與${words.her}怎麼稱呼你`, {
-      args: [
-        argSpec("week", `看你這一週的回顧（聊天、點歌、抽卡、${words.coin}）`, ArgKind.boolean, {
-          required: false,
-        }),
-        argSpec("picture", "附上圖（預設附上；false 只要文字）", ArgKind.boolean, {
-          required: false,
-        }),
-      ],
+    commandSpec("me profile", `${her}對你的印象與${her}怎麼稱呼你`, {
       permission: "me.profile",
       ephemeral: true,
     }),
-    (inv) => {
-      const drawn = inv.bool("picture") !== false;
-      if (inv.bool("week") === true) return week(people, pictures, inv, drawn);
-      return drawn
-        ? profile(people, images, inv, null, pictures)
-        : profile(people, () => undefined, inv, null);
-    },
+    (inv) => profile(people, inv),
   );
 
   registry.register(
-    commandSpec("me call", "設定她怎麼稱呼你", {
-      args: [argSpec("name", "想讓她怎麼稱呼你（輸入「清除」取消）", ArgKind.string)],
+    commandSpec("me week", "你這一週的回顧", { permission: "me.profile", ephemeral: true }),
+    (inv) => week(people, pictures, inv),
+  );
+
+  registry.register(
+    commandSpec("me call", `設定${her}怎麼稱呼你`, {
+      args: [argSpec("name", `想讓${her}怎麼稱呼你（輸入「清除」取消）`, ArgKind.string)],
       permission: "me.call",
       ephemeral: true,
     }),
     (inv) => setCall(people, screen, inv, inv.str("name") ?? ""),
-    { components: callRoutes },
   );
 
   registry.register(
@@ -201,98 +117,22 @@ export function registerCommands(
       ephemeral: true,
     }),
     (inv) => link(people, inv),
-    {
-      components: [
-        {
-          route: R.linkCode,
-          handle: async (inv) => ComponentResult.reply(await issueCode(people, inv)),
-        },
-      ],
-    },
   );
 
-  const user = () => argSpec("user", "要管理的人（@提及、platform:id 或名字）", ArgKind.user);
-  const tag = () => argSpec("tag", "標籤，例如 friend、regular、troll", ArgKind.string);
-  const specs: Array<[AdminOp, CommandSpec]> = [
-    [
-      "show",
-      commandSpec("admin person show", "查看她對某人的詳細數值", {
-        args: [user()],
-        permission: "admin.person.show",
-      }),
-    ],
-    [
-      "tag",
-      commandSpec("admin person tag", "幫某人加上標籤", {
-        args: [user(), tag()],
-        permission: "admin.person.tag",
-      }),
-    ],
-    [
-      "untag",
-      commandSpec("admin person untag", "移除某人的標籤", {
-        args: [user(), tag()],
-        permission: "admin.person.tag",
-      }),
-    ],
-    [
-      "block",
-      commandSpec("admin person block", "讓她不再回應某人", {
-        args: [user()],
-        permission: "admin.person.block",
-      }),
-    ],
-    [
-      "unblock",
-      commandSpec("admin person unblock", "解除封鎖", {
-        args: [user()],
-        permission: "admin.person.block",
-      }),
-    ],
-    [
-      "reset",
-      commandSpec("admin person reset", "重置她對某人的印象（標籤保留）", {
-        args: [user()],
-        permission: "admin.person.reset",
-      }),
-    ],
-    [
-      "adjust",
-      commandSpec("admin person adjust", "直接調整她對某人的羈絆（限擁有者）", {
-        args: [user(), argSpec("affinity", "羈絆變化，-1000 到 1000", ArgKind.integer)],
-        permission: NODE_ADJUST,
-      }),
-    ],
-  ];
-  for (const [op, spec] of specs) {
-    const options =
-      op === "reset"
-        ? {
-            components: [
-              defineRoute<string>({
-                route: R.resetYes,
-                parse: (p) => p[0] ?? null,
-                handle: async (inv, person) => {
-                  const name = people.displayName(person) ?? person;
-                  people.heart.reset(person, {
-                    now: people.clock.now(),
-                    quote: `reset by ${accountRefString(inv.invoker)}`,
-                  });
-                  return ComponentResult.update(
-                    notice("success", `已重置她對 ${name} 的印象（標籤保留）。`),
-                  );
-                },
-              }),
-              { route: R.resetNo, handle: () => ComponentResult.update(cancelled()) },
-            ],
-          }
-        : {};
-    registry.register(
-      { ...spec, ephemeral: true },
-      (inv) => admin(people, images, op, inv, pictures),
-      options,
-    );
-  }
+  registry.register(
+    commandSpec("admin person show", `查看${her}對某人的詳細數值`, {
+      args: [argSpec("user", "要看的人（@提及、platform:id 或名字）", ArgKind.user)],
+      permission: "admin.person.show",
+      ephemeral: true,
+    }),
+    async (inv) => {
+      const user = inv.str("user") ?? "";
+      const person = await findPerson(people, inv, user);
+      if (person === null) return notice("warn", `找不到「${user.trim()}」這個人。`);
+      const name = people.displayName(person) ?? user.trim();
+      return show(people, images, person, name, people.clock.now(), pictures);
+    },
+  );
 }
 
 export function unregisterCommands(registry: CommandRegistry): void {
@@ -328,7 +168,10 @@ async function issueCode(people: PeopleDirectory, inv: Invocation): Promise<Comm
   return cardReply(
     [
       { type: "text", text: `你的連結代碼：\`${issued}\`` },
-      { type: "muted", text: `請在 10 分鐘內用另一個帳號執行 /me link code:${issued}` },
+      {
+        type: "muted",
+        text: `請在 10 分鐘內用另一個帳號打 /me，到「你的資料」的「連結其他帳號」輸入`,
+      },
     ],
     { title: "帳號連結", accent: "info", ephemeral: true },
   );
@@ -360,7 +203,7 @@ export function metOf(row: Pick<HeartPerson, "interactions" | "bond">): boolean 
 }
 
 /**
- * Her line for each tier, in her voice (shown as a quote in `/me profile`). Every tier of
+ * Her line for each tier, in her voice (shown as a quote on the `/me` panel). Every tier of
  * `RELATIONSHIP_LABELS` has one: the record's type asks for all of them.
  */
 export const FEELINGS: Readonly<Record<RelationshipLabel, string>> = {
@@ -385,13 +228,7 @@ export const FEELINGS: Readonly<Record<RelationshipLabel, string>> = {
   永恆羈絆: "就算過了很久很久，我也會在這裡。說好了，不准忘記。",
 };
 
-async function profile(
-  people: PeopleDirectory,
-  images: RingImages,
-  inv: Invocation,
-  note: string | null = null,
-  pictures: PictureSource = () => undefined,
-): Promise<CommandReply> {
+async function profile(people: PeopleDirectory, inv: Invocation): Promise<CommandReply> {
   const now = people.clock.now();
   const person = await people.resolve(inv.invoker, inv.invoker_display_name, now);
   if (person === null) return notice("error", "無法讀取你的資料。");
@@ -401,94 +238,41 @@ async function profile(
   // What they read is the tier with its stage (H10); her line goes by the tier.
   const shown = row === null ? tier : tierStanding({ affinity: row.bond, met: metOf(row) }).label;
   const callName = row?.call_name ?? null;
-  const blocks: CardBlock[] = [];
-  // Their card as a picture (the ring and the words of their member page); else the ring alone
-  // (no number), when she has a row for them and a renderer is running.
-  const files: ReplyFile[] = [];
-  const card =
-    row === null ? null : ((await memberPicture(pictures, inv, "profile"))?.file ?? null);
-  if (card !== null) {
-    const parts = pictureParts(card);
-    blocks.push(...parts.blocks);
-    files.push(...parts.files);
-  } else if (row !== null) {
-    const ring = publicBond(row).ring;
-    const drawn = await ringFile(images, {
-      lap: ring.lap,
-      fraction: ring.fraction,
-      full: ring.full,
-      below: ring.below ? PUBLIC_BELOW : 0,
-    });
-    if (drawn !== null) {
-      blocks.push(drawn.block);
-      files.push(drawn.file);
-    }
-  }
-  blocks.push(
-    {
-      type: "text",
-      text: [
-        `關係：${shown}`,
-        callName !== null ? `她怎麼稱呼你：「${callName}」` : "她怎麼稱呼你：尚未設定",
-      ].join("\n"),
-    },
-    // Her own voice: the one place a system card quotes her.
-    { type: "text", text: `> ${FEELINGS[tier]}` },
-  );
-  if (note) blocks.push({ type: "muted", text: note });
-  blocks.push({
-    type: "buttons",
-    buttons: [
-      { id: componentId(R.callEdit), label: "設定稱呼", style: "primary" },
-      ...(callName !== null
-        ? [{ id: componentId(R.callClear), label: "清除稱呼", style: "secondary" as const }]
-        : []),
-      { id: componentId(R.linkCode), label: "取得連結代碼", style: "secondary" },
-      { id: componentId(MEMORY_SHOW), label: "她記得的事", style: "secondary" },
+  return cardReply(
+    [
+      {
+        type: "text",
+        text: [
+          `關係：${shown}`,
+          callName !== null ? `她怎麼稱呼你：「${callName}」` : "她怎麼稱呼你：尚未設定",
+        ].join("\n"),
+      },
+      // Her own voice: the one place a system card quotes her.
+      { type: "text", text: `> ${FEELINGS[tier]}` },
     ],
-  });
-  return cardReply(blocks, {
-    title: `${inv.invoker_display_name} 的資料`,
-    accent: "brand",
-    session: {},
-    files,
-  });
-}
-
-/** A member picture of the invoker; `null` without the service or anything to draw. */
-async function memberPicture(
-  pictures: PictureSource,
-  inv: Invocation,
-  kind: "profile" | "week",
-  draw = true,
-): Promise<Awaited<ReturnType<Pictures["forMember"]>>> {
-  const who = { account: inv.invoker, name: inv.invoker_display_name };
-  try {
-    return (await pictures()?.forMember(who, kind, { draw })) ?? null;
-  } catch {
-    // A card without the picture is still the card.
-    return null;
-  }
+    { accent: "brand" },
+  );
 }
 
 /**
- * `/me profile week:true`: their week as a picture (docs/archive/design/v5-play.md §11.5), from what their
- * member page shows them; its one-line summary is the text, and all of it when it cannot be drawn
- * or `picture:false` asked for words only.
+ * Their week as a picture (docs/archive/design/v5-play.md §11.5), from what their member page shows
+ * them; its one-line summary is the text, and all of it when it cannot be drawn.
  */
 async function week(
   people: PeopleDirectory,
   pictures: PictureSource,
   inv: Invocation,
-  draw = true,
 ): Promise<CommandReply> {
   const now = people.clock.now();
   const person = await people.resolve(inv.invoker, inv.invoker_display_name, now);
   if (person === null) return notice("error", "無法讀取你的資料。");
   const row = people.heart.get(person);
   if (row !== null && hasTag(row, BLOCKED_TAG)) return NOT_RESPONDING();
-  const result = await memberPicture(pictures, inv, "week", draw);
-  if (result === null) return notice("info", "這一週的回顧現在看不到。");
+  const who = { account: inv.invoker, name: inv.invoker_display_name };
+  const result = await pictures()
+    ?.forMember(who, "week")
+    .catch(() => null);
+  if (!result) return notice("info", "這一週的回顧現在看不到。");
   const title = `${inv.invoker_display_name} 的這一週`;
   const parts = pictureParts(result.file);
   if (parts.blocks.length === 0) {
@@ -535,77 +319,6 @@ export function checkCallName(call: string): string | null {
 
 /** What moderation says of a call name she would use: `null` passes. */
 export const UNFIT_CALL_NAME = "這個稱呼不適合，請換一個。";
-
-async function admin(
-  people: PeopleDirectory,
-  images: RingImages,
-  op: AdminOp,
-  inv: Invocation,
-  pictures: PictureSource = () => undefined,
-): Promise<CommandReply> {
-  const now = people.clock.now();
-  const user = inv.str("user") ?? "";
-  const person = await findPerson(people, inv, user);
-  if (person === null) return notice("warn", `找不到「${user.trim()}」這個人。`);
-  const name = people.displayName(person) ?? user.trim();
-  const by = accountRefString(inv.invoker);
-  const heart = people.heart;
-  switch (op) {
-    case "show":
-      return show(people, images, person, name, now, pictures);
-    case "tag":
-    case "untag": {
-      const on = op === "tag";
-      const tag = normalizeTag(inv.str("tag") ?? "");
-      if (tag === null) return notice("warn", "標籤只能使用小寫英數字、- 和 _，且不能太長。");
-      if (tag === OWNER_TAG && !(await inv.allowed(NODE_OWNER_TAG))) {
-        return notice("error", "只有擁有者可以變更 `owner` 標籤。", `需要權限：${NODE_OWNER_TAG}`);
-      }
-      if (heart.setTag(person, tag, on, { now })) {
-        return notice(
-          "success",
-          on ? `已為 ${name} 加上標籤 \`${tag}\`。` : `已移除 ${name} 的標籤 \`${tag}\`。`,
-        );
-      }
-      return notice(
-        "info",
-        on ? `${name} 已經有標籤 \`${tag}\`。` : `${name} 沒有標籤 \`${tag}\`。`,
-      );
-    }
-    case "block":
-    case "unblock": {
-      const on = op === "block";
-      if (heart.setTag(person, BLOCKED_TAG, on, { now })) {
-        return notice(
-          "success",
-          on ? `已封鎖 ${name}，她不會再回應這個人。` : `已解除 ${name} 的封鎖。`,
-        );
-      }
-      return notice("info", on ? `${name} 已經被封鎖。` : `${name} 沒有被封鎖。`);
-    }
-    case "reset":
-      return confirm({
-        title: "重置印象",
-        text: `確定要重置她對 ${name} 的印象嗎？羈絆、信任、熟悉度與她寫的文字都會回到剛認識的樣子，標籤會保留。`,
-        confirmId: componentId(R.resetYes, person),
-        cancelId: componentId(R.resetNo),
-        confirmLabel: "重置",
-      });
-    case "adjust": {
-      const delta = inv.int("affinity") ?? 0;
-      if (delta < -1000 || delta > 1000 || delta === 0) {
-        return notice("warn", "羈絆變化必須介於 -1000 到 1000 之間，且不能是 0。");
-      }
-      const bond = heart.get(person)?.bond ?? 0;
-      const r = heart.adminSet(person, "bond", bond + delta, { now, quote: `adjust by ${by}` });
-      const signed = delta > 0 ? `+${delta}` : `${delta}`;
-      return notice(
-        "success",
-        `已調整 ${name} 的羈絆 ${signed}，目前為 ${fixed1(r.person.bond)}（${labelOf(r.person)}）。`,
-      );
-    }
-  }
-}
 
 /** One decimal. */
 function fixed1(v: number): string {
@@ -705,12 +418,6 @@ function adminCard(
     tags: [...r.tags],
     interactions: r.interactions,
   };
-}
-
-function normalizeTag(tag: string): string | null {
-  const t = tag.trim().toLowerCase();
-  const len = [...t].length;
-  return len >= 1 && len <= MAX_TAG_CHARS && /^[a-z0-9_-]+$/.test(t) ? t : null;
 }
 
 /**

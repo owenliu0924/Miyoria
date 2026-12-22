@@ -1,6 +1,6 @@
 // The two buttons of the card on which she offers someone a picture of this moment
 // (`@miyoria/play/moments` posts it). There is no command for it, only she starts one; the buttons
-// belong to `/me card`, whose permission is the one for having cards at all.
+// belong to `/card`, whose permission is the one for having cards at all.
 
 import type { ServiceLookup } from "@miyoria/runtime/kernel";
 import { serviceKey } from "@miyoria/types";

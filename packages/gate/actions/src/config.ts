@@ -79,7 +79,7 @@ export type ShareConfig = z.output<typeof ShareConfigSchema>;
  */
 export const ActionsConfigSchema = z.object({
   /**
-   * Start with the emergency stop on (`/admin autonomy resume` lifts it; the runtime choice is
+   * Start with the emergency stop on (`/miyo` lifts it; the runtime choice is
    * remembered). While it is on she does not reply or speak, and only commands and the panel act.
    */
   paused: z.boolean().default(false),

@@ -632,7 +632,7 @@ export class HeartStore {
 
   /**
    * Writes her words and tags about `person` as given (a row is made for someone new): her call
-   * name (`set_call_name`, `/me call`, the panel), her other words about them (the panel), the
+   * name (`set_call_name`, `/me`, the panel), her other words about them (the panel), the
    * member page's line (`null` when they ask her to forget it) and the tags. Records no change: these are
    * not numbers. The row as written.
    */

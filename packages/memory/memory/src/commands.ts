@@ -1,13 +1,6 @@
-// `/me memory show | export | forget` (your own memories) and `/admin memory wipe` (everything
-// she remembers, owner only).
-//
-// The wipe deletes data categories (`@miyoria/store` `DATA_CATEGORIES`, shared with the panel's
-// data page) in one transaction, after sending a JSON backup of exactly what it deletes, with the
-// modules caching that data stopped around the transaction. Chat history
-// and the consolidation watermarks always go together: without the log, a watermark is
-// harmless; without the watermark, the log would be extracted into memories again.
+// `me memory show | export | forget`: someone's own memories, on the `/me` panel. Clearing
+// everything she remembers is on the data page of the admin panel.
 
-import { gzipSync } from "node:zlib";
 import {
   type AnyComponentRoute,
   ArgKind,
@@ -29,29 +22,13 @@ import {
   pageButtons,
   pageOf,
 } from "@miyoria/commands";
-import {
-  errorMessage,
-  getLogger,
-  type ServiceLookup,
-  SupervisorKey,
-} from "@miyoria/runtime/kernel";
-import {
-  AuditLogKey,
-  categoryModules,
-  type DataCategoryId,
-  type MemoryKind,
-  type MemoryRecord,
-  ProfileDataStoreKey,
-  resolveCategories,
-  type WipeCounts,
-} from "@miyoria/store";
+import { errorMessage, getLogger, type ServiceLookup } from "@miyoria/runtime/kernel";
+import type { MemoryKind, MemoryRecord } from "@miyoria/store";
 import {
   type AccountRef,
   type Clock,
   NotebookKey,
-  newId,
   type PersonId,
-  type ProfileId,
   systemClock,
   toTimestamp,
 } from "@miyoria/types";
@@ -62,78 +39,23 @@ import { effectiveConfidence, relativeDate } from "./score.js";
 
 const log = getLogger("memory.commands");
 
-export const PATHS = [
-  "me memory show",
-  "me memory export",
-  "me memory forget",
-  "admin memory wipe",
-] as const;
+export const PATHS = ["me memory show", "me memory export", "me memory forget"] as const;
 
-export const NODE_WIPE = "owner.memory.wipe";
 const PAGE_SIZE = 10;
-
-/** Largest backup sent as is; bigger ones are gzipped. */
-const MAX_PLAIN_BACKUP = 8 * 1024 * 1024;
-/** Largest (gzipped) backup a bot may attach. */
-const MAX_BACKUP = 9.5 * 1024 * 1024;
-
-export type WipeScope = "memories" | "relationships" | "history" | "everything";
-
-const SCOPES: readonly WipeScope[] = ["memories", "relationships", "history", "everything"];
-
-export const WIPE_SCOPE_LABEL: Record<WipeScope, string> = {
-  memories: "記憶",
-  relationships: "記憶與關係",
-  history: "記憶、關係與聊天紀錄",
-  everything: "全部",
-};
-
-const WIPE_SCOPE_DETAIL: Record<WipeScope, string> = {
-  memories: "她記得的所有事（經歷、事實、筆記、之後要問的事），以及她自己整理的資料。",
-  relationships:
-    "記憶，加上她對每個人的羈絆、信任、熟悉度、印象、感情描述與變化紀錄，以及心情、內在狀態、內心獨白、反思、學到的事與回饋紀錄。",
-  history: "記憶與關係，加上聊天紀錄、對話筆記、決策紀錄與記憶整理進度。",
-  everything: "以上全部，加上主動發話的狀態。",
-};
-
-/**
- * The data categories (`@miyoria/store` `DATA_CATEGORIES`) each scope deletes. Every later
- * scope includes the earlier ones. Memories take the maintenance key with them; her mood,
- * inner state and feelings about people go with the relationships; the consolidation
- * watermarks are part of `messages`, so they never go without the log they point into.
- */
-export function wipePlan(scope: WipeScope): DataCategoryId[] {
-  const level = SCOPES.indexOf(scope);
-  const ids: DataCategoryId[] = ["memories", "knowledge"];
-  if (level >= 1) ids.push("relationships", "inner", "mood", "learning");
-  if (level >= 2) ids.push("messages", "decisions");
-  if (level >= 3) ids.push("initiative");
-  return resolveCategories(ids);
-}
-
-/** Modules stopped around a wipe of `scope` (their caches would write the old state back). */
-export function wipeModules(scope: WipeScope): string[] {
-  return categoryModules(wipePlan(scope));
-}
 
 /** What `me memory forget` removes, said before it is asked and again after it is done. */
 export const FORGET_REMOVES =
   "會刪除：關於你的記憶、你告訴她的事，以及從你說過的話整理出來的記憶（經歷、事實、她的筆記）；全部忘記時，她會把你當成剛認識的人：還會刪除她筆記本裡關於你的頁面、聊天紀錄裡你說過的話的內容（只留下時間）、你們累積的羈絆、信任、熟悉和已經到過的分級、她怎麼稱呼你，以及她對你的印象、和你相處的方式、還沒聊完的事、你們的梗、會員頁上她對你說的那句話，和她記下心情變化時引用的話；你自己取名送她的禮物上你的名字也會拿掉（禮物留在她的收藏裡，不寫是誰送的；還在等她回答的那一份會退回給你）。";
 /** What it leaves, and why. */
 export const FORGET_KEEPS =
-  "不會刪除：她對你的不滿（負的羈絆、心結，被扣掉的信任和好感）不會因此消失；事件紀錄裡的其他事（只有擁有者能用 /admin memory wipe 清除）；以及和你無關、也不是從你的話整理出來的記憶。用關鍵字忘記時，只刪符合的記憶，聊天紀錄、羈絆和她對你的印象都不變。之後你再說起同樣的事，她可能會重新記下來。";
+  "不會刪除：她對你的不滿（負的羈絆、心結，被扣掉的信任和好感）不會因此消失；事件紀錄裡的其他事（只有擁有者能在管理面板清除）；以及和你無關、也不是從你的話整理出來的記憶。用關鍵字忘記時，只刪符合的記憶，聊天紀錄、羈絆和她對你的印象都不變。之後你再說起同樣的事，她可能會重新記下來。";
 
 const R = {
   showPage: "me:memory:page",
-  show: "me:memory:show",
   forgetAsk: "me:memory:forget:ask",
   forgetAll: "me:memory:forget:all",
   forgetKeyword: "me:memory:forget:keyword",
   forgetNo: "me:memory:forget:no",
-  wipeScope: "admin:memory:wipe:scope",
-  wipeAsk: "admin:memory:wipe:ask",
-  wipeGo: "admin:memory:wipe:go",
-  wipeNo: "admin:memory:wipe:no",
 } as const;
 
 export interface MemoryCommandDeps {
@@ -151,7 +73,7 @@ export interface OwnMemories {
 
 /**
  * The records about `account`, then the ones derived from what they said, newest first, keeping
- * what `visible` allows. `/me memory` passes the scopes of the invocation, the member page its own
+ * what `visible` allows. `me memory show` passes the scopes of the invocation, the member page its own
  * rule. `derived: false` skips those: finding them walks every memory.
  */
 export async function ownMemories(
@@ -181,10 +103,6 @@ class Handler {
     readonly deps: MemoryCommandDeps,
   ) {
     this.clock = deps.clock ?? systemClock;
-  }
-
-  get profile(): ProfileId {
-    return this.engine.profile;
   }
 
   /**
@@ -217,7 +135,7 @@ class Handler {
       },
       {
         type: "muted",
-        text: "這是她整理出來的記憶,不是聊天紀錄。匯出完整內容請使用 /me memory export。",
+        text: "這是她整理出來的記憶,不是聊天紀錄。完整內容用 /me 的「匯出」。",
       },
     ];
     return cardReply(blocks, {
@@ -268,12 +186,12 @@ class Handler {
 
   askForget(raw: string): CommandReply {
     const target = raw.trim();
-    if (target === "") return notice("warn", "請輸入要忘記的關鍵字，或輸入 all 忘記全部。");
+    if (target === "") return notice("warn", "請輸入要忘記的關鍵字。");
     if (target.toLowerCase() === "all") {
       return confirm({
         title: "忘記全部",
         text: "確定要讓她忘記關於你的所有事嗎？這無法復原。",
-        detail: `${FORGET_REMOVES}\n${FORGET_KEEPS}\n需要備份的話，請先使用 /me memory export。`,
+        detail: `${FORGET_REMOVES}\n${FORGET_KEEPS}\n需要備份的話，請先按 /me 的「匯出」。`,
         confirmId: componentId(R.forgetAll),
         cancelId: componentId(R.forgetNo),
         confirmLabel: "全部忘記",
@@ -290,171 +208,6 @@ class Handler {
     // The keyword may hold any text, so it travels in the panel session, not the id.
     reply.session = { data: { keyword: target } };
     return reply;
-  }
-
-  // ---- wipe -----------------------------------------------------------------------------------
-
-  wipeStart(): CommandReply {
-    return cardReply(
-      [
-        {
-          type: "text",
-          text:
-            `這會刪除 profile \`${this.profile}\` 的資料，選擇範圍後會再確認一次。\n` +
-            "人物、帳號連結、權限、稽核紀錄與人格設定不受影響。",
-        },
-        {
-          type: "select",
-          select: {
-            id: componentId(R.wipeScope),
-            placeholder: "選擇清除範圍…",
-            options: SCOPES.map((s) => ({
-              label: WIPE_SCOPE_LABEL[s],
-              value: s,
-              description: truncate(WIPE_SCOPE_DETAIL[s], 100),
-            })),
-          },
-        },
-      ],
-      { title: "清除記憶", accent: "danger", session: {} },
-    );
-  }
-
-  async wipeConfirm(scope: WipeScope): Promise<CommandReply> {
-    const store = this.deps.services.get(ProfileDataStoreKey);
-    if (!store) return notice("error", "目前無法清除資料。", "找不到 ProfileDataStore 服務。");
-    const inventory = await store.inventory(this.profile);
-    const part = (id: string) =>
-      inventory.categories.flatMap((c) => c.parts).find((p) => p.id === id)?.count ?? 0;
-    const counts = [
-      `記憶 ${part("memory_records")} 筆`,
-      ...(scope !== "memories" ? [`關係 ${part("heart_person")} 人`] : []),
-      ...(scope === "history" || scope === "everything"
-        ? [`聊天紀錄 ${part("message_log")} 則、決策紀錄 ${part("decision_log")} 筆`]
-        : []),
-    ];
-    return confirm({
-      title: `清除：${WIPE_SCOPE_LABEL[scope]}`,
-      text:
-        `${WIPE_SCOPE_DETAIL[scope]}\n將刪除：${counts.join("、")}。\n` +
-        "刪除前會先傳送一份 JSON 備份檔。按下確認後，請輸入 profile id。",
-      detail: "刪除後無法復原。",
-      confirmId: componentId(R.wipeAsk, scope),
-      cancelId: componentId(R.wipeNo),
-      confirmLabel: "確認並輸入 profile id",
-    });
-  }
-
-  async wipe(inv: ComponentInvocation, scope: WipeScope): Promise<CommandReply> {
-    const typed = inv.field("profile");
-    if (typed !== this.profile) {
-      return notice("warn", "輸入的 profile id 不正確，沒有刪除任何資料。");
-    }
-    const store = this.deps.services.get(ProfileDataStoreKey);
-    if (!store) return notice("error", "目前無法清除資料。", "找不到 ProfileDataStore 服務。");
-    if (!inv.canFollowUp()) {
-      return notice("error", "這個平台無法傳送備份檔，已取消清除。");
-    }
-    const plan = wipePlan(scope);
-    const at = toTimestamp(this.clock.now());
-
-    // 1. The backup, sent before anything is deleted.
-    let file: { name: string; data: Uint8Array | string; contentType: string };
-    try {
-      const backup = await store.export(this.profile, plan);
-      const json = `${JSON.stringify(backup, null, 2)}\n`;
-      const base = `${this.profile}-${scope}-${at.slice(0, 19).replaceAll(":", "")}`;
-      file =
-        Buffer.byteLength(json) <= MAX_PLAIN_BACKUP
-          ? { name: `${base}.json`, data: json, contentType: "application/json" }
-          : { name: `${base}.json.gz`, data: gzipSync(json), contentType: "application/gzip" };
-      const size = typeof file.data === "string" ? Buffer.byteLength(file.data) : file.data.length;
-      if (size > MAX_BACKUP) {
-        return notice(
-          "error",
-          `備份檔太大（${(size / 1024 / 1024).toFixed(1)} MB），已取消清除。`,
-          "請先用 scripts/backup 備份資料庫，再改用較小的範圍或直接操作資料庫。",
-        );
-      }
-      await inv.followUp(
-        cardReply([{ type: "text", text: "這是清除前的備份檔，請妥善保存。" }], {
-          title: "記憶備份",
-          accent: "info",
-          ephemeral: true,
-          files: [file],
-        }),
-      );
-    } catch (error) {
-      log.warn({ error: errorMessage(error) }, "memory wipe backup failed");
-      return notice("error", "無法建立或傳送備份檔，沒有刪除任何資料。", errorMessage(error));
-    }
-
-    // 2. One transaction, with the modules caching the data stopped around it (a module
-    // saving its state on stop must not write the deleted state back).
-    let counts: WipeCounts;
-    let failed: string[] = [];
-    try {
-      const sup = this.deps.services.get(SupervisorKey);
-      const run = () => store.wipe(this.profile, plan);
-      if (sup) {
-        const paused = await sup.pause(wipeModules(scope), run);
-        counts = paused.value;
-        failed = paused.failed;
-      } else {
-        counts = await run();
-      }
-    } catch (error) {
-      log.warn({ error: errorMessage(error) }, "memory wipe failed");
-      await this.audit(inv, scope, null, false);
-      return notice("error", "清除失敗，資料沒有變更。", errorMessage(error));
-    }
-    log.info({ profile: this.profile, scope, counts }, "memory wiped");
-    await this.audit(inv, scope, counts, true);
-
-    const n = (...parts: string[]) => parts.reduce((sum, p) => sum + (counts[p] ?? 0), 0);
-    const lines = [
-      `記憶 ${n("memory_records")} 筆`,
-      `關係 ${n("heart_person")} 人`,
-      `聊天紀錄 ${n("message_log")} 則、決策紀錄 ${n("decision_log")} 筆`,
-      `設定 ${n("memory_maintenance", "memory_watermarks", "heart_self", "self_state", "self_feelings", "mood", "initiative")} 項`,
-    ];
-    const blocks: CardBlock[] = [
-      { type: "text", text: `已刪除：\n${lines.join("\n")}` },
-      { type: "muted", text: `備份檔：${file.name}` },
-    ];
-    if (failed.length > 0) {
-      blocks.push({
-        type: "muted",
-        text: `下列模組無法重新啟動，請手動重新啟動：${failed.join("、")}`,
-      });
-    }
-    return cardReply(blocks, {
-      title: `已清除：${WIPE_SCOPE_LABEL[scope]}`,
-      accent: failed.length > 0 ? "warn" : "success",
-    });
-  }
-
-  async audit(
-    inv: Invocation,
-    scope: WipeScope,
-    counts: WipeCounts | null,
-    ok: boolean,
-  ): Promise<void> {
-    const audit = this.deps.services.get(AuditLogKey);
-    if (!audit) return;
-    try {
-      await audit.append({
-        id: newId(),
-        at: toTimestamp(this.clock.now()),
-        actor: `${inv.invoker.platform}:${inv.invoker.id}`,
-        action: "memory.wipe",
-        target: this.profile,
-        detail: { scope, counts: counts === null ? null : { ...counts } },
-        ok,
-      });
-    } catch (error) {
-      log.warn({ error: errorMessage(error) }, "cannot write audit entry");
-    }
   }
 }
 
@@ -541,10 +294,6 @@ function unregister(registry: CommandRegistry): void {
   for (const path of PATHS) registry.unregister(path);
 }
 
-function isScope(raw: string | undefined): WipeScope | null {
-  return SCOPES.includes(raw as WipeScope) ? (raw as WipeScope) : null;
-}
-
 function register(registry: CommandRegistry, handler: Handler): void {
   const showRoutes: AnyComponentRoute[] = [
     defineRoute<number>({
@@ -552,10 +301,6 @@ function register(registry: CommandRegistry, handler: Handler): void {
       parse: (p) => intParam(p[0]),
       handle: async (inv, page) => ComponentResult.update(await handler.show(inv, page)),
     }),
-    {
-      route: R.show,
-      handle: async (inv) => ComponentResult.reply(await handler.show(inv, 0)),
-    },
   ];
   registry.register(
     commandSpec("me memory show", "查看她記得的關於你的事（只有你看得到）", {
@@ -594,7 +339,7 @@ function register(registry: CommandRegistry, handler: Handler): void {
             ? data.keyword
             : null;
         if (keyword === null)
-          return ComponentResult.reply(notice("warn", "這個面板已過期，請重新執行指令。"));
+          return ComponentResult.reply(notice("warn", "這張面板過期了，再打一次 /me。"));
         return ComponentResult.update(await handler.forget(inv, keyword));
       },
     },
@@ -608,55 +353,6 @@ function register(registry: CommandRegistry, handler: Handler): void {
     }),
     (inv) => handler.askForget(inv.str("target") ?? ""),
     { components: forgetRoutes },
-  );
-
-  const wipeRoutes: AnyComponentRoute[] = [
-    {
-      route: R.wipeScope,
-      handle: async (inv: ComponentInvocation) => {
-        const scope = isScope(inv.values[0]);
-        if (scope === null) return ComponentResult.update(handler.wipeStart());
-        return ComponentResult.update(await handler.wipeConfirm(scope));
-      },
-    },
-    defineRoute<WipeScope>({
-      route: R.wipeAsk,
-      parse: (p) => isScope(p[0]),
-      handle: (_inv, scope) =>
-        ComponentResult.modal({
-          id: componentId(R.wipeGo, scope),
-          title: `確認清除：${WIPE_SCOPE_LABEL[scope]}`,
-          fields: [
-            {
-              id: "profile",
-              label: "請輸入 profile id 以確認",
-              placeholder: handler.profile,
-              maxLength: 100,
-            },
-          ],
-        }),
-    }),
-    defineRoute<WipeScope>({
-      route: R.wipeGo,
-      parse: (p) => isScope(p[0]),
-      handle: async (inv, scope) => {
-        const result = await handler.wipe(inv, scope);
-        if (result.tone === "warn" || result.tone === "error") return ComponentResult.reply(result);
-        return ComponentResult.update(result);
-      },
-    }),
-    {
-      route: R.wipeNo,
-      handle: () => ComponentResult.update(cancelled("已取消，沒有刪除任何資料。")),
-    },
-  ];
-  registry.register(
-    commandSpec("admin memory wipe", "清除她的記憶資料（限擁有者，刪除前會先備份）", {
-      permission: NODE_WIPE,
-      ephemeral: true,
-    }),
-    () => handler.wipeStart(),
-    { components: wipeRoutes },
   );
 }
 

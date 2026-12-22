@@ -2,13 +2,10 @@
 //
 // * `GET /api/member/fortune`: today's slip or `null`, and what one costs.
 // * A slip is drawn only as the paid add-on of the daily check-in (`checkinFortune`, asked with
-//   `POST /api/member/checkin { fortune: true }`; Discord's `/me checkin fortune:true` goes through
-//   `KeepsakesKey`). It is paid, she writes it and it is kept, once per local day. She cannot
+//   `POST /api/member/checkin { fortune: true }`). It is paid, she writes it and it is kept, once per local day. She cannot
 //   write now and the payment is given back, 503. Asking again after a slip exists answers that
 //   slip, charging nothing.
 //
-// A retry with the key of an attempt that did not finish finds its charge already made: it is given
-// back and the answer is 409, so a key never buys a slip twice and never gives one away.
 // Only a person she knows and has not blocked may draw (403, as everywhere); the slip is built
 // from what the page shows them (`fortune.ts`).
 
@@ -47,7 +44,6 @@ const NO_FORTUNE = "現在抽不了籤";
 /** The slip was not written: the coins (`coin`) went back. */
 const writeFailed = (coin: string, her: string) => `${her}現在寫不出來,${coin}已經退回`;
 const TOO_OFTEN = "太頻繁了,請稍後再試";
-const unfinished = (coin: string) => `上次抽籤沒有完成,${coin}已經退回,請再抽一次`;
 /** Memories she is shown for a slip at most. */
 const MEMORIES_SHOWN = 5;
 
@@ -61,7 +57,7 @@ const today = (state: ApiState): number =>
   localDay(state.now(), state.publicSide.config.utc_offset_minutes);
 
 /** Today's slip of `account` or `null`, and what drawing one costs. */
-export async function fortuneTodayOf(
+async function fortuneTodayOf(
   state: ApiState,
   account: AccountRef,
 ): Promise<{ fortune: IssuedFortune | null; price: number }> {
@@ -72,7 +68,7 @@ export async function fortuneTodayOf(
 }
 
 /** What a draw answers. */
-export interface FortuneDrawn {
+interface FortuneDrawn {
   fortune: IssuedFortune;
   charged: number;
   balance: number;
@@ -80,12 +76,11 @@ export interface FortuneDrawn {
 
 /**
  * Pays for today's slip, has it written and keeps it; refusals are `ApiError`s with the words to
- * show. Shared by the route and by the Discord command (`KeepsakesKey`).
+ * show.
  */
-export async function drawFortune(
+async function drawFortune(
   state: ApiState,
   { account, name }: { account: AccountRef; name: string },
-  key: string,
 ): Promise<FortuneDrawn> {
   const actor = accountRefString(account);
   const economy = state.optional(EconomyKey);
@@ -106,14 +101,10 @@ export async function drawFortune(
 
   let bought: Awaited<ReturnType<typeof economy.purchase>>;
   try {
-    bought = await economy.purchase(account, "fortune", key);
+    bought = await economy.purchase(account, "fortune", `checkin:${newId()}`);
   } catch (error) {
     if (error instanceof EconomyError) throw new ApiError(error.status, error.message);
     throw error;
-  }
-  if (bought.duplicate) {
-    await economy.refund(account, bought.entry_id).catch(() => false);
-    throw new ApiError(409, unfinished(coin));
   }
 
   const give = async (): Promise<never> => {
@@ -188,7 +179,7 @@ export async function checkinFortune(
   const wait = state.publicSide.admitHeavy(`fortune:${accountRefString(who.account)}`);
   if (wait !== null) return { fortune_note: TOO_OFTEN };
   try {
-    const drawn = await drawFortune(state, who, `checkin:${newId()}`);
+    const drawn = await drawFortune(state, who);
     return {
       fortune: drawn.fortune,
       fortune_charged: drawn.charged,

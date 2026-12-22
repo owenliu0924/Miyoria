@@ -1,46 +1,32 @@
-// Free-form gifts in Discord (docs/archive/design/economy.md §16), on the existing entry points:
+// Free-form gifts on the `/me` panel (docs/archive/design/economy.md §16): 「送別的」 runs `me feed`
+// with the name. A fixed food named in words (白飯, 鋼盆, 甜點) is fed at once. Anything else answers
+// with a neutral card only the member sees: the name, its price tier, the balance after, and
+// 確認 / 取消. Nothing is charged and she is not told until 確認; only the person who asked can
+// press it (the card's session is theirs, and the gift is checked against the presser); the
+// buttons stop working when the quote runs out, and a second press or a retry charges once (the
+// ledger key is the gift's).
 //
-// * `/me feed thing:<名字>`: names any gift. A fixed food named in words (白飯, 鋼盆, 甜點) is fed
-//   at once like `/me feed item:`. Anything else answers with a neutral card only the member sees:
-//   the name, its price tier, the balance after, and 確認 / 取消. Nothing is charged and she is
-//   not told until 確認; only the person who asked can press it (the card's session is theirs,
-//   and the gift is checked against the presser); the buttons stop working when the quote runs
-//   out, and a second press or a retry charges once (the ledger key is the gift's).
-// * `/me gifts` (shown as `/me play gifts`): what they gave her and what she said, with a picture
-//   of the newest gift she kept.
-//
-// Her answer is her own message and the receipt card of `answer_gift`, where she answers.
-// A gift offered to her in conversation gets a public card instead (gift-chat.ts, `gift_quote`).
+// What they gave her and what she said is on the site. Her answer is her own message and the
+// receipt card of `answer_gift`, where she answers. A gift offered to her in conversation gets a
+// public card instead (gift-chat.ts, `gift_quote`).
 
 import {
   type AnyComponentRoute,
   type CardBlock,
-  type CommandRegistry,
   type CommandReply,
   ComponentResult,
   cardReply,
-  commandSpec,
   componentId,
   defineRoute,
   type Invocation,
   notice,
-  pictureParts,
 } from "@miyoria/commands";
 import { errorMessage, getLogger, type ServiceLookup } from "@miyoria/runtime/kernel";
-import { newId, PicturesKey } from "@miyoria/types";
-import { WALLET_NODE } from "./economy.js";
-import {
-  FreeGiftsKey,
-  type GiftDesk,
-  type GiftQuote,
-  type GiftView,
-  TAKEN_FOR_HER,
-} from "./gifts.js";
+import { newId } from "@miyoria/types";
+import { FreeGiftsKey, type GiftDesk, type GiftQuote, type GiftView } from "./gifts.js";
 import { EconomyError, EconomyKey, type FeedItem } from "./types.js";
 
 const log = getLogger("economy.gifts");
-
-export const GIFT_PATHS = ["me gifts"] as const;
 
 export const GIFT_ROUTES = {
   ok: "me:gift:ok",
@@ -48,12 +34,8 @@ export const GIFT_ROUTES = {
 } as const;
 
 const UNAVAILABLE = "送禮現在打不開";
-/** Gifts `/me gifts` lists. */
-const LISTED = 8;
-/** Longest wait for the picture before `/me gifts` answers with its text alone. */
-const PICTURE_MS = 8_000;
 
-/** A gift's state in words (the cards, `/me gifts`). */
+/** A gift's state in words (on the cards). */
 export const STATUS_WORD: Readonly<Record<GiftView["status"], string>> = {
   pending: "等你確認",
   cancelled: "取消了",
@@ -124,7 +106,7 @@ export function quoteCard(q: GiftQuote, confirmS: number): CommandReply {
 }
 
 /**
- * `/me feed thing:`: a quote to confirm, or the fixed food fed at once by `feed`, or why it
+ * A gift named in words: a quote to confirm, or the fixed food fed at once by `feed`, or why it
  * cannot be given (only the member sees any of it).
  */
 export async function askGift(
@@ -202,61 +184,4 @@ export function giftRoutes(services: ServiceLookup): AnyComponentRoute[] {
       handle: (inv, gift) => cancel(services, inv, gift),
     }),
   ];
-}
-
-/** `/me gifts`: their gifts and her lines, with a picture of the newest one she kept. */
-async function myGifts(services: ServiceLookup, inv: Invocation): Promise<CommandReply> {
-  const gifts = desk(services);
-  if (!gifts) return notice("warn", UNAVAILABLE);
-  try {
-    const list = (await gifts.mine(inv.invoker, 30)).filter((g) => g.status !== "rejected");
-    if (list.length === 0) {
-      return privately("你還沒有自己取名送過她東西。用 /me feed thing:<名字> 送一樣看看。");
-    }
-    const lines = list.slice(0, LISTED).map((g) => {
-      const said = g.status === "accepted" ? `:「${g.line ?? TAKEN_FOR_HER}」` : "";
-      const fav = g.favourite ? "(她很喜歡)" : "";
-      return `・${g.item}　${STATUS_WORD[g.status]}${fav}${said}`;
-    });
-    const newest = list.find((g) => g.status === "accepted");
-    const drawn = newest ? await picture(services, inv, newest.id) : pictureParts(null);
-    return cardReply(
-      [
-        ...drawn.blocks,
-        { type: "text", text: lines.join("\n") },
-        { type: "muted", text: "禮物改變不了她對你的感覺,只是一份心意。" },
-      ],
-      { accent: "neutral", title: "你送她的東西", files: drawn.files },
-    );
-  } catch (error) {
-    return refusal(error);
-  }
-}
-
-/** A kept gift's picture; nothing without the renderer, too slow, or when it cannot be drawn. */
-async function picture(services: ServiceLookup, inv: Invocation, id: string) {
-  try {
-    const data = await desk(services)?.picture(inv.invoker, id);
-    const pictures = services.get(PicturesKey);
-    if (!data || !pictures) return pictureParts(null);
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), PICTURE_MS));
-    const file = await Promise.race([pictures.render("gift", data), timeout]);
-    return pictureParts(file);
-  } catch (error) {
-    log.warn({ error: errorMessage(error) }, "cannot draw a gift");
-    return pictureParts(null);
-  }
-}
-
-export function registerGiftCommands(registry: CommandRegistry, services: ServiceLookup): void {
-  registry.register(
-    commandSpec("me gifts", "你自己取名送她的東西、她說了什麼,附上她最近收下的那一份的圖", {
-      permission: WALLET_NODE,
-    }),
-    (inv) => myGifts(services, inv),
-  );
-}
-
-export function unregisterGiftCommands(registry: CommandRegistry): void {
-  for (const path of GIFT_PATHS) registry.unregister(path);
 }

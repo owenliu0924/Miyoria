@@ -157,7 +157,7 @@ export interface DecisionLog {
 }
 
 /**
- * Small per-profile JSON settings changed at runtime (e.g. channel modes set with `/channel mode`).
+ * Small per-profile JSON settings changed at runtime (e.g. channel modes set on `/miyo`).
  * Keys are free-form, conventionally `area:subkey`.
  */
 export interface SettingsStore {

@@ -4,7 +4,7 @@
 // or `respondError` (refusals and failures: a new ephemeral message, an ephemeral follow-up or
 // an edit of the deferred reply, depending on the interaction's state, and never an edit of the
 // message a control is on). Replies with a `session` are tracked in `PanelSessions`; when one
-// expires its controls are disabled.
+// expires its controls are disabled and it says how to open it again.
 
 import {
   type ArgValue,
@@ -41,7 +41,7 @@ import {
   type UserLike,
 } from "./mapping.js";
 import {
-  disableComponents,
+  expiredComponents,
   hasControls,
   type MessagePayload,
   NO_MENTIONS,
@@ -144,7 +144,7 @@ export interface ContextMenuInteractionLike extends RepliableLike {
 
 export type CommandDispatcher = Pick<
   CommandRegistry,
-  "dispatch" | "dispatchComponent" | "autocomplete" | "get" | "menuByName"
+  "dispatch" | "dispatchComponent" | "autocomplete" | "get" | "menuByName" | "expiredText"
 >;
 
 /** What the interaction handlers share. */
@@ -258,7 +258,7 @@ function sessionFor(
 ): void {
   if (!reply.session || !messageId) return;
   const disabled: EditPayload = {
-    components: disableComponents(payload.components),
+    components: expiredComponents(payload.components, (id) => env.registry.expiredText(id)),
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: NO_MENTIONS,
   };

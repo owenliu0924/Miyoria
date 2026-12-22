@@ -83,7 +83,7 @@ const drawnOf = (copy: PictureCopy, charged: number, balance: number | null): Dr
 });
 
 /** Their coins; `null` when their wallet cannot be used. */
-async function balanceOf(
+export async function balanceOf(
   state: ApiState,
   who: MemberContext,
   account: AccountRef,
@@ -99,7 +99,7 @@ async function balanceOf(
 }
 
 /**
- * Draws a picture card for `who`, paid from `account`: what the page and `/me card` both do. A
+ * Draws a picture card for `who`, paid from `account`: what the page and `/card` both do. A
  * refusal is thrown with its sentence.
  */
 export async function drawPicture(

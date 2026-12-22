@@ -1,5 +1,5 @@
 // Who people are, on the heart (phase 4 step 5): the old `social` module's account map, `/me
-// link`, `set_call_name` and `/me profile` now live with the rows. Module `heart` counts the lines
+// link`, `set_call_name` and `/me` now live with the rows. Module `heart` counts the lines
 // people say itself and is `SocialSignalsKey` for everyone else.
 
 import { Supervisor } from "@miyoria/runtime/kernel";
@@ -144,7 +144,7 @@ describe("the owner", () => {
   });
 });
 
-describe("/me profile lines", () => {
+describe("me profile lines", () => {
   it("has a line in her voice for every tier, and never the stranger's for a close tier", () => {
     for (const tier of RELATIONSHIP_LABELS) expect(FEELINGS[tier].length).toBeGreaterThan(0);
     const stranger = FEELINGS.陌生人;

@@ -154,6 +154,8 @@ export interface MarketDeps {
   log: Pick<Logger, "info" | "warn">;
   /** An integer in [0, n) (the system CSPRNG unless a test pins it). */
   randomInt?: (n: number) => number;
+  /** The site's origin, for the link under the lottery's notice; `null` = no site configured. */
+  site?: () => string | null;
   /** The picture renderer (`PicturesKey`), looked up at each use; absent: text cards only. */
   pictures?: () => Pictures | null;
   /**
@@ -720,7 +722,7 @@ export class MarketService {
     this.#d.store.setWeek(w.week, [w.status], { announced_at: toTimestamp(this.#now()) });
   }
 
-  /** The week's notice with its buy buttons, once a week, when there is a channel. */
+  /** The week's notice, once a week, when there is a channel. */
   async #weekNotice(now: number): Promise<void> {
     const channel = this.#c().lottery_channel;
     if (channel === "") return;
@@ -732,7 +734,7 @@ export class MarketService {
     const view = await this.lotteryViewUnlocked();
     const id = await this.#postNotice(
       channel,
-      lotteryNotice(view, this.#c()),
+      lotteryNotice(view, this.#c(), this.#d.site?.() ?? null),
       await this.lotteryPicture(view),
     );
     if (id !== null) this.#d.store.setWeek(week, ["open"], { notice_message: id });

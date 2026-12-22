@@ -5,7 +5,7 @@
 // - message "不要記住這個": keeps that message out of her memory. The author may ask, and so may
 //   people with `memory.message.exclude` (admins and owners by `memory.*`).
 // - user "她對這個人的印象": the admin view of someone (`admin person show`), under that
-//   command's own permission, so a member who clicks it gets the usual refusal.
+//   operation's own permission. Discord lists it only for people who manage the server.
 //
 // Every answer is a neutral system notice, private to the person who clicked (never her voice).
 
@@ -114,6 +114,7 @@ export function registerMenus(registry: CommandRegistry, options: MenusOptions):
       target: "user",
       permission: "",
       ephemeral: true,
+      member_permission: "manage_guild",
     },
     (inv) => {
       const target = inv.str("target");

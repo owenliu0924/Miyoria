@@ -1,4 +1,11 @@
-import { CommandRegistry, CommandReply, commandSpec, registerPanels } from "@miyoria/commands";
+import {
+  CommandRegistry,
+  CommandReply,
+  commandSpec,
+  registerCard,
+  registerPanels,
+} from "@miyoria/commands";
+import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   currentCommands,
@@ -30,7 +37,7 @@ class FakeRest implements SyncRest {
 describe("syncCommands", () => {
   test("registers_globally_without_command_guilds", async () => {
     const registry = new CommandRegistry();
-    registry.register(commandSpec("ping", "Ping"), handler);
+    registry.register(commandSpec("ping", "Ping"), handler, { listed: true });
     const rest = new FakeRest();
     await syncCommands(rest, "app1", registry, []);
     expect(rest.puts).toEqual([
@@ -52,7 +59,7 @@ describe("syncCommands", () => {
 
   test("guild_mode_clears_the_global_set_once_and_leaves_other_guilds_alone", async () => {
     const registry = new CommandRegistry();
-    registry.register(commandSpec("help", "Help"), handler);
+    registry.register(commandSpec("help", "Help"), handler, { listed: true });
     const rest = new FakeRest();
     await syncCommands(rest, "app1", registry, ["g1"], { cleanup: { guilds: ["g1", "g9"] } });
     // g9 keeps its set: clearing it left a second server with no commands (phase 6).
@@ -68,7 +75,7 @@ describe("syncCommands", () => {
 
   test("global_mode_clears_every_guild_set", async () => {
     const registry = new CommandRegistry();
-    registry.register(commandSpec("help", "Help"), handler);
+    registry.register(commandSpec("help", "Help"), handler, { listed: true });
     const rest = new FakeRest();
     rest.failFor = "/guilds/g2/";
     await syncCommands(rest, "app1", registry, [], { cleanup: { guilds: ["g1", "g2", "g3"] } });
@@ -82,8 +89,8 @@ describe("syncCommands", () => {
 
   test("invalid_commands_are_left_out_instead_of_failing_the_whole_put", async () => {
     const registry = new CommandRegistry();
-    registry.register(commandSpec("help", "Help"), handler);
-    registry.register(commandSpec("bad sub", "x"), handler);
+    registry.register(commandSpec("help", "Help"), handler, { listed: true });
+    registry.register(commandSpec("bad sub", "x"), handler, { listed: true });
     // A group description Discord rejects (empty).
     registry.setGroupDescription("bad", "");
     const rest = new FakeRest();
@@ -103,7 +110,7 @@ describe("syncCommands", () => {
 
   test("registers_in_each_command_guild_and_survives_failures", async () => {
     const registry = new CommandRegistry();
-    registry.register(commandSpec("admin role list", "List"), handler);
+    registry.register(commandSpec("admin role list", "List"), handler, { listed: true });
     registry.setGroupDescription("admin", "管理");
     const rest = new FakeRest();
     rest.failFor = "/guilds/g1/";
@@ -133,9 +140,9 @@ describe("runSyncLoop", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(syncs).toBe(1);
 
-    registry.register(commandSpec("a", "A"), handler);
+    registry.register(commandSpec("a", "A"), handler, { listed: true });
     await vi.advanceTimersByTimeAsync(500);
-    registry.register(commandSpec("b", "B"), handler);
+    registry.register(commandSpec("b", "B"), handler, { listed: true });
     await vi.advanceTimersByTimeAsync(500);
     registry.unregister("a");
     await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS - 1001);
@@ -147,7 +154,7 @@ describe("runSyncLoop", () => {
     await vi.advanceTimersByTimeAsync(10 * SYNC_DEBOUNCE_MS);
     expect(syncs).toBe(2);
 
-    registry.register(commandSpec("c", "C"), handler);
+    registry.register(commandSpec("c", "C"), handler, { listed: true });
     await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
     expect(syncs).toBe(3);
 
@@ -168,7 +175,7 @@ describe("runSyncLoop", () => {
       },
     });
     await vi.advanceTimersByTimeAsync(0);
-    registry.register(commandSpec("a", "A"), handler);
+    registry.register(commandSpec("a", "A"), handler, { listed: true });
     await vi.advanceTimersByTimeAsync(100);
     controller.abort();
     await loop;
@@ -177,78 +184,13 @@ describe("runSyncLoop", () => {
   });
 });
 
-/** Every command the repository registers (docs/archive/design/v3-architecture.md §14.2). */
-const TREE = [
-  "help",
+/** Operations the panels run; Discord never lists them. */
+const OPERATIONS = [
   "admin autonomy pause",
-  "admin autonomy resume",
-  "admin autonomy status",
-  "admin directive add",
-  "admin directive list",
-  "admin directive remove",
-  "admin memory wipe",
-  "admin module disable",
-  "admin module enable",
-  "admin module list",
-  "admin module restart",
-  "admin perm allow",
-  "admin perm clear",
-  "admin perm deny",
-  "admin persona show",
-  "admin person adjust",
-  "admin person block",
-  "admin person reset",
-  "admin person show",
-  "admin person tag",
-  "admin person unblock",
-  "admin person untag",
-  "admin role assign",
-  "admin role list",
-  "admin role map",
-  "admin role revoke",
-  "admin role unmap",
-  "admin role whois",
-  "channel activeness",
-  "channel mode",
-  "me call",
   "me checkin",
-  "me feed",
-  "me link",
-  "me memory export",
-  "me memory forget",
-  "me memory show",
-  "me privacy",
-  "me profile",
   "me wallet",
-  "queue add",
-  "queue list",
-  "queue manage clear",
-  "queue manage done",
-  "queue manage next",
-  "queue manage pause",
-  "queue manage priority",
-  "queue manage remove",
-  "queue manage resume",
-  "queue manage skip",
   "queue song list",
-  "queue song request",
-  "queue song skip",
-  "queue song stop",
-  "queue song voteskip",
-  "queue upvote",
-  "queue vote end",
-  "queue vote start",
-  "stream scene",
-  "stream start",
-  "stream status",
-  "stream stop",
-  "voice consent",
-  "voice golive start",
-  "voice golive status",
-  "voice golive stop",
   "voice join",
-  "voice leave",
-  "voice mode",
 ];
 
 interface Option {
@@ -265,124 +207,36 @@ interface Body {
   options: Option[];
 }
 
-/** The paths a command body lets someone run (a leaf is a subcommand, or the bare command). */
-function runnable(command: Body): string[] {
-  const walk = (options: Option[], prefix: string[]): string[] =>
-    options.flatMap((o) => {
-      if (o.type === 1) return [[...prefix, o.name].join(" ")];
-      if (o.type === 2) return walk(o.options ?? [], [...prefix, o.name]);
-      return [];
-    });
-  return command.options.some((o) => o.type <= 2)
-    ? walk(command.options, [command.name])
-    : [command.name];
-}
-
 describe("the slash surface", () => {
-  function fullRegistry(paths: readonly string[] = TREE): CommandRegistry {
+  function fullRegistry(): CommandRegistry {
     const registry = new CommandRegistry();
-    for (const path of paths) registry.register(commandSpec(path, `desc ${path}`), handler);
+    for (const path of OPERATIONS) registry.register(commandSpec(path, `desc ${path}`), handler);
     registerPanels(registry);
+    registerCard(registry, new ServiceRegistry(), null);
     return registry;
   }
 
-  test("discord_gets_the_whole_tree_and_the_panels", async () => {
+  test("discord_gets_four_commands_and_nothing_else", async () => {
     const registry = fullRegistry();
     const rest = new FakeRest();
     await syncCommands(rest, "app1", registry, ["g1"], { cleanup: { guilds: ["g1", "g9"] } });
     const body = rest.puts[0]?.body as Body[];
-    expect(body.map((c) => c.name).sort()).toEqual([
-      "admin",
-      "channel",
-      "help",
-      "me",
-      "miyo",
-      "queue",
-      "song",
-      "stream",
-      "voice",
+    expect(body.map((c) => [c.name, c.options.map((o) => [o.name, o.type, o.required])])).toEqual([
+      ["me", []],
+      ["song", [["song", 3, false]]],
+      ["miyo", []],
+      ["card", []],
     ]);
     const by = new Map(body.map((c) => [c.name, c]));
-    // `/miyo` and `/song` have no subcommands and stay bare.
-    expect(by.get("miyo")?.options).toEqual([]);
-    expect(by.get("song")?.options).toEqual([]);
-    // The others keep their subcommands (and groups); `i` is the first of them.
-    const names = (c: string) => by.get(c)?.options.map((o) => o.name);
-    expect(names("me")).toEqual([
-      "i",
-      "call",
-      "checkin",
-      "feed",
-      "link",
-      "memory",
-      "privacy",
-      "profile",
-      "wallet",
-    ]);
-    expect(names("admin")?.[0]).toBe("i");
-    expect(names("admin")).toEqual(
-      expect.arrayContaining(["module", "role", "perm", "person", "persona", "memory", "autonomy"]),
-    );
-    expect(names("voice")).toEqual(
-      expect.arrayContaining(["join", "leave", "mode", "consent", "golive"]),
-    );
-    expect(names("help")).toEqual([]);
-    // The global scope is emptied once; another guild's set is left alone.
-    expect(rest.puts.slice(1)).toEqual([{ route: "/applications/app1/commands", body: [] }]);
-  });
-
-  test("everything_fits_discords_limits_and_nothing_is_left_out", () => {
-    const registry = fullRegistry();
-    const body = currentCommands(registry) as unknown as Body[];
-    // `validCommands` drops a command with a problem: none was dropped.
-    expect(new Set(body.map((c) => c.name))).toEqual(
-      new Set(registry.slashSpecs().map((s) => s.path[0])),
-    );
-    for (const command of body) {
-      expect(command.options.length).toBeLessThanOrEqual(25);
-      expect(command.name).toMatch(/^[-_a-z0-9]{1,32}$/);
-      for (const option of command.options) {
-        expect((option.options ?? []).length).toBeLessThanOrEqual(25);
-        // One level of groups: a group holds subcommands only.
-        if (option.type === 2) {
-          for (const inner of option.options ?? []) expect(inner.type).toBe(1);
-        }
-      }
-      // Subcommands and groups are not mixed with plain options.
-      const kinds = new Set(command.options.map((o) => (o.type <= 2 ? "sub" : "plain")));
-      expect(kinds.size).toBeLessThanOrEqual(1);
-    }
-    // Every command of the tree is reachable, and `i` exists only where a panel needs it.
-    const reachable = body.flatMap(runnable).sort();
-    expect(reachable).toEqual([...TREE, "admin i", "me i", "miyo", "song"].sort());
-  });
-
-  test("a_level_over_25_keeps_i_and_drops_the_rest", () => {
-    const paths = Array.from({ length: 30 }, (_, n) => `big c${String(n).padStart(2, "0")}`);
-    const registry = fullRegistry(paths);
-    registry.registerPanel(commandSpec("big", "panel"), handler);
-    const big = (currentCommands(registry) as unknown as Body[]).find((c) => c.name === "big");
-    expect(big?.options).toHaveLength(25);
-    expect(big?.options[0]?.name).toBe("i");
-  });
-
-  test("admin_takes_an_optional_user_and_is_not_gated_by_manage_server", async () => {
-    const registry = fullRegistry();
-    const rest = new FakeRest();
-    await syncCommands(rest, "app1", registry, []);
-    const body = rest.puts[0]?.body as Body[];
-    const by = new Map(body.map((c) => [c.name, c]));
-    expect(by.get("admin")?.default_member_permissions).toBeNull();
-    // The user argument belongs to `i`, the panel.
-    expect(by.get("admin")?.options[0]).toMatchObject({
-      name: "i",
-      type: 1,
-      options: [expect.objectContaining({ name: "user", type: 6, required: false })],
-    });
-    // `/me` also works in DMs (privacy), the others only in servers.
+    for (const c of body) expect(c.default_member_permissions).toBeNull();
+    // `/me` also works in DMs (privacy), the public panels only in servers.
     expect(by.get("me")?.contexts).toEqual([0, 1]);
     expect(by.get("miyo")?.contexts).toEqual([0]);
     expect(by.get("song")?.contexts).toEqual([0]);
+    // The global scope is emptied once; another guild's set is left alone.
+    expect(rest.puts.slice(1)).toEqual([{ route: "/applications/app1/commands", body: [] }]);
+    // None was dropped as invalid.
+    expect(currentCommands(registry)).toHaveLength(registry.slashSpecs().length);
   });
 
   test("an_empty_set_never_overwrites_what_discord_has", async () => {
@@ -411,7 +265,7 @@ describe("the slash surface", () => {
     await sync(false);
     expect(rest.puts).toEqual([]);
     // A new command goes out, without the one-time cleanup.
-    registry.register(commandSpec("ext hello", "hello"), handler);
+    registry.register(commandSpec("ext hello", "hello"), handler, { listed: true });
     await sync(false);
     expect(rest.puts.map((p) => p.route)).toEqual(["/applications/app1/guilds/g1/commands"]);
     expect(JSON.stringify(rest.puts[0]?.body)).toContain("ext");

@@ -141,7 +141,9 @@ async function next(r: Rig) {
 describe("GatewayBridge", () => {
   test("ready_announces_every_self_account_and_registers_the_sink_and_syncs_commands", async () => {
     const r = await boot(["300", "50"]);
-    r.registry.register(commandSpec("ping", "Ping"), () => CommandReply.public("pong"));
+    r.registry.register(commandSpec("ping", "Ping"), () => CommandReply.public("pong"), {
+      listed: true,
+    });
     r.fake.client.emit(Events.ClientReady, r.fake.client);
 
     const ids: string[] = [];
@@ -179,7 +181,9 @@ describe("GatewayBridge", () => {
 
   test("every_server_gets_the_commands_with_a_star_and_a_server_she_joins_gets_them_too", async () => {
     const r = await boot([], { command_guilds: ["*"] });
-    r.registry.register(commandSpec("ping", "Ping"), () => CommandReply.public("pong"));
+    r.registry.register(commandSpec("ping", "Ping"), () => CommandReply.public("pong"), {
+      listed: true,
+    });
     r.fake.client.emit(Events.ClientReady, r.fake.client);
     await waitUntil(() => r.fake.puts.length === 3);
     expect(r.fake.puts.map((p) => p.route)).toEqual([

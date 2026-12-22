@@ -1,4 +1,4 @@
-// `KeepsakesKey`: cards and fortune slips for a command in Discord (docs/archive/design/v4-plan.md §9.3).
+// `KeepsakesKey`: the cards for `/card` in Discord (docs/archive/design/v4-plan.md §9.3).
 //
 // The same functions the member routes call, with the same checks (a stranger or a blocked person
 // is answered as before, the day limit, the price, the refund), only the caller is an account and
@@ -6,16 +6,13 @@
 // an exception.
 
 import type { IssuedCard } from "@miyoria/contracts/api";
-import { CardsKey, PictureCardsKey, type PictureCopy, type Stars } from "@miyoria/play/cards";
+import { PictureCardsKey, type PictureCopy, type Stars } from "@miyoria/play/cards";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
-  accountRefString,
   type ContextKey,
   type KeepsakeCard,
-  type KeepsakeCardBook,
   type KeepsakeCardImage,
-  type KeepsakeFortune,
   type KeepsakeOdds,
   type KeepsakePicture,
   type KeepsakePictures,
@@ -27,15 +24,13 @@ import {
 import { publicCard } from "./card.js";
 import { keepsakeFor } from "./card-faces.js";
 import { ApiError } from "./errors.js";
-import { drawFortune, fortuneTodayOf } from "./fortune-routes.js";
 import { loadMemberOf, type MemberContext } from "./member.js";
 import { cardPng } from "./og.js";
-import { drawPicture } from "./picture-routes.js";
+import { balanceOf, drawPicture } from "./picture-routes.js";
 import type { ApiState } from "./state.js";
 
 const log = getLogger("api.keepsakes");
 
-const BUSY = "太頻繁了,請稍後再試";
 const FAILED = "現在沒辦法,請稍後再試";
 
 function refused(error: unknown): { ok: false; status: number; message: string } {
@@ -47,27 +42,10 @@ function refused(error: unknown): { ok: false; status: number; message: string }
 export class KeepsakeService implements Keepsakes {
   constructor(private readonly state: ApiState) {}
 
-  async fortuneToday(
-    account: AccountRef,
-  ): Promise<{ fortune: KeepsakeFortune | null; price: number }> {
-    return fortuneTodayOf(this.state, account);
-  }
-
-  async drawFortune(who: KeepsakeWho, key: string): Promise<KeepsakeResult<KeepsakeFortune>> {
-    // Each draw asks a model: the same hourly allowance as on the page.
-    const wait = this.state.publicSide.admitHeavy(`fortune:${accountRefString(who.account)}`);
-    if (wait !== null) return { ok: false, status: 429, message: BUSY };
-    try {
-      const drawn = await drawFortune(this.state, who, key);
-      return { ok: true, value: drawn.fortune, charged: drawn.charged, balance: drawn.balance };
-    } catch (error) {
-      return refused(error);
-    }
-  }
-
   async pictures(account: AccountRef): Promise<KeepsakePictures> {
     const pictures = this.state.optional(PictureCardsKey);
-    if (!pictures) return { open: false, price: 0, per_day: 0, left: 0, latest: null };
+    if (!pictures)
+      return { open: false, price: 0, per_day: 0, left: 0, balance: null, latest: null };
     const who = await loadMemberOf(this.state, account);
     const given = await keepsakeFor(this.state, who, nameOf(who, account), null);
     const person = who.person?.id ?? null;
@@ -78,6 +56,7 @@ export class KeepsakeService implements Keepsakes {
       price,
       per_day,
       left,
+      balance: await balanceOf(this.state, who, account),
       latest: newest === undefined ? null : keepsakePicture(newest),
       ...(given === null ? {} : { keepsake: keepsakeCard(given) }),
     };
@@ -123,51 +102,6 @@ export class KeepsakeService implements Keepsakes {
     } catch (error) {
       log.warn({ error: errorMessage(error) }, "cannot draw a card for a chat reply");
       return null;
-    }
-  }
-
-  async cardBook(account: AccountRef): Promise<KeepsakeResult<KeepsakeCardBook>> {
-    const cards = this.state.optional(CardsKey);
-    if (!cards) return { ok: false, status: 503, message: FAILED };
-    try {
-      const member = await loadMemberOf(this.state, account);
-      await keepsakeFor(this.state, member, nameOf(member, account), null);
-      const person = member.person?.id ?? null;
-      if (person === null) {
-        return {
-          ok: true,
-          value: {
-            series: [],
-            parts: { owned: 0, total: 0 },
-            titles: [],
-            legacy: [],
-          },
-          charged: 0,
-          balance: null,
-        };
-      }
-      const dex = cards.dex(person);
-      const catalogue = cards.catalogue();
-      const collectable = catalogue.filter((p) => p.enabled && !p.blank && !p.drop_only);
-      return {
-        ok: true,
-        value: {
-          series: dex.series.map((s) => ({
-            name: s.name,
-            owned: s.owned,
-            total: s.total,
-            title: s.title,
-            complete: s.complete,
-          })),
-          parts: { owned: dex.parts.length, total: collectable.length },
-          titles: dex.titles.map((t) => t.title),
-          legacy: dex.legacy.items.map((i) => ({ name: i.name, count: i.count })),
-        },
-        charged: 0,
-        balance: null,
-      };
-    } catch (error) {
-      return refused(error);
     }
   }
 

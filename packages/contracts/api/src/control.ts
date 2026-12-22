@@ -1,5 +1,5 @@
-// Live controls the panel runs through the actuator gate (principal `panel`), like the `/voice` and
-// `/queue song` commands do from Discord: her voice channel and Go Live, and the song set list.
+// Live controls the panel runs through the actuator gate (principal `panel`), like `/miyo` and `/song`
+// do from Discord: her voice channel and Go Live, and the song set list.
 // Every change is audited; the gate decides, nothing bypasses it.
 
 import { z } from "zod";

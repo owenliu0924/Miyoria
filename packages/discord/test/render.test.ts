@@ -3,7 +3,8 @@ import { ButtonStyle, ComponentType, MessageFlags } from "discord.js";
 import { describe, expect, test } from "vitest";
 import {
   ACCENT_COLORS,
-  disableComponents,
+  expiredComponents,
+  MAX_V2_COMPONENTS,
   MAX_V2_TEXT,
   renderModal,
   renderReply,
@@ -120,6 +121,34 @@ describe("render", () => {
     );
   });
 
+  test("the_expiry_words_fit_a_full_message", () => {
+    const [payload] = renderReply(
+      cardReply([
+        { type: "text", text: "字".repeat(5000) },
+        ...Array.from({ length: 30 }, (_, i) => ({
+          type: "buttons" as const,
+          buttons: [{ id: `mi:a:${i}`, label: "a" }],
+        })),
+      ]),
+      false,
+    );
+    const words = "這張面板過期了，再打一次 /song。";
+    const out = expiredComponents(payload?.components ?? [], () => words);
+    let count = 0;
+    let text = 0;
+    const walk = (c: unknown): void => {
+      if (typeof c !== "object" || c === null) return;
+      const node = c as { type?: number; content?: string; components?: unknown[] };
+      count++;
+      text += [...(node.content ?? "")].length;
+      for (const inner of node.components ?? []) walk(inner);
+    };
+    for (const c of out) walk(c);
+    expect(JSON.stringify(out)).toContain(words);
+    expect(count).toBeLessThanOrEqual(MAX_V2_COMPONENTS);
+    expect(text).toBeLessThanOrEqual(MAX_V2_TEXT);
+  });
+
   test("disable_and_modals", () => {
     const [payload] = renderReply(
       cardReply([
@@ -133,9 +162,15 @@ describe("render", () => {
       ]),
       false,
     );
-    const disabled = JSON.stringify(disableComponents(payload?.components ?? []));
+    const disabled = JSON.stringify(
+      expiredComponents(payload?.components ?? [], (id) => `expired ${id}`),
+    );
     expect(disabled).toContain('"custom_id":"mi:a","label":"a","disabled":true');
     expect(disabled).toContain('"url":"https://x","label":"l","disabled":false');
+    // The words name the panel by its first control; a card without one is left alone.
+    expect(disabled).toContain('"content":"-# expired mi:a"');
+    const [plain] = renderReply(cardReply([{ type: "text", text: "x" }]), false);
+    expect(expiredComponents(plain?.components ?? [], () => "expired")).toEqual(plain?.components);
     const modal = renderModal({
       id: "mi:w",
       title: "確認",

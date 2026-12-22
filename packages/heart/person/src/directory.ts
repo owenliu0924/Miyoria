@@ -1,6 +1,6 @@
 // Who people are, for the heart (phase 4 step 5, docs/archive/design/v5-heart.md §2.10): which person an
 // account belongs to, their name, her own accounts and names, the owner tag for the accounts the
-// authorizer treats as owners, and `/me link` (two accounts, one person). It used to be the
+// authorizer treats as owners, and `me link` (two accounts, one person). It used to be the
 // `social` module's; its numbers are gone, so what is left lives with the rows it is about.
 //
 // It is also `SocialSignalsKey`: every reader of how she feels about someone by account
@@ -38,7 +38,7 @@ const MINUTE_MS = 60_000;
 /** Rows read per page when the account map is filled at start. */
 const LOAD_PAGE = 200;
 
-/** Result of `/me link <code>`. */
+/** Result of `me link <code>`. */
 export type LinkOutcome =
   | { type: "linked"; keep: PersonId; absorbed: PersonId }
   | { type: "already_linked" }
@@ -50,7 +50,7 @@ export type LinkOutcome =
 
 export interface DirectoryStores {
   people: PeopleStore;
-  /** For `/me link` and the accounts of the people with a row; `null`: neither. */
+  /** For `me link` and the accounts of the people with a row; `null`: neither. */
   identity: IdentityStore | null;
   heart: HeartStore;
 }
@@ -254,7 +254,7 @@ export class PeopleDirectory implements SocialSignals {
     return row === null ? null : attitudeOf(row, this.displayName(person));
   }
 
-  /** Issues a one-time `/me link` code for `account` (valid 10 minutes); `null` without identity. */
+  /** Issues a one-time linking code for `account` (valid 10 minutes); `null` without identity. */
   async issueLinkCode(
     account: AccountRef,
     displayName: string,

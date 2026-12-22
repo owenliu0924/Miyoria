@@ -1,5 +1,5 @@
 // Where a bond is, exactly: its tier, how far to the next and its place on the ring. The admin's
-// view (the panel's list and person page, `/admin person show`); `publicBond` (`public.ts`) is the
+// view (the panel's list and person page, the person menu's view); `publicBond` (`public.ts`) is the
 // same in steps of a twentieth and without the exact fall below the ring, for members.
 
 import {
