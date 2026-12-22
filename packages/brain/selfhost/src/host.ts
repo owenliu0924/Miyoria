@@ -60,7 +60,6 @@ import {
   type MessageRef,
   newAction,
   newId,
-  PartyStatusKey,
   PlatformHistoriesKey,
   PlatformSinksKey,
   parseTaskEvent,
@@ -723,11 +722,10 @@ export class SelfHost implements TextRunner {
     if (others) return false;
     const kind = courtesyKind(msg.text, agent.persona.names(), true);
     if (kind === null) return false;
-    // Something waits for them here: a run, lines, a start of hers; a party game; a job she
+    // Something waits for them here: a run, lines, a start of hers; a job she
     // started; a question of hers they may be answering.
     const place = this.#place(context);
     if (!place.lane.quiet) return false;
-    if (agent.ctx.services.get(PartyStatusKey)?.running(context)) return false;
     if ([...this.#jobs.values()].some((j) => contextKeyEquals(j.context, context))) return false;
     if (this.#askedThem(place)) return false;
     const now = this.#now;

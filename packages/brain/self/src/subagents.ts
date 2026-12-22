@@ -11,7 +11,7 @@
 //   if the model makes it. `research` may only read; `curator` reads and writes the notebook; a
 //   `worker` has a list of tools by name (`WORKER_TOOLS`): the web, her memory search, reading the
 //   notebook, the workspace and the sandbox, plus the MCP and plugin tools the owner names in
-//   `[modules.agent.delegate.kinds.worker] extra_tools`. It never acts on Discord, her voice, party games,
+//   `[modules.agent.delegate.kinds.worker] extra_tools`. It never acts on Discord, her voice,
 //   coins or her schedule, never loads tools into her session, and never rewrites what she keeps
 //   about people: what it reads on the web may be written by anyone;
 // - it has no way out: a line it writes is a result, never said to anyone.

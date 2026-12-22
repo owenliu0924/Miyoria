@@ -1031,7 +1031,7 @@ describe("the newer places to spend", () => {
         currency: "魚幣",
         quests: [
           { id: "new_topic", label: "跟她聊一件新的事", hint: "她判斷", done: true, by: null },
-          { id: "together", label: "和大家一起玩一場", hint: "派對遊戲", done: false, by: null },
+          { id: "together", label: "和大家一起聽一首歌", hint: "在語音裡", done: false, by: null },
           { id: "her_pick", label: "跟她說說新家整理好了沒", hint: "她想的", done: false, by: "her" },
         ],
         reward: 10,

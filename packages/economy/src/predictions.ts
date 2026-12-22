@@ -12,14 +12,13 @@
 //   a day; betting closes at the time she set (at most `prediction_max_minutes`) and she cannot bet
 //   herself.
 // * Who settles it, written on the prediction (`settled_by`) and in the audit:
-//   - `auto`: a prediction opened on something she runs whose result the system sees itself
-//     (`prediction-watch.ts`: a turtle soup guessed or not). Its
-//     options are fixed by that, betting closes within `prediction_auto_close_minutes`, and she
-//     cannot call it by hand. Nothing anyone types settles one.
 //   - `her`: she calls the result of one of her own with her tool.
 //   - `admin`: the owner settles or calls off any of them from the panel.
-//   - `expired`: nobody could tell in time (`prediction_auto_wait_minutes` after closing for an
-//     automatic one, `prediction_expire_hours` for hers): every stake goes back.
+//   - `expired`: nobody called it in time (`prediction_expire_hours` after closing): every stake
+//     goes back.
+//   - `auto`: stored ones only. Until 2026-12 a prediction could be bound to a game she ran
+//     (`source`) and settled on its result. The games are gone: one still open cannot be called by
+//     her, and gives every stake back `prediction_auto_wait_minutes` after closing.
 // * Placing a stake also counts as taking part (`prediction_join`, play.ts).
 // * The prediction and its stakes are documents (docs.ts); coins live only in the ledger, so
 //   settling is idempotent: every payout and refund has a key, and a sweep finishes what a crash
@@ -36,14 +35,12 @@ import {
 } from "@miyoria/types";
 import type { EconomyDoc } from "./docs.js";
 import { type EconomyService, type Member, STRANGER } from "./economy.js";
-import { PredictionWatch } from "./prediction-watch.js";
 import { pickById, shortId } from "./purse.js";
 import { PURSE } from "./records.js";
 import { mayTakePart, spaceName, spaceToOpen } from "./spaces.js";
 import { BET_CUT_REASON, BET_RAKE_REASON, EconomyError } from "./types.js";
 import type {
   BetResult,
-  PredictionBindKind,
   PredictionSettledBy,
   PredictionSourceKind,
   PredictionView,
@@ -69,18 +66,12 @@ export const ALREADY_BET = "你已經押過這個預測了";
 export const NOT_THERE =
   "這個預測是{server}的,只有那裡的成員能押(在那個伺服器說過話、用過指令或進過語音就算)";
 
-/** The options of a prediction that settles by itself, by what settles it. */
-export const AUTO_OPTIONS: Readonly<Record<PredictionSourceKind, readonly [string, string]>> = {
-  soup: ["猜中", "沒猜中"],
-  goal: ["做到", "沒做到"],
-};
-
-/** What settles an automatic prediction: the thing it is bound to when it opened. */
+/** What a stored prediction of before was bound to when it opened. */
 export interface PredictionSource {
   kind: PredictionSourceKind;
-  /** The soup's session id (a `goal` row of before: the goal as it was named). */
+  /** `soup`: the game's session id; `goal`: the goal as it was named. */
   ref: string;
-  /** The game: `soup` (a `goal` row of before: the id of the game it was in). */
+  /** `soup`, or the id of the game a `goal` was in. */
   game: string;
   /** What it settles on, for people (`這碗海龜湯`, `目標「蓋房子」`). */
   label: string;
@@ -91,7 +82,7 @@ interface PredictionData {
   options: string[];
   closes_at: string;
   winner: number | null;
-  /** `null`: hers to call. */
+  /** `null`: hers to call, as every one opened now. */
   source?: PredictionSource | null;
   settled_by?: PredictionSettledBy | null;
   /** The cut burned when it was resolved with winners (the rate then, so a re-run pays the same). */
@@ -121,12 +112,7 @@ function settlesLabel(source: PredictionSource | null): string {
 }
 
 export class PredictionDesk {
-  /** What she runs that predictions can be bound to and settled on. */
-  readonly watch: PredictionWatch;
-
-  constructor(private readonly e: EconomyService) {
-    this.watch = new PredictionWatch(e, this);
-  }
+  constructor(private readonly e: EconomyService) {}
 
   #docs() {
     return this.e.docs();
@@ -188,30 +174,19 @@ export class PredictionDesk {
   // ---- opening ---------------------------------------------------------------------------
 
   /**
-   * She opens a prediction people can stake on for `minutes`. With `settle_by` it is bound to the
-   * soup going on now (`context`: where she is, to tell soups apart) and
-   * settles by itself; its options are then fixed by that and the ones given are not used. It
-   * belongs to the server of `context` (with none, the primary): only that server's members see it
-   * and may bet, and `predictions_open` counts per server.
+   * She opens a prediction people can stake on for `minutes`. It belongs to the server of `context`
+   * (with none, the primary): only that server's members see it and may bet, and
+   * `predictions_open` counts per server.
    */
   async open(req: {
     question: string;
     options: readonly string[];
     minutes: number;
-    settle_by?: PredictionBindKind | null;
     context?: ContextKey | null;
   }): Promise<PredictionView> {
     const c = this.e.config;
     const question = req.question.trim();
-    const kind = req.settle_by ?? null;
-    let source: PredictionSource | null = null;
-    if (kind !== null) {
-      source = this.watch.bind(kind, req.context ?? null);
-      if (source === null) {
-        throw new EconomyError(409, "現在沒有正在玩的海龜湯可以讓預測自己結算");
-      }
-    }
-    const options = source ? [...AUTO_OPTIONS[source.kind]] : req.options.map((o) => o.trim());
+    const options = req.options.map((o) => o.trim());
     if (question === "" || [...question].length > MAX_QUESTION_CHARS) {
       throw new EconomyError(400, `題目要 1 到 ${MAX_QUESTION_CHARS} 個字`);
     }
@@ -233,8 +208,6 @@ export class PredictionDesk {
     ) {
       throw new EconomyError(400, `截止時間要 1 到 ${c.prediction_max_minutes} 分鐘`);
     }
-    // Betting on what settles by itself closes early: the result may come at any moment.
-    const minutes = source ? Math.min(req.minutes, c.prediction_auto_close_minutes) : req.minutes;
     const as = { account: this.e.purse.account };
     if (!this.e.passes(as, [question, ...options].join(" "))) {
       throw new EconomyError(400, "這個預測通不過審查");
@@ -250,9 +223,9 @@ export class PredictionDesk {
       const data: PredictionData = {
         question,
         options,
-        closes_at: toTimestamp(now + minutes * MIN_MS),
+        closes_at: toTimestamp(now + req.minutes * MIN_MS),
         winner: null,
-        source,
+        source: null,
         settled_by: null,
       };
       const doc: EconomyDoc = {
@@ -271,7 +244,7 @@ export class PredictionDesk {
     });
     this.e.purse.audit("economy.prediction.open", {
       prediction: made.id,
-      settles: source === null ? "her" : source.kind,
+      settles: "her",
       space,
     });
     return this.#view(made, [], null);
@@ -382,7 +355,7 @@ export class PredictionDesk {
 
   // ---- settling --------------------------------------------------------------------------
 
-  /** She calls the result of one of hers; one that settles by itself is not hers to call. */
+  /** She calls the result of one of hers; a stored one bound to a game is not hers to call. */
   async resolve(ref: string, which: string | number): Promise<ResolveResult> {
     const pred = await this.#pick(ref, ["open"]);
     const source = asPrediction(pred).source ?? null;
@@ -465,44 +438,6 @@ export class PredictionDesk {
       rake: result.rake,
     });
     return result;
-  }
-
-  /**
-   * What the system saw of a thing predictions are bound to: settles every open one bound to it.
-   * `result` is the winning option, `null` when the outcome cannot be told (then every stake goes
-   * back); `match.ref` absent: every one bound to `kind` in `match.game` (the game went away).
-   */
-  async settleFrom(
-    kind: PredictionSourceKind,
-    match: { ref?: string; game: string },
-    result: number | null,
-    note: string,
-  ): Promise<ResolveResult[]> {
-    const bound = (await this.#predictions(["open"])).filter((p) => {
-      const s = asPrediction(p).source ?? null;
-      return (
-        s !== null &&
-        s.kind === kind &&
-        s.game === match.game &&
-        (match.ref === undefined || s.ref === match.ref)
-      );
-    });
-    const done: ResolveResult[] = [];
-    for (const pred of bound) {
-      const by = this.#settledBy("auto", note);
-      try {
-        done.push(
-          result === null
-            ? await this.cancel(pred.id, by)
-            : // Options are named from 1.
-              await this.#resolve(pred.id, result + 1, by),
-        );
-      } catch (error) {
-        // Settled by someone else meanwhile (the owner): theirs stands.
-        this.e.log.warn({ err: errorMessage(error), prediction: pred.id }, "cannot settle");
-      }
-    }
-    return done;
   }
 
   /**

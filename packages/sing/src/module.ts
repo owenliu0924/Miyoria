@@ -17,19 +17,16 @@ import {
   Events,
   type PromptContributors,
   PromptContributorsKey,
-  SongClipsKey,
   SongTicketsKey,
   SpeechPauseKey,
   safeName,
   serviceKey,
   TaskSteerKey,
   VoiceFloorKey,
-  VoicePlayerKey,
 } from "@miyoria/types";
 import { singCapabilities } from "./actions.js";
 import { DiskSongAudio, type SongAudio } from "./audio.js";
 import { type GpuContext, HttpSingWorker, type SingWorker, type SongTrack } from "./client.js";
-import { SingClips } from "./clips.js";
 import { registerCommands } from "./commands.js";
 import { SingConfigSchema } from "./config.js";
 import type { Endpoint, EndpointSource, EndpointsOption } from "./endpoints.js";
@@ -44,7 +41,6 @@ export const SingerKey = serviceKey<Singer>("Singer");
 
 interface Running {
   singer: Singer;
-  clips: SingClips | null;
   worker: FailoverSingWorker;
   commands: CommandMount;
   prompts: PromptContributors | null;
@@ -90,9 +86,6 @@ function endpointId(endpoint: Endpoint): string {
  * offers ready songs to her mind, plays them through the voice node (`VoicePlayerKey`) with
  * lyrics cues and the vocal stem as the lip-sync track, and holds the voice channel while a song
  * plays (`VoiceFloorKey`).
- *
- * Also provides `SongClips` (`clips.ts`): short pieces of the songs she covered, played in voice
- * for the party game that guesses songs without being her singing.
  *
  * Registers `sing.request` / `sing.play` / `sing.stop` (tools `sing_request` / `sing_start` /
  * `sing_stop`), `/queue song ...` and the prompt section `sing`; sings `[modules.queue]` items
@@ -269,22 +262,6 @@ export class SingModule implements Module {
     ctx.provide(SpeechPauseKey, singer);
     // The market's pass asks whether a charged ticket's song is still in the set list.
     ctx.provide(SongTicketsKey, { holds: (key) => singer.holdsTicket(key) });
-    let clips: SingClips | null = null;
-    if (cfg.clips) {
-      clips = new SingClips({
-        cfg,
-        clock: ctx.clock,
-        worker,
-        voice: () => ctx.services.get(VoicePlayerKey) ?? null,
-        entries: () => singer.list.all(),
-        waitQuiet: (guild, expectMs, signal) => singer.waitQuiet(guild, null, expectMs, signal),
-        clipping: (guild, delta) => singer.clipping(guild, delta),
-        singing: () => singer.playing() !== null,
-        audio,
-      });
-      ctx.provide(SongClipsKey, clips);
-      ctx.spawn("clips", (signal) => (clips as SingClips).run(signal));
-    }
 
     const events = ctx.subscribe([
       Events.VoiceJoined.type,
@@ -319,7 +296,7 @@ export class SingModule implements Module {
           },
         }),
       }) ?? null;
-    this.#running = { singer, clips, worker, commands, prompts, capabilities, unroute, unwatch };
+    this.#running = { singer, worker, commands, prompts, capabilities, unroute, unwatch };
   }
 
   async health(): Promise<Health> {

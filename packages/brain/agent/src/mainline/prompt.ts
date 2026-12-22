@@ -1,7 +1,6 @@
 // Prompt pieces the runner's prompt (`@miyoria/brain/selfhost`) takes from the old main line: the
 // owner's rules and the promises she still owes (`pinnedSection`), what the outside wrote in her
-// working context (`contextData`, `contextState`), a party game's line, and the persona's example
-// dialogues, rotated per session.
+// working context (`contextData`, `contextState`), and the persona's example dialogues, rotated per session.
 
 import {
   type Commitment,
@@ -10,8 +9,6 @@ import {
   dataBlock,
   escapeTags,
   neutralize,
-  type PartyGameStatus,
-  safeName,
   timestampMs,
   xmlAttrs,
 } from "@miyoria/types";
@@ -67,14 +64,6 @@ const IN_HISTORY = ["platform.text", "voice.asr", "notices", "activity.tasks"];
 /** What the outside told her and she trusts: state, for the tail of the prompt. */
 export function contextState(buckets: readonly ContextBucket[]): string[] {
   return buckets.flatMap((b) => b.entries.filter((e) => !e.untrusted).map((e) => e.text));
-}
-
-/**
- * While a party game runs here, who is right is the program's call: her own sense of a near miss
- * or of a guess that "should count" is not the verdict (v4 §9.1).
- */
-export function partyLine(game: PartyGameStatus): string {
-  return `- 「${safeName(game.title, 16)}」正在進行:誰答對、答錯、得幾分以程式的判定為準(工具回傳和遊戲通知),還沒收到判定前不要自己宣布。`;
 }
 
 /** The dialogues of the example files: every `## ` section is one. */

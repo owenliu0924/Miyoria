@@ -35,7 +35,6 @@ import {
   newImpulse,
   type Observation,
   type ObservationBody,
-  PartyStatusKey,
   PersonThreadsKey,
   type ProfileId,
   runningActivity,
@@ -218,9 +217,7 @@ function floorOf(ctx: ModuleContext, config: ArbiterConfig, clock: Clock): Floor
     ledger: () => services.get(DeliveryLedgerKey) ?? null,
     log: () => services.get(EventLogKey) ?? null,
     humans: (context) => services.get(ImpulseHostKey)?.facts(context).humans ?? null,
-    performing: (context) => {
-      // Hosting a party game is a show too: it must not run out of lines halfway through a round.
-      if ((services.get(PartyStatusKey)?.running(context) ?? null) !== null) return true;
+    performing: () => {
       const manager = services.get(ActivityManagerKey);
       return manager ? runningActivity(manager.snapshot())?.type === "singing" : false;
     },

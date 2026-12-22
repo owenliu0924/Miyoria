@@ -215,7 +215,6 @@ describe("activity tracker", () => {
     expect(kindOf(c.next())).toBe("thinking");
     // Groups, a generic fallback, and tools that are her speaking show nothing of their own.
     expect(toolLabel("memory_search")).toBe("回想中");
-    expect(toolLabel("party_play")).toBe("操作遊戲中");
     expect(toolLabel("code_run")).toBe("使用工具中");
     expect(toolLabel("say")).toBeNull();
     c.feed(tool("say", "started"));

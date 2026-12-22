@@ -33,7 +33,7 @@ export const FloorConfigSchema = z.object({
       unanswered_backoff: z.number().min(1).default(2),
       /** The wait after the first line nobody answered. */
       backoff_base_secs: count().default(60),
-      /** More lines while she performs: announcing songs, hosting a party game. */
+      /** More lines while she performs: announcing songs. */
       performing_bonus: z.number().nonnegative().default(8),
     })
     .prefault({}),

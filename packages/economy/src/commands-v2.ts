@@ -75,7 +75,7 @@ class Handler2 {
         { type: "text", text: lines.join("\n") },
         {
           type: "muted",
-          text: `每個 ${view.reward}，三個都完成再加 ${view.bonus}${view.bonus_done ? "（已拿到）" : ""}；今天任務賺了 ${view.earned_today} / ${view.cap}。「聊一件新的事」和她替你想的那件由她判斷；「一起玩」要和別人一起玩完一場派對遊戲，或在語音裡一起聽她唱完一首歌。`,
+          text: `每個 ${view.reward}，三個都完成再加 ${view.bonus}${view.bonus_done ? "（已拿到）" : ""}；今天任務賺了 ${view.earned_today} / ${view.cap}。「聊一件新的事」和她替你想的那件由她判斷；「一起聽」要在語音裡和別人一起聽她唱完一首歌。`,
         },
       ];
       return cardReply(blocks, { accent: "neutral", title: "今天的任務" });

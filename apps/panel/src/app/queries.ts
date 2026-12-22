@@ -96,7 +96,6 @@ export const queryKeys = {
   workspace: ["workspace"] as const,
   skills: ["skills"] as const,
   skill: (name: string) => ["skills", name] as const,
-  party: ["party"] as const,
   notebook: ["notebook"] as const,
   notebookPage: (path: string) => ["notebook", "page", path] as const,
   recent: (context: ContextKey | null) => ["recent", context] as const,
@@ -1249,7 +1248,7 @@ export function useBlocksToday() {
   return useFactEvents({ kind: ["result", "directive"], source: ["gate", "directive"], since, order: "desc", limit: 500 }, 15_000);
 }
 
-// --- the routes V4 added: her life, economy, workspace, party games, notebook --------
+// --- the routes V4 added: her life, economy, workspace, notebook --------
 
 /** Like `poll`, and also stops on `unavailable`: the module behind the route is off. */
 const OFF = new Set([...FINAL, "unavailable"]);
@@ -1339,11 +1338,6 @@ export function usePersonCards(id: string) {
 export function useWorkspace() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.workspace, queryFn: ({ signal }) => api.rpc.workspace(undefined, { signal }), refetchInterval: pollModule(60_000), retry: false });
-}
-
-export function useParty() {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.party, queryFn: ({ signal }) => api.rpc.party(undefined, { signal }), refetchInterval: pollModule(10_000), retry: false });
 }
 
 export function useSkills() {

@@ -43,7 +43,6 @@ import {
   type ModuleInfo as ContractModuleInfo,
   type NotebookEntry as ContractNotebookEntry,
   type NotebookPage as ContractNotebookPage,
-  type PartySnapshot as ContractPartySnapshot,
   type PendingApproval as ContractPendingApproval,
   type Person as ContractPerson,
   type PredictionView as ContractPredictionView,
@@ -127,7 +126,6 @@ import type {
   ModuleStateKind,
   NotebookEntry,
   NotebookPage,
-  PartySnapshot,
   PersonId,
   ReflectionRun,
   ReflectionStats,
@@ -324,7 +322,6 @@ const CASES: Case[] = [
   { name: "turns.outcomes", method: "GET", path: "/api/turns/outcomes" },
   { name: "turns.metrics", method: "GET", path: "/api/turns/metrics" },
   { name: "telemetry", method: "GET", path: "/api/telemetry" },
-  { name: "party", method: "GET", path: "/api/party" },
   { name: "memory.list", method: "GET", path: "/api/memory" },
   { name: "memory.update", method: "PATCH", path: "/api/memory/:id" },
   { name: "memory.remove", method: "DELETE", path: "/api/memory/:id" },
@@ -538,12 +535,11 @@ describe("the schemas agree with the types of the packages that own the shapes",
     expect([self, world, affect, goal]).toEqual(Array(4).fill(true));
   });
 
-  it("the saved prompts, how turns ended and the party games", () => {
+  it("the saved prompts and how turns ended", () => {
     const prompt: Same<ContractSavedPrompt, SavedPrompt> = true;
     // A row of the log may carry the corrections that fired in the turn.
     const outcome: Same<ContractTurnOutcomeRecord, CountedOutcome> = true;
-    const party: Same<ContractPartySnapshot, PartySnapshot> = true;
-    expect([prompt, outcome, party]).toEqual([true, true, true]);
+    expect([prompt, outcome]).toEqual([true, true]);
   });
 
   it("her memories, notebook, just-now timeline and the owner's rules", () => {

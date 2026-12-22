@@ -78,7 +78,7 @@ const ME: MemberView = {
   },
   memories: [
     { text: "鯨鯨喜歡在下雨天聽歌", kind: "fact", date: day(-2) },
-    { text: "一起猜中了海龜湯的結局", kind: "episode", date: day(-6) },
+    { text: "一起聽她唱完了一首新歌", kind: "episode", date: day(-6) },
     { text: "鯨鯨養了一隻叫豆豆的貓", kind: "fact", date: day(-11) },
   ],
   songs: [
@@ -173,7 +173,7 @@ const QUESTS = {
   currency: COIN,
   quests: [
     { id: "new_topic", label: "跟她聊一件新的事", hint: "她判斷", done: true, by: null },
-    { id: "together", label: "和大家一起玩一場", hint: "派對遊戲", done: false, by: null },
+    { id: "together", label: "和大家一起聽一首歌", hint: "在語音裡", done: false, by: null },
     { id: "her_pick", label: "跟她說說豆豆最近好不好", hint: "她想的", done: false, by: "her" },
   ],
   reward: 10,
@@ -189,18 +189,18 @@ const PREDICTIONS = (space: { id: string; name: string } | null) => ({
     {
       id: "p-demo-1",
       ...(space ? { space } : {}),
-      question: "這碗海龜湯今晚會被猜中嗎",
+      question: "她今晚會唱新歌嗎",
       options: [
-        { label: "猜中", staked: 60, backers: 3, multiplier: 1.6 },
-        { label: "沒猜中", staked: 30, backers: 1, multiplier: 2.9 },
+        { label: "會", staked: 60, backers: 3, multiplier: 1.6 },
+        { label: "不會", staked: 30, backers: 1, multiplier: 2.9 },
       ],
       total: 90,
       closes_at: iso(2 * HOUR),
       status: "open",
       winner: null,
-      settles: { kind: "soup", label: "照這碗海龜湯的結果自動結算" },
+      settles: { kind: "her", label: "她公布結果" },
       settled_by: null,
-      my_bet: { option: "猜中", amount: 20, outcome: "open", payout: null },
+      my_bet: { option: "會", amount: 20, outcome: "open", payout: null },
     },
   ],
 });

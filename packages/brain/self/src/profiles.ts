@@ -85,7 +85,7 @@ export const PREFIX_PROFILE: Readonly<Record<ProfileName, ProfileName>> = {
 /**
  * What a voice run may call, by name, of the tools it is offered (the text profile's, so the
  * prefix holds): it answers within a breath. A call of anything else is refused at call time and
- * she reads why (the host's guard). Long actions (voice, songs, games, party games, going live, a
+ * she reads why (the host's guard). Long actions (voice, songs, going live, a
  * helper's job) only start something and come back with a receipt, as in text.
  */
 export const VOICE_TOOLS: ReadonlySet<string> = new Set([
@@ -106,10 +106,6 @@ export const VOICE_TOOLS: ReadonlySet<string> = new Set([
   "sing_request",
   "sing_start",
   "sing_stop",
-  "party_start",
-  "party_host",
-  "party_play",
-  "party_ask",
   "stream_start",
   "stream_stop",
 ]);

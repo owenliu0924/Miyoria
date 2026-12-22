@@ -2,7 +2,6 @@ import { useStage, useWorld } from "@/app/queries";
 import { Page, PageHeader } from "@/components/page";
 import { StatusBadge } from "@/components/status";
 import { ChannelLevelsCard } from "./ChannelLevelsCard";
-import { PartyCard } from "./PartyCard";
 import { QueueCard } from "./QueueCard";
 import { SayCard } from "./SayCard";
 import { SceneRolesCard } from "./SceneRolesCard";
@@ -45,7 +44,6 @@ export function LivePage() {
       <StageCard />
       <SongsCard />
       <QueueCard />
-      <PartyCard />
       <SceneRolesCard />
     </Page>
   );

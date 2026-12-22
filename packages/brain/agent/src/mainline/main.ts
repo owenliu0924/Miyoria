@@ -5,8 +5,7 @@
 // her commitments (`CommitmentBook`, read back from the log) and the mouth the scheduler asks
 // ("is this one of yours?"). The turns themselves are the new runner's (`@miyoria/brain/selfhost`):
 // it marks its turns as the main line's (`own`), holds the Floor for a run (`holdsFloor`) and says
-// each line through `say`, which is also the way out for fixed lines (the panel's "say", a party
-// game's plain answer).
+// each line through `say`, which is also the way out for fixed lines (the panel's "say").
 
 import { errorMessage, interval } from "@miyoria/runtime/kernel";
 import {

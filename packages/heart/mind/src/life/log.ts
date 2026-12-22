@@ -29,7 +29,10 @@ import { LIFE_ACTIVITIES, type LifeTally } from "./activities.js";
 const log = getLogger("mind.life");
 
 /** Labels of activities that are no row of the table any more (old log rows keep their id). */
-const RETIRED_LABELS: Partial<Record<LifeActivityId, string>> = { game: "玩遊戲" };
+const RETIRED_LABELS: Partial<Record<LifeActivityId, string>> = {
+  game: "玩遊戲",
+  event: "辦活動",
+};
 
 /** Settings key prefix of her life log (one row per day of hers). */
 export const LIFE_PREFIX = "mind:life:";
@@ -91,10 +94,6 @@ export function pointOf(
       return { activity: "recap", what: "整理了筆記" };
     case "economy.post_bounty":
       return { activity: "business", what: "開了懸賞" };
-    case "party.start": {
-      const game = str(args, "game");
-      return { activity: "event", what: game === null ? "辦了派對遊戲" : `辦了${cut(game, 20)}` };
-    }
     default:
       return null;
   }

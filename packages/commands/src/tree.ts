@@ -14,7 +14,7 @@
 //             screen · danmaku · card · bounties · memory show|export|forget ·
 //             play quests|predictions|bet|titles|room|gifts (regrouped for Discord, see `SLASH_REGROUP`)
 //   /queue    add · list · upvote · manage ... · vote start|end · song request|list|skip|stop
-//   /game     party · lottery
+//   /game     lottery
 //   /channel  mode · activeness
 //   /admin    i · module ... · role ... · perm ... · person ... · persona show · memory wipe ·
 //             autonomy pause|resume|status · directive list|add|remove
@@ -25,7 +25,7 @@ import type { GroupInfo } from "./spec.js";
 type GroupInit = Partial<Omit<GroupInfo, "description">> & { description: string };
 
 export const COMMAND_GROUPS: Readonly<Record<string, GroupInit>> = {
-  miyo: { description: "她的控制面板：語音、直播、派對遊戲、聊天等級與緊急停止", guild_only: true },
+  miyo: { description: "她的控制面板：語音、直播、聊天等級與緊急停止", guild_only: true },
   song: { description: "點歌與歌單", guild_only: true },
   voice: {
     description: "語音：讓她加入或離開語音頻道、設定語音模式與 Go Live",
@@ -40,7 +40,7 @@ export const COMMAND_GROUPS: Readonly<Record<string, GroupInit>> = {
   "queue manage": { description: "管理佇列（叫號、跳過、清空等）" },
   "queue vote": { description: "投票" },
   "queue song": { description: "點歌：她用自己的聲音唱" },
-  game: { description: "遊戲：請她開一場派對遊戲", guild_only: true },
+  game: { description: "遊戲：每週樂透", guild_only: true },
   channel: { description: "頻道設定：她在這個頻道的聊天模式與主動程度", guild_only: true },
   // No Manage Server gate: what a member may do is decided by permission nodes, so a
   // moderator with `admin.person.*` still finds `/admin`.

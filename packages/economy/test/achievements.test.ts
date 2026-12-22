@@ -106,11 +106,24 @@ describe("achievements", () => {
     expect(alice.achievements.some((a) => a.id.startsWith("series:"))).toBe(false);
   });
 
-  it("is reached by playing games", async () => {
+  it("keeps the ones of playing games with whoever has them, and gives them to nobody new", async () => {
     const r = await rig({ achievement_cap: 1000, quest_reward: 0 });
+    await ledgerOf(r.store).post({
+      id: "old-first_game",
+      person: walletOf(r.store, ALICE),
+      delta: 10,
+      reason: "achievement",
+      ref: "first_game",
+      idem_key: "achv:first_game",
+      ts: toTimestamp(r.clock.at - DAY),
+    });
+    expect((await r.economy.v2.achievements(ALICE)).achievements).toContainEqual(
+      expect.objectContaining({ id: "first_game", label: "第一次一起玩遊戲", title: "玩家" }),
+    );
     await r.economy.v2.play.award(BOB, "game_join", "g1");
-    await r.economy.v2.achievements(BOB);
-    expect((await r.economy.v2.achievements(BOB)).titles).toContain("玩家");
+    const bob = await r.economy.v2.achievements(BOB);
+    expect(bob.achievements.map((a) => a.id)).not.toContain("first_game");
+    expect(bob.titles).not.toContain("玩家");
   });
 
   it("still lists a title her shop sold before it went", async () => {

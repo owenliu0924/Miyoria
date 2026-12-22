@@ -209,17 +209,16 @@ describe("the quest with others", () => {
 
   it("needs as many people as quest_together_min_people says", async () => {
     const r = await rig({ quest_together_min_people: 3 });
-    const award = (id: string, who: AccountRef[]) =>
-      r.economy.v2.party.award({
-        id,
-        game: "soup",
-        title: "海龜湯",
-        context: { platform: "discord", scope: "g", channel: "t", kind: "channel" },
-        awards: who.map((account) => ({ account, name: account.id, coins: 1 })),
-      });
-    await award("party:two", [ALICE, BOB]);
+    const earnings = new Earnings(r.economy, r.economy.config, r.services, getLogger("test"));
+    const song = async (...who: AccountRef[]) => {
+      const participants = who.map(part);
+      await earnings.onEvent(ev(Events.VoiceJoined, { context: voice, participants } as never), T0);
+      await earnings.onEvent(cue("started", { title: "t" }), T0);
+      await earnings.onEvent(cue("ended", { outcome: "finished" }), T0);
+    };
+    await song(ALICE, BOB);
     expect(await together(r, ALICE)).toBe(false);
-    await award("party:three", [ALICE, BOB, ERIN]);
+    await song(ALICE, BOB, ERIN);
     expect(await together(r, ALICE)).toBe(true);
     expect(await together(r, ERIN)).toBe(true);
   });
@@ -379,7 +378,7 @@ describe("quest tools and commands", () => {
     const reply = await run(ALICE);
     expect(reply.card?.accent).toBe("neutral");
     expect(registry.get(["me", "quests"])?.ephemeral).toBe(true);
-    expect(reply.text).toContain("✅ 和大家一起玩一場");
+    expect(reply.text).toContain("✅ 和大家一起聽一首歌");
     expect(reply.text).toContain("⬜ 她替你想的：跟她說說新家整理好了沒");
     expect((await run(DAVE)).tone).toBe("info");
   });

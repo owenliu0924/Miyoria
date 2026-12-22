@@ -7,7 +7,7 @@ that does not look like a song stay as they are.
 
 Last use
     A song is used when it is made, when a request hits it in the cache, when its files are fetched
-    (Core fetches the PCM tracks as she starts singing it; the party game fetches clips) and when
+    (Core fetches the PCM tracks as she starts singing it) and when
     its lyrics are looked up again. A download is used when a job works from it. The times are kept
     in ``_usage.json`` (epoch seconds); a song or download it does not know (made before this
     existed) was last used when its dir was last changed.

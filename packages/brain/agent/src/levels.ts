@@ -202,8 +202,8 @@ export const RhythmConfigSchema = z.object({
   /**
    * A line said to her that is only a plain thank-you or goodbye ("謝謝", "掰掰", "thanks",
    * "おやすみ") may get just an emoji and no run (v5-architecture §9.5; `selfhost/courtesy.ts`).
-   * Never with a question, an attachment, a mention of someone else, a party game or a job of
-   * hers waiting there, or a run going in that place. The reaction counts toward
+   * Never with a question, an attachment, a mention of someone else, a job of hers waiting
+   * there, or a run going in that place. The reaction counts toward
    * `reactions_per_hour` too.
    */
   courtesy_react: z.boolean().default(true),

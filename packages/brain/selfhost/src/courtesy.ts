@@ -8,7 +8,7 @@
 // before. "謝謝你幫我查" is not a thank-you only; "不用謝" is not one either.
 //
 // The rest of the rules (a budget per place, a chance, nothing with a question, an attachment, a
-// mention of someone else, a party game or a job of hers waiting there, a run going) are the
+// mention of someone else, a job of hers waiting there, a run going) are the
 // host's (`SelfHost.#courtesy`), which also keeps the books of the turn it stands for.
 
 /** What kind of line it is. */

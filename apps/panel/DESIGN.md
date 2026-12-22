@@ -213,11 +213,6 @@ answer is one plain line. Nothing here is invented: a number the Core does not s
   真模型評測 (`LiveEval`, from `GET /api/eval/live`): the nightly run as a strip of facts, the eight
   headline numbers of the live suites as `Facets` over the runs (four columns on `xl`), then the
   ten newest runs as a table. One brain per trend; a `Segmented` picks it when there are two.
-- 派對遊戲 (a card on 直播): from `GET /api/party`. Running games first (a pulsing brand dot, the
-  game, the channel, how many are there, when it began, the scores when the game scores), then 最近的結果
-  with why it ended and the final standings. "現在沒有人在玩" is an empty snapshot; the module being
-  off is the `OffLine` row. It never shows what a game keeps hidden (an answer, the soup's bottom).
-  The recent list lives in memory, so a restart empties it.
 
 ## Subsystems and their settings
 

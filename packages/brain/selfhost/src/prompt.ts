@@ -19,8 +19,7 @@
 //               transcript points to
 //   7 now       time and place, her state (`selfBlocks`), how she feels toward the people here
 //               now (the exact 羈絆 level, the heart's warmth, grudge, longing: `heartNowBody`),
-//               what the outside told her, the party
-//               game running here, the tasks in flight, what she promised and by when, the lines
+//               what the outside told her, the tasks in flight, what she promised and by when, the lines
 //               around a replied-to message she cannot see (`parent.ts`); then the
 //               `<style_note>` (`styleNote`: lorebook entries, a few kaomoji)
 //
@@ -61,7 +60,6 @@ import {
   MemoryRetrievalKey,
   namedIn,
   type Participant,
-  PartyStatusKey,
   PersonProfilesKey,
   type PromptContributors,
   PromptContributorsKey,
@@ -99,7 +97,6 @@ import {
   noticesBlock,
   PRESENT_TITLE,
   type PresentPerson,
-  partyLine,
   peopleBody,
   pickKaomoji,
   pinnedSection,
@@ -933,9 +930,6 @@ export class HostPrompt implements PromptSource {
     this.#name(input.turn, here);
     const feeling = heartNowBody(this.#present(here), services.get(HeartKey) ?? null);
     if (feeling !== "") lines.push(feeling);
-    // A party game's verdicts are the program's: her state, not data.
-    const party = services.get(PartyStatusKey)?.running(context) ?? null;
-    if (party !== null) lines.push(partyLine(party));
     const tasks = agent.mainline.tasks();
     if (tasks.length > 0) {
       lines.push(

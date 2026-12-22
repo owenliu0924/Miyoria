@@ -2,7 +2,7 @@
 // with no model call while its turn is booked like any other. The chance is passed in.
 
 import { sleep } from "@miyoria/runtime/kernel";
-import { type Envelope, Events, PartyStatusKey, type TurnOutcomeRecord } from "@miyoria/types";
+import { type Envelope, Events, type TurnOutcomeRecord } from "@miyoria/types";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   COURTESY_EMOJI,
@@ -235,21 +235,6 @@ describe("a reaction-only answer on the host", () => {
     await sleep(250);
     expect(reactions(r)).toEqual([]);
     expect(r.of<TurnOutcomeRecord>(Events.AgentTurnOutcome.type).some(isCourtesy(r))).toBe(false);
-  });
-
-  it("not while a party game runs there", async () => {
-    const r = await Rig.create({
-      config: { rhythm: {} },
-      host: { random: () => 0 },
-      provide: (sup) =>
-        sup.services.provide("app", PartyStatusKey, {
-          running: () => ({ game: "soup", title: "海龜湯" }),
-        }),
-    });
-    r.model.push(says("嗯"));
-    r.say(mention(C1, "amy", "@她 謝謝"));
-    await until(() => r.model.requests.length === 1, 3_000, "the run");
-    expect(reactions(r)).toEqual([]);
   });
 
   it("not when her last line asked them something", async () => {

@@ -51,7 +51,7 @@ export function questsCapability(economy: EconomyService): Capability {
       meta: { effect: "read", speed: "instant", group: "economy" },
       readOnly: true,
       description:
-        `有人問今天的任務、還能賺什麼${cur}的時候用:每天三個小任務(跟你聊一件新的事、和大家一起玩一場、` +
+        `有人問今天的任務、還能賺什麼${cur}的時候用:每天三個小任務(跟你聊一件新的事、和大家一起聽一首歌、` +
         `一件你從記得他的事裡替他想的),做完有${cur}。只看正在跟你說話的人自己的進度;` +
         `你替他想的那件今天還沒想好的話,這時候會想好。${NOT_ON_OWN}`,
       properties: {},
@@ -298,9 +298,8 @@ export function placeBetCapability(economy: EconomyService): Capability {
 
 const OpenArgs = z.strictObject({
   question: z.string().trim().min(1).max(80),
-  options: z.array(z.string().trim().min(1).max(24)).min(2).max(4).optional(),
+  options: z.array(z.string().trim().min(1).max(24)).min(2).max(4),
   minutes: z.number().int().min(1),
-  settle_by: z.enum(["soup"]).optional(),
 });
 type OpenArgs = z.output<typeof OpenArgs>;
 
@@ -322,9 +321,7 @@ export function openPredictionCapability(economy: EconomyService): Capability {
         `開一個預測讓大家押${cur}猜:一件之後一定看得出結果的事。` +
         `猜中的人平分大家押的${cur}(不是你出錢,抽 ${Math.round(c.prediction_rake * 100)}% 燒掉),沒人猜中就全部退回。` +
         `題目最多 80 字,截止最久 ${c.prediction_max_minutes} 分鐘,同時最多 ${c.predictions_open} 個。` +
-        `settle_by 讓它照系統看到的結果自己結算,選項是固定的、不用給:soup 是現在這碗海龜湯會不會被猜中` +
-        `(猜中/沒猜中);這種押注 ${c.prediction_auto_close_minutes} 分鐘內截止,` +
-        `看不出結果就全部退回,你不用也不能公布。其他的要給 2 到 4 個選項(每個最多 24 字),` +
+        `要給 2 到 4 個選項(每個最多 24 字),` +
         `結果由你公布(resolve_prediction),超過 ${c.prediction_expire_hours} 小時沒人公布會自動取消退回。${OWN}`,
       properties: {
         question: { type: "string", maxLength: 80, description: "要猜什麼" },
@@ -341,24 +338,15 @@ export function openPredictionCapability(economy: EconomyService): Capability {
           maximum: c.prediction_max_minutes,
           description: "幾分鐘後截止",
         },
-        settle_by: {
-          type: "string",
-          enum: ["soup"],
-          description: "讓它自己結算:soup 現在的海龜湯;不填就由你公布",
-        },
       },
-      required: ["question", "minutes"],
+      required: ["question", "options", "minutes"],
     },
     async execute(args, ctx) {
       return answering("沒有開成", async (): Promise<Answer> => {
-        if (args.settle_by === undefined && (args.options?.length ?? 0) < 2) {
-          throw new EconomyError(400, "要給 2 到 4 個選項,或用 settle_by 讓它自己結算");
-        }
         const p = await economy.v2.openPrediction({
           question: args.question,
-          options: args.options ?? [],
+          options: args.options,
           minutes: args.minutes,
-          settle_by: args.settle_by ?? null,
           context: ctx.request.message?.context ?? null,
         });
         const minutes = Math.max(Math.round((Date.parse(p.closes_at) - economy.now()) / 60_000), 1);
@@ -394,8 +382,7 @@ export function resolvePredictionCapability(economy: EconomyService): Capability
       meta: { effect: "spend", speed: "instant", group: "economy" },
       description:
         `你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的${cur},` +
-        `沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。` +
-        `會自己結算的預測(海龜湯、遊戲目標)不用也不能公布。${OWN}`,
+        `沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。${OWN}`,
       properties: {
         prediction: { type: "string", description: "預測的代號" },
         option: { type: "string", description: "贏的選項的號碼或名字" },

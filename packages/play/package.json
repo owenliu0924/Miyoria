@@ -1,17 +1,12 @@
 {
   "name": "@miyoria/play",
   "version": "0.1.0",
-  "description": "party: Party games she hosts: turtle soup (voice or text channel) and song guessing (voice); queue: User request queue: fair ordering, voting mode, persistence and commands; cards: Her cards for each person (module `cards`): the paid daily card, its draw by public odds with a pity, the expression by relationship, the dex with series titles and the old collectibles, the wishlist; market: The weekly market (module `market`): the song priority ticket, a weekly auction of one lot in a channel and a weekly lottery; karaoke: the tables left by the removed online karaoke (a store plugin, no module); exchange: the tables left by the removed deep-sea exchange (a store plugin, no module; its last migration gave members back what they still had in it)",
+  "description": "queue: User request queue: fair ordering, voting mode, persistence and commands; cards: Her cards for each person (module `cards`): the paid daily card, its draw by public odds with a pity, the expression by relationship, the dex with series titles and the old collectibles, the wishlist; market: The weekly market (module `market`): the song priority ticket, a weekly auction of one lot in a channel and a weekly lottery; karaoke: the tables left by the removed online karaoke (a store plugin, no module); exchange: the tables left by the removed deep-sea exchange (a store plugin, no module; its last migration gave members back what they still had in it)",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "exports": {
-    "./party": {
-      "@miyoria/source": "./party/src/index.ts",
-      "types": "./dist/party/src/index.d.ts",
-      "default": "./dist/party/src/index.js"
-    },
     "./queue": {
       "@miyoria/source": "./queue/src/index.ts",
       "types": "./dist/queue/src/index.d.ts",
@@ -56,7 +51,6 @@
     "@miyoria/store": "workspace:*",
     "@miyoria/types": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5",
-    "opencc-js": "^1.4.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -80,18 +80,15 @@ export interface AchievementsView {
 // ---- predictions -----------------------------------------------------------------------------
 
 /**
- * What a prediction that settles by itself is bound to: a turtle soup going on (guessed or not).
- * `goal` (a game goal of hers) is no longer bound to anything; it stays for predictions already
- * stored, which the sweep ends by giving every stake back.
+ * What a prediction that settled by itself was bound to: a turtle soup going on (guessed or not) or
+ * a game goal of hers. The games are gone (2026-12), so none can be opened now; both stay for
+ * predictions already stored, and the sweep gives every stake back on one still open.
  */
 export type PredictionSourceKind = "soup" | "goal";
 
-/** What a prediction can be bound to when it is opened now. */
-export type PredictionBindKind = Exclude<PredictionSourceKind, "goal">;
-
 /**
- * Who settled a prediction and how, kept on it. `auto`: what it was bound to came out (or could
- * not be told: then every stake went back). `her`: her own call. `admin`: the owner, by hand
+ * Who settled a prediction and how, kept on it. `auto` (stored ones only): what it was bound to
+ * came out, or could not be told and every stake went back. `her`: her own call. `admin`: the owner, by hand
  * (`who`). `expired`: nobody could tell in time.
  */
 export interface PredictionSettledBy {
@@ -235,15 +232,13 @@ export interface Economy2 {
    */
   predictions(account: AccountRef | null, spaces?: readonly string[]): Promise<PredictionView[]>;
   /**
-   * A prediction people can stake on for `minutes` (`EconomyError`: 400 a bad one, 409 nothing to
-   * bind `settle_by` to, 429 too many). With `settle_by` it settles by itself on the soup
-   * going on (`context`: where she is), and its options are fixed by that.
+   * A prediction people can stake on for `minutes` (`EconomyError`: 400 a bad one, 429 too many),
+   * in the server of `context`: where she is.
    */
   openPrediction(req: {
     question: string;
     options: readonly string[];
     minutes: number;
-    settle_by?: PredictionBindKind | null;
     context?: ContextKey | null;
   }): Promise<PredictionView>;
   /**
@@ -261,7 +256,7 @@ export interface Economy2 {
   ): Promise<BetResult>;
   /**
    * Her call of the result: the ones who were right share the pool; nobody right gives all back.
-   * 409 for one that settles by itself.
+   * 409 for a stored one bound to a game.
    */
   resolvePrediction(ref: string, option: string | number): Promise<ResolveResult>;
   /** She calls a prediction off: every stake is given back. */

@@ -109,7 +109,6 @@ describe("her life log", () => {
     });
     expect(pointOf("sing.request", { query: "夜に駆ける" })?.what).toBe("準備了〈夜に駆ける〉");
     expect(pointOf("diary.write", {})?.activity).toBe("diary");
-    expect(pointOf("party.start", { game: "海龜湯" })?.what).toBe("辦了海龜湯");
     expect(pointOf("economy.give", {})).toBeNull();
   });
 
@@ -189,8 +188,9 @@ describe("今天的她", () => {
     const text = renderToday(
       [
         entry({ what: "查了「A」" }),
-        // A row of the retired `game` activity, still in the log of an earlier day.
+        // Rows of the retired `game` and `event` activities, still in the log of an earlier day.
         entry({ activity: "game", what: "minecraft", minutes: 80, capability: "game.start" }),
+        entry({ activity: "event", what: "辦了海龜湯", capability: "party.start" }),
         entry({ what: "查了「B」" }),
         entry({ what: "查了「C」" }),
         entry({ what: "查了「D」" }),
@@ -204,6 +204,7 @@ describe("今天的她", () => {
         "今天到 15:00 你做過的事:",
         "- 逛網路 4 次:查了「B」、查了「C」、查了「D」 等 4 件",
         "- 玩遊戲 1 小時 20 分:minecraft",
+        "- 辦活動:辦了海龜湯",
         "- 唱歌 4 分鐘:唱了〈X〉",
       ].join("\n"),
     );

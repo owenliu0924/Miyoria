@@ -461,7 +461,7 @@ describe("SingModule and the registry's sing endpoints", () => {
       },
       { endpoints: () => endpoints },
     );
-    await sup.register(sing, { clips: false }, true);
+    await sup.register(sing, {}, true);
     await sup.startAll();
     return { sup, sing, made };
   }

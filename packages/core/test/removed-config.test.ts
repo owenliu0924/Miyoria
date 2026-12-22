@@ -204,6 +204,35 @@ busy_remind_secs = 60
     ]);
   });
 
+  it("of the party games (removed 2026-12) load, are ignored and are named", () => {
+    const party = toml(`
+[llm.purposes]
+chat = ["x:y"]
+party = ["x:y"]
+[modules.party]
+quiz_rounds = 5
+song_rounds = 3
+soup_mins = 9
+[modules.party.rewards]
+max_coins = 5
+[modules.sing]
+clips = false
+clip_wait_ms = 100
+[modules.economy]
+prediction_auto_close_minutes = 5
+prediction_auto_wait_minutes = 60
+`);
+    expect(() => assertStartConfig(party)).not.toThrow();
+    // The wait is still read: it ends the predictions stored from before.
+    expect(removedConfigKeys(party)).toEqual([
+      "modules.party",
+      "modules.sing.clips",
+      "modules.sing.clip_wait_ms",
+      "modules.economy.prediction_auto_close_minutes",
+      "llm.purposes.party",
+    ]);
+  });
+
   it("make no warning in a file that holds none", () => {
     const lines: string[] = [];
     const clean = toml(`[modules.agent]\ndebounce_ms = 900\n`);

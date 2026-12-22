@@ -156,18 +156,12 @@ describe("everything people write is judged", () => {
       "packages/play/cards/src/drops.ts",
     ];
     expect(readers.filter((f) => !counting.includes(f))).toEqual(
-      [
-        "packages/brain/agent/src/runtime.ts",
-        "packages/memory/facts/src/bus.ts",
-        // Players' answers in the voice channel's chat: judged before they reach a party game.
-        "packages/play/party/src/module.ts",
-      ].sort(),
+      ["packages/brain/agent/src/runtime.ts", "packages/memory/facts/src/bus.ts"].sort(),
     );
-    for (const file of ["runtime", "bus", "party"]) {
+    for (const file of ["runtime", "bus"]) {
       const path = {
         runtime: "packages/brain/agent/src/runtime.ts",
         bus: "packages/memory/facts/src/bus.ts",
-        party: "packages/play/party/src/module.ts",
       }[file] as string;
       expect(read(path), path).toContain("inspectInput(");
     }

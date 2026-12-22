@@ -111,7 +111,6 @@ export function toolLabel(tool: string): string | null {
   if (SILENT_TOOLS.has(tool)) return null;
   if (tool.startsWith("web_")) return "查資料中";
   if (tool.startsWith("sing_")) return "處理點歌中";
-  if (tool.startsWith("party_")) return "操作遊戲中";
   if (tool.startsWith("memory") || tool === "reflect" || tool.startsWith("skill_")) return "回想中";
   return "使用工具中";
 }

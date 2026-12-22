@@ -167,7 +167,6 @@ export {
   type ExampleOptions,
   exampleDialogues,
   examplesBlock,
-  partyLine,
   pinnedSection,
   rotatedExamples,
   stableHash,
