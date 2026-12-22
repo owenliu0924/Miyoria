@@ -737,6 +737,17 @@ describe("a picture of her own day", () => {
     ]);
   });
 
+  it("is found again by what it is of", async () => {
+    now = T0 + LATE;
+    const trip = own(async () => ({ ...DAY_IDEA, kind: "trip", about: "journey:pole" }));
+    const pictures = service(trip);
+    await pictures.drawOwn(signal());
+    expect(pictures.about("journey:")).toMatchObject([
+      { kind: "trip", about: "journey:pole", state: "review" },
+    ]);
+    expect(pictures.about("journey_")).toEqual([]);
+  });
+
   it("waits for whoever paid, and a day with nothing to draw is done with", async () => {
     add("nap", 3);
     now = T0 + LATE;

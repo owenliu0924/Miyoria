@@ -5,7 +5,7 @@
 // What runs one:
 // - The admin router (`defaultViewTransition`), when the path changes to another admin page.
 // - `App`, for every page it picks itself from the path (`appViewOf`): the member area's tabs, and
-//   a switch between her room, her live page, a card's page and the member page, pushed or by
+//   a switch between her room, her live page, her world, a card's page and the member page, pushed or by
 //   back and forward (`isAppPageChange`). Links between those pages stay in the page
 //   (`opensInApp`) instead of loading it again, so the fade goes from one page to the other.
 // - `startPageTransition` directly, around the switch from the admin panel to an admin's own
@@ -20,6 +20,7 @@ import { cardSerialIn } from "@/pages/public/CardVerify";
 import { isLivePath } from "@/pages/public/live/path";
 import { isOwnPath } from "@/pages/public/member-tabs";
 import { isRoomPath } from "@/pages/public/room/path";
+import { isWorldPath } from "@/pages/public/world/path";
 import type { AuthState } from "./visitor";
 
 /** The router's `{ types }` form of `defaultViewTransition` (router-core's `ViewTransitionOptions`). */
@@ -44,7 +45,7 @@ export function isPageChange(from: string | undefined, to: string): boolean {
 }
 
 /**
- * A path `App` draws outside the admin panel (a card's check page, her live page, her room, an
+ * A path `App` draws outside the admin panel (a card's check page, her live page, her world, her room, an
  * admin's own member page). Going there unmounts the router, so the router must not
  * wait on a render inside a transition of its own: `startPageTransition` covers that switch.
  */
@@ -52,17 +53,19 @@ export function isOutsideAdmin(pathname: string): boolean {
   return (
     cardSerialIn(pathname) !== null ||
     isLivePath(pathname) ||
+    isWorldPath(pathname) ||
     isRoomPath(pathname) ||
     isOwnPath(pathname)
   );
 }
 
 /** What `App` shows for an address, in the order it checks (`Authenticated`). */
-export type AppView = "card" | "watch" | "checking" | "her" | "own" | "member" | "front" | "token" | "admin";
+export type AppView = "card" | "watch" | "world" | "checking" | "her" | "own" | "member" | "front" | "token" | "admin";
 
 export function appViewOf(path: string, auth: AuthState, tokenLogin: boolean): AppView {
   if (cardSerialIn(path) !== null) return "card";
   if (isLivePath(path)) return "watch";
+  if (isWorldPath(path)) return "world";
   if (auth.status === "checking") return "checking";
   // Her room is for someone logged in with Discord: a member, or an admin as one.
   const discordAdmin = auth.status === "signed_in" && auth.session.method === "discord";
@@ -96,12 +99,12 @@ export function isAppPageChange(
 }
 
 /** The pages a link may open without loading the page again; the panel loads anew. */
-const LINKED: readonly AppView[] = ["member", "own", "her", "watch", "card"];
+const LINKED: readonly AppView[] = ["member", "own", "her", "watch", "world", "card"];
 
 /** Her pages, as opposed to anything else on the origin (`/api/…`, a picture, a file). */
 function isSitePage(path: string): boolean {
   const p = bare(path);
-  return p === "/" || isOwnPath(p) || isRoomPath(p) || isLivePath(p) || cardSerialIn(p) !== null;
+  return p === "/" || isOwnPath(p) || isRoomPath(p) || isLivePath(p) || isWorldPath(p) || cardSerialIn(p) !== null;
 }
 
 /**

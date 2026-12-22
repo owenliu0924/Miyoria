@@ -4,6 +4,7 @@
 // know (the caller answers that like the Core's fallback, a 404).
 
 import { picturesDemo } from "../pictures/demo";
+import { journeyAnswers } from "../world/demo";
 import type {
   IssuedCard,
   IssuedFortune,
@@ -27,6 +28,8 @@ export interface DemoOptions {
   spaces?: { id: string; name: string }[];
   /** Today's quests are there (default) or not. */
   quests?: boolean;
+  /** Where she is on her journey (`JOURNEY_SCENES`); null for a Core without one. */
+  journey?: string | null;
 }
 
 export const DEMO_MEMBER: MemberSession = { name: "小鯨", avatar_url: null };
@@ -335,6 +338,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
   let wallet: WalletView = { ...WALLET };
   let slip: IssuedFortune | null = null;
   const pictures = picturesDemo();
+  const journey = o.journey === null ? null : journeyAnswers(o.journey);
   const spaceOf = (url: URL) => spaces.find((s) => s.id === url.searchParams.get("space")) ?? spaces[0] ?? null;
   return (method: string, url: URL, body: unknown): { status?: number; body?: unknown } | undefined => {
     const path = url.pathname;
@@ -416,7 +420,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
       case "/api/member/market/tickets":
         return { body: TICKETS };
       default:
-        return pictures(path, body);
+        return journey?.(path, body) ?? pictures(path, body);
     }
   };
 }

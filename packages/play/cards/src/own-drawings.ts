@@ -84,6 +84,7 @@ export class OwnDrawings {
             face_y: 0.35,
             state: config.own_drawings_review ? "review" : "approved",
             form,
+            about: idea.about ?? null,
           },
           clock.now(),
         );

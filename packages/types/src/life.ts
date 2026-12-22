@@ -24,6 +24,8 @@ export const LIFE_ACTIVITY_IDS = [
   "care",
   "event",
   "sing",
+  // A find on her way through the snowfield (`@miyoria/play/journey`); no row either.
+  "journey",
 ] as const;
 
 export type LifeActivityId = (typeof LIFE_ACTIVITY_IDS)[number];
@@ -48,6 +50,11 @@ export interface LifeEntry {
 
 /** What she did, today and lately. Provided by the `mind` module. Reads memory. */
 export interface LifeLog {
+  /**
+   * Writes one thing she did that neither a call of hers nor the activity snapshot shows; an entry
+   * of the same `id` that is still kept stays as it is.
+   */
+  record(entry: Omit<LifeEntry, "id"> & { id?: string }): LifeEntry;
   /** Entries since `since` (epoch ms), oldest first. */
   entries(since?: number): LifeEntry[];
   /** Today's entries (her local day), oldest first. */

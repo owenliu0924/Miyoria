@@ -44,6 +44,8 @@ import { CARDS_CATALOGUE_SQL, cardsSchema } from "../../play/cards/src/migration
 import * as cardsTables from "../../play/cards/src/schema.js";
 import { exchangeSchema } from "../../play/exchange/src/migrations.js";
 import * as exchangeTables from "../../play/exchange/src/schema.js";
+import { journeySchema } from "../../play/journey/src/migrations.js";
+import * as journeyTables from "../../play/journey/src/schema.js";
 import { karaokeSchema } from "../../play/karaoke/src/migrations.js";
 import * as karaokeTables from "../../play/karaoke/src/schema.js";
 import { marketSchema } from "../../play/market/src/migrations.js";
@@ -157,6 +159,7 @@ export const DRIZZLE_PLUGINS: Record<string, DrizzlePlugin> = {
   gifts: { tables: giftTables, schema: giftSchema },
   heart: { tables: heartTables, schema: heartSchema },
   initiative: { tables: initiativeTables, schema: initiativeSchema },
+  journey: { tables: journeyTables, schema: journeySchema },
   karaoke: { tables: karaokeTables, schema: karaokeSchema },
   market: { tables: marketTables, schema: marketSchema },
   memory: { tables: memoryTables, schema: memorySchema, handWritten: MEMORY_SEARCH_SQL },

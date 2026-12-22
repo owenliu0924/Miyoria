@@ -1,0 +1,216 @@
+/* Her world (`/world`). The picture is the page; the words on it are in the ink that reads on the snow at this hour. */
+.world {
+  --ink: #1c2c58;
+  --paper: #ffffff;
+  position: relative;
+  flex: 1;
+  min-height: 26rem;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 22%, #dfe7f3);
+}
+.world[data-ink="light"] {
+  --ink: #eef2fb;
+  --paper: #101a38;
+  background: #2b3a66;
+}
+.world-view,
+.world-view canvas,
+.world-marks,
+.world-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.world-view canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+.world-view[data-ready] canvas {
+  opacity: 1;
+}
+.world-view canvas[data-drag] {
+  cursor: grabbing;
+}
+.world-marks {
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.world[data-map] .world-marks {
+  opacity: 0;
+}
+.world-map {
+  z-index: 1;
+  pointer-events: none;
+  animation: world-in 500ms 250ms ease-out backwards;
+}
+@keyframes world-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A thing to press: a dot over it, its name when asked. */
+.world-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--ink);
+  outline: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.world-marks .world-mark:not([data-shown=""]) {
+  visibility: hidden;
+}
+.world-mark i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paper) 38%, transparent);
+  transition: scale 150ms;
+}
+.world-mark:is(:hover, [data-state="open"]) i {
+  scale: 1.35;
+}
+.world-mark:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -6px;
+}
+.world-mark span {
+  position: absolute;
+  bottom: calc(50% + 12px);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+}
+.world-mark:is(:hover, :focus-visible, [data-state="open"]) span {
+  opacity: 1;
+}
+
+/* On the map the name stands beside the dot, on either side of her line. */
+.world-mark[data-named] {
+  width: auto;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 9px;
+  translate: -12px -50%;
+}
+.world-mark[data-named][data-side="left"] {
+  flex-direction: row-reverse;
+  padding: 0 9px 0 8px;
+  translate: calc(-100% + 12px) -50%;
+}
+.world-mark[data-named] span {
+  position: static;
+  opacity: 1;
+}
+.world-mark[data-named]:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.world-mark[data-named] svg {
+  width: 17px;
+  height: 17px;
+  margin-left: -5px;
+}
+.world-her {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: #d3447f;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paper) 60%, transparent);
+}
+.world-her span {
+  position: absolute;
+  left: 50%;
+  bottom: 17px;
+  translate: -50% 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Where she is, bottom left; the one button, bottom right. */
+.world-say {
+  position: absolute;
+  z-index: 2;
+  left: max(28px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  max-width: calc(100% - 12rem);
+  pointer-events: none;
+}
+.world-say button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.world-say button svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+}
+.world-say button:hover svg {
+  opacity: 1;
+}
+.world-say button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+.world-say p {
+  font-size: 14px;
+}
+.world-more {
+  position: absolute;
+  z-index: 2;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  color: var(--ink);
+}
+.world-more:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+}
+@media (pointer: coarse) {
+  .world-say button,
+  .world-more {
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .world-say {
+    left: 18px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    max-width: calc(100% - 9.5rem);
+  }
+  .world-more {
+    right: 8px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

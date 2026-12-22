@@ -69,6 +69,7 @@ import { fortuneRpc } from "./fortune-routes.js";
 import { giftsAdminRpc, giftsPublicRpc, giftsRpc } from "./gift-routes.js";
 import { githubLinkRpc } from "./github-link.js";
 import { selfRpc, worldRpc } from "./inner.js";
+import { journeyPublicRpc, journeyRpc } from "./journey-routes.js";
 import { digestRpc, knowledgeRpc, reflectionRpc } from "./learning.js";
 import { lifeRpc } from "./life.js";
 import { livePatRpc } from "./live.js";
@@ -141,6 +142,8 @@ export const router = os.router({
   gifts: giftsRpc,
   giftsAdmin: giftsAdminRpc,
   giftsPublic: giftsPublicRpc,
+  journey: journeyRpc,
+  journeyPublic: journeyPublicRpc,
   room: roomRpc,
   reports: reportsRpc,
   githubLink: githubLinkRpc,
@@ -194,6 +197,8 @@ const PUBLIC_SIDE = new Set([
   "market",
   "gifts",
   "giftsPublic",
+  "journey",
+  "journeyPublic",
   "room",
   "githubLink",
   "memberFiles",

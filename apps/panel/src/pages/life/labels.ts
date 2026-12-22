@@ -13,6 +13,7 @@ export const ACTIVITY_LABEL: Record<LifeActivityId, string> = {
   care: "關心人",
   event: "辦活動",
   sing: "唱歌",
+  journey: "走雪地",
 };
 
 export const activityLabel = (id: string): string => ACTIVITY_LABEL[id as LifeActivityId] ?? id;

@@ -275,6 +275,11 @@ export class PictureService {
     return offered && view.pictures.some((p) => canExchange(p));
   }
 
+  /** The pool's pictures of the things named `prefix…` (`journey:`), those not approved too. */
+  about(prefix: string): Picture[] {
+    return this.#pictures.about(prefix);
+  }
+
   /** The file of `picture`; `null` when it is gone. */
   image(picture: Picture): Promise<PictureImage | null> {
     return this.#o.files.read(picture.file);

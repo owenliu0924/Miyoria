@@ -1,8 +1,8 @@
-// The header of every member page (the tabs under `/me` and her live page): the ways to the coins,
+// The header of every member page (the tabs under `/me`, her live page and her world): the ways to the coins,
 // her live picture and her room, and a menu with what is about the account. On a phone the words
 // fold away, never the links; each keeps its accessible name.
 
-import { ArrowLeft, Coins, Download, Github, House, LogOut, Radio } from "lucide-react";
+import { ArrowLeft, Coins, Download, Github, House, LogIn, LogOut, Radio } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { MemberSession } from "@miyoria/contracts/api";
 import { Logo } from "@/components/logo";
@@ -213,7 +213,7 @@ export function MemberHeader({
   onBack?: () => void;
   /** Opens a tab in the page; without it the links load it. */
   onTab?: (t: MemberTab) => void;
-  /** On her live page: a way back instead of the link to it. */
+  /** On a page outside the tabs (her live page, her world): a way back instead of the link to the live one. */
   watching?: boolean;
 }) {
   return (
@@ -235,6 +235,43 @@ export function MemberHeader({
       {!watching && <WatchLink />}
       <RoomLink />
       <AccountMenu member={member} onLogout={onLogout} onBack={onBack} />
+    </SiteHeader>
+  );
+}
+
+/** The header of a page anyone may open (her live page, her world): the member's own, or a visitor's with the way to log in. */
+export function OpenHeader({
+  member,
+  pending,
+  loginUrl,
+  onLogout,
+  onBack,
+}: {
+  member: MemberSession | null;
+  /** Not known yet who is looking. */
+  pending: boolean;
+  /** The login that comes back to this page; null when there is none. */
+  loginUrl: string | null;
+  onLogout?: () => void;
+  onBack?: () => void;
+}) {
+  if (member) return <MemberHeader member={member} onLogout={onLogout} onBack={onBack} watching />;
+  return (
+    <SiteHeader>
+      {!pending && <BackLink href="/">首頁</BackLink>}
+      <h1 className="flex items-center gap-2.5 px-1 text-[15px] font-semibold">
+        <Logo className="size-5 shrink-0 text-primary" />
+        {SITE_NAME}
+      </h1>
+      <span className="flex-1" />
+      {!pending && loginUrl && (
+        <Button asChild variant="outline">
+          <a href={loginUrl}>
+            <LogIn aria-hidden />
+            登入
+          </a>
+        </Button>
+      )}
     </SiteHeader>
   );
 }

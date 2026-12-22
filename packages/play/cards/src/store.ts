@@ -1098,6 +1098,7 @@ const cardsData: readonly CategoryData[] = [
           state: "text",
           form: "json",
           created_at: "ts",
+          about: "text",
         },
         { where: "person_id IS NOT NULL" },
       ),

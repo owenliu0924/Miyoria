@@ -25,6 +25,7 @@ import { notesTables } from "@miyoria/memory/notes";
 import { transcriptTables } from "@miyoria/memory/transcript";
 import { cardsTables } from "@miyoria/play/cards";
 import { exchangeTables } from "@miyoria/play/exchange";
+import { journeyTables } from "@miyoria/play/journey";
 import { karaokeTables } from "@miyoria/play/karaoke";
 import { marketTables } from "@miyoria/play/market";
 import { ExtensionLauncherKey, sandboxLauncher } from "@miyoria/plugin-host/ext-host";
@@ -133,6 +134,7 @@ export const STORE_PLUGINS: readonly StorePlugin<unknown>[] = [
   giftTables,
   heartTables,
   initiativeTables,
+  journeyTables,
   // Online karaoke is gone; its tables stay, so a database that has them still opens and
   // migrates, and people's rows in them are still exported, merged and forgotten.
   karaokeTables,

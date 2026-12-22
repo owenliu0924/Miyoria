@@ -1,5 +1,6 @@
 // A dev-only stand-in for the Core, to look at the member area without Discord or a Core: open the
-// dev server at `/me?member-demo` (any tab: `/me/cards?member-demo`). `main.tsx` loads this only
+// dev server at `/me?member-demo` (any tab: `/me/cards?member-demo`; her world: `/world?member-demo`, with
+// `&journey=home` and the other scenes of `world/demo.ts`). `main.tsx` loads this only
 // when `import.meta.env.DEV` (a production build has none of it) and the query asks for it, or this
 // tab already did (kept in `sessionStorage`, so the tabs' own addresses and a reload stay in it);
 // `?member-demo=off` leaves it. Every name and number is made up (`fixtures.ts`).
@@ -51,7 +52,7 @@ class DemoSource extends EventTarget {
 
 /** Puts the stand-in in place of `fetch` and `EventSource`. */
 export function installMemberDemo(): void {
-  const member = memberDemoAnswer();
+  const member = memberDemoAnswer({ journey: new URLSearchParams(window.location.search).get("journey") ?? undefined });
   const real = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" || input instanceof URL ? String(input) : input.url, window.location.href);

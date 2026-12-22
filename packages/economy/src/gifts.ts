@@ -950,9 +950,9 @@ export class GiftDesk {
     const n = clamp(limit, 1, 50);
     const recent = tables.recent(n, ["accepted"]);
     const favourites = tables.favourites(n);
-    let off = new Set<string>();
+    let off: ReadonlySet<string>;
     try {
-      off = new Set(await this.e.ledger().offBoard(this.e.profile, 5_000));
+      off = await this.e.offBoard();
     } catch (error) {
       this.e.log.warn({ err: errorMessage(error) }, "cannot read who left the boards");
       return {

@@ -5,7 +5,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { MemberSession } from "@miyoria/contracts/api";
 import { useConnection } from "@/app/connection";
 import { isApiError } from "@/api/http";
@@ -30,6 +30,9 @@ import { Relation } from "./Relation";
 import { type RoomApi, roomApiFor } from "./room-api";
 import { hasMore, isAnswering, lastHerLine, shownLine } from "./room-store";
 import { askAbout, capsuleHint, problemOf } from "./room-text";
+import { isOut } from "../world/journey";
+import { useJourney } from "../world/use-journey";
+import { WorldLink } from "../world/WorldLink";
 import { StatusLine } from "./StatusLine";
 import { newClientId, useRoom } from "./use-room";
 import { RoomVoice, voiceKey } from "./voice";
@@ -106,10 +109,12 @@ export interface RoomProps {
   figure?: () => HerFigure;
   /** This tab's id for the voice's choice of tab. */
   tab?: string;
+  /** Where she is while she is out walking, as a link to her world. */
+  away?: ReactNode;
 }
 
 /** The room itself, given its API. */
-export function Room({ api, member, home, figure, tab }: RoomProps) {
+export function Room({ api, member, home, figure, tab, away }: RoomProps) {
   const { model, dispatch, unavailable, send, loadOlder, exclude } = useRoom(api);
   const queryClient = useQueryClient();
   const reduced = useReducedMotion();
@@ -564,7 +569,7 @@ export function Room({ api, member, home, figure, tab }: RoomProps) {
           make={figure}
         />
         {drawn && <MomentSheet moment={drawn} done={moment.done} onDone={moment.finish} />}
-        {open && <StatusLine state={state} step={turn?.step ?? null} link={model.link} watchHref={LIVE_PAGE} />}
+        {open && <StatusLine state={state} step={turn?.step ?? null} link={model.link} watchHref={LIVE_PAGE} away={away} />}
         {open && (
           <div inert={overlay}>
             <BondMark
@@ -718,7 +723,8 @@ export function RoomPage({ member, home }: { member?: MemberSession | null; home
     queryFn: ({ signal }) => core.rpc.member.session(undefined, { signal }),
     enabled: member === undefined,
   });
-  return <Room api={api} member={member ?? asked.data ?? null} home={home} />;
+  const journey = useJourney().data;
+  return <Room api={api} member={member ?? asked.data ?? null} home={home} away={journey && isOut(journey) ? <WorldLink /> : undefined} />;
 }
 
 export default RoomPage;

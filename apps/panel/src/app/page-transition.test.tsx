@@ -71,6 +71,7 @@ describe("adminPageTransition", () => {
     expect(isOutsideAdmin("/me/wallet")).toBe(true);
     expect(isOutsideAdmin("/her")).toBe(true);
     expect(isOutsideAdmin("/watch")).toBe(true);
+    expect(isOutsideAdmin("/world")).toBe(true);
     expect(isOutsideAdmin("/live")).toBe(false);
     expect(adminPageTransition({ pathname: "/live" }, { pathname: "/me" })).toBe(false);
   });
@@ -85,6 +86,8 @@ describe("appViewOf", () => {
   it("picks the page from the address the way App does", () => {
     expect(appViewOf("/card/MYR-ABC", VISITOR, false)).toBe("card");
     expect(appViewOf("/watch", { status: "checking" }, false)).toBe("watch");
+    expect(appViewOf("/world", { status: "checking" }, false)).toBe("world");
+    expect(appViewOf("/world?journey=home", DISCORD_ADMIN, false)).toBe("world");
     expect(appViewOf("/me", { status: "checking" }, false)).toBe("checking");
     expect(appViewOf("/her", MEMBER, false)).toBe("her");
     expect(appViewOf("/her?room-demo", DISCORD_ADMIN, false)).toBe("her");
@@ -127,6 +130,7 @@ describe("opensInApp", () => {
     expect(opensInApp(at("/me", "member"), at("/her", "her"))).toBe(true);
     expect(opensInApp(at("/her", "her"), at("/", "member"))).toBe(true);
     expect(opensInApp(at("/her", "her"), at("/watch", "watch"))).toBe(true);
+    expect(opensInApp(at("/me", "member"), at("/world", "world"))).toBe(true);
     expect(opensInApp(at("/me/cards", "own"), at("/card/MYR-ABC", "card"))).toBe(true);
   });
 

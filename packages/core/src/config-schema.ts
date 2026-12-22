@@ -53,6 +53,7 @@ import {
 import { EmbeddingConfigSchema, MemoryConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldConfigSchema, WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
+import { JourneyConfigSchema, JourneyModule } from "@miyoria/play/journey";
 import { MarketConfigSchema, MarketModule } from "@miyoria/play/market";
 import { OsuConfigSchema, OsuModule } from "@miyoria/play/osu";
 import { QueueConfigSchema, QueueModule } from "@miyoria/play/queue";
@@ -144,6 +145,7 @@ export const MODULE_CONFIG_SCHEMAS: ReadonlyMap<string, ConfigSchema | null> = n
   [EconomyModule.ID, EconomyConfigSchema],
   [CardsModule.ID, CardsConfigSchema],
   [MarketModule.ID, MarketConfigSchema],
+  [JourneyModule.ID, JourneyConfigSchema],
   [WebModule.ID, WebConfigSchema],
   [HttpToolsModule.ID, HttpToolsConfigSchema],
   [SandboxModule.ID, SandboxConfigSchema],

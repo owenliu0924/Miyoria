@@ -43,6 +43,7 @@ import { ConversationModule, KnowledgeModule, ReflectModule } from "@miyoria/mem
 import { EmbeddingConfigSchema, MemoryModule } from "@miyoria/memory/memory";
 import { WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
+import { JourneyModule } from "@miyoria/play/journey";
 import { MarketModule } from "@miyoria/play/market";
 import { OsuModule } from "@miyoria/play/osu";
 import { QueueModule } from "@miyoria/play/queue";
@@ -252,6 +253,8 @@ async function coreModules({
     new MarketModule(),
     // osu! through osu-rl's test mode (opt-in).
     new OsuModule(),
+    // Her snowfield, which she walks when she is free.
+    new JourneyModule(),
     new WebModule(),
     // One TOML file per outside API (tools/http/*.toml and extensions' http-tools/), behind the gate.
     new HttpToolsModule({

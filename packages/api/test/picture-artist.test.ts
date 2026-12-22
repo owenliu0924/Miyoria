@@ -3,6 +3,8 @@
 // between two: her own words for it. For her own day: only what everybody may see of it.
 
 import { LlmRouterKey } from "@miyoria/llm/llm";
+import { PictureCardsKey } from "@miyoria/play/cards";
+import { JourneyKey } from "@miyoria/play/journey";
 import { MessageLogKey } from "@miyoria/store";
 import { type ContextKey, ConversationStatesKey, LifeLogKey, ModerationKey } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
@@ -167,7 +169,7 @@ describe("her idea for a picture of her day", () => {
 
   const NOW = Date.parse("2026-12-22T04:00:00Z");
   /** A state with her life log and the conversations' recaps. */
-  function dayState(names: { name: string }[] | null) {
+  function dayState(names: { name: string }[] | null, found: { drawn: string[] } | null = null) {
     const { state, asked } = stateWith([{ from: 1, ...GOOD }]);
     const talk = (kind: string, scope: string | null, recap: string, updated_at: string) => ({
       context: { platform: scope === null ? "web" : "discord", scope, id: "1", kind },
@@ -182,9 +184,19 @@ describe("her idea for a picture of her day", () => {
           entries: () => [
             { activity: "sing", what: "練了一首新歌", at },
             { activity: "browse", what: "查了「阿明 分手」", at },
+            ...(found === null
+              ? []
+              : ["pole", "sledge"].map((id) => ({
+                  id: `journey:${id}`,
+                  activity: "journey",
+                  what: `碰到 ${id}`,
+                  at,
+                }))),
           ],
         },
       ],
+      [PictureCardsKey, { about: () => (found?.drawn ?? []).map((about) => ({ about })) }],
+      [JourneyKey, { finds: () => [{ id: "pole", look: "一根立在雪裡的木桿", said: "好冰" }] }],
       [
         ConversationStatesKey,
         {
@@ -217,6 +229,23 @@ describe("her idea for a picture of her day", () => {
       { text: "練了一首新歌", happened_at: null },
       { text: "大家聊到水獺", happened_at: "2026-12-22" },
     ]);
+  });
+
+  it("is a trip when it is of a thing she found, once for each", async () => {
+    const all = dayState([], { drawn: [] });
+    expect(dayThings(all.state).slice(0, 2)).toEqual([
+      { text: "碰到 sledge", happened_at: null, about: "journey:sledge" },
+      {
+        text: "一個人在大雪地上碰到一根立在雪裡的木桿。好冰",
+        happened_at: null,
+        about: "journey:pole",
+      },
+    ]);
+    const { state } = dayState([], { drawn: ["journey:sledge"] });
+    expect(await new PictureArtistService(state).thinkOfDay({ signal })).toMatchObject({
+      kind: "trip",
+      about: "journey:pole",
+    });
   });
 
   it("is not thought of when the names cannot be told", async () => {

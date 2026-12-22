@@ -21,13 +21,16 @@ import {
   withLlmTag,
 } from "@miyoria/llm/llm";
 import {
+  type DayIdea,
   formProblems,
   PICTURE_FORM_GUIDE,
   type PictureArtist,
+  PictureCardsKey,
   type PictureForm,
   PictureFormSchema,
   type PictureIdea,
 } from "@miyoria/play/cards";
+import { JOURNEY_REF, JourneyKey } from "@miyoria/play/journey";
 import { IdentityStoreKey, MessageLogKey } from "@miyoria/store";
 import {
   AffectStateKey,
@@ -118,6 +121,8 @@ export interface DayThing {
   text: string;
   /** The day it happened, for something from a server's channel; `null`: something she did herself. */
   happened_at: string | null;
+  /** A thing she found in the snowfield (`journey:pole`): a picture of it is a `trip`. */
+  about?: string;
 }
 
 interface Filled<T> {
@@ -234,7 +239,7 @@ export async function dayIdea(
   things: readonly DayThing[],
   names: readonly string[],
   signal: AbortSignal,
-): Promise<(PictureIdea & { happened_at?: string }) | null> {
+): Promise<DayIdea | null> {
   if (things.length === 0) return null;
   const nobody: NameSplit = { own: [], others: [...names] };
   const list = things.map(
@@ -268,10 +273,24 @@ export async function dayIdea(
   );
   if (filled === null) return null;
   const { title, form, value } = filled;
-  const happened_at = things[(value.from ?? 0) - 1]?.happened_at ?? null;
+  const { happened_at = null, about } = things[(value.from ?? 0) - 1] ?? {};
+  if (about !== undefined) return { title, kind: "trip", form, about };
   return happened_at === null
     ? { title, kind: "daily", form }
     : { title, kind: "moment", form, happened_at };
+}
+
+/** What she found, as she saw it, for something of her journey; `null`: it has its picture already. */
+function foundThing(state: ApiState, e: LifeEntry): DayThing | null {
+  const drawn = state.optional(PictureCardsKey)?.about(e.id) ?? [];
+  if (drawn.some((p) => p.about === e.id)) return null;
+  const find = state
+    .optional(JourneyKey)
+    ?.finds()
+    .find((f) => `${JOURNEY_REF}${f.id}` === e.id);
+  const said = find?.said == null ? "" : `。${find.said}`;
+  const text = find === undefined ? e.what : `一個人在大雪地上碰到${find.look}${said}`;
+  return { text, happened_at: null, about: e.id };
 }
 
 /** One thing she did, without what she looked up: a search may be of what somebody told her. */
@@ -282,7 +301,11 @@ function didText(e: LifeEntry): string {
 /** What of her last days everybody may see (see the top of the file); newest first. */
 export function dayThings(state: ApiState): DayThing[] {
   const since = state.now() - DAY_MS;
-  const did = (state.optional(LifeLogKey)?.entries(since) ?? []).map(didText).reverse();
+  const entries = [...(state.optional(LifeLogKey)?.entries(since) ?? [])].reverse();
+  const did = entries.filter((e) => e.activity !== "journey").map(didText);
+  const found = entries
+    .filter((e) => e.activity === "journey")
+    .flatMap((e) => foundThing(state, e) ?? []);
   const offset = state.publicSide.config.utc_offset_minutes;
   const talks = (state.optional(ConversationStatesKey)?.list() ?? []).filter(
     ({ context, updated_at, recap }) =>
@@ -293,6 +316,7 @@ export function dayThings(state: ApiState): DayThing[] {
       recap.trim() !== "",
   );
   return [
+    ...found,
     ...[...new Set(did)].slice(0, DAY_THINGS).map((text) => ({ text, happened_at: null })),
     ...talks.slice(0, DAY_TALKS).map(({ recap, updated_at }) => ({
       text: [...recap.replace(/\s+/g, " ").trim()].slice(0, RECAP_CHARS).join(""),
@@ -327,11 +351,7 @@ export class PictureArtistService implements PictureArtist {
   }
 
   /** A picture of her last days for everybody; `null`: nothing worth one. */
-  async thinkOfDay({
-    signal,
-  }: {
-    signal: AbortSignal;
-  }): Promise<(PictureIdea & { happened_at?: string }) | null> {
+  async thinkOfDay({ signal }: { signal: AbortSignal }): Promise<DayIdea | null> {
     const { state } = this;
     const things = dayThings(state);
     if (things.length === 0) return null;

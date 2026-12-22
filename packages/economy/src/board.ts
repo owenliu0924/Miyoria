@@ -44,8 +44,7 @@ export const BOARD_REASONS: readonly string[] = [
 export const MAX_BOARD = 50;
 const DEFAULT_BOARD = 20;
 const DAY_MS = 86_400_000;
-/** People who left the board, and people who spent anything, read at most. */
-const MAX_LEFT = 5_000;
+/** People who spent anything, read at most. */
 const MAX_SPENDERS = 5_000;
 
 /**
@@ -62,7 +61,7 @@ export async function sponsorBoard(
   const since = toTimestamp(e.now() - e.config.board_days * DAY_MS);
   const spent = await ledger.spent(e.profile, BOARD_REASONS, since, MAX_SPENDERS);
   if (spent.length === 0) return [];
-  const left = new Set(await ledger.offBoard(e.profile, MAX_LEFT));
+  const left = await e.offBoard();
   const seen = new Set<string>();
   const people: { name: string; spent: number }[] = [];
   for (const { account, spent: total } of spent) {

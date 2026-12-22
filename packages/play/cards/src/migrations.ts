@@ -335,6 +335,10 @@ CREATE INDEX \`cards_picture_state_idx\` ON \`cards_picture\` (\`state\`,\`stars
 CREATE INDEX \`cards_picture_person_idx\` ON \`cards_picture\` (\`person_id\`);
 `;
 
+/** Migration 11: what a picture is of, so that a thing she found can show hers. */
+const PICTURE_ABOUT = `ALTER TABLE \`cards_picture\` ADD \`about\` text;
+`;
+
 /** Her cards for each person, the catalogue they are drawn from, the pity, the dex, wishes, titles. */
 export const cardsSchema: PluginSchema = {
   plugin: "cards",
@@ -350,5 +354,6 @@ export const cardsSchema: PluginSchema = {
     { version: 8, name: "milestones", sql: MILESTONES },
     { version: 9, name: "short_skirt_off", sql: SHORT_SKIRT_OFF },
     { version: 10, name: "pictures", sql: PICTURES },
+    { version: 11, name: "picture_about", sql: PICTURE_ABOUT },
   ],
 };

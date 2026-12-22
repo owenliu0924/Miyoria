@@ -43,6 +43,8 @@ import {
 import { DrawSection } from "./pictures/DrawSection";
 import { Gallery } from "./pictures/Gallery";
 import { QuestsCard } from "./Play";
+import { useJourney } from "./world/use-journey";
+import { WorldLink } from "./world/WorldLink";
 import { STATE, stateLabel, usePublicSongs, usePublicStatus } from "./status";
 import {
   BalanceSection,
@@ -77,6 +79,7 @@ const title = (s: PublicSong) => s.title ?? "歌名還不知道";
 function Now() {
   const status = usePublicStatus();
   const songs = usePublicSongs();
+  const out = useJourney().isSuccess;
   return (
     <Card aria-label="現在">
       <CardHeader>
@@ -86,6 +89,11 @@ function Now() {
         {(s) => (
           <dl className="flex flex-wrap gap-x-8 gap-y-3">
             <Fact label="她">{stateLabel(s)}</Fact>
+            {out && (
+              <Fact label="她在哪裡">
+                <WorldLink />
+              </Fact>
+            )}
             {songs.data?.playing && <Fact label="正在唱">{title(songs.data.playing)}</Fact>}
             <Fact label="直播">{s.live ? "直播中" : "沒有"}</Fact>
             <Fact label="語音">{s.in_voice ? "在頻道裡" : "沒有"}</Fact>

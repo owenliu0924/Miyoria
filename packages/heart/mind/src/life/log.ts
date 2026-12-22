@@ -28,10 +28,11 @@ import { LIFE_ACTIVITIES, type LifeTally } from "./activities.js";
 
 const log = getLogger("mind.life");
 
-/** Labels of activities that are no row of the table any more (old log rows keep their id). */
-const RETIRED_LABELS: Partial<Record<LifeActivityId, string>> = {
+/** Labels of activities that are no row of the table, or not any more (old rows keep their id). */
+const OTHER_LABELS: Partial<Record<LifeActivityId, string>> = {
   game: "玩遊戲",
   event: "辦活動",
+  journey: "走雪地",
 };
 
 /** Settings key prefix of her life log (one row per day of hers). */
@@ -194,6 +195,8 @@ export class LifeBook implements LifeLog {
 
   /** Writes one entry (its day is the day it started). */
   record(entry: Omit<LifeEntry, "id"> & { id?: string }): LifeEntry {
+    const known = [...this.#days.values()].flat().find((e) => e.id === entry.id);
+    if (known !== undefined) return { ...known };
     const kept: LifeEntry = {
       id: entry.id ?? newId(),
       activity: entry.activity,
@@ -352,7 +355,7 @@ export function renderLines(entries: readonly LifeEntry[]): string[] {
   for (const e of entries) groups.set(e.activity, [...(groups.get(e.activity) ?? []), e]);
   const lines: string[] = [];
   for (const [id, list] of groups) {
-    const label = LIFE_ACTIVITIES.find((a) => a.id === id)?.label ?? RETIRED_LABELS[id] ?? id;
+    const label = LIFE_ACTIVITIES.find((a) => a.id === id)?.label ?? OTHER_LABELS[id] ?? id;
     const timed = list.filter((e) => e.minutes !== null);
     const minutes = timed.reduce((sum, e) => sum + (e.minutes ?? 0), 0);
     const parts: string[] = [];
