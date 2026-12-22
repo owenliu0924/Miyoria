@@ -1,6 +1,6 @@
 # Miyoria 架構設計
 
-> 狀態:2026-11-21,V5(階段 0 到 5 已合併,現況與還沒做的事見 [archive/design/v5-architecture.md](archive/design/v5-architecture.md) 與 [archive/design/backlog.md](archive/design/backlog.md);V2 到 V4 的設計文件是歷史)。程式碼慣例見 [TS-CONVENTIONS.md](TS-CONVENTIONS.md)。決策理由與待確認問題見 [DECISIONS.md](DECISIONS.md),實作順序見 [ROADMAP.md](archive/ROADMAP.md)。
+> 專案現況和方向見 [NOW.md](NOW.md);這份講程式怎麼運作,2026-11-21 整理過,之後拿掉的部分有跟著改。設計當時的考量在 [archive/](archive/README.md)。程式碼慣例見 [TS-CONVENTIONS.md](TS-CONVENTIONS.md)。決策理由見 [DECISIONS.md](DECISIONS.md)。
 
 Miyoria 是打造「全能 AI waifu」的框架;角色本身是一個 **profile**(人格 + LLM + 聲音 + Live2D 模型),第一個角色是鯨魚娘 **DeepSeek-chan**(`profiles/deepseek-chan/`)。角色常駐在通訊平台(先做 Discord),能在文字頻道主動聊天、加入語音聽人說話並決定要不要插話、記得每個人、對人有好感度;同時能以 VTuber 形式直播。整個系統由可獨立啟停的**子系統(module)**組成,並以**擴充套件(extension)**和 **MCP** 對外延伸。
 

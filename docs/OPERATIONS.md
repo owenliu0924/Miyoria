@@ -2,7 +2,7 @@
 
 這份文件講「怎麼把 Miyoria 跑起來並維持運作」:選部署型態、第一次設定、服務的安裝與啟動(hostd)、多台電腦、Discord 設定、升級、備份、日誌、安全與疑難排解。第一次從零架一套,先看 [SETUP.md](SETUP.md)。架構背景見 [ARCHITECTURE.md](ARCHITECTURE.md) §1、§16。
 
-> 狀態:V5 階段 0 到 5 已合併,線上在跑(Discord 文字、語音、Go Live、唱歌、VTube Studio、OBS、DeepSeek 經 OpenCode),各階段和還沒做的事見 [archive/design/v5-architecture.md](archive/design/v5-architecture.md) §15 與 [archive/design/backlog.md](archive/design/backlog.md);Minecraft 暫停,見 [archive/design/minecraft-findings.md](archive/design/minecraft-findings.md)。[ROADMAP.md](archive/ROADMAP.md) 的舊 phase 清單是歷史。
+> 專案現況見 [NOW.md](NOW.md),要做的事見 [BACKLOG.md](BACKLOG.md)。設計當時的考量在 [archive/](archive/README.md)。
 >
 > 指令寫法:下面的 `miyoria <指令>` 在 repository 裡是 `pnpm dev <指令>`(在 repo 根目錄)。`miyoria` 套件還沒有發佈到 npm(見 [SETUP.md](SETUP.md)),發佈之後才能用 `pnpm dlx miyoria <指令>`(npm 是 `npx miyoria <指令>`)。
 >
