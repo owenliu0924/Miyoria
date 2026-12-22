@@ -249,6 +249,7 @@ describe("the descriptors of this repository", () => {
       asr: "session",
       comfyui: "job",
       core: "single",
+      draw: "single",
       lyrics: "job",
       mediamtx: "single",
       obs: "single",
