@@ -18,8 +18,11 @@ export interface PictureIdea {
   form: PictureForm;
 }
 
-/** A picture of her own days, for everybody. `happened_at` (`2026-12-20`): the day of a moment. */
-export type DayIdea = PictureIdea & { happened_at?: string };
+/**
+ * A picture of her own days, for everybody. `happened_at` (`2026-12-20`): the day of a moment;
+ * `about`: what it is of, by its owner's name for it (`journey:pole`).
+ */
+export type DayIdea = PictureIdea & { happened_at?: string; about?: string };
 
 export interface PictureArtist {
   /**

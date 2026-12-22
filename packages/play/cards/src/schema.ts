@@ -298,6 +298,8 @@ export const cardsPicture = sqliteTable(
     /** What it was drawn from. */
     form: text({ mode: "json" }).$type<JsonValue>().notNull().default({}),
     created_at: micros().notNull(),
+    /** What it is a picture of, by its owner's name for it (`journey:pole`). */
+    about: text(),
   },
   (t) => [
     uniqueIndex("cards_picture_number_idx").on(t.stars, t.number),

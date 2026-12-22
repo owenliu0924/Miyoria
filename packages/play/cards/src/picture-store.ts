@@ -82,7 +82,14 @@ export interface Picture {
   state: PictureState;
   form: JsonValue;
   created_at: Timestamp;
+  /** What it is of, by its owner's name for it (`journey:pole`). */
+  about: string | null;
 }
+
+/** A picture to add; its number and time are the store's. */
+export type NewPicture = Omit<Picture, "number" | "created_at" | "about"> & {
+  about?: string | null;
+};
 
 export interface PictureCopy {
   serial: string;
@@ -191,7 +198,20 @@ export class PictureStore {
       .map(pictureOf);
   }
 
-  add(input: Omit<Picture, "number" | "created_at">, now: number): Picture {
+  /** The pool's pictures of the things named `prefix…`, those not approved too, oldest first. */
+  about(prefix: string): Picture[] {
+    this.#db.ensureOpen();
+    const P = cardsPicture;
+    return this.#db.orm
+      .select()
+      .from(P)
+      .where(and(isNull(P.person_id), sql`substr(${P.about}, 1, ${prefix.length}) = ${prefix}`))
+      .orderBy(asc(P.created_at), asc(P.id))
+      .all()
+      .map(pictureOf);
+  }
+
+  add(input: NewPicture, now: number): Picture {
     return this.#write(() => {
       const { person, ...rest } = input;
       const number = this.#nextNumber(input.stars);
@@ -303,7 +323,7 @@ export class PictureStore {
   }
 
   /** Adds a picture she drew for the pool, and counts it. */
-  addOwnDrawn(picture: Omit<Picture, "number" | "created_at">, now: number): Picture {
+  addOwnDrawn(picture: NewPicture, now: number): Picture {
     return this.#write(() => {
       this.#tally(NOBODY, OWN_TALLY, now);
       return this.add(picture, now);
