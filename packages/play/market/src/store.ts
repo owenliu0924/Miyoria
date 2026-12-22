@@ -1,18 +1,20 @@
-// The `market` plugin's tables on the store's database (`schema.ts`): the auction's lots and bids,
-// the lottery's weeks and tickets (`MarketStore`). Every write is one `Db.tx`; the coins are moved
-// by the service through the economy's wallet, keyed by the ids written here, so a step that
-// stopped half way is finished by the next pass. A lot that closed and a week that was drawn are
-// one `market.lot_closed` / `market.lottery_drawn` event each, appended in the transaction that
-// records them.
+// The `market` plugin's tables on the store's database (`schema.ts`): the lottery's weeks and
+// tickets and the song priority tickets (`MarketStore`). Every write is one `Db.tx`; the coins are
+// moved by the service through the economy's wallet, keyed by the ids written here, so a step that
+// stopped half way is finished by the next pass. A week that was drawn is one
+// `market.lottery_drawn` event, appended in the transaction that records it.
+//
+// The weekly auction is gone (removed 2026-12); its tables (`market_lots`, `market_bids`) stay, on
+// the data page and in a merge, and nothing writes a new row.
 //
 // Core's store opens this plugin (`STORE_PLUGINS`); the module `market` (`module.ts`) owns it.
 // The rows are money records: a person asking to be forgotten keeps them; a merge moves them.
 //
-// One `MarketStore` is a view of one Space (`forSpace`): it reads that Space's lots, draws and
-// tickets and writes its rows with that `space_id`. The view the plugin opens has no Space: it
-// reads every row and writes rows without one, the market of a single server as it was before
-// phase 6 (the service's own tests); the module only ever uses `forSpace` views and the song
-// priority tickets, which are everyone's.
+// One `MarketStore` is a view of one Space (`forSpace`): it reads that Space's draws and tickets
+// and writes its rows with that `space_id`. The view the plugin opens has no Space: it reads every
+// row and writes rows without one, the market of a single server as it was before phase 6 (the
+// service's own tests); the module only ever uses `forSpace` views and the song priority tickets,
+// which are everyone's.
 
 import {
   type CategoryData,
@@ -25,36 +27,17 @@ import {
   tablePart,
 } from "@miyoria/store";
 import { type AccountRef, type PersonId, type Timestamp, toTimestamp } from "@miyoria/types";
-import { and, asc, desc, eq, inArray, isNull, lte, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
-import type { LotKind } from "./config.js";
-import {
-  type LotClosedData,
-  type LotteryDrawnData,
-  lotClosedWrite,
-  lotteryDrawnWrite,
-} from "./events.js";
+import { type LotteryDrawnData, lotteryDrawnWrite } from "./events.js";
 import { marketSchema } from "./migrations.js";
 import {
   marketBids,
-  marketLots,
   marketLotteryDraws,
   marketLotteryTickets,
   marketSongTickets,
 } from "./schema.js";
 
-export type LotStatus =
-  | "planned"
-  | "skipped"
-  | "open"
-  | "closing"
-  | "naming"
-  | "applied"
-  | "done"
-  | "refunded"
-  | "cancelled";
-export type LotPicker = "owner" | "her" | "rotation";
-export type BidStatus = "pending" | "leading" | "outbid" | "won" | "void";
 export type WeekStatus = "open" | "drawing" | "drawn" | "refunding" | "refunded";
 export type TicketStatus = "pending" | "paid" | "refunded";
 export type SongTicketStatus = "charging" | "charged" | "void" | "consumed" | "refunded";
@@ -68,42 +51,6 @@ export interface SongTicket {
   status: SongTicketStatus;
   created_at: Timestamp;
   settled_at: Timestamp | null;
-}
-
-export interface Lot {
-  id: string;
-  week: number;
-  kind: LotKind | null;
-  status: LotStatus;
-  picked_by: LotPicker;
-  opens_at: Timestamp;
-  ends_at: Timestamp;
-  extended: boolean;
-  channel: string | null;
-  message_id: string | null;
-  winner_bid: string | null;
-  price: number | null;
-  name_due: Timestamp | null;
-  call_name: string | null;
-  previous_call_name: string | null;
-  applied_until: Timestamp | null;
-  note: string | null;
-  created_at: Timestamp;
-  closed_at: Timestamp | null;
-  settled_at: Timestamp | null;
-}
-
-export interface Bid {
-  id: string;
-  lot: string;
-  person: PersonId;
-  account: AccountRef;
-  name: string;
-  amount: number;
-  hold: number;
-  status: BidStatus;
-  created_at: Timestamp;
-  released_at: Timestamp | null;
 }
 
 export interface LotteryWeek {
@@ -138,8 +85,6 @@ export interface Ticket {
   refunded_at: Timestamp | null;
 }
 
-type LotRow = typeof marketLots.$inferSelect;
-type BidRow = typeof marketBids.$inferSelect;
 type WeekRow = typeof marketLotteryDraws.$inferSelect;
 type TicketRow = typeof marketLotteryTickets.$inferSelect;
 type SongTicketRow = typeof marketSongTickets.$inferSelect;
@@ -155,46 +100,6 @@ function songTicketOf(r: SongTicketRow): SongTicket {
     status: r.status as SongTicketStatus,
     created_at: r.created_at,
     settled_at: r.settled_at,
-  };
-}
-
-function lotOf(r: LotRow): Lot {
-  return {
-    id: r.id,
-    week: r.week,
-    kind: r.kind as LotKind | null,
-    status: r.status as LotStatus,
-    picked_by: r.picked_by as LotPicker,
-    opens_at: r.opens_at,
-    ends_at: r.ends_at,
-    extended: r.extended,
-    channel: r.channel,
-    message_id: r.message_id,
-    winner_bid: r.winner_bid,
-    price: r.price,
-    name_due: r.name_due,
-    call_name: r.call_name,
-    previous_call_name: r.previous_call_name,
-    applied_until: r.applied_until,
-    note: r.note,
-    created_at: r.created_at,
-    closed_at: r.closed_at,
-    settled_at: r.settled_at,
-  };
-}
-
-function bidOf(r: BidRow): Bid {
-  return {
-    id: r.id,
-    lot: r.lot_id,
-    person: r.person_id,
-    account: { platform: r.platform, id: r.account_id },
-    name: r.name,
-    amount: r.amount,
-    hold: r.hold,
-    status: r.status as BidStatus,
-    created_at: r.created_at,
-    released_at: r.released_at,
   };
 }
 
@@ -242,42 +147,8 @@ function ticketOf(r: TicketRow): Ticket {
   };
 }
 
-/** What a lot row may change once it is made. */
-export type LotPatch = Partial<
-  Pick<
-    LotRow,
-    | "status"
-    | "ends_at"
-    | "extended"
-    | "message_id"
-    | "winner_bid"
-    | "price"
-    | "name_due"
-    | "call_name"
-    | "previous_call_name"
-    | "applied_until"
-    | "closed_at"
-    | "settled_at"
-    | "note"
-  >
->;
-
 /** What a lottery week may change. */
 export type WeekPatch = Partial<Omit<WeekRow, "space_id" | "week" | "draw_at">>;
-
-/** A new lot or a week's plan. */
-export interface NewLot {
-  id: string;
-  week: number;
-  kind: LotKind | null;
-  status: "planned" | "skipped" | "open";
-  picked_by: LotPicker;
-  opens_at: number;
-  ends_at: number;
-  channel: string | null;
-  note: string | null;
-  now: number;
-}
 
 export class MarketStore {
   readonly #db: Db;
@@ -316,18 +187,6 @@ export class MarketStore {
     return this.#space === undefined ? undefined : eq(column, this.#space);
   }
 
-  /** The bids of this view's lots (a bid has no Space of its own). */
-  #mineBids(): SQL | undefined {
-    if (this.#space === undefined) return undefined;
-    return inArray(
-      marketBids.lot_id,
-      this.#db.orm
-        .select({ id: marketLots.id })
-        .from(marketLots)
-        .where(eq(marketLots.space_id, this.#space)),
-    );
-  }
-
   #write<T>(fn: () => T): T {
     this.#db.ensureOpen();
     return this.#db.tx(fn);
@@ -355,282 +214,14 @@ export class MarketStore {
     });
   }
 
-  /** The Spaces with a lot, a draw or a purchase not settled yet (a Space she left, too). */
+  /** The Spaces with a draw not settled yet (a Space she left, too). */
   unsettledSpaces(): string[] {
     this.#db.ensureOpen();
     const rows = this.#db.all(
-      `SELECT space_id FROM market_lots
-         WHERE status IN ('open', 'closing', 'naming', 'applied') AND space_id IS NOT NULL
-       UNION
-       SELECT space_id FROM market_lottery_draws
+      `SELECT DISTINCT space_id FROM market_lottery_draws
          WHERE status IN ('open', 'drawing', 'refunding') OR announced_at IS NULL`,
     );
     return rows.map((r) => String(r.space_id)).filter((s) => s !== "");
-  }
-
-  // ---- lots ---------------------------------------------------------------------------------
-
-  lot(id: string): Lot | null {
-    this.#db.ensureOpen();
-    const row = this.#db.orm
-      .select()
-      .from(marketLots)
-      .where(and(eq(marketLots.id, id), this.#mine(marketLots.space_id)))
-      .get();
-    return row === undefined ? null : lotOf(row);
-  }
-
-  lotOfWeek(week: number): Lot | null {
-    this.#db.ensureOpen();
-    const row = this.#db.orm
-      .select()
-      .from(marketLots)
-      .where(and(eq(marketLots.week, week), this.#mine(marketLots.space_id)))
-      .get();
-    return row === undefined ? null : lotOf(row);
-  }
-
-  /** Lots in any of `statuses`, oldest first. */
-  lotsIn(statuses: readonly LotStatus[]): Lot[] {
-    this.#db.ensureOpen();
-    return this.#db.orm
-      .select()
-      .from(marketLots)
-      .where(and(inArray(marketLots.status, [...statuses]), this.#mine(marketLots.space_id)))
-      .orderBy(asc(marketLots.week))
-      .all()
-      .map(lotOf);
-  }
-
-  /** The lots that ran (not plans), newest first. */
-  history(limit: number): Lot[] {
-    this.#db.ensureOpen();
-    return this.#db.orm
-      .select()
-      .from(marketLots)
-      .where(
-        and(
-          ne(marketLots.status, "planned"),
-          ne(marketLots.status, "skipped"),
-          this.#mine(marketLots.space_id),
-        ),
-      )
-      .orderBy(desc(marketLots.week))
-      .limit(limit)
-      .all()
-      .map(lotOf);
-  }
-
-  /** The kinds of the latest lots that ran, newest first. */
-  recentKinds(limit: number): LotKind[] {
-    return this.history(limit)
-      .map((l) => l.kind)
-      .filter((k): k is LotKind => k !== null);
-  }
-
-  /**
-   * Writes `lot` for its week: a plan replaces a plan or a skip; an opening opens a plan of the
-   * week (keeping the planned kind's row) or makes the row. `null` when the week already has a
-   * lot that is more than a plan (or a skip, for an opening).
-   */
-  putLot(lot: NewLot): Lot | null {
-    return this.#write(() => {
-      const L = marketLots;
-      const found = this.#db.orm
-        .select()
-        .from(L)
-        .where(and(eq(L.week, lot.week), this.#mine(L.space_id)))
-        .get();
-      const values = {
-        kind: lot.kind,
-        status: lot.status,
-        picked_by: lot.picked_by,
-        opens_at: at(lot.opens_at),
-        ends_at: at(lot.ends_at),
-        channel: lot.channel,
-        note: lot.note,
-      };
-      if (found === undefined) {
-        this.#db.orm
-          .insert(L)
-          .values({
-            id: lot.id,
-            week: lot.week,
-            space_id: this.#spaceValue,
-            created_at: at(lot.now),
-            ...values,
-          })
-          .run();
-        return this.lot(lot.id);
-      }
-      const replaceable =
-        lot.status === "open"
-          ? found.status === "planned"
-          : ["planned", "skipped"].includes(found.status);
-      if (!replaceable) return null;
-      this.#db.orm.update(L).set(values).where(eq(L.id, found.id)).run();
-      return this.lot(found.id);
-    });
-  }
-
-  /** Changes a lot while it is in one of `from`; whether it was. */
-  setLot(id: string, from: readonly LotStatus[], patch: LotPatch): boolean {
-    return this.#write(
-      () =>
-        Number(
-          this.#db.orm
-            .update(marketLots)
-            .set(patch)
-            .where(and(eq(marketLots.id, id), inArray(marketLots.status, [...from])))
-            .run().changes,
-        ) > 0,
-    );
-  }
-
-  /**
-   * Closes the open lot `id`: its winning bid and price (or none), status `closing` (a winner) or
-   * `done`, and its `market.lot_closed` event. Whether it was open.
-   */
-  closeLot(id: string, now: number, data: LotClosedData): boolean {
-    return this.#write(() => {
-      const winner = data.winner_bid;
-      const changed = this.setLot(id, ["open"], {
-        status: winner === null ? "done" : "closing",
-        winner_bid: winner,
-        price: data.price,
-        closed_at: at(now),
-        ...(winner === null ? { settled_at: at(now) } : {}),
-      });
-      if (changed) this.#events.appendNow(lotClosedWrite(data, at(now)));
-      return changed;
-    });
-  }
-
-  // ---- bids ---------------------------------------------------------------------------------
-
-  bid(id: string): Bid | null {
-    this.#db.ensureOpen();
-    const row = this.#db.orm.select().from(marketBids).where(eq(marketBids.id, id)).get();
-    return row === undefined ? null : bidOf(row);
-  }
-
-  /** The bids of a lot, oldest first. */
-  bids(lot: string): Bid[] {
-    this.#db.ensureOpen();
-    return this.#db.orm
-      .select()
-      .from(marketBids)
-      .where(eq(marketBids.lot_id, lot))
-      .orderBy(asc(marketBids.created_at), asc(marketBids.id))
-      .all()
-      .map(bidOf);
-  }
-
-  /** The leader's rows of a lot (their holds add up to the top bid). */
-  leading(lot: string): Bid[] {
-    return this.bids(lot).filter((b) => b.status === "leading");
-  }
-
-  addBid(bid: Omit<Bid, "status" | "released_at" | "created_at">, now: number): void {
-    this.#write(() => {
-      this.#db.orm
-        .insert(marketBids)
-        .values({
-          id: bid.id,
-          lot_id: bid.lot,
-          person_id: bid.person,
-          platform: bid.account.platform,
-          account_id: bid.account.id,
-          name: bid.name,
-          amount: bid.amount,
-          hold: bid.hold,
-          status: "pending",
-          created_at: at(now),
-        })
-        .run();
-    });
-  }
-
-  /**
-   * The pending bid `id` now leads: the other bidders' leading rows are outbid (their holds go
-   * back after), the lot's end moves to `endsAt` when given. The rows outbid.
-   */
-  lead(id: string, endsAt: number | null): Bid[] {
-    return this.#write(() => {
-      const bid = this.bid(id);
-      if (bid === null || bid.status !== "pending") return [];
-      const outbid = this.leading(bid.lot).filter((b) => b.person !== bid.person);
-      if (outbid.length > 0) {
-        this.#db.orm
-          .update(marketBids)
-          .set({ status: "outbid" })
-          .where(
-            inArray(
-              marketBids.id,
-              outbid.map((b) => b.id),
-            ),
-          )
-          .run();
-      }
-      this.#db.orm.update(marketBids).set({ status: "leading" }).where(eq(marketBids.id, id)).run();
-      if (endsAt !== null) {
-        this.#db.orm
-          .update(marketLots)
-          .set({ ends_at: at(endsAt), extended: true })
-          .where(eq(marketLots.id, bid.lot))
-          .run();
-      }
-      return outbid.map((b) => ({ ...b, status: "outbid" as const }));
-    });
-  }
-
-  setBid(id: string, patch: { status?: BidStatus; released_at?: number }): void {
-    this.#write(() => {
-      this.#db.orm
-        .update(marketBids)
-        .set({
-          ...(patch.status === undefined ? {} : { status: patch.status }),
-          ...(patch.released_at === undefined ? {} : { released_at: at(patch.released_at) }),
-        })
-        .where(eq(marketBids.id, id))
-        .run();
-    });
-  }
-
-  /** Holds still out on bids that no longer stand (outbid, void, or of a lot that ended without them). */
-  unreleased(): Bid[] {
-    this.#db.ensureOpen();
-    return this.#db.orm
-      .select()
-      .from(marketBids)
-      .where(
-        and(
-          inArray(marketBids.status, ["outbid", "void"]),
-          isNull(marketBids.released_at),
-          sql`${marketBids.hold} > 0`,
-          this.#mineBids(),
-        ),
-      )
-      .orderBy(asc(marketBids.created_at))
-      .all()
-      .map(bidOf);
-  }
-
-  /** Bids still `pending` that were made before `before` (epoch ms). */
-  stalePending(before: number): Bid[] {
-    this.#db.ensureOpen();
-    return this.#db.orm
-      .select()
-      .from(marketBids)
-      .where(
-        and(
-          eq(marketBids.status, "pending"),
-          lte(marketBids.created_at, at(before)),
-          this.#mineBids(),
-        ),
-      )
-      .all()
-      .map(bidOf);
   }
 
   // ---- the lottery --------------------------------------------------------------------------
@@ -1088,6 +679,6 @@ export const marketTables: StorePlugin<MarketStore> = {
   open: ({ db, events }) => new MarketStore(db, events),
   data: marketData,
   // Money is kept (v5-data §2.5), like the ledger the coins are in.
-  forgetPerson: () => declined("bids and lottery tickets are money records and are kept"),
+  forgetPerson: () => declined("auction bids and lottery tickets are money records and are kept"),
   mergePerson: (opened, { keep, absorb }: PersonMerge) => opened.merge(keep, absorb),
 };

@@ -15,7 +15,7 @@ import { fmtInt } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { AFFINITY, FAMILIARITY, TRUST } from "./card";
-import { useAuction } from "./Market";
+import { useLottery } from "./Market";
 import { SpacePicker, useMemberSpace } from "./member-space";
 
 /** Her view of someone changes with a reflection, not by the second. */
@@ -282,7 +282,7 @@ function RequestSong() {
   const space = own.space;
   // The priority ticket is the market's: offered while the market answers. Its price and daily
   // limit are not sent, so the Core's sentence says them when it will not sell one.
-  const market = useAuction(space, !own.loading);
+  const market = useLottery(space, !own.loading);
   const canPriority = market.isSuccess;
   const request = useMutation({
     mutationFn: ({ text, first }: { text: string; first: boolean }) =>

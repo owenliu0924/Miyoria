@@ -411,7 +411,7 @@ function Foil({ id }: { id: string }) {
   );
 }
 
-/** A one-of-a-kind frame won at the weekly auction: `one-<lot id>` (docs/archive/design/v5-play.md §11.4). */
+/** A one-of-a-kind frame won at the weekly auction there was (removed 2026-12): `one-<lot id>`. */
 export function isUniqueFrame(frame: string | null | undefined): boolean {
   return typeof frame === "string" && frame.startsWith("one-");
 }

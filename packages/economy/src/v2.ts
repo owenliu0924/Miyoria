@@ -2,27 +2,23 @@
 // the service's ledger, its turns and its caps. Nothing here changes a balance without a ledger row.
 
 import { errorMessage } from "@miyoria/runtime/kernel";
-import type { AccountRef, ContextKey } from "@miyoria/types";
+import type { AccountRef } from "@miyoria/types";
 import { AchievementDesk } from "./achievements.js";
 import type { EconomyConfig } from "./config.js";
 import type { EconomyService, Member } from "./economy.js";
 import { Health } from "./health.js";
 import { PlayDesk } from "./play.js";
-import { PredictionDesk } from "./predictions.js";
 import { QuestDesk } from "./quests.js";
 import type { CoinEntry } from "./records.js";
 import { RoomDesk } from "./room.js";
 import type {
   AchievementsView,
   AchievementUnlocked,
-  BetResult,
   Economy2,
   HealthView,
-  PredictionView,
   QuestId,
   QuestResult,
   QuestsView,
-  ResolveResult,
   RoomFundResult,
   RoomView,
 } from "./v2-types.js";
@@ -34,6 +30,7 @@ const ACTIVITY_LABEL: Readonly<Record<string, string>> = {
   sing_along: "跟她一起唱",
   headpat: "摸摸她",
   web_reaction: "網頁上的互動",
+  // Predictions are gone (removed 2026-12); old rows only.
   prediction_join: "參加預測",
 };
 
@@ -44,6 +41,7 @@ export function labelV2(r: CoinEntry, _config: EconomyConfig): string | null {
       return (r.ref !== null && ACTIVITY_LABEL[r.ref]) || "一起玩";
     case "achievement":
       return "達成成就";
+    // The predictions there were (removed 2026-12; old rows): a stake, a win, the cut burned.
     case "bet":
       return "押預測";
     case "bet_win":
@@ -65,7 +63,6 @@ export class V2 implements Economy2 {
   readonly play: PlayDesk;
   readonly quest: QuestDesk;
   readonly achievement: AchievementDesk;
-  readonly prediction: PredictionDesk;
   readonly roomDesk: RoomDesk;
   readonly healthDesk: Health;
 
@@ -73,7 +70,6 @@ export class V2 implements Economy2 {
     this.play = new PlayDesk(e);
     this.quest = new QuestDesk(e);
     this.achievement = new AchievementDesk(e);
-    this.prediction = new PredictionDesk(e);
     this.roomDesk = new RoomDesk(e);
     this.healthDesk = new Health(e);
   }
@@ -95,12 +91,8 @@ export class V2 implements Economy2 {
     }
   }
 
-  /**
-   * Settles what ran out: predictions nobody called, stakes a crash left halfway; and deletes the
-   * quest picks of days long gone.
-   */
+  /** Deletes the quest picks of days long gone. */
   async sweep(): Promise<void> {
-    await this.prediction.sweep();
     try {
       await this.quest.prune();
     } catch (error) {
@@ -131,49 +123,6 @@ export class V2 implements Economy2 {
 
   achievements(account: AccountRef): Promise<AchievementsView> {
     return this.achievement.view(account);
-  }
-
-  predictions(account: AccountRef | null, spaces?: readonly string[]): Promise<PredictionView[]> {
-    return this.prediction.view(account, spaces);
-  }
-
-  openPrediction(req: {
-    question: string;
-    options: readonly string[];
-    minutes: number;
-    context?: ContextKey | null;
-  }): Promise<PredictionView> {
-    return this.prediction.open(req);
-  }
-
-  placeBet(
-    account: AccountRef,
-    ref: string,
-    option: string | number,
-    amount: number,
-    key: string,
-  ): Promise<BetResult> {
-    return this.prediction.bet(account, ref, option, amount, key);
-  }
-
-  resolvePrediction(ref: string, option: string | number): Promise<ResolveResult> {
-    return this.prediction.resolve(ref, option);
-  }
-
-  cancelPrediction(ref: string): Promise<ResolveResult> {
-    return this.prediction.cancel(ref);
-  }
-
-  resolvePredictionByAdmin(
-    ref: string,
-    option: string | number,
-    who: string,
-  ): Promise<ResolveResult> {
-    return this.prediction.resolveByAdmin(ref, option, who);
-  }
-
-  cancelPredictionByAdmin(ref: string, who: string): Promise<ResolveResult> {
-    return this.prediction.cancelByAdmin(ref, who);
   }
 
   room(): Promise<RoomView[]> {

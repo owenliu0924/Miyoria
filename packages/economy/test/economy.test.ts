@@ -851,12 +851,7 @@ describe("the module", () => {
       expect(registry.get("economy.draw")).toBeUndefined();
       expect(registry.get("economy.collection")).toBeUndefined();
       // Economy 2.0: her tools, and the two services others call.
-      for (const name of [
-        "economy.quests",
-        "economy.place_bet",
-        "economy.open_prediction",
-        "economy.fund_room",
-      ]) {
+      for (const name of ["economy.quests", "economy.fund_room"]) {
         expect(registry.get(name), name).toBeDefined();
       }
       expect(s.require(Economy2Key).currency).toBe("魚幣");

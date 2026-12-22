@@ -588,7 +588,7 @@ function getFromFile(
 
 /** One key of the panel's layer. */
 export interface LayerKey {
-  /** The key as the file writes it: `modules.market.auction_channel`. */
+  /** The key as the file writes it: `modules.market.lottery_channel`. */
   key: string;
   path: string[];
   value: TomlValue;

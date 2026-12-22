@@ -54,13 +54,14 @@ export const RECOVERED_REASONS: readonly string[] = [
   "frame",
   "card_foil",
   "fortune",
-  // The cut of a prediction's pool (predictions.ts): it passes through her purse and burns there.
+  // The cut of a prediction's pool, removed: it passed through her purse and burned there.
   BET_RAKE_REASON,
   CARD_REASONS.daily,
-  // The weekly market (docs/archive/design/v5-play.md §11.4): the song priority ticket, lottery tickets and
-  // the price of a won lot are burned. A bid's hold is neither: it is given back or becomes a win.
+  // The weekly market (docs/archive/design/v5-play.md §11.4): the song priority ticket and lottery tickets
+  // are burned.
   MARKET_REASONS.songPriority,
   MARKET_REASONS.lotteryTicket,
+  // A won lot of the weekly auction there was (removed; old rows). A bid's hold was neither.
   MARKET_REASONS.auctionWon,
   // A danmaku line is burned (docs/archive/design/v5-play.md §11.6); one the overlay did not show comes back.
   DANMAKU_REASON,
@@ -125,7 +126,7 @@ export class Health {
       // the market's refunds and its lottery prize.
       if (GIVEN_BACK_REASONS.includes(r.reason)) day.recovered -= r.positive;
       // A generic refund gives back the row it names: only one of a recovered spend counts (a
-      // stake given back was never recovered).
+      // prediction's stake given back was never recovered).
       if (REFUND_REASONS.includes(r.reason) && r.of !== undefined) {
         if (RECOVERED_REASONS.includes(r.of)) day.recovered -= r.positive;
       }

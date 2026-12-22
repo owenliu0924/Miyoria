@@ -45,7 +45,6 @@ import {
   type NotebookPage as ContractNotebookPage,
   type PendingApproval as ContractPendingApproval,
   type Person as ContractPerson,
-  type PredictionView as ContractPredictionView,
   type ProposedTool as ContractProposedTool,
   type QuestsView as ContractQuestsView,
   type QueueItemInfo as ContractQueueItemInfo,
@@ -267,19 +266,6 @@ const CASES: Case[] = [
   // No client in this repository calls the next one; only the tests do.
   { name: "facts.deliveries", method: "GET", path: "/api/facts/deliveries" },
   { name: "economy.health", method: "GET", path: "/api/economy/health" },
-  { name: "economy.predictions", method: "GET", path: "/api/economy/predictions" },
-  {
-    name: "economy.resolvePrediction",
-    method: "POST",
-    path: "/api/economy/predictions/:id/resolve",
-    permission: "admin.economy.adjust",
-  },
-  {
-    name: "economy.cancelPrediction",
-    method: "POST",
-    path: "/api/economy/predictions/:id/cancel",
-    permission: "admin.economy.adjust",
-  },
   { name: "economy.room", method: "GET", path: "/api/economy/room" },
   { name: "people.quests", method: "GET", path: "/api/people/:id/quests" },
   { name: "activity.snapshot", method: "GET", path: "/api/activity" },
@@ -509,14 +495,12 @@ describe("the schemas agree with the types of the packages that own the shapes",
 
   it("the economy", () => {
     type Health = Awaited<ReturnType<Economy2["health"]>>;
-    type Prediction = Awaited<ReturnType<Economy2["predictions"]>>[number];
     type Room = Awaited<ReturnType<Economy2["room"]>>[number];
     type Quests = Awaited<ReturnType<Economy2["quests"]>>;
     const health: Same<ContractEconomyHealth, Health & { currency: string }> = true;
-    const prediction: Same<ContractPredictionView, Prediction> = true;
     const room: Same<ContractRoomItem, Room> = true;
     const quests: Same<ContractQuestsView, Quests & { currency: string }> = true;
-    expect([health, prediction, room, quests]).toEqual(Array(4).fill(true));
+    expect([health, room, quests]).toEqual(Array(3).fill(true));
   });
 
   it("her inner state, her world, her mood and her goals", () => {

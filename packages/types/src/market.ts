@@ -2,7 +2,7 @@
 // provides (`MarketWalletKey`) and the market plugin (`@miyoria/play/market`) moves coins through,
 // so neither package depends on the other, and a port the market provides to the singer
 // (`SongPriorityKey`) for the song priority ticket. Coins are only earned, never bought; nothing
-// here buys bond, and nothing here pays her: she cannot bid, buy a ticket or win.
+// here buys bond, and nothing here pays her: she cannot buy a ticket or win.
 //
 // Every movement is one ledger row with its own reason (`MARKET_REASONS`), keyed so a retry is the
 // same row. A charge that was given back is never answered as paid again.
@@ -22,10 +22,9 @@ export const MARKET_REASONS = {
   lotteryRefund: "lottery_refund",
   /** The week's prize, paid to the winner out of the tickets sold. */
   lotteryPrize: "lottery_prize",
-  /** A bid's coins, held until it is outbid or the lot is settled. */
+  /** The weekly auction there was (removed 2026-12; old rows): a bid held, given back, a won lot burned. */
   auctionHold: "auction_hold",
   auctionRelease: "auction_release",
-  /** What a won lot cost: burned. */
   auctionWon: "auction_won",
 } as const;
 
@@ -42,7 +41,7 @@ export interface MarketPerson {
 }
 
 /**
- * A charge or a hold: `receipt` is its ledger row. A refusal is too few coins (with the balance
+ * A charge: `receipt` is its ledger row. A refusal is too few coins (with the balance
  * when the wallet knows it), a limit (`capped`), or someone whose wallet cannot be used or a
  * charge given back already, with a sentence for them.
  */
@@ -84,15 +83,6 @@ export interface MarketWallet {
    * charged or it was given back already). Reaches someone blocked since: what was taken is theirs.
    */
   refund(account: AccountRef, reason: MarketChargeReason, key: string): Promise<number>;
-  /** Holds `amount` of a bid under `key` (refused like a charge). */
-  hold(account: AccountRef, amount: number, key: string, ref: string | null): Promise<MarketCharge>;
-  /** Gives back the hold under `key`, once: the coins given back. */
-  release(account: AccountRef, key: string): Promise<number>;
-  /**
-   * Burns `amount` for a won lot under `key`, once. The coins are held when this is called, so it
-   * is written whatever the balance says; the holds are released after it. Whether it is written.
-   */
-  burn(account: AccountRef, amount: number, key: string, ref: string | null): Promise<boolean>;
   /** Pays a lottery prize under `key`, once. Whether it is written. */
   pay(account: AccountRef, amount: number, key: string, ref: string | null): Promise<boolean>;
 }

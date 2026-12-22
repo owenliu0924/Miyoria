@@ -218,7 +218,7 @@ const KARAOKE_LABEL: Readonly<Record<string, string>> = {
   [KARAOKE_REASONS.finish]: "唱 K 唱完一首",
 };
 
-/** A won lot's ref: `<lot kind>:<lot id>`. */
+/** A won lot of the weekly auction there was (removed 2026-12; old rows stay): its ref is `<lot kind>:<lot id>`. */
 const WON_LOT: Readonly<Record<string, string>> = {
   call_name: "這一週她怎麼叫你",
   frame: "只此一件的卡框",
@@ -371,7 +371,7 @@ export class EconomyService implements Economy {
   readonly bountyDesk: BountyBoard;
   /** Danmaku on the stream overlay (danmaku.ts, docs/archive/design/v5-play.md §11.6). */
   readonly danmakuDesk: DanmakuDesk;
-  /** Economy 2.0 (docs/archive/design/v4-plan.md §10): play, quests, predictions, her room, ... */
+  /** Economy 2.0 (docs/archive/design/v4-plan.md §10): play, quests, her room, ... */
   readonly v2: V2;
   /** Used when no store provides `EconomyDocsKey` (what is kept there is gone on restart). */
   #fallbackDocs: MemoryDocs | null = null;
@@ -386,7 +386,7 @@ export class EconomyService implements Economy {
 
   // ---- what economy 2.0 uses ---------------------------------------------------------------
 
-  /** Whether the documents (bets, room) outlive a restart. */
+  /** Whether the documents (the room, quest picks) outlive a restart. */
   get docsAreDurable(): boolean {
     return this.#d.services.get(EconomyDocsKey) !== undefined;
   }
@@ -743,7 +743,7 @@ export class EconomyService implements Economy {
       limit: 1_000,
     });
     const bought = new Set(rows.filter((r) => r.reason === "frame").map((r) => r.ref ?? ""));
-    // A one-of-a-kind frame won at the weekly auction is theirs alone, oldest first.
+    // A one-of-a-kind frame won at the weekly auction there was is theirs alone, oldest first.
     const unique = rows
       .map((r) => uniqueFrameOf(r))
       .filter((id): id is string => id !== null)

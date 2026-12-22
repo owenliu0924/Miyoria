@@ -489,7 +489,7 @@ export class LedgerTables implements CoinLedgerStore {
     const offset = Math.round(offsetMinutes) * 60_000_000;
     const day = sql`CAST((${L.ts} + CAST(${offset} AS INTEGER)) / 86400000000 AS INTEGER)`;
     // A generic refund is split by the reason of the row it gave back (its `ref`): one of a
-    // recovered spend lowers what was recovered, one of a stake does not.
+    // recovered spend lowers what was recovered, one of a stake (the predictions there were) does not.
     const o = sql.raw("o");
     const rows = this.#db.orm.all<{
       day: number;
@@ -859,7 +859,6 @@ export class DocTables implements EconomyDocStore {
           eq(X.kind, kind),
           filter.statuses ? inArray(X.status, [...filter.statuses]) : undefined,
           owners ? inArray(X.owner_account_id, owners) : undefined,
-          filter.spaces ? inSpaces(X.space_id, filter.spaces) : undefined,
         ),
       )
       .orderBy(desc(X.created_at), desc(X.id))
@@ -952,7 +951,7 @@ const economyData: readonly CategoryData[] = [
         winner_account_id: "text",
         space_id: "text",
       }),
-      // Economy 2.0: predictions and bets, her room, and the collectibles of before drawing was removed.
+      // Economy 2.0: her room, the quest picks, and what the removed features left (collectibles, predictions, bets).
       tablePart("economy_docs", "economy_docs", "node", "updated_at", "created_at, kind, id", {
         kind: "text",
         id: "text",

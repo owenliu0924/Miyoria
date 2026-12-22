@@ -23,15 +23,15 @@ const S = MarketConfigSchema.shape;
 
 /** A module's schema with one field of each kind of place: built from existing fields' types. */
 const PlacedSchema = MarketConfigSchema.pick({ utc_offset_minutes: true }).extend({
-  channel: S.auction_channel.meta(
+  channel: S.lottery_channel.meta(
     setting({ kind: "channel", ref: "id", scope: "space", label: "頻道" }),
   ),
-  hours: S.auction_hours.meta(setting({ kind: "number", scope: "space", label: "幾小時" })),
+  hours: S.lottery_min_buyers.meta(setting({ kind: "number", scope: "space", label: "幾小時" })),
   count: S.song_priority_per_day.meta(setting({ kind: "number", scope: "room", label: "幾張" })),
   forbidden: DROP_CONFIG.drop_channels.meta(
     setting({ kind: "multi", scope: "room", merge: "union", label: "不能用" }),
   ),
-  step: S.auction_step.meta(setting({ kind: "coins", label: "每次加" })),
+  step: S.lottery_price.meta(setting({ kind: "coins", label: "每次加" })),
 });
 
 class Recorder implements Module {

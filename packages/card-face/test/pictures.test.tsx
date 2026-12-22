@@ -194,14 +194,10 @@ describe("templates", () => {
     }
   });
 
-  test("the_lottery_and_the_auction_follow_their_state", () => {
+  test("the_lottery_follows_its_state", () => {
     const cancelled = layoutPicture("lottery", { ...PICTURE_SAMPLES.lottery, state: "cancelled" });
     expect(cancelled.alt).toContain("全額退回");
     const drawn = layoutPicture("lottery", LONG_SAMPLES.lottery);
     expect(drawn.alt).toContain("樂透開獎");
-    const auction = layoutPicture("auction", { ...PICTURE_SAMPLES.auction, top: null, history: [], mine: null });
-    expect(auction.alt).toContain("還沒有人出價");
-    expect(texts(auction.svg(null)).map((t) => t.text)).toContain("還沒有人出價");
-    expect(layoutPicture("auction", PICTURE_SAMPLES.auction).alt).toContain("被超過了");
   });
 });

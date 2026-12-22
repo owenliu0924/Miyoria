@@ -205,7 +205,7 @@ answer is one plain line. Nothing here is invented: a number the Core does not s
   the Core sends.
   - 健康度: 這七天回收率 as one `ChartBlock` with a `TimeChart` of what went out and came back,
     怎麼算 as a `dl`, and 每天 as a table.
-  - 預測: each question with its bets. 房間: 她的房間 as a table
+  - 房間: 她的房間 as a table
     with a `Meter` for how much of the price is funded.
   - No ranking of people. Someone's own quests show in their page under 角色 / 人.
 - 評測 (`/eval`): the participation metrics under 參與度指標, `ChartBlock`s 回合怎麼結束 and
@@ -325,7 +325,7 @@ token form stays at `#/login`, with no link to it from the page.
   | 互動 | `/me/gifts` | 現場 (pat, danmaku), 送她禮物, 她收到的東西, 點歌, 你點的歌, 歌單, 商店, 她做給我的 |
   | the coins' name | `/me/wallet` | 怎麼賺, 最近, 轉給朋友, 贊助排行榜 |
   | 卡片 | `/me/cards` | 她給你的卡 (in a 22 rem column from `lg`, the width it had in the old rail), 今日籤詩, 卡冊 |
-  | 遊戲 | `/me/play` | 預測, 她的懸賞, 市集 |
+  | 遊戲 | `/me/play` | 她的懸賞, 市集 |
   - Every block is in exactly one tab (`SECTIONS` and `MEMBER_TABS`, checked by a test). A tab is a
     column of rows; a row is one block across, or columns from `lg` (two equal by default). On a
     phone the columns stack in their order, so what matters today (the check-in) comes early.

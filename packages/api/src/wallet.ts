@@ -10,8 +10,7 @@
 // * `GET /api/member/danmaku` (what a danmaku line costs them now, and why they cannot send one),
 //   `POST /api/member/danmaku` `{ text }` (one line across her stream: 409 when she is not live;
 //   given back by itself when the overlay did not show it).
-// * `GET /api/member/quests`, `GET /api/member/predictions`, `POST /api/member/bet`: economy 2.0's
-//   own, in `play-routes.ts` (joined to this group in `rpc.ts`).
+// * `GET /api/member/quests`: economy 2.0's own, in `play-routes.ts` (joined to this group in `rpc.ts`).
 // * `POST /api/member/transfer` `{ to_discord_id, amount }`: coins to another member on the
 //   sender's own platform (403 in the same words for every reason they cannot take them);
 //   `POST /api/member/board` `{ on }`: join or leave the sponsor board; `GET /api/member/board`

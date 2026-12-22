@@ -1,10 +1,10 @@
-// 市集 on the member page (this week's auction and lottery, their bids and tickets), the song
+// 市集 on the member page (this week's lottery and their tickets), the song
 // priority ticket on the song form, a won one-of-a-kind frame in the shop, and 經濟 / 市集 for the owner.
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AuctionView, LotteryView, LotView, MarketHistory, MyBids, MyTickets, WalletView } from "@miyoria/contracts/api";
+import type { LotteryView, MarketHistory, MyTickets, WalletView } from "@miyoria/contracts/api";
 import { mockFetch, renderPage, renderRoute } from "@/test/render";
 import { Market } from "./Market";
 import { RequestSongCard } from "./Member";
@@ -12,43 +12,6 @@ import { ShopSection } from "./Wallet";
 
 const HOUR = 3_600_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
-
-const lot = (over: Partial<LotView> = {}): LotView => ({
-  id: "L1",
-  week: 20_410,
-  kind: "frame",
-  name: "只此一件的卡框",
-  detail: "得標的人有一個只有他有的卡框",
-  state: "open",
-  picked_by: "her",
-  opens_at: at(-20 * HOUR),
-  ends_at: at(3 * HOUR + 60_000),
-  extended: true,
-  opening_bid: 50,
-  step: 5,
-  min_bid: 125,
-  top: { amount: 120, name: "小魚乾" },
-  bids: 4,
-  bidders: 3,
-  winner: null,
-  call_name: null,
-  name_due: null,
-  applied_until: null,
-  ...over,
-});
-
-const auction = (over: Partial<AuctionView> = {}): AuctionView => ({
-  currency: "魚幣",
-  running: true,
-  lot: lot(),
-  next: { opens_at: "2026-11-21T12:00:00Z", plan: null },
-  mine: { amount: 120, leading: true, won: false },
-  history: [
-    { amount: 120, name: "小魚乾", at: at(-HOUR) },
-    { amount: 100, name: "阿貓", at: at(-2 * HOUR) },
-  ],
-  ...over,
-});
 
 const lottery = (over: Partial<LotteryView> = {}): LotteryView => ({
   currency: "魚幣",
@@ -68,14 +31,6 @@ const lottery = (over: Partial<LotteryView> = {}): LotteryView => ({
   ...over,
 });
 
-const BIDS: MyBids = {
-  bids: [
-    { lot: "L1", week: 20_410, kind: "frame", name: "只此一件的卡框", amount: 120, state: "leading", at: at(-HOUR) },
-    { lot: "L0", week: 20_403, kind: "call_name", name: "這一週她怎麼叫你", amount: 80, state: "outbid", at: at(-170 * HOUR) },
-    { lot: "L-1", week: 20_396, kind: "frame", name: "只此一件的卡框", amount: 60, state: "won", at: at(-340 * HOUR) },
-  ],
-};
-
 const TICKETS: MyTickets = {
   weeks: [
     { week: 20_411, draw_at: at(48 * HOUR), tickets: 3, paid: 30, state: "open", won: false, prize: 0 },
@@ -84,13 +39,10 @@ const TICKETS: MyTickets = {
 };
 
 interface MarketOptions {
-  auction?: AuctionView;
   lottery?: LotteryView;
   /** Every market route answers this status (503: the module is off). */
   status?: number;
-  bid?: { status?: number; body: unknown };
   buy?: { status?: number; body: unknown };
-  name?: { status?: number; body: unknown };
   wallet?: WalletView;
 }
 
@@ -102,13 +54,9 @@ function market(o: MarketOptions = {}) {
     if (path === "/api/member/wallet" && o.wallet) return { body: o.wallet };
     if (!path.startsWith("/api/member/market/")) return undefined;
     if (o.status) return { status: o.status, body: { error: o.status === 503 ? "market module is not available" : "boom" } };
-    if (path === "/api/member/market/auction") return { body: o.auction ?? auction() };
     if (path === "/api/member/market/lottery" && method === "GET") return { body: o.lottery ?? lottery() };
-    if (path === "/api/member/market/bids") return { body: BIDS };
     if (path === "/api/member/market/tickets") return { body: TICKETS };
-    if (path === "/api/member/market/bid") return o.bid ?? { body: { amount: (body as { amount: number }).amount, ends_at: at(3 * HOUR), extended: false, balance: 0 } };
     if (path === "/api/member/market/lottery" && method === "POST") return o.buy ?? { body: { count: 5, mine: 8, charged: 50, balance: 0 } };
-    if (path === "/api/member/market/name") return o.name ?? { body: { call_name: "小魚", applied_until: at(7 * 24 * HOUR), refunded: 0 } };
     return undefined;
   });
   return { fn, posts };
@@ -116,79 +64,6 @@ function market(o: MarketOptions = {}) {
 
 const block = async () => (await screen.findByRole("heading", { name: "市集" })).closest("section") as HTMLElement;
 const part = (name: string) => screen.getByRole("region", { name });
-
-describe("市集: the auction", () => {
-  it("shows the lot, the top bid and who, the time left with the extension, their own bid and the newest bids", async () => {
-    market();
-    renderPage(<Market />);
-    await block();
-    const a = await waitFor(() => {
-      const p = part("這一週的拍賣");
-      expect(p).toHaveTextContent("只此一件的卡框");
-      return p;
-    });
-    expect(a).toHaveTextContent("得標的人有一個只有他有的卡框");
-    expect(a).toHaveTextContent("120 · 小魚乾");
-    expect(a).toHaveTextContent("3 小時後");
-    expect(a).toHaveTextContent("延長過");
-    expect(a).toHaveTextContent("4 次 · 3 人");
-    expect(a).toHaveTextContent("120 · 領先中");
-    expect(within(a).getByText("阿貓")).toBeInTheDocument();
-    // Prefilled with the smallest bid that would lead.
-    expect(within(a).getByLabelText(/出價\(至少 125 魚幣/)).toHaveValue(125);
-  });
-
-  it("bids the amount typed and reads the views again", async () => {
-    const { fn, posts } = market();
-    renderPage(<Market />);
-    const input = await screen.findByLabelText(/出價\(至少/);
-    await userEvent.clear(input);
-    await userEvent.type(input, "130");
-    const calls = fn.mock.calls.length;
-    await userEvent.click(within(part("這一週的拍賣")).getByRole("button", { name: "出價" }));
-    await waitFor(() => expect(posts).toEqual([{ path: "/api/member/market/bid", body: { amount: 130 }, key: null }]));
-    await waitFor(() => expect(fn.mock.calls.length).toBeGreaterThan(calls + 1));
-  });
-
-  it("shows the Core's sentence under the form when it will not take the bid", async () => {
-    market({ bid: { status: 409, body: { error: "出價至少要 125" } } });
-    renderPage(<Market />);
-    await screen.findByLabelText(/出價\(至少/);
-    await userEvent.click(within(part("這一週的拍賣")).getByRole("button", { name: "出價" }));
-    expect(await within(part("這一週的拍賣")).findByRole("alert")).toHaveTextContent("出價至少要 125");
-  });
-
-  it("says plainly when there is no lot this week, with when the next opens", async () => {
-    market({ auction: auction({ lot: null, mine: null, history: [] }) });
-    renderPage(<Market />);
-    expect(await screen.findByText("這一週沒有拍賣")).toBeInTheDocument();
-    expect(screen.getByText(/下一場 .* 開始/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/出價\(至少/)).not.toBeInTheDocument();
-  });
-
-  it("says the auction is off when the Core does not run it", async () => {
-    market({ auction: auction({ running: false, lot: null, mine: null, history: [] }) });
-    renderPage(<Market />);
-    expect(await screen.findByText("拍賣現在沒有開")).toBeInTheDocument();
-  });
-
-  it("lets the winner of a name lot give the name, or give it up after asking", async () => {
-    const won = auction({
-      lot: lot({ kind: "call_name", name: "這一週她怎麼叫你", state: "naming", min_bid: null, winner: { name: "Alice", price: 90 }, name_due: at(70 * HOUR) }),
-      mine: { amount: 90, leading: true, won: true },
-    });
-    const { posts } = market({ auction: won });
-    renderPage(<Market />);
-    const input = await screen.findByLabelText(/這一週要她怎麼叫你/);
-    await userEvent.type(input, "小魚");
-    await userEvent.click(screen.getByRole("button", { name: "就叫這個" }));
-    await waitFor(() => expect(posts.at(-1)).toMatchObject({ path: "/api/member/market/name", body: { name: "小魚" } }));
-    await userEvent.click(screen.getByRole("button", { name: "不要了" }));
-    const dialog = await screen.findByRole("alertdialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "不要了" }));
-    await waitFor(() => expect(posts.at(-1)).toMatchObject({ path: "/api/member/market/name", body: { give_up: true } }));
-  });
-});
 
 describe("市集: the lottery", () => {
   it("shows the price, their tickets of the most, the pot and the prize share, the draw and the last result", async () => {
@@ -223,6 +98,12 @@ describe("市集: the lottery", () => {
     expect(posts[0]?.key).not.toBe(posts[1]?.key);
   });
 
+  it("says the lottery is off when the Core does not run it", async () => {
+    market({ lottery: lottery({ running: false }) });
+    renderPage(<Market />);
+    expect(await screen.findByText("樂透現在沒有開")).toBeInTheDocument();
+  });
+
   it("puts a refusal under the buttons", async () => {
     market({ buy: { status: 402, body: { error: "魚幣不夠,你有 4" } } });
     renderPage(<Market />);
@@ -241,20 +122,16 @@ describe("市集: the lottery", () => {
 });
 
 describe("市集: what they did, and its states", () => {
-  it("lists their bids and tickets in words", async () => {
+  it("lists their tickets in words", async () => {
     market();
     renderPage(<Market />);
     await block();
-    const bids = await waitFor(() => {
-      const p = part("你的出價");
-      expect(p).toHaveTextContent("領先中");
+    const tickets = await waitFor(() => {
+      const p = part("你的彩券");
+      expect(p).toHaveTextContent("中了 280 魚幣");
       return p;
     });
-    expect(bids).toHaveTextContent("被超過");
-    expect(bids).toHaveTextContent("得標");
-    const tickets = part("你的彩券");
     expect(tickets).toHaveTextContent("還沒開獎");
-    expect(tickets).toHaveTextContent("中了 280 魚幣");
   });
 
   it("has loading, module-off, error and no-route states", async () => {
@@ -329,7 +206,7 @@ describe("the song priority ticket", () => {
     mockFetch((method, url, body) => {
       if (method === "POST") posts.push(body);
       if (url.pathname === "/api/member/me") return { body: me };
-      if (url.pathname === "/api/member/market/auction") return { body: auction() };
+      if (url.pathname === "/api/member/market/lottery") return { body: lottery() };
       if (url.pathname === "/api/member/songs") return { body: { accepted: true } };
       return undefined;
     });
@@ -353,98 +230,55 @@ describe("the song priority ticket", () => {
 // the owner's side
 
 const HISTORY: MarketHistory = {
-  lots: [
-    { ...lot({ state: "done", winner: { name: "小魚乾", price: 150 }, picked_by: "owner" }), note: "週年", price: 150 },
-    { ...lot({ id: "L0", kind: "call_name", name: "這一週她怎麼叫你", state: "applied", call_name: "魚魚", extended: false }), note: null, price: 80 },
-  ],
   weeks: [
     { week: 20_404, state: "drawn", drawn_at: "2026-11-15T12:00:00Z", tickets: 40, buyers: 7, pot: 400, prize: 280, burned: 120, winner: "阿貓" },
     { week: 20_397, state: "refunded", drawn_at: null, tickets: 4, buyers: 2, pot: 40, prize: 0, burned: 0, winner: null },
   ],
-  offered: ["frame"],
-  next: { opens_at: "2026-11-21T12:00:00Z", plan: null },
 };
 
-function admin(o: { history?: MarketHistory; status?: number; plan?: { status?: number; body: unknown } } = {}) {
+function admin(o: { history?: MarketHistory; status?: number; settle?: { status?: number; body: unknown } } = {}) {
   const posts: { path: string; body: unknown }[] = [];
-  // What the Core answers for the coming week after a plan went through.
-  let planned: MarketHistory["next"] | null = null;
   mockFetch((method, url, body) => {
     const path = url.pathname;
     if (method === "POST") posts.push({ path, body });
     if (path === "/api/market/history") {
       if (o.status) return { status: o.status, body: { error: "market module is not available" } };
-      const h = o.history ?? HISTORY;
-      return { body: planned ? { ...h, next: planned } : h };
+      return { body: o.history ?? HISTORY };
     }
-    if (path === "/api/market/plan") {
-      if (o.plan) return o.plan;
-      const lot = (body as { lot: "frame" | "skip" }).lot;
-      planned = { opens_at: "2026-11-21T12:00:00Z", plan: lot };
-      return { body: { week: 20_417, opens_at: "2026-11-21T12:00:00Z", plan: lot } };
-    }
-    if (path === "/api/market/settle") return { body: { ok: true } };
+    if (path === "/api/market/settle") return o.settle ?? { body: { ok: true } };
     return undefined;
   });
   return posts;
 }
 
 describe("經濟 / 市集", () => {
-  it("lists the lots and the lottery weeks", async () => {
+  it("lists the lottery weeks", async () => {
     admin();
     renderRoute("/economy?tab=market");
-    const lots = await screen.findByRole("table", { name: "拍賣紀錄" });
-    expect(lots).toHaveTextContent("週年");
-    expect(lots).toHaveTextContent("你指定的");
-    expect(lots).toHaveTextContent("結束了");
-    expect(lots).toHaveTextContent("小魚乾 150");
-    expect(lots).toHaveTextContent("「魚魚」");
-    const weeks = screen.getByRole("table", { name: "樂透紀錄" });
+    const weeks = await screen.findByRole("table", { name: "樂透紀錄" });
     expect(weeks).toHaveTextContent("阿貓");
     expect(weeks).toHaveTextContent("已退回");
     expect(screen.getByRole("tab", { name: "市集" })).toBeInTheDocument();
   });
 
   it("has empty and module-off states", async () => {
-    admin({ history: { lots: [], weeks: [], offered: ["frame"], next: null } });
+    admin({ history: { weeks: [] } });
     const a = renderRoute("/economy?tab=market");
-    expect(await screen.findByText("還沒有拍賣紀錄")).toBeInTheDocument();
-    expect(screen.getByText("還沒有開過獎")).toBeInTheDocument();
+    expect(await screen.findByText("還沒有開過獎")).toBeInTheDocument();
     a.unmount();
     admin({ status: 503 });
     renderRoute("/economy?tab=market");
     expect(await screen.findByText("市集(market 模組)沒有啟動")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "拍賣現在結束" })).not.toBeInTheDocument();
-  });
-
-  it("sets the coming week's lot and says which week it is", async () => {
-    const posts = admin();
-    renderRoute("/economy?tab=market");
-    const next = await screen.findByRole("region", { name: "下一場拍賣" });
-    expect(within(next).getByText("由她挑")).toBeInTheDocument();
-    // Only the kinds the config offers: the frame alone by default.
-    expect(within(next).queryByRole("radio", { name: "這一週她怎麼叫你" })).not.toBeInTheDocument();
-    await userEvent.click(within(next).getByRole("radio", { name: "這一週不拍" }));
-    await userEvent.click(within(next).getByRole("button", { name: "設定" }));
-    await waitFor(() => expect(posts).toEqual([{ path: "/api/market/plan", body: { lot: "skip" } }]));
-    expect(await within(next).findByText("不拍")).toBeInTheDocument();
-  });
-
-  it("offers the name lot when the config does", async () => {
-    admin({ history: { ...HISTORY, offered: ["call_name", "frame"] } });
-    renderRoute("/economy?tab=market");
-    const next = await screen.findByRole("region", { name: "下一場拍賣" });
-    expect(within(next).getByRole("radio", { name: "這一週她怎麼叫你" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "樂透現在開獎" })).not.toBeInTheDocument();
   });
 
   it("says why when the account may not touch the market", async () => {
-    admin({ plan: { status: 403, body: { error: "this needs `admin.economy.adjust`" } } });
+    admin({ settle: { status: 403, body: { error: "this needs `admin.economy.adjust`" } } });
     renderRoute("/economy?tab=market");
-    const next = await screen.findByRole("region", { name: "下一場拍賣" });
-    await userEvent.click(within(next).getByRole("radio", { name: "只此一件的卡框" }));
-    await userEvent.click(within(next).getByRole("button", { name: "設定" }));
+    await userEvent.click(await screen.findByRole("button", { name: "樂透現在開獎" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "開獎" }));
     expect(await screen.findByText(/你的帳號沒有市集的權限/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "拍賣現在結束" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "樂透現在開獎" })).toBeDisabled();
   });
 
   it("draws the lottery now only after asking", async () => {
@@ -454,14 +288,14 @@ describe("經濟 / 市集", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(posts).toEqual([]);
     await userEvent.click(within(dialog).getByRole("button", { name: "開獎" }));
-    await waitFor(() => expect(posts).toEqual([{ path: "/api/market/settle", body: { what: "lottery" } }]));
+    await waitFor(() => expect(posts).toMatchObject([{ path: "/api/market/settle" }]));
   });
 });
 
 describe("市集: one per server", () => {
   afterEach(() => window.localStorage.clear());
 
-  it("someone in two servers picks which; every view and bid then goes to that server", async () => {
+  it("someone in two servers picks which; every view and purchase then goes to that server", async () => {
     const user = userEvent.setup();
     const spaces = [
       { id: "A", platform: "discord", external_id: "gA", name: "本來的伺服器", primary: true },
@@ -476,36 +310,31 @@ describe("市集: one per server", () => {
       if (!path.startsWith("/api/member/market/")) return undefined;
       if (method === "POST") posts.push({ path, space });
       else asked.push(`${path.slice("/api/member/market/".length)}:${space ?? "-"}`);
-      const top = space === "B" ? { amount: 300, name: "第二家的人" } : { amount: 120, name: "小魚乾" };
-      if (path === "/api/member/market/auction") return { body: auction({ lot: lot({ top }) }) };
-      if (path === "/api/member/market/lottery" && method === "GET") return { body: lottery() };
-      if (path === "/api/member/market/bids") return { body: BIDS };
+      if (path === "/api/member/market/lottery" && method === "GET") return { body: lottery({ pot: space === "B" ? 900 : 230 }) };
       if (path === "/api/member/market/tickets") return { body: TICKETS };
-      if (path === "/api/member/market/bid") return { body: { amount: 310, ends_at: at(HOUR), extended: false, balance: 0 } };
+      if (path === "/api/member/market/lottery") return { body: { count: 1, mine: 4, charged: 10, balance: 0 } };
       return undefined;
     });
     renderPage(<Market />);
-    await waitFor(() => expect(part("這一週的拍賣")).toHaveTextContent("120 · 小魚乾"));
+    await waitFor(() => expect(part("這一週的樂透")).toHaveTextContent("230 魚幣"));
     // The default (the original server) is asked for by its id once the servers are known.
-    expect(asked).toContain("auction:A");
+    expect(asked).toContain("lottery:A");
     await user.click(screen.getByRole("radio", { name: "第二個伺服器" }));
-    await waitFor(() => expect(part("這一週的拍賣")).toHaveTextContent("300 · 第二家的人"));
-    expect(asked).toEqual(expect.arrayContaining(["auction:B", "lottery:B", "bids:B", "tickets:B"]));
-    await user.click(within(part("這一週的拍賣")).getByRole("button", { name: "出價" }));
-    await waitFor(() => expect(posts).toEqual([{ path: "/api/member/market/bid", space: "B" }]));
+    await waitFor(() => expect(part("這一週的樂透")).toHaveTextContent("900 魚幣"));
+    expect(asked).toEqual(expect.arrayContaining(["lottery:B", "tickets:B"]));
+    await user.click(screen.getByRole("button", { name: /買 1 張/ }));
+    await waitFor(() => expect(posts).toEqual([{ path: "/api/member/market/lottery", space: "B" }]));
   });
 
   it("someone in one server sees no picker, and the page asks as it always did", async () => {
     mockFetch((_m, url) => {
       if (url.pathname === "/api/member/spaces") return { body: { spaces: [], default: null } };
-      if (url.pathname === "/api/member/market/auction") {
-        expect(url.searchParams.has("space")).toBe(false);
-        return { body: auction() };
-      }
-      return url.pathname === "/api/member/market/lottery" ? { body: lottery() } : undefined;
+      if (url.pathname !== "/api/member/market/lottery") return undefined;
+      expect(url.searchParams.has("space")).toBe(false);
+      return { body: lottery() };
     });
     renderPage(<Market />);
-    await waitFor(() => expect(part("這一週的拍賣")).toHaveTextContent("120 · 小魚乾"));
+    await waitFor(() => expect(part("這一週的樂透")).toHaveTextContent("230 魚幣"));
     expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 });

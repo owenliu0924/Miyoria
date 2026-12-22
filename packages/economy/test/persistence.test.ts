@@ -16,7 +16,7 @@ import { EconomyModule } from "../src/module.js";
 import { CoinLedgerStoreKey, EconomyDocsKey, LedgerStatsKey } from "../src/records.js";
 import { EconomyKey } from "../src/types.js";
 import { economyOf, ledgerOf } from "./ledger.js";
-import { ALICE, BOB, balance, rig as baseRig, DAY, fund } from "./rig.js";
+import { ALICE, BOB, rig as baseRig, DAY, fund } from "./rig.js";
 
 /** Quests, achievements and plain play rewards are not what these sums are about. */
 const config = (extra: Record<string, JsonValue> = {}) => ({
@@ -29,29 +29,6 @@ const rig = (extra: Record<string, JsonValue> = {}, options = {}) =>
   baseRig(config(extra), options);
 
 describe("a restart", () => {
-  it("keeps predictions and bets: a new service over the same store reads them back", async () => {
-    const first = await rig({}, { durable: true });
-    await fund(first, ALICE, 100);
-    const opened = await first.economy.v2.openPrediction({
-      question: "她這場會怎麼死",
-      options: ["摔死", "餓死"],
-      minutes: 30,
-    });
-    await first.economy.v2.placeBet(ALICE, opened.id, 1, 30, "bet-1");
-
-    // The first service is gone; the second one only has the store.
-    const second = await rig({}, { durable: true, store: first.store });
-    const [seen] = await second.economy.v2.predictions(ALICE);
-    expect(seen).toMatchObject({ id: opened.id, question: "她這場會怎麼死", total: 30 });
-    // The bet is a document too: it still counts for the same person, and the same key is not paid twice.
-    expect(seen?.my_bet).toMatchObject({ amount: 30 });
-    expect(await balance(second, ALICE)).toBe(70);
-    await expect(
-      second.economy.v2.placeBet(ALICE, opened.id, 1, 30, "bet-1"),
-    ).resolves.toBeDefined();
-    expect(await balance(second, ALICE)).toBe(70);
-  });
-
   it("keeps documents: a collectible drawn before the draw was removed is still there", async () => {
     const first = await rig({}, { durable: true });
     const at = new Date().toISOString();

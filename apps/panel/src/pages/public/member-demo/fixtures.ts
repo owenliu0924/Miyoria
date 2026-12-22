@@ -183,63 +183,6 @@ const QUESTS = {
   cap: 45,
 };
 
-const PREDICTIONS = (space: { id: string; name: string } | null) => ({
-  currency: COIN,
-  predictions: [
-    {
-      id: "p-demo-1",
-      ...(space ? { space } : {}),
-      question: "她今晚會唱新歌嗎",
-      options: [
-        { label: "會", staked: 60, backers: 3, multiplier: 1.6 },
-        { label: "不會", staked: 30, backers: 1, multiplier: 2.9 },
-      ],
-      total: 90,
-      closes_at: iso(2 * HOUR),
-      status: "open",
-      winner: null,
-      settles: { kind: "her", label: "她公布結果" },
-      settled_by: null,
-      my_bet: { option: "會", amount: 20, outcome: "open", payout: null },
-    },
-  ],
-});
-
-const LOT = {
-  id: "L-demo",
-  week: 20_410,
-  kind: "frame",
-  name: "只此一件的卡框",
-  detail: "得標的人有一個只有他有的卡框",
-  state: "open",
-  picked_by: "her",
-  opens_at: iso(-20 * HOUR),
-  ends_at: iso(30 * HOUR),
-  extended: false,
-  opening_bid: 50,
-  step: 5,
-  min_bid: 125,
-  top: { amount: 120, name: "阿貓" },
-  bids: 4,
-  bidders: 3,
-  winner: null,
-  call_name: null,
-  name_due: null,
-  applied_until: null,
-};
-
-const AUCTION = {
-  currency: COIN,
-  running: true,
-  lot: LOT,
-  next: { opens_at: iso(5 * DAY), plan: null },
-  mine: { amount: 100, leading: false, won: false },
-  history: [
-    { amount: 120, name: "阿貓", at: iso(-HOUR) },
-    { amount: 100, name: DEMO_MEMBER.name, at: iso(-2 * HOUR) },
-  ],
-};
-
 const LOTTERY = {
   currency: COIN,
   running: true,
@@ -255,12 +198,6 @@ const LOTTERY = {
   pot: 230,
   mine: { tickets: 3 },
   last: { week: 20_404, state: "drawn", drawn_at: iso(-4 * DAY), tickets: 40, buyers: 7, pot: 400, prize: 280, burned: 120, winner: "阿貓" },
-};
-
-const BIDS = {
-  bids: [
-    { lot: "L-demo", week: 20_410, kind: "frame", name: "只此一件的卡框", amount: 100, state: "outbid", at: iso(-2 * HOUR) },
-  ],
 };
 
 const TICKETS = {
@@ -481,8 +418,6 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
             ],
           },
         };
-      case "/api/member/predictions":
-        return { body: PREDICTIONS(spaceOf(url)) };
       case "/api/member/danmaku":
         return { body: DANMAKU };
       case "/api/member/card":
@@ -505,12 +440,8 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
         return { body: FILES };
       case "/api/member/github":
         return { body: { available: true, linked: null } };
-      case "/api/member/market/auction":
-        return { body: AUCTION };
       case "/api/member/market/lottery":
         return method === "GET" ? { body: LOTTERY } : undefined;
-      case "/api/member/market/bids":
-        return { body: BIDS };
       case "/api/member/market/tickets":
         return { body: TICKETS };
       default:

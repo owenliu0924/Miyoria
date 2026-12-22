@@ -277,21 +277,23 @@ enabled = false
     const store = await open();
     // The panel's layer before the import: a changed key, and a module turned off.
     store.config.revisions.write(
-      { modules: { market: { auction_hours: 48, enabled: false }, party: { song_rounds: 9 } } },
+      {
+        modules: { market: { lottery_min_buyers: 48, enabled: false }, party: { song_rounds: 9 } },
+      },
       "panel:discord:1",
     );
-    const toml = `[modules.market]\nauction_hours = 12\nauction_step = 5\n[modules.api]\ntoken = "\${MIYORIA_API_TOKEN:-}"\n`;
+    const toml = `[modules.market]\nlottery_min_buyers = 12\nlottery_price = 5\n[modules.api]\ntoken = "\${MIYORIA_API_TOKEN:-}"\n`;
     const result = store.importConfig(toml);
     expect(result.imported).toBe(true);
     expect(result.revision?.doc).toEqual({
       modules: {
-        market: { auction_hours: 48, auction_step: 5, enabled: false },
+        market: { lottery_min_buyers: 48, lottery_price: 5, enabled: false },
         party: { song_rounds: 9 },
         api: { token: "${MIYORIA_API_TOKEN:-}" },
       },
     });
     expect(result.plan?.panel).toEqual([
-      "modules.market.auction_hours",
+      "modules.market.lottery_min_buyers",
       "modules.party.song_rounds",
     ]);
 
@@ -301,7 +303,7 @@ enabled = false
     expect(replaced.imported).toBe(true);
     expect(replaced.revision?.doc).toEqual({
       modules: {
-        market: { auction_hours: 12, auction_step: 5, enabled: false },
+        market: { lottery_min_buyers: 12, lottery_price: 5, enabled: false },
         api: { token: "${MIYORIA_API_TOKEN:-}" },
       },
     });
@@ -310,7 +312,7 @@ enabled = false
 
   it("works it out without writing in a dry run", async () => {
     const store = await open();
-    const toml = `[modules.agent]\nchannels = { "discord:111:222" = "lively" }\n[modules.market]\nauction_hours = 12\n`;
+    const toml = `[modules.agent]\nchannels = { "discord:111:222" = "lively" }\n[modules.market]\nlottery_min_buyers = 12\n`;
     const dry = store.importConfig(toml, { dryRun: true });
     expect(dry.imported).toBe(false);
     expect(dry.plan).toMatchObject({
@@ -346,7 +348,7 @@ enabled = false
     store.config.places.set("space", b, "market", "lottery_channel", "6009", "panel:discord:1");
     const toml = [
       "[modules.market]",
-      'auction_channel = "5001"',
+      'notice_channel = "5001"',
       'lottery_channel = "6001"',
       "[modules.cards]",
       'drop_channels = ["5001", "6001", "7777"]',
@@ -354,7 +356,7 @@ enabled = false
       'comment_channel = "discord:222:6002"',
     ].join("\n");
     const spaceChannels = [
-      { module: "market", keys: ["auction_channel"], ref: "id" as const },
+      { module: "market", keys: ["notice_channel"], ref: "id" as const },
       { module: "market", keys: ["lottery_channel"], ref: "id" as const },
       { module: "cards", keys: ["drop_channels"], ref: "id" as const },
       { module: "karaoke", keys: ["comment_channel"], ref: "context" as const },
@@ -366,7 +368,7 @@ enabled = false
         .map((r) => [r.plugin, r.key, r.value, r.updated_by]);
     expect(rows(a)).toEqual([
       ["cards", "drop_channels", ["5001"], "import"],
-      ["market", "auction_channel", "5001", "import"],
+      ["market", "notice_channel", "5001", "import"],
     ]);
     expect(rows(b)).toEqual([
       ["cards", "drop_channels", ["6001"], "import"],
@@ -377,7 +379,7 @@ enabled = false
     expect(result.plan?.unplaced).toEqual(['modules.cards.drop_channels = "7777"']);
     expect(result.revision?.doc).toMatchObject({
       modules: {
-        market: { auction_channel: "5001" },
+        market: { notice_channel: "5001" },
         cards: { drop_channels: ["5001", "6001", "7777"] },
       },
     });

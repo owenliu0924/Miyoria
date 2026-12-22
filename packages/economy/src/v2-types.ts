@@ -2,7 +2,7 @@
 // other parts of her share. `Economy2` is what `Economy2Key` provides; the basic `Economy` of
 // types.ts is unchanged so nothing that implements or fakes it breaks.
 
-import type { AccountRef, ContextKey } from "@miyoria/types";
+import type { AccountRef } from "@miyoria/types";
 import { serviceKey } from "@miyoria/types";
 
 // ---- quests ----------------------------------------------------------------------------------
@@ -77,94 +77,6 @@ export interface AchievementsView {
   titles: string[];
 }
 
-// ---- predictions -----------------------------------------------------------------------------
-
-/**
- * What a prediction that settled by itself was bound to: a turtle soup going on (guessed or not) or
- * a game goal of hers. The games are gone (2026-12), so none can be opened now; both stay for
- * predictions already stored, and the sweep gives every stake back on one still open.
- */
-export type PredictionSourceKind = "soup" | "goal";
-
-/**
- * Who settled a prediction and how, kept on it. `auto` (stored ones only): what it was bound to
- * came out, or could not be told and every stake went back. `her`: her own call. `admin`: the owner, by hand
- * (`who`). `expired`: nobody could tell in time.
- */
-export interface PredictionSettledBy {
-  by: "auto" | "her" | "admin" | "expired";
-  /** One line for people (`海龜湯被猜中了`, `管理員公布的結果`). */
-  note: string;
-  at: string;
-  /** The operator, for the owner's own record; `null` otherwise. */
-  who: string | null;
-}
-
-/** What one option of a prediction stands at. */
-export interface PredictionOption {
-  label: string;
-  /** Coins staked on it, and by how many people. */
-  staked: number;
-  backers: number;
-  /** What one coin on it would return if it won now; `null` while nobody backs it. */
-  multiplier: number | null;
-}
-
-export interface PredictionView {
-  /** The short code people and her tools name it by. */
-  id: string;
-  /**
-   * The server it belongs to (identity's `spaces.id`, and its name while she is still there);
-   * `null` for one of no server, open to everyone she knows.
-   */
-  space: { id: string; name: string | null } | null;
-  question: string;
-  options: PredictionOption[];
-  /** Everything staked. */
-  total: number;
-  closes_at: string;
-  /** `closed`: betting ended and the result is not called yet. */
-  status: "open" | "closed" | "resolved" | "cancelled";
-  winner: string | null;
-  /** How it will be (or was) settled: by her, or by itself on what it is bound to. */
-  settles: { kind: "her" | PredictionSourceKind; label: string };
-  /** Who settled it; `null` while it is open. */
-  settled_by: PredictionSettledBy | null;
-  /** This person's own stake, if they have one. */
-  my_bet: {
-    option: string;
-    amount: number;
-    outcome: "open" | "won" | "lost" | "refunded";
-    payout: number;
-  } | null;
-}
-
-export interface BetResult {
-  prediction: string;
-  question: string;
-  option: string;
-  amount: number;
-  balance: number;
-  /** The key was used before: nothing new was staked. */
-  duplicate: boolean;
-  /** The stake's own id. */
-  stake_id: string;
-}
-
-export interface ResolveResult {
-  id: string;
-  /** The winning option; `null` when it was called off or nobody was right. */
-  winner: string | null;
-  winners: number;
-  pool: number;
-  /** What went back to people (their payouts, or every stake given back). */
-  paid: number;
-  /** The cut of the pool that was burned (0 when everything went back). */
-  rake: number;
-  /** Everyone got their stake back. */
-  refunded: boolean;
-}
-
 // ---- her room --------------------------------------------------------------------------------
 
 export interface RoomView {
@@ -226,49 +138,6 @@ export interface Economy2 {
   completeQuest(account: AccountRef, quest: QuestId, topic?: string): Promise<QuestResult>;
   /** The achievements and titles of `account`. */
   achievements(account: AccountRef): Promise<AchievementsView>;
-  /**
-   * The predictions open now and the ones settled lately; `account` adds their own stake.
-   * `spaces`: only those servers' (and the ones of no server); every one without (the owner).
-   */
-  predictions(account: AccountRef | null, spaces?: readonly string[]): Promise<PredictionView[]>;
-  /**
-   * A prediction people can stake on for `minutes` (`EconomyError`: 400 a bad one, 429 too many),
-   * in the server of `context`: where she is.
-   */
-  openPrediction(req: {
-    question: string;
-    options: readonly string[];
-    minutes: number;
-    context?: ContextKey | null;
-  }): Promise<PredictionView>;
-  /**
-   * Stakes `amount` on an option (its number from 1, or its words) of the prediction `ref`
-   * (`EconomyError`: 400 a bad amount or option, 402 short, 403 a stranger, 409 closed or already
-   * staked, 429 the day's limit; 403 too for someone who is not a member of the prediction's
-   * server, with the reason). The same key twice answers the first stake.
-   */
-  placeBet(
-    account: AccountRef,
-    ref: string,
-    option: string | number,
-    amount: number,
-    key: string,
-  ): Promise<BetResult>;
-  /**
-   * Her call of the result: the ones who were right share the pool; nobody right gives all back.
-   * 409 for a stored one bound to a game.
-   */
-  resolvePrediction(ref: string, option: string | number): Promise<ResolveResult>;
-  /** She calls a prediction off: every stake is given back. */
-  cancelPrediction(ref: string): Promise<ResolveResult>;
-  /** The owner settles any open prediction by hand; `who` is the operator, kept on it. */
-  resolvePredictionByAdmin(
-    ref: string,
-    option: string | number,
-    who: string,
-  ): Promise<ResolveResult>;
-  /** The owner calls any open prediction off by hand: every stake is given back. */
-  cancelPredictionByAdmin(ref: string, who: string): Promise<ResolveResult>;
   /** Her room: every item with how far the audience got. */
   room(): Promise<RoomView[]>;
   /** Puts coins into an item of her room (`EconomyError` 400/402/403/409/429). */

@@ -564,28 +564,14 @@ function mePages(policyUrl: string | null, her: Character, coin: string): PanelP
       ],
     },
     {
-      // The economy's second generation (quests, titles, predictions, her room). Commands come from the economy module; without it the page is hidden.
+      // The economy's second generation (quests, titles, her room). Commands come from the economy module; without it the page is hidden.
       id: "play",
       label: "一起玩",
-      description: "每日任務、稱號、預測、她的房間",
+      description: "每日任務、稱號、她的房間",
       refresh: true,
       status: [{ path: "me quests", label: "今天的任務" }],
       actions: [
         { id: "titles", label: "稱號", path: "me titles" },
-        { id: "predictions", label: "看預測", path: "me predictions" },
-        {
-          id: "bet",
-          label: "押預測",
-          path: "me bet",
-          ask: {
-            title: `押${coin}猜結果`,
-            fields: [
-              field("prediction", "預測的代號", { placeholder: "「看預測」裡的代號" }),
-              field("option", "選項的號碼或名字"),
-              field("amount", `押多少${coin}`),
-            ],
-          },
-        },
         { id: "room", label: "她的房間", path: "me room" },
         {
           id: "room-fund",

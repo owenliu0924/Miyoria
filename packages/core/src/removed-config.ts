@@ -214,6 +214,37 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
   ...["clips", "clip_wait_ms", "clip_refresh_secs"].map((key) => `modules.sing.${key}`),
   "modules.economy.prediction_auto_close_minutes",
   "llm.purposes.party",
+  // The market's weekly auction (removed 2026-12; the lottery and the song tickets stay): the
+  // module's `auction*` keys and the model chain that chose the lot. The lottery is announced only
+  // in `lottery_channel` now.
+  ...[
+    "auction",
+    "auction_channel",
+    "auction_weekday",
+    "auction_time",
+    "auction_hours",
+    "auction_opening_bid",
+    "auction_step",
+    "auction_extend_mins",
+    "auction_extend_max_mins",
+    "auction_lots",
+    "auction_call_days",
+    "auction_name_hours",
+    "auction_purpose",
+  ].map((key) => `modules.market.${key}`),
+  "llm.purposes.market",
+  // Predictions (removed 2026-12): the limits of a stake, how long betting stayed open, how many at
+  // once, when an unsettled one gave everything back, the cut, and the coins for taking part.
+  ...[
+    "bet_max",
+    "bet_daily_max",
+    "prediction_max_minutes",
+    "predictions_open",
+    "prediction_expire_hours",
+    "prediction_rake",
+    "prediction_auto_wait_minutes",
+    "play_rewards.prediction_join",
+  ].map((key) => `modules.economy.${key}`),
 ];
 
 /** The removed paths `config` still holds, in the order of `REMOVED_CONFIG_KEYS`. */

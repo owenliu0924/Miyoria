@@ -8,7 +8,7 @@ import { SONG_TICKET_GRACE_MS } from "../src/service.js";
 import { ALICE, BOB, MIN, rig, T0 } from "./rig.js";
 
 async function priced() {
-  const r = await rig({ lottery: false, auction: false });
+  const r = await rig({ lottery: false });
   r.wallet.fund(ALICE, 200);
   return r;
 }

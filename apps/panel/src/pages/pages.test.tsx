@@ -48,10 +48,10 @@ describe("System", () => {
           body: [
             mod("market", {
               name: "Market",
-              icon: "gavel",
+              icon: "ticket",
               category: "play",
               settings: true,
-              card: { facts: [{ label: "最高出價", value: 180, unit: "魚幣" }], next: { label: "結標", at: "2026-11-23T12:00:00.000Z" } },
+              card: { facts: [{ label: "獎池", value: 180, unit: "魚幣" }], next: { label: "開獎", at: "2026-11-23T12:00:00.000Z" } },
               pending: null,
             }),
             mod("voice", { category: "platform", state: "failed", reason: "TTS worker unreachable", card: null }),
@@ -63,9 +63,9 @@ describe("System", () => {
     });
     renderRoute("/system");
     const market = await screen.findByRole("article", { name: "Market" });
-    expect(within(market).getByText("最高出價")).toBeInTheDocument();
+    expect(within(market).getByText("獎池")).toBeInTheDocument();
     expect(within(market).getByText("180")).toBeInTheDocument();
-    expect(within(market).getByText(/^結標 · /)).toBeInTheDocument();
+    expect(within(market).getByText(/^開獎 · /)).toBeInTheDocument();
     expect(within(market).getByRole("link", { name: /設定/ })).toHaveAttribute("href", "/system/market");
     expect(screen.getByRole("heading", { name: /^玩/ })).toBeInTheDocument();
     const voice = screen.getByRole("article", { name: "VOICE" });

@@ -1,19 +1,16 @@
 // The money routes with two servers (phase 6): the sponsor board of one server's members or of
-// everyone, predictions and bounties of a member's server, and the owner's look at
-// one server's predictions or every server's. Identity's real `Places` on an in-memory store; the
+// everyone, and the bounties of a member's server. Identity's real `Places` on an in-memory store; the
 // economy is a fake that answers by the members or servers it is handed, so
 // what is tested is which list a route asks for. Requests go to Hono in process.
 
-import { Economy2Key, EconomyKey } from "@miyoria/economy";
+import { EconomyKey } from "@miyoria/economy";
 import { PeopleStoreKey, SqliteStore } from "@miyoria/store";
 import { type AccountRef, type PersonId, PlacesKey } from "@miyoria/types";
 import type { AnyRouter } from "@orpc/server";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 import { agencyRpc } from "../src/agency.js";
-import { economyRpc } from "../src/economy.js";
 import { ApiError } from "../src/errors.js";
-import { walletPlayRpc } from "../src/play-routes.js";
 import { tableRoutes } from "../src/rpc.js";
 import { NOT_A_MEMBER, UNKNOWN_SPACE } from "../src/space-param.js";
 import type { ApiEnv } from "../src/state.js";
@@ -24,21 +21,6 @@ const acct = (id: string): AccountRef => ({ platform: "discord", id });
 const stores: SqliteStore[] = [];
 afterEach(async () => {
   for (const s of stores.splice(0)) await s.close();
-});
-
-/** A prediction as the fake economy answers it, tagged with its server. */
-const prediction = (id: string, space: string | null) => ({
-  id,
-  space: space === null ? null : { id: space, name: space },
-  question: id,
-  options: [{ label: "甲", staked: 0, backers: 0, multiplier: null }],
-  total: 0,
-  closes_at: "2026-11-22T00:00:00.000Z",
-  status: "open" as const,
-  winner: null,
-  settles: { kind: "her" as const, label: "她公布結果" },
-  settled_by: null,
-  my_bet: null,
 });
 
 async function setup() {
@@ -58,10 +40,7 @@ async function setup() {
   store.persons.see(acct("4"), "u4");
   const person = (account: string) => store.persons.personOf(acct(account))?.id as PersonId;
   const names = new Map(["1", "2", "5"].map((a) => [person(a), `u${a}`]));
-  const asked: { predictions: (readonly string[] | undefined)[]; bounties: unknown[] } = {
-    predictions: [],
-    bounties: [],
-  };
+  const asked: { bounties: unknown[] } = { bounties: [] };
   const economy = {
     board: async (_limit: number, members?: ReadonlySet<PersonId>) =>
       [...names]
@@ -72,21 +51,10 @@ async function setup() {
       return [];
     },
   };
-  const v2 = {
-    currency: "魚幣",
-    health: async () => ({}),
-    predictions: async (_account: unknown, spaces?: readonly string[]) => {
-      asked.predictions.push(spaces);
-      return [prediction("PA", A), prediction("PB", B)].filter(
-        (p) => !spaces || (p.space !== null && spaces.includes(p.space.id)),
-      );
-    },
-  };
   const services = new Map<unknown, unknown>([
     [PlacesKey, store.places],
     [PeopleStoreKey, store.people],
     [EconomyKey, economy],
-    [Economy2Key, v2],
   ]);
   const state = {
     publicSide: { config: { enabled: true }, admitMember: () => null, passes: () => true },
@@ -100,9 +68,8 @@ async function setup() {
   };
   const hono = new Hono<ApiEnv>();
   const table: AnyRouter = {
-    wallet: { ...walletRpc, ...walletPlayRpc },
+    wallet: walletRpc,
     agency: agencyRpc,
-    economy: { predictions: economyRpc.predictions },
   };
   for (const r of tableRoutes(state as never, table, { responseCheck: "strict" })) {
     hono.on(r.method, r.path, async (c) => {
@@ -157,37 +124,17 @@ describe("the sponsor board on the member page", () => {
   });
 });
 
-describe("predictions and bounties on the member page", () => {
+describe("bounties on the member page", () => {
   it("are their server's, and another server only by its id when they are in it", async () => {
     const { A, B, get, asked } = await setup();
-    type List = { predictions: { id: string; space: { id: string } | null }[] };
-    const bob = await get<List>("/api/member/predictions", "2");
-    expect(bob.body.predictions.map((p) => p.id)).toEqual(["PB"]);
-    expect(asked.predictions.at(-1)).toEqual([B]);
-    expect((await get<List>(`/api/member/predictions?space=${A}`, "2")).status).toBe(403);
-    expect((await get<List>(`/api/member/predictions?space=${B}`, "5")).body.predictions).toEqual([
-      expect.objectContaining({ id: "PB", space: { id: B, name: B } }),
-    ]);
-    // A member of none reads the primary's (and a bet would be refused with the reason).
-    expect(
-      (await get<List>("/api/member/predictions", "4")).body.predictions.map((p) => p.id),
-    ).toEqual(["PA"]);
     await get("/api/member/bounties", "2");
     expect(asked.bounties.at(-1)).toEqual([B]);
+    expect((await get(`/api/member/bounties?space=${A}`, "2")).status).toBe(403);
+    expect((await get(`/api/member/bounties?space=${B}`, "5")).status).toBe(200);
+    expect(asked.bounties.at(-1)).toEqual([B]);
+    // A member of none reads the primary's.
+    await get("/api/member/bounties", "4");
+    expect(asked.bounties.at(-1)).toEqual([A]);
     expect((await get("/api/member/bounties?space=nope", "2")).status).toBe(404);
-  });
-});
-
-describe("predictions for the owner", () => {
-  it("are every server's without ?space=, one server's with it", async () => {
-    const { A, get } = await setup();
-    type List = { predictions: { id: string }[] };
-    expect((await get<List>("/api/economy/predictions")).body.predictions.map((p) => p.id)).toEqual(
-      ["PA", "PB"],
-    );
-    expect(
-      (await get<List>(`/api/economy/predictions?space=${A}`)).body.predictions.map((p) => p.id),
-    ).toEqual(["PA"]);
-    expect((await get("/api/economy/predictions?space=nope")).status).toBe(404);
   });
 });

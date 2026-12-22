@@ -44,7 +44,7 @@ import {
   colSections,
   type SectionKey,
 } from "./member-tabs";
-import { Predictions, QuestsCard } from "./Play";
+import { QuestsCard } from "./Play";
 import { STATE, stateLabel, usePublicSongs, usePublicStatus } from "./status";
 import {
   BoardSection,
@@ -276,7 +276,6 @@ export const SECTIONS: Record<SectionKey, { label: string; render: (member: Memb
   card: { label: "她給你的卡", render: () => <CardSection /> },
   fortune: { label: "今日籤詩", render: () => <FortuneSection /> },
   album: { label: "卡冊", render: () => <CardsArea /> },
-  predictions: { label: "預測", render: () => <Predictions /> },
   bounties: { label: "她的懸賞", render: () => <BountiesSection /> },
   market: { label: "市集", render: () => <Market /> },
 };

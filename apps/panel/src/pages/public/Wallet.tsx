@@ -244,7 +244,7 @@ function ScreenMessage({ item, currency }: { item: ShopItem; currency: string })
   );
 }
 
-/** A frame on the list: one the shop sells, or a one-of-a-kind one won at the weekly auction (never sold). */
+/** A frame on the list: one the shop sells, or a one-of-a-kind one won at the weekly auction there was (never sold). */
 interface FrameOffer {
   fid: string;
   label: string;

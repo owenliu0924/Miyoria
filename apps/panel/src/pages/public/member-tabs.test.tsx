@@ -29,7 +29,6 @@ const BEFORE_TABS = [
   "你點的歌",
   "卡冊",
   "市集",
-  "預測",
   "商店",
   "今日籤詩",
   "贊助排行榜",
@@ -299,9 +298,8 @@ describe("what loads", () => {
       "/api/member/quests",
       "/api/member/gifts",
       "/api/member/files",
-      "/api/member/predictions",
       "/api/member/bounties",
-      "/api/member/market/auction",
+      "/api/member/market/lottery",
       "/api/member/board",
     ]) {
       expect(memberPaths(), other).not.toContain(other);
@@ -310,7 +308,7 @@ describe("what loads", () => {
     await userEvent.click(tab("總覽"));
     expect(await screen.findByRole("region", { name: "她眼中的你" })).toBeInTheDocument();
     await waitFor(() => expect(memberPaths()).toContain("/api/member/me"));
-    expect(memberPaths()).not.toContain("/api/member/market/auction");
+    expect(memberPaths()).not.toContain("/api/member/market/lottery");
     await screen.findByText("鯨鯨喜歡在下雨天聽歌");
 
     const before = memberPaths().filter((p) => p === "/api/member/cards").length;
@@ -365,10 +363,9 @@ describe("the server choice", () => {
     expect(pickers).toHaveLength(1);
     const picker = pickers[0] as HTMLElement;
     for (const region of screen.getAllByRole("region")) expect(region.contains(picker)).toBe(false);
-    await waitFor(() => expect(asked).toContain("/api/member/predictions?space=S-bay"));
+    await waitFor(() => expect(asked).toContain("/api/member/market/lottery?space=S-bay"));
     await userEvent.click(within(picker).getByRole("radio", { name: "月光島" }));
-    await waitFor(() => expect(asked).toContain("/api/member/predictions?space=S-isle"));
-    await waitFor(() => expect(asked).toContain("/api/member/market/auction?space=S-isle"));
+    await waitFor(() => expect(asked).toContain("/api/member/market/lottery?space=S-isle"));
     // The choice holds on the other tabs.
     await userEvent.click(tab(WORLD.currency));
     expect(within(await screen.findByRole("radiogroup", { name: "伺服器" })).getByRole("radio", { name: "月光島" })).toHaveAttribute(

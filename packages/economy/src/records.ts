@@ -71,7 +71,7 @@ export interface LedgerDayTotal {
   negative: number;
   /**
    * For `refund`, `refund_removed` and `exchange_refund` rows: the reason of the rows they gave back (their `ref`),
-   * so a refund of a spend that was recovered is told from one that was not (a stake).
+   * so a refund of a spend that was recovered is told from one that was not (a stake of the predictions there were).
    */
   of?: string;
 }
@@ -244,17 +244,17 @@ export interface BountyStore {
 // ---- economy documents ------------------------------------------------------------------
 
 /**
- * One document of economy 2.0 (docs/archive/design/v4-plan.md §10): a prediction and its bets, what the
- * audience funded of her room, and what retired features left (a collectible drawn before drawing
- * was removed, which the cards plugin copies; a commission). Coins are never kept here; every
+ * One document of economy 2.0 (docs/archive/design/v4-plan.md §10): what the audience funded of
+ * her room, and what retired features left (a collectible drawn before drawing was removed, which
+ * the cards plugin copies; a commission; a prediction and its bets). Coins are never kept here; every
  * balance change is a row of the coin ledger.
  */
 export interface EconomyDoc {
   /** ULID, or a deterministic id that makes `create` idempotent (a card trait: `card:<n>:<trait>`). */
   id: string;
-  /** `item`, `prediction`, `bet`, `commission` (retired, still kept), `room`. */
+  /** `room`, `quest_pick`; retired, still kept: `item`, `commission`, `prediction`, `bet`. */
   kind: string;
-  /** Who it belongs to; `null` for what belongs to nobody in particular (a prediction, a room item). */
+  /** Who it belongs to; `null` for what belongs to nobody in particular (a room item). */
   owner: AccountRef | null;
   /** Kind-specific state word (`open`, `held`, `unlocked`, ...). */
   status: string;
@@ -264,8 +264,8 @@ export interface EconomyDoc {
   created_at: Timestamp;
   updated_at: Timestamp;
   /**
-   * The Space (identity's `spaces.id`) it belongs to: a prediction and its bets. `null` (or left
-   * out) for what belongs to no Space. Set when it is created; never changed.
+   * The Space (identity's `spaces.id`) it belongs to: only the predictions there were and their
+   * bets have one. `null` (or left out) for the rest. Set when it is created; never changed.
    */
   space?: string | null;
 }
@@ -274,8 +274,6 @@ export interface DocFilter {
   /** Only documents owned by one of these accounts. */
   owners?: readonly AccountRef[];
   statuses?: readonly string[];
-  /** Only documents of these Spaces, and the ones of no Space. */
-  spaces?: readonly string[];
   limit: number;
 }
 
@@ -289,8 +287,8 @@ export interface DocUpdate {
 }
 
 /**
- * The versioned documents of economy 2.0: predictions and bets, her room, and the collectibles and
- * commissions of retired features (docs/archive/design/v4-plan.md §10). One table, keyed by (kind, id).
+ * The versioned documents of economy 2.0: her room, the quest picks, and the collectibles,
+ * commissions and predictions of retired features (docs/archive/design/v4-plan.md §10). One table, keyed by (kind, id).
  */
 export interface EconomyDocStore {
   /** Stores `doc`; `false` when the id already exists (nothing changes). */

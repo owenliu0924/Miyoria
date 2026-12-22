@@ -3,21 +3,21 @@
 // applies without a restart) and its own rows (`MarketStore.forSpace`), and one more that is
 // everyone's: the song priority ticket, whose price and daily limit are the same everywhere.
 //
-// * A Space runs an auction only with an auction channel in that Space (`PlaceConfig` drops a
-//   channel that is in another Space), and a lottery: a Space with a lottery channel of its own,
-//   and the primary without one only while the cluster names no channel at all (the one server of
-//   before, set up without a channel). So a server where nobody set the market up runs nothing,
-//   and a cluster channel that is in one server runs the lottery there only, not also, channel-less,
-//   in the primary: two servers she was already in never both run the one lottery of before.
-// * A Space she left keeps its rows; a lot or a draw of it that is not settled yet is settled with
-//   both off (every hold and ticket goes back), and nothing new opens there.
+// * A Space with a lottery channel of its own runs a lottery there (`PlaceConfig` drops a channel
+//   that is in another Space), and the primary without one only while the cluster names no channel
+//   at all (the one server of before, set up without a channel; it announces nothing). So a server
+//   where nobody set the market up runs nothing, and a cluster channel that is in one server runs
+//   the lottery there only, not also, channel-less, in the primary: two servers she was already in
+//   never both run the one lottery of before.
+// * A Space she left keeps its rows; a draw of it that is not settled yet is settled with the
+//   lottery off (every ticket goes back), and nothing new opens there.
 // * Rows from before there was any Space go to the primary Space once there is one (`adopt`).
 // * Without identity's `Places` (a store without Core's services) there is one market for
 //   everything, the one server of before phase 6.
 
 import { errorMessage } from "@miyoria/runtime/kernel";
 import type { ContextKey, PlaceConfig, Places, SongPriority, SpaceRef } from "@miyoria/types";
-import { lotteryChannel, type MarketConfig } from "./config.js";
+import type { MarketConfig } from "./config.js";
 import type { CommandReplyLike } from "./notices.js";
 import { type MarketDeps, MarketService } from "./service.js";
 import type { MarketStore } from "./store.js";
@@ -115,7 +115,7 @@ export class MarketRegistry implements Markets {
       config,
       store: this.#o.store.forSpace(space.id),
       // The default Space keeps a channel-less lottery only when the cluster set no channel.
-      secondary: !space.primary || lotteryChannel(this.#o.config.base()) !== "",
+      secondary: !space.primary || this.#o.config.base().lottery_channel !== "",
       trades: true,
       songs: false,
       post: (channel, reply) => this.#o.post(space, channel, reply),
@@ -124,7 +124,7 @@ export class MarketRegistry implements Markets {
 
   /**
    * One pass of every market: each Space she is in, each Space she left with something not
-   * settled (with the auction and the lottery off), then the song priority tickets.
+   * settled (with the lottery off), then the song priority tickets.
    */
   async tick(signal?: AbortSignal): Promise<void> {
     const places = this.#o.places;
@@ -145,16 +145,14 @@ export class MarketRegistry implements Markets {
   }
 
   /**
-   * The market of a Space she left: whatever is open there is settled with both off, and nothing
-   * is posted (she is no longer there to post in).
+   * The market of a Space she left: whatever is open there is settled with the lottery off, and
+   * nothing is posted (she is no longer there to post in).
    */
   #closing(id: string): MarketService {
     this.#bySpace.delete(id);
     const off = (): MarketConfig => ({
       ...this.#o.config.base(),
-      auction: false,
       lottery: false,
-      auction_channel: "",
       lottery_channel: "",
     });
     return new MarketService({

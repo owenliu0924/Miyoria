@@ -1,13 +1,12 @@
 // The weekly market's routes (docs/archive/design/v5-play.md §11.4), over `MarketKey`:
 //
-// * Member (`market` group, a session, limited per account): `GET /api/member/market/auction`,
-//   `.../bids`, `.../lottery`, `.../tickets`; `POST /api/member/market/bid` `{ amount }`,
-//   `POST /api/member/market/name` `{ name } | { give_up: true }`, `POST /api/member/market/lottery`
-//   `{ count }` with an `Idempotency-Key`. The person is the session's; a refusal is its status and
-//   sentence, the same as in Discord. Someone she does not know, or blocked, has no bid and no
-//   ticket, and every write answers like the wallet does to a stranger.
-// * Admin (`marketAdmin`): `GET /api/market/history`; `POST /api/market/plan` `{ lot, note? }` and
-//   `POST /api/market/settle` `{ what }` need `admin.economy.adjust`, like a hand on someone's coins.
+// * Member (`market` group, a session, limited per account): `GET /api/member/market/lottery`,
+//   `.../tickets`; `POST /api/member/market/lottery` `{ count }` with an `Idempotency-Key`. The
+//   person is the session's; a refusal is its status and sentence, the same as in Discord. Someone
+//   she does not know, or blocked, has no ticket, and a purchase answers like the wallet does to a
+//   stranger.
+// * Admin (`marketAdmin`): `GET /api/market/history`; `POST /api/market/settle` (draws the week now)
+//   needs `admin.economy.adjust`, like a hand on someone's coins.
 //
 // Each Space has its own market (phase 6): every route takes `?space=` (`SpaceQuery`). A member's
 // default is their own server (preferring the primary; `memberSpace`: `404` for a server she is
@@ -16,14 +15,7 @@
 //
 // Without the `market` module every route is a `503` that names it.
 
-import type {
-  AuctionView,
-  LotPlan,
-  LotteryView,
-  MarketHistory,
-  NameResult,
-  TicketResult,
-} from "@miyoria/contracts/api";
+import type { LotteryView, MarketHistory, TicketResult } from "@miyoria/contracts/api";
 import { MarketKey, type MarketRefusal, type MarketService } from "@miyoria/play/market";
 import { type AccountRef, PlacesKey } from "@miyoria/types";
 import { os } from "./contract.js";
@@ -66,13 +58,6 @@ function refused(r: MarketRefusal): never {
 }
 
 export const marketRpc = {
-  auction: os.market.auction.handler(
-    async ({ input, context: { state, c } }): Promise<AuctionView> =>
-      (await memberMarket(state, c, input?.query?.space)).auctionView(accountOf(c)),
-  ),
-  bids: os.market.bids.handler(async ({ input, context: { state, c } }) => ({
-    bids: await (await memberMarket(state, c, input?.query?.space)).myBids(accountOf(c)),
-  })),
   lottery: os.market.lottery.handler(
     async ({ input, context: { state, c } }): Promise<LotteryView> =>
       (await memberMarket(state, c, input?.query?.space)).lotteryView(accountOf(c)),
@@ -80,26 +65,6 @@ export const marketRpc = {
   tickets: os.market.tickets.handler(async ({ input, context: { state, c } }) => ({
     weeks: await (await memberMarket(state, c, input?.query?.space)).myTickets(accountOf(c)),
   })),
-  bid: os.market.bid.handler(async ({ input, context: { state, c } }) => {
-    const market = await memberMarket(state, c, input?.query?.space);
-    const r = await market.bid(accountOf(c), input.body.amount);
-    if (!r.ok) refused(r);
-    return { amount: r.amount, ends_at: r.ends_at, extended: r.extended, balance: r.balance };
-  }),
-  name: os.market.name.handler(async ({ input, context: { state, c } }): Promise<NameResult> => {
-    const market = await memberMarket(state, c, input?.query?.space);
-    const { name, give_up } = input.body;
-    if (give_up === true) {
-      const r = await market.giveUpName(accountOf(c));
-      if (!r.ok) refused(r);
-      return { call_name: null, applied_until: null, refunded: "refunded" in r ? r.refunded : 0 };
-    }
-    if (name === undefined) throw ApiError.badRequest("`name` or `give_up` is needed");
-    const r = await market.proposeName(accountOf(c), name);
-    if (!r.ok) refused(r);
-    if ("refunded" in r) return { call_name: null, applied_until: null, refunded: r.refunded };
-    return { call_name: r.call_name, applied_until: r.applied_until, refunded: 0 };
-  }),
   buy: os.market.buy.handler(async ({ input, context: { state, c } }): Promise<TicketResult> => {
     const market = await memberMarket(state, c, input?.query?.space);
     const key = `web:${keyOf(input.headers["idempotency-key"])}`;
@@ -114,14 +79,8 @@ export const marketAdminRpc = {
     async ({ input, context: { state } }): Promise<MarketHistory> =>
       adminMarket(state, input?.query?.space).history(),
   ),
-  plan: os.marketAdmin.plan.handler(async ({ input, context: { state } }): Promise<LotPlan> => {
-    const market = adminMarket(state, input?.query?.space);
-    const r = await market.plan(input.body.lot, input.body.note?.trim() || null);
-    if (!r.ok) refused(r);
-    return { week: r.week, opens_at: r.opens_at, plan: r.plan };
-  }),
   settle: os.marketAdmin.settle.handler(async ({ input, context: { state } }) => {
-    const r = await adminMarket(state, input?.query?.space).settleNow(input.body.what);
+    const r = await adminMarket(state, input?.query?.space).drawNow();
     if (!r.ok) refused(r);
     return { ok: true as const };
   }),

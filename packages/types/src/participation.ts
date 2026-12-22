@@ -21,8 +21,6 @@ export const PLAY_ACTIVITIES = [
   "headpat",
   /** A free reaction on the web page (applause, emoji rain, a vote). */
   "web_reaction",
-  /** Placed a bet on one of her predictions. */
-  "prediction_join",
 ] as const;
 
 /**

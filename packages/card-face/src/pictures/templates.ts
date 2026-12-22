@@ -6,7 +6,6 @@
 
 import type {
   AdminProfilePicture,
-  AuctionPictureData,
   DexPictureData,
   LotteryPictureData,
   MemberProfilePicture,
@@ -420,7 +419,7 @@ export const oddsPicture: Template<OddsPictureData> = (d) => {
   return { drawn: finish(c, y), alt };
 };
 
-// ---- lottery and auction (their features come later; the data is theirs to fill) --------------
+// ---- lottery ----------------------------------------------------------------------------------
 
 const LOTTERY_STATE: Readonly<Record<LotteryPictureData["state"], string>> = {
   open: "這一週",
@@ -478,62 +477,6 @@ export const lotteryPicture: Template<LotteryPictureData> = (d) => {
   return { drawn: finish(c, y), alt: `${head}${mine}。` };
 };
 
-const AUCTION_STATE: Readonly<Record<AuctionPictureData["state"], string>> = {
-  upcoming: "還沒開始",
-  open: "進行中",
-  closed: "結束了",
-  cancelled: "取消了",
-};
-
-export const auctionPicture: Template<AuctionPictureData> = (d) => {
-  const at = (iso: string) => localTime(iso, d.utc_offset_minutes);
-  const { canvas: c, top } = page("拍賣", d.item.name, AUCTION_STATE[d.state]);
-  const closed = d.state === "closed";
-  let y =
-    d.top === null
-      ? chartHead(c, top, "起標", num(d.start_bid), d.currency, "還沒有人出價")
-      : chartHead(c, top, closed ? "得標" : "目前最高", num(d.top.amount), d.currency, d.top.name);
-  y = facts(c, y + 14, [
-    { label: "起標", value: num(d.start_bid), unit: d.currency },
-    { label: "每次至少加", value: num(d.step) },
-    { label: "出價", value: num(d.bids), unit: "次" },
-    { label: "人數", value: num(d.bidders), unit: "人" },
-  ]);
-  y += 16;
-  y = facts(c, y, [
-    { label: "開始", value: at(d.opens_at) },
-    { label: d.extended ? "結束（延長了）" : "結束", value: at(d.ends_at) },
-    ...(d.mine === null
-      ? []
-      : [
-          {
-            label: "你出的",
-            value: num(d.mine.amount),
-            unit: d.mine.leading ? (closed ? "得標" : "最高") : "被超過了",
-          },
-        ]),
-  ]);
-  if (d.item.detail !== null && d.item.detail.trim() !== "") {
-    y += SPACE.stage - 8;
-    y = blockTitle(c, y, "拍品");
-    y = paragraph(c, y, d.item.detail, 3);
-  }
-  y += SPACE.stage - 8;
-  y = blockTitle(c, y, "最近的出價");
-  y =
-    d.history.length === 0
-      ? plainLine(c, y, "還沒有人出價")
-      : rows(c, y - SPACE.rowY, d.history.slice(0, 5).map((b) => ({ text: b.name, aside: `${num(b.amount)}・${at(b.at)}` }))) - 4;
-  const lead =
-    d.top === null
-      ? `還沒有人出價，起標 ${num(d.start_bid)} ${d.currency}`
-      : `${closed ? "得標" : "目前最高"} ${num(d.top.amount)} ${d.currency}（${d.top.name}）`;
-  const mine =
-    d.mine === null ? "" : `；你出了 ${num(d.mine.amount)}${d.mine.leading ? "，是最高" : "，被超過了"}`;
-  const alt = `拍賣「${d.item.name}」${AUCTION_STATE[d.state]}：${lead}，${num(d.bids)} 次出價、${num(d.bidders)} 人，${at(d.ends_at)} 結束${d.extended ? "（延長了）" : ""}${mine}。`;
-  return { drawn: finish(c, y), alt };
-};
-
 /** Every template by kind. */
 export const TEMPLATES: { readonly [K in PictureKind]: Template<PictureDataMap[K]> } = {
   wallet: walletPicture,
@@ -542,6 +485,5 @@ export const TEMPLATES: { readonly [K in PictureKind]: Template<PictureDataMap[K
   dex: dexPicture,
   odds: oddsPicture,
   lottery: lotteryPicture,
-  auction: auctionPicture,
   gift: giftPicture,
 };

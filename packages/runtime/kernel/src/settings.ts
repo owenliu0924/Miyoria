@@ -424,7 +424,7 @@ export interface SettingsChange {
 
 /** One key of the panel's layer, for `miyoria config overrides` and `bake`. */
 export interface SettingOverride {
-  /** `modules.market.auction_channel`. */
+  /** `modules.market.lottery_channel`. */
   key: string;
   module: ModuleId;
   path: string;

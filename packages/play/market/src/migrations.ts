@@ -5,7 +5,7 @@
 // refuses a database whose recorded checksum differs. The store's drift test proves the migrated
 // database and the Drizzle tables agree.
 //
-// `retireMarketSql` is not a migration yet: it is the one to add when the auction or the lottery
+// `retireMarketSql` is not a migration yet: it is the one to add when the whole plugin
 // is removed, the way the economy's versions 2 to 5 retired the features of phase 5.
 
 import type { PluginSchema } from "@miyoria/store";
@@ -202,7 +202,7 @@ export const marketSchema: PluginSchema = {
 };
 
 /**
- * The migration that retires the auction and the lottery when they are removed: every bid's hold
+ * The migration that retires the plugin when it is removed: every hold of the auction there was
  * that was never released, every lottery ticket of a week not drawn (open, or refunding when
  * Core stopped), and every song priority ticket not yet used or given back, goes back to its owner as one `refund_removed` row shaped like the economy's
  * (the original row as `ref`, key `refund:<id>`, with its `economy.posted` event), then the

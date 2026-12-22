@@ -1,4 +1,4 @@
-// Her local days and weeks: when the auction opens and when the lottery is drawn. Every time the
+// Her local days and weeks: when the lottery is drawn. Every time the
 // market acts on is derived from these and from the times kept in its tables, so a restart picks
 // up where it was.
 

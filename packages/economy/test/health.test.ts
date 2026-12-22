@@ -56,7 +56,7 @@ describe("health", () => {
       { day: t, reason: "refund", positive: 10, negative: 0, of: "feed" },
       { day: t, reason: "refund", positive: 50, negative: 0, of: "bet" },
       { day: t, reason: "refund_removed", positive: 2, negative: 0, of: "frame" },
-      // The cut of a prediction's pool passes through her purse and is burned.
+      // The cut of a prediction's pool (removed; old rows) went through her purse and was burned.
       { day: t, reason: "bet_cut", positive: 4, negative: 0 },
       { day: t, reason: "bet_rake", positive: 0, negative: 4 },
     ]);

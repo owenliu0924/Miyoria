@@ -89,8 +89,6 @@ const ARGS: Record<string, string | number | boolean> = {
   amount: 25,
   text: "嗨",
   item: "rice",
-  prediction: "p1",
-  option: "1",
 };
 
 /** Everything a command shows: its card's lines, or its text. */
@@ -170,8 +168,6 @@ describe("the profile's words", () => {
       "對方收到多少魚幣（手續費你另付）",
       "花魚幣在直播大螢幕上留一則短留言（60 字內）",
       "花魚幣在她直播的畫面上發一則彈幕（從右邊飄過的短句）",
-      "押魚幣猜預測的結果（猜中的人平分大家押的）",
-      "押多少魚幣",
       "看她的房間大家湊到哪了，或出魚幣一起佈置",
       "出多少魚幣",
       "她給你的每日卡：今天還沒有就發一張（要花魚幣），有了就看今天的",
@@ -188,8 +184,6 @@ describe("the profile's words", () => {
       "魚幣、簽到、餵她",
       "轉魚幣給別人（另收手續費，會燒掉）",
       "對方收到多少魚幣",
-      "押魚幣猜結果",
-      "押多少魚幣",
       "出魚幣佈置她的房間",
       "出多少魚幣",
     ])

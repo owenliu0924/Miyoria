@@ -25,7 +25,6 @@ export interface Stats {
   feeds: number;
   songs: number;
   quests: number;
-  bets: number;
   room_funds: number;
 }
 
@@ -102,13 +101,6 @@ const BASE: readonly Def[] = [
     test: (s) => s.quests >= 30,
   },
   {
-    id: "first_bet",
-    label: "第一次參加預測",
-    title: "預言家",
-    size: "small",
-    test: (s) => s.bets >= 1,
-  },
-  {
     id: "first_room",
     label: "第一次一起布置她的房間",
     title: "室內設計",
@@ -118,8 +110,9 @@ const BASE: readonly Def[] = [
 ];
 
 /**
- * Achievements of drawing collectibles (removed; the cards plugin took its place) and of playing
- * games together (removed 2026-12): never reached again, but whoever has one keeps it, its label and its title. `series:<id>` were one per
+ * Achievements of drawing collectibles (removed; the cards plugin took its place), of playing
+ * games together and of predictions (both removed 2026-12): never reached again, but whoever has
+ * one keeps it, its label and its title. `series:<id>` were one per
  * configured series; these are the default ones, and an id no longer known reads as `SERIES_GONE`.
  */
 const RETIRED: readonly Omit<Def, "test">[] = [
@@ -127,6 +120,7 @@ const RETIRED: readonly Omit<Def, "test">[] = [
   { id: "items_10", label: "集到 10 種收藏", title: "收藏家", size: "big" },
   { id: "first_game", label: "第一次一起玩遊戲", title: "玩家", size: "small" },
   { id: "games_20", label: "一起玩了 20 次", title: "派對咖", size: "big" },
+  { id: "first_bet", label: "第一次參加預測", title: "預言家", size: "small" },
   { id: "series:glasses", label: "集齊「眼鏡系列」", title: "眼鏡收藏家", size: "big" },
   { id: "series:hands", label: "集齊「手上的東西」", title: "牽手達人", size: "big" },
   { id: "series:sky", label: "集齊「背景系列」", title: "旅行家", size: "big" },
@@ -172,11 +166,10 @@ export class AchievementDesk {
       ledger.entries(this.e.profile, who.wallet, { reasons, limit: MAX_ROWS });
     const offset = this.e.config.utc_offset_minutes;
     const days = new Set((await count(["checkin"])).map((r) => localDay(Date.parse(r.ts), offset)));
-    const [feeds, songs, quests, bets, room] = await Promise.all([
+    const [feeds, songs, quests, room] = await Promise.all([
       count(["feed"]),
       count(["song"]),
       count(["quest"]),
-      count(["bet"]),
       count(["room_fund"]),
     ]);
     return {
@@ -185,7 +178,6 @@ export class AchievementDesk {
       feeds: feeds.length,
       songs: songs.length,
       quests: quests.filter((r) => r.ref !== "all").length,
-      bets: bets.length,
       room_funds: room.length,
     };
   }

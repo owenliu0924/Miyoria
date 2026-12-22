@@ -127,10 +127,9 @@ export const DANMAKU_REASON = "danmaku";
 export const DANMAKU_REFUND_REASON = "danmaku_refund";
 
 /**
- * Ledger reasons of a prediction's cut (predictions.ts), both on her purse: the cut taken out of
- * the pool, and the same coins burned. The purse keeps none of it; the rows say what burned.
+ * Ledger reason of the cut of a prediction's pool that was burned (predictions were removed
+ * 2026-12; old rows stay).
  */
-export const BET_CUT_REASON = "bet_cut";
 export const BET_RAKE_REASON = "bet_rake";
 
 /** `GET /api/member/danmaku`: what a danmaku line costs this person now. */

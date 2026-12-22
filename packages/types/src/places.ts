@@ -233,7 +233,7 @@ export interface PlaceConfig<T> {
 
 /** One field that may differ per place, as the kernel reads it from the schema's meta. */
 export interface PlaceField {
-  /** Path in the module's section: `["auction_channel"]`; dotted it is the `place_settings` key. */
+  /** Path in the module's section: `["lottery_channel"]`; dotted it is the `place_settings` key. */
   keys: string[];
   scope: "space" | "room";
   merge: "replace" | "union";

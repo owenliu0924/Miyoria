@@ -244,7 +244,6 @@ export const EconomyConfigSchema = z
       sing_along: 5,
       headpat: 1,
       web_reaction: 1,
-      prediction_join: 3,
     }),
     play_per_activity_per_day: coins.default(10),
     play_cap: coins.default(40),
@@ -270,24 +269,6 @@ export const EconomyConfigSchema = z
     achievement_small: z.number().int().positive().default(10),
     achievement_big: z.number().int().positive().default(30),
     achievement_cap: coins.default(60),
-    // Predictions (predictions.ts): the most one person may stake on one and in a day, how long
-    // betting may stay open at most (minutes), how many may be open, and how long an unresolved one
-    // waits after it closed before every stake is given back (hours).
-    bet_max: coins.default(50),
-    bet_daily_max: coins.default(100),
-    prediction_max_minutes: z.number().int().positive().default(120),
-    predictions_open: z.number().int().positive().default(3),
-    prediction_expire_hours: z.number().int().positive().default(24),
-    /**
-     * The cut of the pool a prediction with winners burns (v5-play §4.2: 5% to 10%); nothing is
-     * taken when every stake goes back.
-     */
-    prediction_rake: z.number().min(0).max(0.1).default(0.05),
-    /**
-     * A stored prediction bound to a game (the games are gone, so its result never comes) gives
-     * every stake back this many minutes after betting closed.
-     */
-    prediction_auto_wait_minutes: z.number().int().positive().default(120),
     // Her room (room.ts): what the audience can fund together, and the most one person puts in one.
     room_items: z
       .array(RoomItemSchema)

@@ -195,7 +195,7 @@ describe("the registry", () => {
 const CATALOG: ToolListing[] = [
   ["give_coins", "送魚幣給一個人,當作你自己的獎勵。每人每天最多 30。", "economy", "spend"],
   ["check_coins", "有人問他有多少魚幣的時候用這個,不要自己猜餘額。", "economy", "read"],
-  ["place_bet", "對方明確說要押某個預測時用,押多少魚幣。", "economy", "spend"],
+  ["treat_from_purse", "從你自己的錢包請一個人,請多少魚幣。", "economy", "spend"],
   ["sing_start", "唱一首已經準備好的歌(在你所在的語音頻道)。", "sing", "act"],
   ["sing_request", "準備一首歌給你唱,有人點歌的時候用。", "sing", "act"],
   ["stream_start", "開直播 / 開台:在語音頻道 Go Live。", "stream", "act"],
@@ -227,9 +227,9 @@ describe("searching tools", () => {
     expect(names("coins")).toEqual(["check_coins", "give_coins"]);
     expect(names("give_coins")).toEqual(["give_coins"]);
     expect(names("give coins")).toEqual(["give_coins", "check_coins"]);
-    expect(names("魚幣")).toEqual(["check_coins", "give_coins", "place_bet"]);
+    expect(names("魚幣")).toEqual(["check_coins", "give_coins", "treat_from_purse"]);
     expect(names("sing")).toEqual(["sing_request", "sing_start"]);
-    expect(names("economy")).toEqual(["check_coins", "give_coins", "place_bet"]);
+    expect(names("economy")).toEqual(["check_coins", "give_coins", "treat_from_purse"]);
     expect(names("直播")).toEqual(["stream_start"]);
     // No description here has 「唱歌」 as one word: the group's words and the two characters do.
     expect(names("唱歌")).toEqual(["sing_request", "sing_start"]);
@@ -241,7 +241,7 @@ describe("searching tools", () => {
     expect(names("回憶")).toEqual([]);
     expect(names("recall")).toEqual([]);
     expect(names("start", "sing")).toEqual(["sing_start"]);
-    expect(names("", "Economy")).toEqual(["check_coins", "give_coins", "place_bet"]);
+    expect(names("", "Economy")).toEqual(["check_coins", "give_coins", "treat_from_purse"]);
     expect(names("")).toEqual([]);
     expect(names("魚幣", null, 2)).toEqual(["check_coins", "give_coins"]);
     expect(names("沒有這種東西xyz")).toEqual([]);
@@ -317,7 +317,7 @@ describe("find_tools", () => {
       "sing_start",
       "check_coins",
       "give_coins",
-      "place_bet",
+      "treat_from_purse",
     ]);
     expect(reg.loaded.loaded("another")).toEqual([]);
 
@@ -329,7 +329,7 @@ describe("find_tools", () => {
       "sing_start",
       "check_coins",
       "give_coins",
-      "place_bet",
+      "treat_from_purse",
     ]);
     // A loaded tool that went away keeps its place for when it is back.
     reg.unregister("sing_start");

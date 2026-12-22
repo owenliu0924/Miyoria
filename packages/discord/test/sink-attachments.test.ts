@@ -155,25 +155,25 @@ describe("DiscordSink attachments", () => {
       channel,
       cardReply(
         [
-          { type: "image", name: "miyoria-auction.png", alt: "拍賣的一行摘要" },
-          { type: "text", text: "每週拍賣" },
+          { type: "image", name: "miyoria-lottery.png", alt: "樂透的一行摘要" },
+          { type: "text", text: "每週樂透" },
         ],
-        { files: [{ name: "miyoria-auction.png", data: png, contentType: "image/png" }] },
+        { files: [{ name: "miyoria-lottery.png", data: png, contentType: "image/png" }] },
       ),
     );
     const request = rest.posts[0]?.options;
     expect(request?.files).toEqual([
-      { name: "miyoria-auction.png", data: Buffer.from(png), contentType: "image/png" },
+      { name: "miyoria-lottery.png", data: Buffer.from(png), contentType: "image/png" },
     ]);
     expect(request?.body).toMatchObject({
-      attachments: [{ id: 0, filename: "miyoria-auction.png" }],
+      attachments: [{ id: 0, filename: "miyoria-lottery.png" }],
       allowed_mentions: { parse: [] },
     });
     const gallery = JSON.stringify(
       (request?.body as { components?: unknown } | undefined)?.components,
     );
-    expect(gallery).toContain("attachment://miyoria-auction.png");
-    expect(gallery).toContain("拍賣的一行摘要");
+    expect(gallery).toContain("attachment://miyoria-lottery.png");
+    expect(gallery).toContain("樂透的一行摘要");
     await sink.sendCard(channel, cardReply([{ type: "text", text: "只有字" }]));
     expect(rest.posts[1]?.options?.files).toBeUndefined();
     expect(rest.posts[1]?.options?.body).not.toHaveProperty("attachments");
