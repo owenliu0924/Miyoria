@@ -24,7 +24,7 @@ export function Stars({ n, className }: { n: number; className?: string }) {
   return (
     <span className={className} role="img" aria-label={`${n} 星`}>
       {Array.from({ length: n }, (_, i) => (
-        <svg key={i} viewBox="0 0 24 24" aria-hidden="true">
+        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" style={{ "--i": i } as React.CSSProperties}>
           <path fill="currentColor" d="M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.4l-6.1 3.4 1.4-6.8L2.2 9.3l6.9-.8z" />
         </svg>
       ))}
@@ -49,6 +49,7 @@ export function PictureCard({
   src,
   live = false,
   words = true,
+  landing = false,
   className,
   children,
 }: {
@@ -57,6 +58,8 @@ export function PictureCard({
   live?: boolean;
   /** Without them only the picture shows. */
   words?: boolean;
+  /** Its stars land one by one, then its words come. */
+  landing?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -90,7 +93,8 @@ export function PictureCard({
         className="pcard"
         data-stars={face.stars}
         data-live={live || undefined}
-        style={{ "--fx": `${face.face_x * 100}%`, "--fy": `${face.face_y * 100}%` } as React.CSSProperties}
+        data-landing={landing || undefined}
+        style={{ "--n": face.stars, "--fx": `${face.face_x * 100}%`, "--fy": `${face.face_y * 100}%` } as React.CSSProperties}
       >
         <img src={src} alt={face.title} loading="lazy" draggable={false} />
         {words && (

@@ -120,3 +120,42 @@
     transform: none;
   }
 }
+/* On the stage: the stars land one after another (`cardTimes` counts the same time), then the words. */
+@keyframes pcard-star {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6em) scale(2.4) rotate(-24deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes pcard-words {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+}
+@keyframes pcard-shade {
+  from {
+    opacity: 0;
+  }
+}
+.pcard[data-landing] .pcard-shade,
+.pcard[data-landing] .pcard-light,
+.pcard[data-landing] .pcard-glare {
+  animation: pcard-shade 0.5s ease-out backwards;
+}
+.pcard[data-landing] .pcard-stars svg {
+  animation: pcard-star 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  animation-delay: calc(0.05s + var(--i) * 0.17s);
+}
+.pcard[data-landing] :is(.pcard-title, .pcard-note, .pcard-number) {
+  animation: pcard-words 0.4s ease-out backwards;
+  animation-delay: calc(0.2s + var(--n) * 0.17s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcard[data-landing] * {
+    animation: none;
+  }
+}

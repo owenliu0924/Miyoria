@@ -1,0 +1,97 @@
+/* The stage of a draw (`Show.tsx`). */
+.show {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #05070e;
+  outline: none;
+  color: #fff;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.show[data-plain] {
+  background: linear-gradient(#050810, #0c1530 62%, #1b2b4d 62.2%, #0b1324);
+}
+@keyframes show-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes show-tile {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.show-light {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  width: 60vmin;
+  height: 60vmin;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 3%, var(--light) 7%, transparent 62%);
+  opacity: 0.9;
+  animation: show-in 0.6s ease-out;
+}
+.show-result {
+  --gap: clamp(10px, 1.4vw, 20px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  width: calc(var(--tile) * 5 + var(--gap) * 4 + 1px);
+  /* Two rows and what stands under them. */
+  --tile: min(17vw, 13.5rem, calc((100dvh - 13rem) / 2 * 5 / 7 - 18px));
+}
+.show-tile {
+  width: var(--tile);
+  animation: show-tile 0.4s ease-out backwards;
+  animation-delay: calc(var(--at) * 55ms);
+}
+.show-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 22px;
+  font-size: 12px;
+  line-height: 1;
+  color: #cfdcea;
+}
+.show-tile-foot[data-stars="4"] {
+  color: #b9a2ff;
+}
+.show-tile-foot[data-stars="5"] {
+  color: #ffd27a;
+}
+.show-tile-foot b {
+  white-space: nowrap;
+  font-weight: 600;
+  color: #fff;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  /* Rows of 2, 3, 2 and 3: the breaks come from the first and the sixth being the start of a pair. */
+  .show-result {
+    --gap: 10px;
+    --tile: min(29vw, calc((100dvh - 11.5rem) / 4 * 5 / 7 - 18px));
+    width: calc(var(--tile) * 3 + var(--gap) * 2 + 1px);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .show-tile {
+    width: 100%;
+    grid-column: span 2;
+  }
+  .show-tile:nth-child(5n + 1) {
+    grid-column: 2 / span 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .show-tile,
+  .show-light {
+    animation: none;
+  }
+}

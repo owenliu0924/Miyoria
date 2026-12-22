@@ -52,7 +52,8 @@ class DemoSource extends EventTarget {
 
 /** Puts the stand-in in place of `fetch` and `EventSource`. */
 export function installMemberDemo(): void {
-  const member = memberDemoAnswer({ journey: new URLSearchParams(window.location.search).get("journey") ?? undefined });
+  const query = new URLSearchParams(window.location.search);
+  const member = memberDemoAnswer({ journey: query.get("journey") ?? undefined, cards: query.get("cards") ?? undefined });
   const real = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" || input instanceof URL ? String(input) : input.url, window.location.href);

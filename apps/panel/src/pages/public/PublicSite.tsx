@@ -40,7 +40,7 @@ import {
   colSections,
   type SectionKey,
 } from "./member-tabs";
-import { DrawSection } from "./pictures/DrawSection";
+import { Banner } from "./pictures/Banner";
 import { Gallery } from "./pictures/Gallery";
 import { QuestsCard } from "./Play";
 import { useJourney } from "./world/use-journey";
@@ -252,7 +252,7 @@ export const SECTIONS: Record<SectionKey, { label: string; render: (member: Memb
   transfer: { label: "轉給朋友", render: () => <Transfer /> },
   lottery: { label: "樂透", render: () => <Market /> },
   board: { label: "贊助排行榜", render: () => <BoardSection /> },
-  draw: { label: "抽卡", render: () => <DrawSection /> },
+  draw: { label: "抽卡", render: () => <Banner /> },
   gallery: { label: "收藏", render: () => <Gallery /> },
   frames: { label: "卡框", render: () => <FramesSection /> },
   album: { label: "她發給你的卡", render: () => <CardsArea /> },

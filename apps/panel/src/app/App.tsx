@@ -21,6 +21,7 @@ import { CardVerify, cardSerialIn } from "@/pages/public/CardVerify";
 import { FrontPage } from "@/pages/public/landing/front";
 import { OWN_PATH } from "@/pages/public/member-tabs";
 import { PublicSite } from "@/pages/public/PublicSite";
+import { PictureNews } from "@/pages/public/pictures/news";
 import { LivePage } from "@/pages/public/live/LivePage";
 import { type RoomState, roomBack } from "@/pages/public/room/path";
 import { Backdrop } from "./Backdrop";
@@ -313,6 +314,8 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
   // Which page: `appViewOf`, the one place that reads it from the address (page transitions too).
   const discordAdmin = auth.status === "signed_in" && auth.session.method === "discord";
   const member = auth.status === "public" ? auth.member : null;
+  // On every page of hers: a picture she has finished for them is told of wherever they are.
+  const news = (member !== null || discordAdmin) && <PictureNews />;
 
   // A card's code leads here; anyone may check one, logged in or not.
   const serial = cardSerialIn(path);
@@ -332,6 +335,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
         <PushProvider audience="member">
           {/* Logged out here, the page stays and asks again who is watching. */}
           <LivePage key={recheck} onLogout={logout} onBack={discordAdmin ? () => history.push("/") : undefined} />
+          {news}
         </PushProvider>
       </QueryClientProvider>
     );
@@ -344,6 +348,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
         <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
           <world.Page key={recheck} onLogout={logout} onBack={discordAdmin ? () => history.push("/") : undefined} />
         </Suspense>
+        {news}
       </QueryClientProvider>
     );
   }
@@ -360,6 +365,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
         <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
           <room.Page member={member ?? undefined} home={roomBack(history.location.state, document.referrer, window.location.origin)} />
         </Suspense>
+        {news}
       </QueryClientProvider>
     );
   }
@@ -370,6 +376,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
       <QueryClientProvider client={queryClient}>
         <PushProvider audience="member">
           <OwnPage onLogout={logout} onBack={() => history.push("/")} path={path} navigate={navigate} />
+          {news}
         </PushProvider>
       </QueryClientProvider>
     );
@@ -386,6 +393,7 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
             path={path}
             navigate={navigate}
           />
+          {news}
         </PushProvider>
       </QueryClientProvider>
     );
