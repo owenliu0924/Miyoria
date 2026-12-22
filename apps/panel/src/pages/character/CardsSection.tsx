@@ -57,7 +57,7 @@ function CardRow({ entry }: { entry: MyCard }) {
 
 function Body({ data }: { data: PersonCards }) {
   const [all, setAll] = useState(false);
-  const { cards, dex, pity, wishlist } = data;
+  const { cards, dex } = data;
   const counts = KINDS.map((k) => [k, cards.filter((c) => kindOf(c.card) === k).length] as const).filter(([, n]) => n > 0);
   const shown = all ? cards : cards.slice(0, FIRST);
   const parts = dex.parts.length;
@@ -71,15 +71,6 @@ function Body({ data }: { data: PersonCards }) {
             <span className="text-[13px] text-muted-foreground">{counts.map(([k, n]) => `${KIND_LABEL[k]} ${n}`).join(" · ")}</span>
           )}
         </dd>
-        <dt className="text-muted-foreground">保底</dt>
-        <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2 tabular-nums">
-          {pity.until === 0 ? "下一張保證 SR 以上" : `再 ${pity.until} 張保證 SR 以上`}
-          <span className="text-[13px] text-muted-foreground">
-            連續 {pity.since} / {pity.pity}
-          </span>
-        </dd>
-        <dt className="text-muted-foreground">願望單</dt>
-        <dd className="min-w-0">{wishlist.length === 0 ? "沒有" : wishlist.map((p) => p.name).join("、")}</dd>
         <dt className="text-muted-foreground">圖鑑</dt>
         <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           {parts} 個部件

@@ -37,7 +37,7 @@ export function Editor({ picture, onDecided }: { picture: AdminPicture; onDecide
   const changes: UpdatePictureRequest = {
     ...(title.trim() !== picture.title ? { title: title.trim() } : {}),
     // The pool holds three and four stars only.
-    ...(stars !== picture.stars && stars !== 5 ? { stars } : {}),
+    ...(stars !== picture.stars && (stars === 3 || stars === 4) ? { stars } : {}),
     ...(day !== (picture.happened_at ?? "") ? { happened_at: day || null } : {}),
     ...(face.x !== picture.face_x ? { face_x: face.x } : {}),
     ...(face.y !== picture.face_y ? { face_y: face.y } : {}),

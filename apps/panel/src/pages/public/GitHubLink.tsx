@@ -8,7 +8,6 @@ import type { GithubLinkView } from "@miyoria/contracts/api";
 import { useApi } from "@/app/connection";
 import { ConfirmDialog } from "@/components/confirm";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
@@ -31,7 +30,7 @@ export const LINK_OUTCOME: Record<string, { ok: boolean; text: string }> = {
 export const CONSENT =
   "打開「在我回報的問題上標記我」時,你透過她回報的問題變成 GitHub 上的 issue 後,最後一行會寫上你的 GitHub 名稱(@帳號),任何人都看得到,你的 GitHub 帳號會和這些回報公開連在一起。關掉就不寫,其他回報照常匿名。";
 
-function useGitHubLink() {
+export function useGitHubLink() {
   const api = useApi();
   return useQuery({
     queryKey: GITHUB,
@@ -39,8 +38,12 @@ function useGitHubLink() {
   });
 }
 
-/** Says once what came back from GitHub, then takes `?github=` off the address. */
-function useOutcome(): void {
+/**
+ * Says once what came back from GitHub, then takes `?github=` off the address. Whether this load is
+ * such a return.
+ */
+export function useGitHubOutcome(): boolean {
+  const [returned] = useState(() => new URLSearchParams(window.location.search).has("github"));
   useEffect(() => {
     const url = new URL(window.location.href);
     const outcome = url.searchParams.get("github");
@@ -51,6 +54,7 @@ function useOutcome(): void {
     url.searchParams.delete("github");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, []);
+  return returned;
 }
 
 function Linked({ link }: { link: NonNullable<GithubLinkView["linked"]> }) {
@@ -142,17 +146,9 @@ function Unlinked() {
   );
 }
 
-/** The member page's card; nothing at all where linking is not set up. */
-export function GitHubLinkCard() {
+/** GitHub, in the header's menu; nothing at all where linking is not set up. */
+export function GitHubLink() {
   const link = useGitHubLink();
-  useOutcome();
   if (!link.data?.available) return null;
-  return (
-    <Card aria-label="GitHub">
-      <CardHeader>
-        <CardTitle>GitHub</CardTitle>
-      </CardHeader>
-      {link.data.linked ? <Linked link={link.data.linked} /> : <Unlinked />}
-    </Card>
-  );
+  return link.data.linked ? <Linked link={link.data.linked} /> : <Unlinked />;
 }

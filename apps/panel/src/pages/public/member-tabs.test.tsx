@@ -15,38 +15,37 @@ import { isOwnPath, MEMBER_TABS, memberTabIn, memberTabPath, type SectionKey, ta
 import { SECTIONS } from "./PublicSite";
 
 /**
- * Every block the member page had before it was split into tabs, by its region name. A new block
- * goes into `SECTIONS` and a tab; this list only guards that none of these was dropped.
+ * Every block the member page has had, by its region name today. A new block goes into `SECTIONS`
+ * and a tab; this list only guards that none of these was dropped.
  */
-const BEFORE_TABS = [
-  // the main column
-  "現場",
+const BLOCKS = [
   "她眼中的你",
+  "簽到",
+  "餵她",
+  "今天的任務",
+  "她的懸賞",
+  "現在",
   "你和她說的話",
   "她這兩週",
-  "現在",
   "一起的回憶",
+  "抽卡",
+  "收藏",
+  "卡框",
+  "她發給你的卡",
+  "現場",
+  "直播醒目留言",
+  "送她禮物",
+  "她收到的東西",
+  "點歌",
   "你點的歌",
-  "卡冊",
-  "市集",
-  "商店",
-  "今日籤詩",
-  "贊助排行榜",
-  "她的懸賞",
+  "歌單",
+  "她做給我的",
+  "餘額",
   "怎麼賺",
   "最近",
-  "她收到的東西",
-  "她做給我的",
-  "歌單",
-  // the rail
-  "錢包",
-  "送她禮物",
-  "今天的任務",
-  "她給你的卡",
   "轉給朋友",
-  "點歌",
-  "GitHub",
-  "你的資料",
+  "樂透",
+  "贊助排行榜",
 ];
 
 const placed = MEMBER_TABS.flatMap((t) => tabSections(t).map((key) => ({ tab: t.id, key })));
@@ -59,19 +58,25 @@ describe("which tab holds what", () => {
     expect(placed).toHaveLength(keys.length);
   });
 
-  it("keeps every block of the old single page, each in one tab", () => {
+  it("keeps every block, each in one tab", () => {
     const labels = placed.map((p) => labelOf(p.key));
-    for (const name of BEFORE_TABS) expect(labels.filter((l) => l === name), name).toHaveLength(1);
+    for (const name of BLOCKS) expect(labels.filter((l) => l === name), name).toHaveLength(1);
     expect(new Set(labels).size).toBe(labels.length);
   });
 
-  it("has a handful of tabs, the overview first", () => {
-    expect(MEMBER_TABS.length).toBeGreaterThanOrEqual(4);
-    expect(MEMBER_TABS.length).toBeLessThanOrEqual(6);
-    expect(MEMBER_TABS[0]?.id).toBe("overview");
-    // What they can do today is on the first tab.
-    const first = MEMBER_TABS[0] ? tabSections(MEMBER_TABS[0]) : [];
-    expect(first).toEqual(expect.arrayContaining(["profile", "wallet", "quests", "now"]));
+  it("has four tabs, today's first, with what there is to do today in the approved order", () => {
+    expect(MEMBER_TABS.map((t) => t.label)).toEqual(["今天", "卡片", "和她玩", WORLD.currency]);
+    expect(MEMBER_TABS[0] && tabSections(MEMBER_TABS[0])).toEqual([
+      "profile",
+      "checkin",
+      "feed",
+      "quests",
+      "bounties",
+      "now",
+      "activity",
+      "herDays",
+      "memories",
+    ]);
   });
 });
 
@@ -91,10 +96,19 @@ describe("the addresses", () => {
     expect(memberTabIn("/me/wallet/")).toBe("wallet");
     expect(memberTabIn("/me/nope")).toBeNull();
     expect(memberTabIn("/me/overview")).toBeNull();
+    // 遊戲 is gone; its bounties are on the overview.
+    expect(memberTabIn("/me/play")).toBeNull();
+  });
+
+  it("keeps an address deeper under a tab on that tab", () => {
+    expect(memberTabIn("/me/cards/gallery")).toBe("cards");
+    expect(memberTabIn("/me/cards/gallery/12?x=1")).toBe("cards");
+    expect(memberTabIn("/me/cardsgallery")).toBeNull();
+    expect(memberTabIn("/me/nope/cards")).toBeNull();
   });
 
   it("knows its own page from the admin panel's", () => {
-    for (const p of ["/me", "/me?github=taken", "/me/cards", "/me/play?x"]) expect(isOwnPath(p)).toBe(true);
+    for (const p of ["/me", "/me?github=taken", "/me/cards", "/me/cards/gallery?x"]) expect(isOwnPath(p)).toBe(true);
     for (const p of ["/", "/meow", "/system", "/her"]) expect(isOwnPath(p)).toBe(false);
   });
 });
@@ -192,9 +206,9 @@ describe("each tab's address", () => {
     expect(tab("卡片")).toHaveAttribute("href", "/me/cards");
     await userEvent.click(tab("卡片"));
     await waitFor(() => expect(history.location.pathname).toBe("/me/cards"));
-    expect(await screen.findByRole("region", { name: "卡冊" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
     history.back();
-    await waitFor(() => expect(tab("總覽")).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(tab("今天")).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("region", { name: "她眼中的你" })).toBeInTheDocument();
   });
 
@@ -205,19 +219,35 @@ describe("each tab's address", () => {
     expect(await screen.findByRole("region", { name: "她眼中的你" })).toBeInTheDocument();
   });
 
-  it("lands the old page and the way back from GitHub on the overview, where the GitHub block is", async () => {
+  it("sends the old games tab to today, where the bounties are", async () => {
+    core();
+    const { history } = renderAt("/me/play");
+    await waitFor(() => expect(history.location.pathname).toBe("/me"));
+    expect(tab("今天")).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("region", { name: "她的懸賞" })).toBeInTheDocument();
+  });
+
+  it("stays on a deeper address of the cards, and its tab leads back up", async () => {
+    core();
+    const { history } = renderAt("/me/cards/gallery");
+    expect(await screen.findByRole("tab", { name: "卡片" })).toHaveAttribute("aria-selected", "true");
+    expect(history.location.pathname).toBe("/me/cards/gallery");
+    await userEvent.click(tab("卡片"));
+    await waitFor(() => expect(history.location.pathname).toBe("/me/cards"));
+  });
+
+  it("lands the way back from GitHub on today, with the GitHub block open", async () => {
     core();
     renderAt("/me?github=linked");
-    expect(await screen.findByRole("tab", { name: "總覽" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByRole("region", { name: "GitHub" })).toBeInTheDocument();
     expect(await screen.findByText("已連結 GitHub 帳號")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "GitHub" })).toBeInTheDocument();
   });
 
   it("is the overview at / for a member, as before", async () => {
     core();
     renderAt("/");
-    expect(await screen.findByRole("tab", { name: "總覽" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByRole("region", { name: "錢包" })).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "今天" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("region", { name: "簽到" })).toBeInTheDocument();
   });
 });
 
@@ -258,12 +288,12 @@ describe("page transitions", () => {
     const { history } = renderAt("/me");
     await screen.findByRole("region", { name: "她眼中的你" });
     await userEvent.click(tab("卡片"));
-    expect(await screen.findByRole("region", { name: "卡冊" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
     expect(start).toHaveBeenCalledOnce();
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ types: ["page"] }));
 
     act(() => history.back());
-    await waitFor(() => expect(tab("總覽")).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(tab("今天")).toHaveAttribute("aria-selected", "true"));
     expect(start).toHaveBeenCalledTimes(2);
 
     act(() => history.push("/me?github=linked"));
@@ -282,7 +312,7 @@ describe("page transitions", () => {
 
     await userEvent.click(link("/card/MYR-TEST01"));
     await waitFor(() => expect(history.location.pathname).toBe("/card/MYR-TEST01"));
-    await waitFor(() => expect(screen.queryByRole("tab", { name: "總覽" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "今天" })).toBeNull());
     expect(start).toHaveBeenCalledOnce();
   });
 });
@@ -291,8 +321,8 @@ describe("what loads", () => {
   it("asks only for the open tab's data, and switching back draws from what it has", async () => {
     core();
     renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
-    await waitFor(() => expect(memberPaths()).toContain("/api/member/card"));
+    await screen.findByRole("region", { name: "她發給你的卡" });
+    await waitFor(() => expect(memberPaths()).toContain("/api/member/pictures"));
     for (const other of [
       "/api/member/me",
       "/api/member/quests",
@@ -305,7 +335,7 @@ describe("what loads", () => {
       expect(memberPaths(), other).not.toContain(other);
     }
 
-    await userEvent.click(tab("總覽"));
+    await userEvent.click(tab("今天"));
     expect(await screen.findByRole("region", { name: "她眼中的你" })).toBeInTheDocument();
     await waitFor(() => expect(memberPaths()).toContain("/api/member/me"));
     expect(memberPaths()).not.toContain("/api/member/market/lottery");
@@ -314,23 +344,23 @@ describe("what loads", () => {
     const before = memberPaths().filter((p) => p === "/api/member/cards").length;
     await userEvent.click(tab("卡片"));
     // Drawn at once from the cache: no wait, and not asked again.
-    expect(screen.getByRole("region", { name: "她給你的卡" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
     expect(memberPaths().filter((p) => p === "/api/member/cards").length).toBe(before);
   });
 
   it("follows on the push stream only the header's status and the open tab's topics", async () => {
     core();
     renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
+    await screen.findByRole("region", { name: "她發給你的卡" });
     await waitFor(() => expect(streamTopics().length).toBeGreaterThan(0));
     expect(streamTopics().at(-1)).toBe("status");
 
-    await userEvent.click(tab("互動"));
+    await userEvent.click(tab("和她玩"));
     await screen.findByRole("region", { name: "現場" });
     await waitFor(() => expect(streamTopics().at(-1)?.split(",")).toEqual(expect.arrayContaining(["status", "songs", "danmaku"])));
 
     await userEvent.click(tab("卡片"));
-    await screen.findByRole("region", { name: "卡冊" });
+    await screen.findByRole("region", { name: "她發給你的卡" });
     await waitFor(() => expect(streamTopics().at(-1)).toBe("status"));
   });
 });
@@ -341,24 +371,65 @@ describe("the tab row", () => {
     const { history } = renderAt("/me");
     const list = await screen.findByRole("tablist", { name: "我的頁面" });
     expect(within(list).getAllByRole("tab").map((t) => t.textContent)).toEqual(MEMBER_TABS.map((t) => t.label));
-    tab("總覽").focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(tab("互動")).toHaveFocus();
-    await waitFor(() => expect(tab("互動")).toHaveAttribute("aria-selected", "true"));
+    tab("今天").focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(tab("和她玩")).toHaveFocus();
+    await waitFor(() => expect(tab("和她玩")).toHaveAttribute("aria-selected", "true"));
     await waitFor(() => expect(history.location.pathname).toBe("/me/gifts"));
     await userEvent.keyboard("{End}");
-    await waitFor(() => expect(history.location.pathname).toBe("/me/play"));
+    await waitFor(() => expect(history.location.pathname).toBe("/me/wallet"));
     await userEvent.keyboard("{Home}");
     await waitFor(() => expect(history.location.pathname).toBe("/me"));
-    expect(tab("總覽")).toHaveAttribute("aria-selected", "true");
+    expect(tab("今天")).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("the header", () => {
+  const link = (name: string | RegExp) => within(screen.getByRole("banner")).findByRole("link", { name });
+
+  it("leads to the coins, her live page and her room, and the logo home", async () => {
+    core();
+    const { history } = renderAt("/me/cards");
+    await screen.findByRole("region", { name: "她發給你的卡" });
+    // The demo is live: the link says so, not only the dot.
+    expect(await link("看直播,直播中")).toHaveAttribute("href", "/watch");
+    expect(await link("她的房間")).toHaveAttribute("href", "/her");
+    const coins = await link(new RegExp(WORLD.currency));
+    expect(coins).toHaveAttribute("href", "/me/wallet");
+    await userEvent.click(coins);
+    await waitFor(() => expect(history.location.pathname).toBe("/me/wallet"));
+    await userEvent.click(await link("Miyoria"));
+    await waitFor(() => expect(history.location.pathname).toBe("/me"));
+  });
+
+  it("keeps the account in a menu: the data, GitHub, logging out; no panel for a member", async () => {
+    core();
+    renderAt("/me");
+    await screen.findByRole("region", { name: "她眼中的你" });
+    await link("她的房間");
+    await userEvent.click(screen.getByRole("button", { name: "小鯨 的選單" }));
+    const items = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    expect(items).toEqual(["你的資料", "GitHub", "登出"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "GitHub" }));
+    expect(within(await screen.findByRole("dialog", { name: "GitHub" })).getByRole("link", { name: "連結 GitHub" })).toBeInTheDocument();
+  });
+
+  it("is on her live page too, with the way back to their own", async () => {
+    core();
+    renderAt("/watch");
+    // The bar is drawn before who is watching is known.
+    expect(await screen.findByRole("link", { name: "我的頁面" })).toHaveAttribute("href", "/me");
+    expect(await link(new RegExp(WORLD.currency))).toHaveAttribute("href", "/me/wallet");
+    expect(within(screen.getByRole("banner")).queryByRole("link", { name: /看直播/ })).toBeNull();
+    expect(within(screen.getByRole("banner")).queryByRole("link", { name: "登入" })).toBeNull();
   });
 });
 
 describe("the server choice", () => {
   it("is drawn once, above the blocks of a tab that has something per server", async () => {
     core();
-    renderAt("/me/play");
-    await screen.findByRole("region", { name: "市集" });
+    renderAt("/me/wallet");
+    await screen.findByRole("region", { name: "樂透" });
     const pickers = await screen.findAllByRole("radiogroup", { name: "伺服器" });
     expect(pickers).toHaveLength(1);
     const picker = pickers[0] as HTMLElement;
@@ -367,7 +438,7 @@ describe("the server choice", () => {
     await userEvent.click(within(picker).getByRole("radio", { name: "月光島" }));
     await waitFor(() => expect(asked).toContain("/api/member/market/lottery?space=S-isle"));
     // The choice holds on the other tabs.
-    await userEvent.click(tab(WORLD.currency));
+    await userEvent.click(tab("今天"));
     expect(within(await screen.findByRole("radiogroup", { name: "伺服器" })).getByRole("radio", { name: "月光島" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -377,15 +448,15 @@ describe("the server choice", () => {
   it("is not on a tab with nothing per server", async () => {
     core();
     renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
-    await waitFor(() => expect(memberPaths()).toContain("/api/member/card"));
+    await screen.findByRole("region", { name: "她發給你的卡" });
+    await waitFor(() => expect(memberPaths()).toContain("/api/member/pictures"));
     expect(screen.queryByRole("radiogroup", { name: "伺服器" })).toBeNull();
   });
 
   it("is not there at all for someone in one server", async () => {
     core({ spaces: [{ id: "S-bay", name: "鯨魚灣" }] });
-    renderAt("/me/play");
-    await screen.findByRole("region", { name: "市集" });
+    renderAt("/me/wallet");
+    await screen.findByRole("region", { name: "樂透" });
     await waitFor(() => expect(memberPaths()).toContain("/api/member/spaces"));
     expect(screen.queryByRole("radiogroup", { name: "伺服器" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "伺服器" })).toBeNull();

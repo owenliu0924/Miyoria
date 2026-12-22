@@ -1,4 +1,4 @@
-import { ChevronDown, CircleAlert, Eye, EyeOff, LogIn } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleAlert, Eye, EyeOff, LogIn } from "lucide-react";
 import { type CSSProperties, type FormEvent, useId, useState } from "react";
 import { createApi } from "@/api/endpoints";
 import { ApiClient, type ApiConfig, describeError, isApiError } from "@/api/http";
@@ -130,6 +130,7 @@ export function TokenGate({
   discord = false,
   error,
   tokenOpen = true,
+  home,
   onSaved,
 }: {
   /** The saved token stopped working. */
@@ -142,6 +143,8 @@ export function TokenGate({
   error?: string | null;
   /** Show the token form at once; otherwise it waits behind Discord login. */
   tokenOpen?: boolean;
+  /** The page this screen was reached from the side of, where there is one: a way back to it. */
+  home?: { href: string; label: string };
   onSaved?: () => void;
 }) {
   const { config, api } = useConnection();
@@ -163,6 +166,14 @@ export function TokenGate({
           <div className="flex items-center gap-3">
             <Logo className="size-5 text-primary" />
             <h1 className="text-[15px] font-semibold">{SITE_NAME}</h1>
+            {home && (
+              <Button asChild variant="ghost" className="-my-1 ml-auto">
+                <a href={home.href}>
+                  <ArrowLeft aria-hidden />
+                  {home.label}
+                </a>
+              </Button>
+            )}
           </div>
           {notice && (
             <div

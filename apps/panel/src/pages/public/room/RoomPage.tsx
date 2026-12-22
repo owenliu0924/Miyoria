@@ -11,7 +11,8 @@ import { useConnection } from "@/app/connection";
 import { isApiError } from "@/api/http";
 import { Logo } from "@/components/logo";
 import { SITE_NAME } from "@/lib/site-name";
-import { LIVE_PAGE } from "../live/path";
+import { isLivePath, LIVE_PAGE } from "../live/path";
+import { isOwnPath } from "../member-tabs";
 import { type Attached, admit, kindOfFile, readyToSend, tooBig } from "./attach-limits";
 import { Attachments, DropHint } from "./Attachments";
 import { Backdrop } from "./Backdrop";
@@ -64,12 +65,16 @@ function save(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** What ← says: their own page and her live page by name, any other as going back. */
+const backLabel = (home: string) => (isOwnPath(home) ? "我的頁面" : isLivePath(home) ? "看直播" : "返回");
+
 function Top({ member, home }: { member: MemberSession | null; home: string }) {
+  const label = backLabel(home);
   return (
     <header className="hr-top">
-      <a className="hr-back" href={home} aria-label="我的頁面">
+      <a className="hr-back" href={home} aria-label={label}>
         <ArrowLeft className="hr-i" aria-hidden="true" />
-        <span className="hr-label">我的頁面</span>
+        <span className="hr-label">{label}</span>
       </a>
       <span className="hr-sep" aria-hidden="true" />
       <span className="hr-brand">
@@ -95,6 +100,7 @@ function Top({ member, home }: { member: MemberSession | null; home: string }) {
 export interface RoomProps {
   api: RoomApi;
   member: MemberSession | null;
+  /** Where ← leads (`roomBack`). */
   home: string;
   /** Her figure (Live2D when the Core serves it, none otherwise; a stand-in in tests). */
   figure?: () => HerFigure;

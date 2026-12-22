@@ -20,6 +20,7 @@ export interface PictureCardFace {
 const IDLE_MS = 1800;
 
 export function Stars({ n, className }: { n: number; className?: string }) {
+  if (n === 0) return null;
   return (
     <span className={className} role="img" aria-label={`${n} 星`}>
       {Array.from({ length: n }, (_, i) => (

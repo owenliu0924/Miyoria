@@ -166,7 +166,7 @@ export function NowStrip() {
           {ms?.label ?? <Quiet>—</Quiet>}
           {approvals > 0 && (
             <Link to="/inner" search={{ tab: "thoughts" }} className="ml-2 font-normal text-primary underline-offset-4 hover:underline">
-              {approvals} 件待批准
+              {approvals} 件等你允許
             </Link>
           )}
         </Cell>

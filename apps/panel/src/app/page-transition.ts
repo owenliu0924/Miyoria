@@ -107,8 +107,7 @@ function isSitePage(path: string): boolean {
 /**
  * Whether a click on a link to `to` (path and query) should stay in the page: both pages are ones
  * `App` draws from what it already knows (who is logged in does not change), and a fade can show
- * it. Singing stays a full load both ways: its song editor guards unsaved work with
- * `beforeunload`, which a switch inside the page would pass by.
+ * it.
  */
 export function opensInApp(from: { path: string; view: AppView }, to: { path: string; view: AppView }): boolean {
   if (!LINKED.includes(from.view) || !LINKED.includes(to.view) || !isSitePage(to.path)) return false;

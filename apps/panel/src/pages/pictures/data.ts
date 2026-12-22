@@ -32,12 +32,13 @@ export function faceOf(p: AdminPicture): PictureCardFace {
   };
 }
 
-export function usePool() {
+export function usePool(everyMs: number | false = false) {
   const api = useApi();
   return useQuery({
     queryKey: POOL,
     queryFn: ({ signal }): Promise<AdminPictures> => api.rpc.picturesAdmin.list({}, { signal }),
     retry: (n, e) => !isNotProvided(e) && n < 2,
+    refetchInterval: everyMs,
   });
 }
 

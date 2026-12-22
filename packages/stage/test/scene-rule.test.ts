@@ -241,6 +241,25 @@ describe("director on snapshots", () => {
     t.director.stop();
   });
 
+  it("goes to the game when a map starts, also just after a manual switch, and back after it", async () => {
+    const game = { ...BROWSE, type: "game" as const, target: "A - B" };
+    const t = await rig(config({ starting_ms: 0, roles: { game: "Web" } }));
+    t.director.onSnapshot(snap({ broadcast: LIVE }));
+    await vi.advanceTimersByTimeAsync(20_000);
+    t.show("Camera");
+    t.director.onSnapshot(snap({ broadcast: LIVE, activity: game }));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(t.current()).toBe("Web");
+    // The next map of a queue: nothing to switch.
+    t.director.onSnapshot(snap({ broadcast: LIVE, activity: { ...game, target: "C - D" } }));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(t.current()).toBe("Web");
+    t.director.onSnapshot(snap({ broadcast: LIVE }));
+    await vi.advanceTimersByTimeAsync(130_000);
+    expect(t.current()).toBe("Just Chatting");
+    t.director.stop();
+  });
+
   it("the curtain waits for a switch in flight, so its own switch is never taken as manual", async () => {
     const t = await rig(config({ ending_ms: 5_000, starting_ms: 0, roles: BROWSE_ROLE }), 100);
     t.director.onSnapshot(snap({ broadcast: LIVE }));

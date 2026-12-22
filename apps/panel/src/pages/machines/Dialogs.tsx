@@ -34,7 +34,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 // --- approve ---------------------------------------------------------------------
 
 /**
- * 核可 (and editing an approved host's list). A connected host says what its services provide:
+ * 允許 (and editing an approved host's list). A connected host says what its services provide:
  * those are the choices. Otherwise the owner types the names.
  */
 export function ApproveDialog({ host, onClose }: { host: ClusterHostView; onClose: () => void }) {
@@ -64,10 +64,10 @@ export function ApproveDialog({ host, onClose }: { host: ClusterHostView; onClos
       { name: host.name, capabilities },
       {
         onSuccess: () => {
-          notify.ok(host.status === "pending" ? `已核可 ${host.name}` : `已更新 ${host.name}`);
+          notify.ok(host.status === "pending" ? `已允許 ${host.name}` : `已更新 ${host.name}`);
           onClose();
         },
-        onError: (e) => notify.error(e, "核可失敗"),
+        onError: (e) => notify.error(e, "允許失敗"),
       },
     );
 
@@ -75,7 +75,7 @@ export function ApproveDialog({ host, onClose }: { host: ClusterHostView; onClos
     <Dialog open onOpenChange={(o) => !o && !approve.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{host.status === "pending" ? `核可「${host.name}」` : `「${host.name}」可以做什麼`}</DialogTitle>
+          <DialogTitle>{host.status === "pending" ? `允許「${host.name}」` : `「${host.name}」可以做什麼`}</DialogTitle>
         </DialogHeader>
         <form
           className="grid gap-5"
@@ -94,7 +94,7 @@ export function ApproveDialog({ host, onClose }: { host: ClusterHostView; onClos
               {options.length > 0 ? (
                 <fieldset className="grid gap-2.5">
                   <legend className="mb-1 text-[13px] font-medium">
-                    {reported.length > 0 ? "這台電腦提供的能力" : "已核可的能力"}
+                    {reported.length > 0 ? "這台電腦提供的能力" : "已允許的能力"}
                   </legend>
                   {options.map((c) => (
                     <div key={c} className="flex items-center gap-2.5">
@@ -135,7 +135,7 @@ export function ApproveDialog({ host, onClose }: { host: ClusterHostView; onClos
               取消
             </Button>
             <Button writes type="submit" busy={approve.isPending} disabled={loading || tooLong}>
-              {host.status === "pending" ? "核可" : "儲存"}
+              {host.status === "pending" ? "允許" : "儲存"}
             </Button>
           </DialogFooter>
         </form>

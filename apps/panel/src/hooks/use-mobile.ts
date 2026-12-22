@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from "react";
 
-const QUERY = "(max-width: 767px)";
-
-function subscribe(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const mql = window.matchMedia(QUERY);
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-}
-
-function snapshot(): boolean {
-  return typeof window.matchMedia === "function" ? window.matchMedia(QUERY).matches : false;
+/** Whether a media query matches, followed as it changes. No browser: no match. */
+function mediaHook(query: string): () => boolean {
+  const subscribe = (onChange: () => void): (() => void) => {
+    if (typeof window.matchMedia !== "function") return () => {};
+    const mql = window.matchMedia(query);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  };
+  const snapshot = () => (typeof window.matchMedia === "function" ? window.matchMedia(query).matches : false);
+  return () => useSyncExternalStore(subscribe, snapshot, () => false);
 }
 
 /** Below Tailwind's `md` breakpoint. */
-export function useIsMobile(): boolean {
-  return useSyncExternalStore(subscribe, snapshot, () => false);
-}
+export const useIsMobile = mediaHook("(max-width: 767px)");
+
+/** Too narrow for the rail beside the page (`Page`, 1180 px): it comes after the page's content. */
+export const useRailBelow = mediaHook("(max-width: 1179.98px)");

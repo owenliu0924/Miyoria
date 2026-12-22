@@ -48,7 +48,7 @@ function save(blob: Blob, name: string) {
 }
 
 /** What the card says, beside it: whether it is real, and everything on it in words. */
-function Details({ card, svg }: { card: PublicCard; svg: React.RefObject<SVGSVGElement | null> }) {
+function Details({ card, svg, visitor }: { card: PublicCard; svg: React.RefObject<SVGSVGElement | null>; visitor: boolean }) {
   const [busy, setBusy] = useState(false);
   const download = async () => {
     if (!svg.current) return;
@@ -132,18 +132,21 @@ function Details({ card, svg }: { card: PublicCard; svg: React.RefObject<SVGSVGE
           複製連結
         </Button>
       </div>
-      <Button asChild variant="ghost">
-        <a href="/">登入看她怎麼看你</a>
-      </Button>
+      {visitor && (
+        <Button asChild variant="ghost">
+          <a href="/">登入看她怎麼看你</a>
+        </Button>
+      )}
     </div>
   );
 }
 
 /**
  * Where a card's code leads, open to anyone: the card itself to turn in the light, whether it is
- * real, and what it says. Revoked and made-up serials look the same.
+ * real, and what it says. Revoked and made-up serials look the same. `visitor`: nobody is logged in,
+ * so the page offers it.
  */
-export function CardVerify({ serial }: { serial: string }) {
+export function CardVerify({ serial, visitor }: { serial: string; visitor: boolean }) {
   const api = useApi();
   const svg = useRef<SVGSVGElement>(null);
   const card = useQuery({
@@ -167,7 +170,7 @@ export function CardVerify({ serial }: { serial: string }) {
         <main className="grid w-full max-w-5xl items-center gap-8 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)] md:gap-14">
           <HoloCard card={card.data} svgRef={svg} className="mx-auto w-full max-w-[460px]" />
           <section aria-label="卡片資訊" className="glass-float rounded-lg p-5 md:p-6">
-            <Details card={card.data} svg={svg} />
+            <Details card={card.data} svg={svg} visitor={visitor} />
           </section>
         </main>
       ) : (
@@ -179,9 +182,11 @@ export function CardVerify({ serial }: { serial: string }) {
               <p className="font-mono text-[13px] break-all text-muted-foreground">{serial}</p>
             </div>
           </div>
-          <Button asChild variant="outline">
-            <a href="/">登入看她怎麼看你</a>
-          </Button>
+          {visitor && (
+            <Button asChild variant="outline">
+              <a href="/">登入看她怎麼看你</a>
+            </Button>
+          )}
         </main>
       )}
     </div>

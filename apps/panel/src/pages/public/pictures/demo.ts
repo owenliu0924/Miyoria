@@ -30,7 +30,7 @@ export function picturesDemo() {
     to5: 21,
     balance: 240,
     pictures: [have(CLAW, 1), have(VACUUM, 5), have(CAKE, 1)],
-    drawing: [{ serial: "MYR-DEMO-0000-0001", created_at: "2026-12-22T04:00:00Z" }],
+    drawing: [{ serial: "MYR-DEMO-0000-0001", stars: 5, created_at: "2026-12-22T04:00:00Z" }],
     slots: [
       { ...VACUUM, owned: true },
       { id: "s2", stars: 3 as const, kind: "daily" as const, number: 2, owned: false },
@@ -39,7 +39,7 @@ export function picturesDemo() {
       { id: "s5", stars: 3 as const, kind: "trip" as const, number: 5, owned: false },
       { ...CLAW, owned: true },
       { id: "s7", stars: 4 as const, kind: "moment" as const, number: 2, owned: false },
-    ].map(({ id, stars, kind, number, owned }) => ({ id, stars, kind, number, owned })),
+    ].map(({ id, stars, kind, number, owned }) => ({ id, stars, kind, number, owned })) as MemberPictures["slots"],
   };
   const odds: PictureOdds = {
     open: true,

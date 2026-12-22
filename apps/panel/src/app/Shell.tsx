@@ -1,6 +1,6 @@
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
-import { IdCard, LogOut, Search, Server } from "lucide-react";
-import { useEffect, useState } from "react";
+import { House, IdCard, LogOut, Radio, Search, Server } from "lucide-react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { CommandPalette } from "@/app/CommandPalette";
 import { EmergencyStop, HER_NAME, useHerNow } from "@/components/live-state";
 import { Logo } from "@/components/logo";
@@ -27,14 +27,18 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { LIVE_PAGE } from "@/pages/public/live/path";
+import { useRoomOpen } from "@/pages/public/room/link";
+import { ROOM_PAGE, type RoomState } from "@/pages/public/room/path";
 import { AppearancePopover } from "./AppearancePopover";
 import { useConnection } from "./connection";
 import { useEvents } from "./events-store";
-import { groupFor, isActive, NAV, NAV_GROUPS, titleFor } from "./nav";
+import { groupFor, isActive, NAV, NAV_GROUPS, type NavItem, type NavPath, titleFor } from "./nav";
 import { startPageTransition } from "./page-transition";
 import { useHealth, useMind, useRunningProfile, useStage, useWorld } from "./queries";
 import { READ_ONLY_HINT, useSession } from "./session";
 import { useAdminSpace } from "./space";
+import { useWaiting, type Waiting } from "./waiting";
 
 const MOD_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl";
 
@@ -86,9 +90,53 @@ function ConnectionDot() {
   );
 }
 
+/** A page outside the admin routes: App switches to it on the new address. */
+function OutsideLink({ to, label, children }: { to: string; label: string; children: ReactNode }) {
+  const router = useRouter();
+  return (
+    <Button asChild variant="ghost" size="icon-sm" className="text-muted-foreground" title={label}>
+      <a
+        href={to}
+        aria-label={label}
+        onClick={(e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          // Her room leads back to the page it was opened from.
+          const state: RoomState = { cameFrom: router.history.location.href };
+          startPageTransition(() => router.history.push(to, state));
+        }}
+      >
+        {children}
+      </a>
+    </Button>
+  );
+}
+
+/** The ways to the member side: their own page and her room (a Discord account has them), and her live page. */
+function OutsideLinks() {
+  const discord = useSession()?.session.method === "discord";
+  const room = useRoomOpen(discord);
+  return (
+    <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
+      {discord && (
+        <OutsideLink to="/me" label="我的頁面">
+          <IdCard />
+        </OutsideLink>
+      )}
+      {room && (
+        <OutsideLink to={ROOM_PAGE} label="她的房間">
+          <House />
+        </OutsideLink>
+      )}
+      <OutsideLink to={LIVE_PAGE} label="看直播">
+        <Radio />
+      </OutsideLink>
+    </div>
+  );
+}
+
 function SessionFooter() {
   const value = useSession();
-  const router = useRouter();
   const { signOut } = useConnection();
   const { state, isMobile } = useSidebar();
   const user = value?.session.method === "discord" ? value.session.user : null;
@@ -122,22 +170,6 @@ function SessionFooter() {
         </div>
       )}
       {!user && expanded && <span className="flex-1 truncate px-2 text-xs text-muted-foreground">Admin token</span>}
-      {user && (
-        <Button asChild variant="ghost" size="icon-sm" className="text-muted-foreground" title="我的頁面">
-          <a
-            href="/me"
-            aria-label="我的頁面"
-            onClick={(e) => {
-              // Their own page is outside the admin routes; App switches to it on the new address.
-              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              startPageTransition(() => router.history.push("/me"));
-            }}
-          >
-            <IdCard />
-          </a>
-        </Button>
-      )}
       <Button
         variant="ghost"
         size="icon-sm"
@@ -152,11 +184,19 @@ function SessionFooter() {
   );
 }
 
-/** State worth seeing from anywhere: live on 直播, approvals waiting on 內心. */
-function NavHint({ to }: { to: string }) {
+/** How many things wait for the owner's yes, by the page they are on, and how the menu says it. */
+function waitingOn(to: NavPath, w: Waiting): { n: number; title: string } {
+  if (to === "/inner") return { n: w.actions, title: `${w.actions} 件動作等你允許` };
+  if (to === "/reports") return { n: w.reports.length, title: `${w.reports.length} 份回報等你允許` };
+  if (to === "/machines") return { n: w.hosts.length, title: `${w.hosts.length} 台電腦等你允許` };
+  if (to === "/pictures") return { n: w.pictures.length, title: `${w.pictures.length} 張圖等你看` };
+  return { n: 0, title: "" };
+}
+
+/** State worth seeing from anywhere: live on 直播, and what waits on 內心, 回報, 電腦 and 圖片. */
+function NavHint({ to, waiting }: { to: NavPath; waiting: Waiting }) {
   const stage = useStage();
   const world = useWorld();
-  const mind = useMind();
   if (to === "/live" && (stage.data?.streaming || world.data?.her.golive === "live")) {
     return (
       <span className="ml-auto flex items-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1" title="直播中">
@@ -165,15 +205,29 @@ function NavHint({ to }: { to: string }) {
       </span>
     );
   }
-  const n = mind.data?.pending_approvals ?? 0;
-  if (to === "/inner" && n > 0) {
-    return (
-      <span className="ml-auto font-mono text-[11px] font-medium text-primary group-data-[collapsible=icon]:hidden" title={`${n} 件等待確認`}>
-        {n}
-      </span>
-    );
-  }
-  return null;
+  const { n, title } = waitingOn(to, waiting);
+  if (n === 0) return null;
+  return (
+    <span className="ml-auto font-mono text-[11px] font-medium text-primary group-data-[collapsible=icon]:hidden" title={title}>
+      {n}
+    </span>
+  );
+}
+
+/** One page in the menu, dressed by the button around it. While an action waits, 內心 opens where it is answered. */
+function NavLink({ item, pathname, waiting, ...button }: ComponentProps<"a"> & { item: NavItem; pathname: string; waiting: Waiting }) {
+  return (
+    <Link
+      {...button}
+      to={item.to}
+      search={(item.to === "/inner" && waiting.actions > 0 ? { tab: "thoughts" } : {}) as never}
+      aria-current={isActive(item.to, pathname) ? "page" : undefined}
+    >
+      <item.icon aria-hidden />
+      <span>{item.label}</span>
+      <NavHint to={item.to} waiting={waiting} />
+    </Link>
+  );
 }
 
 /**
@@ -185,7 +239,7 @@ function SpaceSwitcher() {
   if (!multiple) return null;
   return (
     <Select value={space ?? undefined} onValueChange={setSpace}>
-      <SelectTrigger aria-label="伺服器" size="sm" className="w-auto max-w-48 shrink-0 gap-1.5">
+      <SelectTrigger aria-label="伺服器" size="sm" className="w-auto max-w-48 min-w-0 gap-1.5 max-sm:max-w-28">
         <Server className="size-3.5 text-muted-foreground" aria-hidden />
         <SelectValue placeholder="選一個伺服器" />
       </SelectTrigger>
@@ -208,10 +262,11 @@ function PausedPill() {
     <Link
       to="/inner"
       search={{ tab: "thoughts" }}
+      aria-label="已緊急停止"
       className="flex h-6 shrink-0 items-center gap-2 rounded-md border border-primary/50 bg-black/40 px-2 text-xs font-medium text-primary outline-none [text-shadow:none] hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Dot tone="warning" />
-      已緊急停止
+      <span className="hidden sm:inline">已緊急停止</span>
     </Link>
   );
 }
@@ -266,6 +321,26 @@ function SearchButton({ onOpen }: { onOpen: () => void }) {
 
 function AppSidebar({ pathname, onSearch }: { pathname: string; onSearch: () => void }) {
   const { isMobile } = useSidebar();
+  const waiting = useWaiting();
+  const strip = useRef<HTMLElement>(null);
+
+  // The phone's strip is wider than the screen: the open page comes into view, in the middle. Again
+  // when a count appears or the font arrives, which move everything after it.
+  useEffect(() => {
+    const nav = strip.current;
+    if (!isMobile || !nav || pathname === "") return;
+    const center = () => {
+      const open = nav.querySelector('[aria-current="page"]');
+      if (!open) return;
+      const box = nav.getBoundingClientRect();
+      const at = open.getBoundingClientRect();
+      nav.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+    };
+    center();
+    const sizes = new ResizeObserver(center);
+    for (const link of nav.children) sizes.observe(link);
+    return () => sizes.disconnect();
+  }, [pathname, isMobile]);
 
   if (isMobile) {
     return (
@@ -276,16 +351,13 @@ function AppSidebar({ pathname, onSearch }: { pathname: string; onSearch: () => 
             {SITE_NAME}
           </Link>
           <ConnectionDot />
+          <OutsideLinks />
           <SessionFooter />
         </div>
-        <nav aria-label="頁面" className="flex gap-px overflow-x-auto px-2 pb-2">
+        <nav ref={strip} aria-label="頁面" className="flex gap-px overflow-x-auto px-2 pb-2">
           {NAV.map((item) => (
             <SidebarMenuButton key={item.to} asChild className="w-auto shrink-0">
-              <Link to={item.to} aria-current={isActive(item.to, pathname) ? "page" : undefined}>
-                <item.icon aria-hidden />
-                <span>{item.label}</span>
-                <NavHint to={item.to} />
-              </Link>
+              <NavLink item={item} pathname={pathname} waiting={waiting} />
             </SidebarMenuButton>
           ))}
         </nav>
@@ -315,11 +387,7 @@ function AppSidebar({ pathname, onSearch }: { pathname: string; onSearch: () => 
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton asChild tooltip={item.label}>
-                      <Link to={item.to} aria-current={isActive(item.to, pathname) ? "page" : undefined}>
-                        <item.icon aria-hidden />
-                        <span>{item.label}</span>
-                        <NavHint to={item.to} />
-                      </Link>
+                      <NavLink item={item} pathname={pathname} waiting={waiting} />
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -333,6 +401,7 @@ function AppSidebar({ pathname, onSearch }: { pathname: string; onSearch: () => 
           <ConnectionDot />
           <SidebarTrigger />
         </div>
+        <OutsideLinks />
         <SessionFooter />
       </SidebarFooter>
     </Sidebar>
@@ -341,7 +410,11 @@ function AppSidebar({ pathname, onSearch }: { pathname: string; onSearch: () => 
 
 function AppHeader({ pathname, onSearch, onSlot }: { pathname: string; onSearch: () => void; onSlot: (el: HTMLElement | null) => void }) {
   const [scrolled, setScrolled] = useState(false);
+  const { isMobile } = useSidebar();
   const group = groupFor(pathname);
+  // What the page hands over (tags, actions): in the header, or in a row of its own under a
+  // phone's, which scrolls away with the page while the header and its stop stay.
+  const slot = <div ref={onSlot} className={cn("flex min-w-0 items-center gap-2 empty:hidden", isMobile && "glass-sheet flex-wrap px-4 py-2.5")} />;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -354,28 +427,28 @@ function AppHeader({ pathname, onSearch, onSlot }: { pathname: string; onSearch:
   const stuck = pathname !== "/" || scrolled;
 
   return (
-    <header
-      data-slot="app-header"
-      data-stuck={stuck || undefined}
-      className={cn(
-        "glass-dock z-30 flex min-h-13 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b px-4 py-2 transition-[background-color,border-color] duration-150",
-        "md:sticky md:top-0 md:h-15 md:flex-nowrap md:py-0 md:pr-4 md:pl-7",
-      )}
-    >
-      <p className="truncate whitespace-nowrap text-sm text-foreground [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
-        {group && <span>{group} / </span>}
-        <span className="font-medium">{titleFor(pathname)}</span>
-      </p>
-      <PausedPill />
-      <div ref={onSlot} className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 empty:hidden md:order-none md:w-auto md:flex-nowrap" />
-      <span className="flex-1" />
-      <SpaceSwitcher />
-      <Button variant="outline" size="icon" className="md:hidden" aria-label="搜尋" onClick={onSearch}>
-        <Search />
-      </Button>
-      <AppearancePopover />
-      <EmergencyStop />
-    </header>
+    <>
+      <header
+        data-slot="app-header"
+        data-stuck={stuck || undefined}
+        className="glass-dock sticky top-0 z-30 flex h-13 shrink-0 items-center gap-x-2 border-b px-4 transition-[background-color,border-color] duration-150 md:h-15 md:gap-x-2.5 md:pr-4 md:pl-7"
+      >
+        <p className="min-w-12 truncate whitespace-nowrap text-sm text-foreground [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
+          {group && <span className="max-sm:hidden">{group} / </span>}
+          <span className="font-medium">{titleFor(pathname)}</span>
+        </p>
+        <PausedPill />
+        {!isMobile && slot}
+        <span className="flex-1" />
+        <SpaceSwitcher />
+        <Button variant="outline" size="icon" className="md:hidden" aria-label="搜尋" onClick={onSearch}>
+          <Search />
+        </Button>
+        <AppearancePopover />
+        <EmergencyStop />
+      </header>
+      {isMobile && slot}
+    </>
   );
 }
 

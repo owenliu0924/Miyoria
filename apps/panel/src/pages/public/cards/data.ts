@@ -1,8 +1,8 @@
-// The member's card queries (`cards` group of the route table) and the one catalogue the dex and the
-// wishlist pick from.
+// The member's card queries (`cards` group of the route table) and the one catalogue the dex
+// picks from.
 //
 // The catalogue is the Core's (`GET /api/member/cards/catalogue`): every part with its series and
-// whether it is blank, drop-only, enabled or wishable. A Core without that route still shows the
+// whether it is blank, drop-only or enabled. A Core without that route still shows the
 // dex: then only the parts they have.
 
 import { useQuery } from "@tanstack/react-query";
@@ -16,10 +16,7 @@ import { RARITIES, SLOTS } from "./labels";
 export const CARD_KEYS = {
   mine: ["member", "cards", "mine"] as const,
   dex: ["member", "cards", "dex"] as const,
-  pity: ["member", "cards", "pity"] as const,
-  wishlist: ["member", "cards", "wishlist"] as const,
   catalogue: ["member", "cards", "catalogue"] as const,
-  odds: ["public", "cards", "odds"] as const,
 };
 
 /** An older Core has no such route: asking again will not change that. */
@@ -35,31 +32,11 @@ export function useDex() {
   return useQuery({ queryKey: CARD_KEYS.dex, queryFn: ({ signal }) => api.rpc.cards.dex(undefined, { signal }), retry });
 }
 
-export function usePity() {
-  const api = useApi();
-  return useQuery({ queryKey: CARD_KEYS.pity, queryFn: ({ signal }) => api.rpc.cards.pity(undefined, { signal }), retry });
-}
-
-export function useWishlist() {
-  const api = useApi();
-  return useQuery({ queryKey: CARD_KEYS.wishlist, queryFn: ({ signal }) => api.rpc.cards.wishlist(undefined, { signal }), retry });
-}
-
 export function useCatalogue() {
   const api = useApi();
   return useQuery({
     queryKey: CARD_KEYS.catalogue,
     queryFn: ({ signal }) => api.rpc.cards.catalogue(undefined, { signal }),
-    retry,
-    staleTime: 10 * 60_000,
-  });
-}
-
-export function useOdds() {
-  const api = useApi();
-  return useQuery({
-    queryKey: CARD_KEYS.odds,
-    queryFn: ({ signal }) => api.rpc.cards.odds(undefined, { signal }),
     retry,
     staleTime: 10 * 60_000,
   });
@@ -73,8 +50,6 @@ export interface CatalogPart {
   rarity: Rarity;
   /** Series id, or null. */
   series: string | null;
-  /** It can go on the wishlist (the Core's word). */
-  wishable: boolean;
   /** How many of their cards had it; 0: not yet. */
   count: number;
   first_at: string | null;
@@ -97,14 +72,13 @@ export function catalogOf(dex: CardDex, catalogue: CardCatalogue | undefined): C
       name: p.name,
       rarity: p.rarity,
       series: p.series,
-      wishable: p.wishable,
       count: mine?.count ?? 0,
       first_at: mine?.first_at ?? null,
     });
   }
   for (const p of dex.parts) {
     if (out.has(p.id)) continue;
-    out.set(p.id, { ...p, wishable: catalogue === undefined, count: p.count, first_at: p.first_at });
+    out.set(p.id, { ...p, count: p.count, first_at: p.first_at });
   }
   return [...out.values()].sort(
     (a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.id.localeCompare(b.id),

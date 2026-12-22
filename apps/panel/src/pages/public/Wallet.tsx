@@ -1,6 +1,7 @@
-// The coin wallet on someone's own page: the rail card (balance, check-in, feeding her) and the
-// main-column blocks (shop, how to earn, recent). Everything is what `GET /api/member/wallet`
-// answers; a Core without the route shows one line, and someone she does not know sees one line.
+// The coin wallet on someone's own page: the check-in with today's fortune slip and feeding her
+// (今天), the balance, how to earn and recent (the coins' tab), the card frames (卡片) and the line
+// on her screen (和她玩). Everything is what `GET /api/member/wallet` answers; a Core without the
+// route shows one line, and someone she does not know sees one line.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -17,7 +18,8 @@ import { fmtInt, fmtRelative } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { FRAME_SWATCH, frameName, isUniqueFrame } from "./card";
-import { Board, Bounties, Fortune, FORTUNE, useFortuneToday } from "./Extras";
+import { Board, Bounties, FORTUNE, useFortuneToday } from "./Extras";
+import { FortuneSlip } from "./FortuneSlip";
 import { newKey, priceText, say, usePatchWallet, useWallet } from "./spend";
 
 const SCREEN_MAX = 60;
@@ -29,38 +31,27 @@ const FEED_LABEL: Record<string, string> = { rice: "一碗白飯", big_bowl: "�
 const FRAME_LABEL: Record<string, string> = { sakura: "櫻花", abyss: "深海", gold: "金框" };
 
 // ---------------------------------------------------------------------------
-// rail
+// today
 
-function SpentChip({ amount }: { amount: number }) {
-  return (
-    <span aria-hidden className="wallet-spent pointer-events-none absolute -top-1 left-full ml-2 text-xs font-medium text-primary">
-      −{fmtInt(amount)}
-    </span>
-  );
-}
-
-function WalletBody({ w }: { w: WalletView }) {
+/** The check-in, and today's slip: bought with it (or alone after it) and read right here. */
+function Checkin({ w }: { w: WalletView }) {
   const api = useApi();
   const { patch, refresh } = usePatchWallet();
-  const [spent, setSpent] = useState<{ n: number; amount: number } | null>(null);
-  const [fed, setFed] = useState<{ n: number; item: string } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
   const client = useQueryClient();
   const fortuneId = useId();
   // The fortune slip is a paid add-on of the check-in: asked with it, today's slip comes in its answer.
   const [withFortune, setWithFortune] = useState(false);
   const slipOffer = w.shop.find((s) => s.id === "fortune");
   // Offered until today's slip exists (and only where the Core answers for it).
-  const slipDrawn = useFortuneToday().data;
-  const slipOpen = slipOffer !== undefined && slipDrawn !== undefined && slipDrawn.fortune === null;
+  const today = useFortuneToday().data;
+  const slip = today?.fortune ?? null;
+  const slipOpen = slipOffer !== undefined && today !== undefined && slip === null;
   const checkin = useMutation({
     mutationFn: (fortune: boolean) => api.rpc.wallet.checkin({ body: fortune ? { fortune: true } : {} }),
     onSuccess: (r) => {
       if (r.fortune) {
-        const slip = r.fortune;
-        client.setQueryData(FORTUNE, (old: { fortune: unknown; price: number } | undefined) => (old ? { ...old, fortune: slip } : old));
+        const drawn = r.fortune;
+        client.setQueryData(FORTUNE, (old: { fortune: unknown; price: number } | undefined) => (old ? { ...old, fortune: drawn } : old));
       }
       if (r.fortune_note) notify.info(r.fortune_note);
       patch((v) => ({
@@ -81,46 +72,11 @@ function WalletBody({ w }: { w: WalletView }) {
       void refresh();
     },
   });
-
-  const feed = useMutation({
-    mutationFn: (item: FeedItem) => api.rpc.wallet.feed({ headers: { "idempotency-key": newKey() }, body: { item, count: 1 } }),
-    onSuccess: (r: FeedResult, item) => {
-      patch((v) => ({ ...v, balance: r.balance }));
-      if (r.accepted) {
-        notify.ok(r.message);
-        clearTimeout(timer.current);
-        setFed({ n: Date.now(), item });
-        if (r.charged > 0) setSpent({ n: Date.now(), amount: r.charged });
-        timer.current = setTimeout(() => {
-          setFed(null);
-          setSpent(null);
-        }, 1400);
-      } else {
-        notify.info(r.message);
-      }
-      void refresh();
-    },
-    onError: (e) => {
-      notify.error(e);
-      void refresh();
-    },
-  });
-
   const checkinLine = w.earn.find((e) => e.reason === "checkin");
-  const feeds = w.shop.filter((s) => s.kind === "feed");
   return (
     <div className="grid gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="relative flex min-w-0 items-baseline gap-1.5">
-          <span className="text-xl font-semibold tabular-nums tracking-[-0.01em]">{fmtInt(w.balance)}</span>
-          <span className="truncate text-[13px] text-muted-foreground">{w.currency}</span>
-          {spent && <SpentChip key={spent.n} amount={spent.amount} />}
-        </p>
-        <span className="shrink-0 text-xs text-muted-foreground">今天 +{fmtInt(w.today_earned)}</span>
-      </div>
-      {w.hungry && <p className="text-[13px] text-muted-foreground">{w.hungry === "full" ? "今天餵她的份用完了,明天再餵" : `她現在:${HUNGRY[w.hungry] ?? w.hungry}`}</p>}
       <div className="grid gap-1.5">
-        <Button variant="secondary" disabled={w.checked_in_today} busy={checkin.isPending} onClick={() => checkin.mutate(withFortune && slipOpen)}>
+        <Button disabled={w.checked_in_today} busy={checkin.isPending} onClick={() => checkin.mutate(withFortune && slipOpen)}>
           {w.checked_in_today ? "今天已簽到" : `簽到${checkinLine ? ` +${fmtInt(checkinLine.amount)}` : ""}`}
         </Button>
         {slipOpen && !w.checked_in_today && (
@@ -144,38 +100,21 @@ function WalletBody({ w }: { w: WalletView }) {
         )}
         {w.streak > 0 && <p className="text-xs text-muted-foreground">連續簽到 {w.streak} 天</p>}
       </div>
-      {feeds.length > 0 && (
-        <div className="grid gap-1.5">
-          <p className="text-xs text-muted-foreground">餵她</p>
-          <div className="grid grid-cols-3 gap-1.5">
-            {feeds.map((s) => (
-              <Button
-                key={s.id}
-                variant="outline"
-                title={s.available ? undefined : (s.why ?? undefined)}
-                disabled={!s.available || feed.isPending}
-                onClick={() => feed.mutate(s.id as FeedItem)}
-                className={cn(
-                  "h-auto flex-col gap-0.5 px-1 py-2 whitespace-normal",
-                  fed?.item === s.id && "wallet-press",
-                )}
-              >
-                <span>{FEED_LABEL[s.id] ?? s.label}</span>
-                <span className="text-xs font-normal text-muted-foreground tabular-nums">{fmtInt(s.price)}</span>
-              </Button>
-            ))}
-          </div>
-        </div>
+      {slip && (
+        <section aria-label="今日籤詩" className="grid gap-2">
+          <h3 className="text-[13px] font-medium">今日籤詩</h3>
+          <FortuneSlip fortune={slip} />
+        </section>
       )}
     </div>
   );
 }
 
-/** Balance, check-in and feeding her: the top of the rail. */
-export function WalletCard() {
+/** 簽到: the first thing of the day, and where a missing wallet or a stranger is told so. */
+export function CheckinCard() {
   const wallet = useWallet();
   let body: React.ReactNode;
-  if (wallet.isPending) body = <SkeletonRows count={3} />;
+  if (wallet.isPending) body = <SkeletonRows count={2} />;
   else if (wallet.isError) {
     body = isNotProvided(wallet.error) ? (
       <EmptyLine>這個 Core 還沒有錢包</EmptyLine>
@@ -183,19 +122,88 @@ export function WalletCard() {
       <ErrorLine error={wallet.error} onRetry={() => void wallet.refetch()} />
     );
   } else if (!wallet.data.can_earn) body = <EmptyLine>{STRANGER_LINE}</EmptyLine>;
-  else body = <WalletBody w={wallet.data} />;
+  else body = <Checkin w={wallet.data} />;
   return (
-    <Card aria-label="錢包">
+    <Card aria-label="簽到">
       <CardHeader>
-        <CardTitle>錢包</CardTitle>
+        <CardTitle>簽到</CardTitle>
       </CardHeader>
       {body}
     </Card>
   );
 }
 
+function Feed({ w }: { w: WalletView }) {
+  const api = useApi();
+  const { patch, refresh } = usePatchWallet();
+  const [fed, setFed] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const feed = useMutation({
+    mutationFn: (item: FeedItem) => api.rpc.wallet.feed({ headers: { "idempotency-key": newKey() }, body: { item, count: 1 } }),
+    onSuccess: (r: FeedResult, item) => {
+      patch((v) => ({ ...v, balance: r.balance }));
+      if (r.accepted) {
+        notify.ok(r.message);
+        clearTimeout(timer.current);
+        setFed(item);
+        timer.current = setTimeout(() => setFed(null), 1400);
+      } else {
+        notify.info(r.message);
+      }
+      void refresh();
+    },
+    onError: (e) => {
+      notify.error(e);
+      void refresh();
+    },
+  });
+  const feeds = w.shop.filter((s) => s.kind === "feed");
+  if (feeds.length === 0) return null;
+  return (
+    <Card aria-label="餵她">
+      <CardHeader>
+        <CardTitle>餵她</CardTitle>
+      </CardHeader>
+      {w.hungry && <p className="text-[13px] text-muted-foreground">{w.hungry === "full" ? "今天餵她的份用完了,明天再餵" : `她現在:${HUNGRY[w.hungry] ?? w.hungry}`}</p>}
+      <div className="grid grid-cols-3 gap-1.5">
+        {feeds.map((s) => (
+          <Button
+            key={s.id}
+            variant="outline"
+            title={s.available ? undefined : (s.why ?? undefined)}
+            disabled={!s.available || feed.isPending}
+            onClick={() => feed.mutate(s.id as FeedItem)}
+            className={cn("h-auto flex-col gap-0.5 px-1 py-2 whitespace-normal", fed === s.id && "wallet-press")}
+          >
+            <span>{FEED_LABEL[s.id] ?? s.label}</span>
+            <span className="text-xs font-normal text-muted-foreground tabular-nums">{fmtInt(s.price)}</span>
+          </Button>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Balance({ w }: { w: WalletView }) {
+  return (
+    <Card aria-label="餘額">
+      <CardHeader>
+        <CardTitle>餘額</CardTitle>
+      </CardHeader>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="flex min-w-0 items-baseline gap-1.5">
+          <span className="text-xl font-semibold tabular-nums tracking-[-0.01em]">{fmtInt(w.balance)}</span>
+          <span className="truncate text-[13px] text-muted-foreground">{w.currency}</span>
+        </p>
+        <span className="shrink-0 text-xs text-muted-foreground">今天 +{fmtInt(w.today_earned)}</span>
+      </div>
+    </Card>
+  );
+}
+
 // ---------------------------------------------------------------------------
-// main column
+// spending and earning
 
 /** One line on the stream's screen while she is live; she sees it and may read it out. */
 function ScreenMessage({ item, currency }: { item: ShopItem; currency: string }) {
@@ -220,27 +228,31 @@ function ScreenMessage({ item, currency }: { item: ShopItem; currency: string })
     if (count > 0 && !over) send.mutate(text.trim());
   };
   return (
-    <form className="grid content-start gap-2" onSubmit={submit}>
-      <label htmlFor={id} className="text-xs text-muted-foreground">
-        直播醒目留言
-      </label>
-      <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="她直播時才送得出去" />
-      <div className="flex items-center justify-between gap-3">
-        <span className={cn("text-xs tabular-nums", over ? "text-primary" : "text-muted-foreground")} aria-live="polite">
-          {count}/{SCREEN_MAX}
-        </span>
-        <Button
-          type="submit"
-          variant="secondary"
-          busy={send.isPending}
-          disabled={count === 0 || over || !item.available}
-          title={item.available ? undefined : (item.why ?? undefined)}
-        >
-          送上螢幕 · {priceText(item.price, currency)}
-        </Button>
-      </div>
-      {!item.available && item.why && <p className="text-xs text-muted-foreground">{item.why}</p>}
-    </form>
+    <Card aria-label="直播醒目留言">
+      <CardHeader>
+        <CardTitle>
+          <label htmlFor={id}>直播醒目留言</label>
+        </CardTitle>
+      </CardHeader>
+      <form className="grid max-w-[28rem] content-start gap-2" onSubmit={submit}>
+        <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="她直播時才送得出去" />
+        <div className="flex items-center justify-between gap-3">
+          <span className={cn("text-xs tabular-nums", over ? "text-primary" : "text-muted-foreground")} aria-live="polite">
+            {count}/{SCREEN_MAX}
+          </span>
+          <Button
+            type="submit"
+            variant="secondary"
+            busy={send.isPending}
+            disabled={count === 0 || over || !item.available}
+            title={item.available ? undefined : (item.why ?? undefined)}
+          >
+            送上螢幕 · {priceText(item.price, currency)}
+          </Button>
+        </div>
+        {!item.available && item.why && <p className="text-xs text-muted-foreground">{item.why}</p>}
+      </form>
+    </Card>
   );
 }
 
@@ -331,35 +343,23 @@ function FrameRow({ item, w }: { item: FrameOffer; w: WalletView }) {
   );
 }
 
-function Shop({ w }: { w: WalletView }) {
+function Frames({ w }: { w: WalletView }) {
   const frames = [
     ...w.shop.filter((s) => s.kind === "frame").map(shopFrame),
     // A won one-of-a-kind frame is theirs alone and never in the shop: listed after the shop's.
     ...w.frames.owned.filter(isUniqueFrame).map(wonFrame),
   ];
-  const screen = w.shop.find((s) => s.id === "screen_message");
+  if (frames.length === 0) return null;
   return (
-    <Card aria-label="商店">
+    <Card aria-label="卡框">
       <CardHeader>
-        <CardTitle>商店</CardTitle>
+        <CardTitle>卡框</CardTitle>
       </CardHeader>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="grid content-start gap-5">
-          {screen && <ScreenMessage item={screen} currency={w.currency} />}
-        </div>
-        <div className="grid content-start gap-5">
-          {frames.length > 0 && (
-            <div className="grid gap-1">
-              <p className="text-xs text-muted-foreground">卡框</p>
-              <ul className="divide-y divide-line-soft">
-                {frames.map((f) => (
-                  <FrameRow key={f.fid} item={f} w={w} />
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
+      <ul className="divide-y divide-line-soft">
+        {frames.map((f) => (
+          <FrameRow key={f.fid} item={f} w={w} />
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -448,28 +448,45 @@ export function WalletGate({
   return <>{children(w)}</>;
 }
 
-/** 商店: a line on her screen and the card frames. */
-export function ShopSection() {
-  return <WalletGate label="商店">{(w) => <Shop w={w} />}</WalletGate>;
+/** 餵她: her three foods and how hungry she is. */
+export function FeedSection() {
+  return <WalletGate label="餵她">{(w) => <Feed w={w} />}</WalletGate>;
+}
+
+/** 餘額: what they have, and what today brought. */
+export function BalanceSection() {
+  return (
+    <WalletGate label="餘額" stranger>
+      {(w) => <Balance w={w} />}
+    </WalletGate>
+  );
+}
+
+/** 卡框: the card frames for sale and the ones they own. */
+export function FramesSection() {
+  return <WalletGate label="卡框">{(w) => <Frames w={w} />}</WalletGate>;
+}
+
+/** 直播醒目留言: a line on her screen. */
+export function ScreenSection() {
+  return (
+    <WalletGate label="直播醒目留言">
+      {(w) => {
+        const item = w.shop.find((s) => s.id === "screen_message");
+        return item ? <ScreenMessage item={item} currency={w.currency} /> : null;
+      }}
+    </WalletGate>
+  );
 }
 
 /** 怎麼賺: today's ways to earn and how far each is. */
 export function EarnSection() {
-  return (
-    <WalletGate label="怎麼賺" stranger>
-      {(w) => <Earn w={w} />}
-    </WalletGate>
-  );
+  return <WalletGate label="怎麼賺">{(w) => <Earn w={w} />}</WalletGate>;
 }
 
 /** 最近: what came in and went out. */
 export function RecentSection() {
   return <WalletGate label="最近">{(w) => <Recent w={w} />}</WalletGate>;
-}
-
-/** 今日籤詩, for someone who can earn. */
-export function FortuneSection() {
-  return <WalletGate label="今日籤詩">{() => <Fortune />}</WalletGate>;
 }
 
 /** 贊助排行榜, for someone who can earn. */

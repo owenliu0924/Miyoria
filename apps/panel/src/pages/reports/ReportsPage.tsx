@@ -29,7 +29,7 @@ function ReportsOff({ detail }: { detail: string }) {
       <p className="text-xs text-muted-foreground">{detail}</p>
       <div>
         <Button asChild variant="outline">
-          <Link to="/system" search={{ tab: "modules", q: "report" }}>
+          <Link to="/system/$id" params={{ id: "report" }}>
             到子系統頁看它的狀態
           </Link>
         </Button>
@@ -51,7 +51,7 @@ function Summary({ data }: { data: ReportList }) {
               <span className="text-muted-foreground">{data.auth === "app" ? "以 GitHub App 開" : "以 token 開"}</span>
             </>
           ) : (
-            <span>沒有設定 GitHub App 或 token:不能核准,她也看不到回報工具</span>
+            <span>沒有設定 GitHub App 或 token:不能允許,她也看不到回報工具</span>
           )}
         </dd>
       </div>
@@ -142,7 +142,7 @@ function MentionLine({ draft, waiting }: { draft: ReportDraftView; waiting: bool
     mention.mutate(
       { id: draft.id, on },
       {
-        onSuccess: () => notify.ok(on ? "核准時會標記回報的人" : "這份不標記回報的人"),
+        onSuccess: () => notify.ok(on ? "允許時會標記回報的人" : "這份不標記回報的人"),
         onError: (e) => notify.error(e, "改不了標記"),
       },
     );
@@ -150,7 +150,7 @@ function MentionLine({ draft, waiting }: { draft: ReportDraftView; waiting: bool
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
       <span className="text-muted-foreground">標記回報的人</span>
       <span>
-        {m.will_add ? <>會在最後一行寫 <span className="font-mono">@{m.login}</span>(核准時再向 GitHub 確認一次)</> : MENTION_WHY[m.why]}
+        {m.will_add ? <>會在最後一行寫 <span className="font-mono">@{m.login}</span>(允許時再向 GitHub 確認一次)</> : MENTION_WHY[m.why]}
       </span>
       {m.why === "on" && (
         <Button writes size="sm" variant="outline" disabled={waiting} busy={mention.isPending} onClick={() => toggle(false)}>
@@ -184,7 +184,7 @@ function DraftRow({ draft, ready, now }: { draft: ReportDraftView; ready: boolea
         </div>
         <div className="flex items-center gap-1.5">
           <Button writes disabled={waiting || !ready} title={why} onClick={() => setOpen("approve")}>
-            核准
+            允許
           </Button>
           <RowActions label={`「${draft.title}」的其他處理`}>
             <DropdownMenuItem disabled={waiting || !ready} onSelect={() => setOpen("comment")}>

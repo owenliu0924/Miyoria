@@ -336,7 +336,7 @@ function RequestSong() {
             </label>
           </div>
         )}
-        <Button type="submit" busy={request.isPending} disabled={query.trim() === ""}>
+        <Button type="submit" variant="secondary" busy={request.isPending} disabled={query.trim() === ""}>
           <Music aria-hidden />
           點歌
         </Button>
@@ -350,6 +350,7 @@ function forgotten(r: MemberForgetResult): string {
   return r.unverified > 0 ? `${said}。另有 ${r.unverified} 件來源已不可考,沒有刪除` : said;
 }
 
+/** 你的資料, in the header's menu: their data as a file, and asking her to forget them. */
 export function YourData() {
   const api = useApi();
   const client = useQueryClient();
@@ -365,10 +366,7 @@ export function YourData() {
     onError: (e) => notify.error(e),
   });
   return (
-    <Card aria-label="你的資料">
-      <CardHeader>
-        <CardTitle>你的資料</CardTitle>
-      </CardHeader>
+    <>
       <div className="grid gap-2">
         <Button asChild variant="outline">
           <a href={api.memberExportUrl()} download>
@@ -394,6 +392,6 @@ export function YourData() {
           {me.data && <p>{me.data.forget.keeps}</p>}
         </div>
       </ConfirmDialog>
-    </Card>
+    </>
   );
 }

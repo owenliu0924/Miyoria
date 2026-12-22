@@ -1,5 +1,5 @@
-// 市集 on the member page (this week's lottery and their tickets), the song
-// priority ticket on the song form, a won one-of-a-kind frame in the shop, and 經濟 / 市集 for the owner.
+// 樂透 on the member page (this week's lottery and their tickets), the song
+// priority ticket on the song form, a won one-of-a-kind frame among the card frames, and 經濟 / 市集 for the owner.
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,7 +8,7 @@ import type { LotteryView, MarketHistory, MyTickets, WalletView } from "@miyoria
 import { mockFetch, renderPage, renderRoute } from "@/test/render";
 import { Market } from "./Market";
 import { RequestSongCard } from "./Member";
-import { ShopSection } from "./Wallet";
+import { FramesSection } from "./Wallet";
 
 const HOUR = 3_600_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
@@ -62,10 +62,10 @@ function market(o: MarketOptions = {}) {
   return { fn, posts };
 }
 
-const block = async () => (await screen.findByRole("heading", { name: "市集" })).closest("section") as HTMLElement;
+const block = async () => (await screen.findByRole("heading", { name: "樂透" })).closest("section") as HTMLElement;
 const part = (name: string) => screen.getByRole("region", { name });
 
-describe("市集: the lottery", () => {
+describe("樂透: the lottery", () => {
   it("shows the price, their tickets of the most, the pot and the prize share, the draw and the last result", async () => {
     market();
     renderPage(<Market />);
@@ -121,7 +121,7 @@ describe("市集: the lottery", () => {
   });
 });
 
-describe("市集: what they did, and its states", () => {
+describe("樂透: what they did, and its states", () => {
   it("lists their tickets in words", async () => {
     market();
     renderPage(<Market />);
@@ -141,7 +141,7 @@ describe("市集: what they did, and its states", () => {
     a.unmount();
     market({ status: 503 });
     const b = renderPage(<Market />);
-    expect(await screen.findByText("市集現在沒有開")).toBeInTheDocument();
+    expect(await screen.findByText("樂透現在沒有開")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "重新檢查" })).toBeInTheDocument();
     b.unmount();
     market({ status: 500 });
@@ -159,7 +159,7 @@ describe("市集: what they did, and its states", () => {
     );
     await screen.findByText("會員頁");
     await waitFor(() => expect(screen.queryAllByLabelText("載入中")).toHaveLength(0));
-    expect(screen.queryByRole("heading", { name: "市集" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "樂透" })).not.toBeInTheDocument();
   });
 });
 
@@ -180,9 +180,9 @@ const WALLET: WalletView = {
 };
 
 describe("a won one-of-a-kind frame", () => {
-  it("is listed by its name in the shop's frames, theirs to put on", async () => {
+  it("is listed by its name among the frames, theirs to put on", async () => {
     const { posts } = market({ wallet: WALLET });
-    renderPage(<ShopSection />);
+    renderPage(<FramesSection />);
     const row = (await screen.findByText("只此一件")).closest("li") as HTMLElement;
     expect(row).not.toHaveTextContent("one-L-1");
     await userEvent.click(within(row).getByRole("button", { name: "使用 只此一件" }));
@@ -292,7 +292,7 @@ describe("經濟 / 市集", () => {
   });
 });
 
-describe("市集: one per server", () => {
+describe("樂透: one per server", () => {
   afterEach(() => window.localStorage.clear());
 
   it("someone in two servers picks which; every view and purchase then goes to that server", async () => {
