@@ -298,7 +298,7 @@ export interface RunAllowance {
   wallMs: number;
   toolMs: number;
   tokens: number;
-  /** Its own budget (USD; 0: none, the asker's quota and the daily budget still hold). */
+  /** Its own budget (USD; 0: none, the daily budget still holds). */
   usd: number;
   /** Nothing is offered: the run only writes what it has (a job whose allowance is used up). */
   reportOnly?: boolean;

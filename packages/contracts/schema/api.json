@@ -10308,36 +10308,6 @@
         "date"
       ]
     },
-    "ApiMemberQuota": {
-      "type": "object",
-      "properties": {
-        "hour_usd": {
-          "type": "number"
-        },
-        "day_usd": {
-          "type": "number"
-        },
-        "hour_limit_usd": {
-          "type": "number"
-        },
-        "day_limit_usd": {
-          "type": "number"
-        },
-        "exempt": {
-          "type": "boolean"
-        },
-        "work": {
-          "$ref": "#/$defs/ApiQuotaWork"
-        }
-      },
-      "required": [
-        "hour_usd",
-        "day_usd",
-        "hour_limit_usd",
-        "day_limit_usd",
-        "exempt"
-      ]
-    },
     "ApiMemberRing": {
       "type": "object",
       "properties": {
@@ -10506,16 +10476,6 @@
           "required": [
             "removes",
             "keeps"
-          ]
-        },
-        "quota": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ApiMemberQuota"
-            },
-            {
-              "type": "null"
-            }
           ]
         }
       },
@@ -14254,125 +14214,6 @@
         "items"
       ]
     },
-    "ApiQuotaLimits": {
-      "type": "object",
-      "properties": {
-        "person_usd_per_hour": {
-          "type": "number"
-        },
-        "person_usd_per_day": {
-          "type": "number"
-        },
-        "unpriced_usd_per_mtok": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "person_usd_per_hour",
-        "person_usd_per_day",
-        "unpriced_usd_per_mtok"
-      ]
-    },
-    "ApiQuotaPerson": {
-      "type": "object",
-      "properties": {
-        "person": {
-          "type": "string"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "hour_usd": {
-          "type": "number"
-        },
-        "day_usd": {
-          "type": "number"
-        },
-        "capped": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "hour",
-                "day"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "work": {
-          "$ref": "#/$defs/ApiQuotaWork"
-        }
-      },
-      "required": [
-        "person",
-        "name",
-        "hour_usd",
-        "day_usd",
-        "capped"
-      ]
-    },
-    "ApiQuotaReport": {
-      "type": "object",
-      "properties": {
-        "limits": {
-          "$ref": "#/$defs/ApiQuotaLimits"
-        },
-        "people": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ApiQuotaPerson"
-          }
-        }
-      },
-      "required": [
-        "limits",
-        "people"
-      ]
-    },
-    "ApiQuotaWork": {
-      "type": "object",
-      "properties": {
-        "hour": {
-          "type": "number"
-        },
-        "day": {
-          "type": "number"
-        },
-        "limit_hour": {
-          "type": "number"
-        },
-        "limit_day": {
-          "type": "number"
-        },
-        "capped": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "hour",
-                "day"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "hour",
-        "day",
-        "limit_hour",
-        "limit_day",
-        "capped"
-      ]
-    },
     "ApiRaisedTopic": {
       "type": "object",
       "properties": {
@@ -15919,35 +15760,6 @@
             "reason"
           ]
         },
-        "quota": {
-          "type": "object",
-          "properties": {
-            "capped": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "hour",
-                    "day"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "until": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "required": [
-            "capped",
-            "until"
-          ]
-        },
         "limits": {
           "type": "object",
           "properties": {
@@ -16025,7 +15837,6 @@
         "watch",
         "paused",
         "voice",
-        "quota",
         "limits"
       ]
     },

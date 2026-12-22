@@ -1,7 +1,7 @@
 // Tools that come from outside her own code (an extension's, an MCP server's, a declarative HTTP
 // tool's) as capabilities, so they pass the same gate as everything else she does: the risk the
 // tool declared (or the owner set), rate limits, the audit record, `on_own`, the review for high
-// risk, and the bond rule for their `tools.*` node (`isWorkNode`).
+// risk, and who may ask for work for their `tools.*` node (`isWorkNode`).
 //
 // What such a tool answers was written by another program: it reaches her inside a data block
 // (`dataBlock`), never as her own words. Only a spec whose own code writes the whole answer (the

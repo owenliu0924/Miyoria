@@ -7,9 +7,8 @@
 //   1. the emergency stop: while autonomy is paused nothing but a look runs;
 //   2. the owner's directives: a tool a `deny` forbids is refused (`Directives.filterTools`);
 //   3. the tool's permission node (its own, or the one its arguments ask for), held by whoever she
-//      acts for, through the action gate's `permit`: a bond at `work_min_bond` stands for a work
-//      node, and a bond below it is told so (`WORK_BELOW_BOND`); a work node of her own run (nobody
-//      asked) is hers;
+//      acts for, through the action gate's `permit` (members may ask for the work nodes); a work
+//      node of her own run (nobody asked) is hers;
 //   4. the LLM budget: once it is used up, nothing that starts more work outside or runs long;
 //   5. a tool that speaks is held to the caps of a line (below), in the place of the run.
 // Then the call runs, and a capability's tool passes the action gate inside `ToolRegistry.run`
@@ -24,13 +23,7 @@
 //
 // What a tool brought back is shown to the input defence, which may put a warning in front.
 
-import {
-  ActuatorRegistryKey,
-  isWorkNode,
-  type Permit,
-  permitted,
-  WORK_BELOW_BOND,
-} from "@miyoria/gate/actions";
+import { ActuatorRegistryKey, isWorkNode, type Permit, permitted } from "@miyoria/gate/actions";
 import { LlmRouterKey } from "@miyoria/llm/llm";
 import {
   AuthorizerKey,
@@ -149,8 +142,6 @@ export function serviceGuard(options: ServiceGuardOptions): Guard {
           return authorizer?.allows(account, node) === true ? "node" : "no";
         };
         const verdicts = askers.map(may);
-        if (verdicts.includes("no")) return refuse("permission", REFUSALS.permissionAsker);
-        if (verdicts.includes("below_bond")) return refuse("permission", WORK_BELOW_BOND);
         if (!verdicts.every(permitted)) return refuse("permission", REFUSALS.permissionAsker);
       }
       if (

@@ -72,7 +72,7 @@ export const REMIND_TOOL = "tools.remind";
 
 /** Trusted people may ask her to run code in the sandbox (she can still decline). */
 export const SANDBOX_CODE_RUN = "sandbox.code.run";
-/** Her file tools (list, read, write, delete, export) for the person who asked. */
+/** Her file tools (list, read, write, delete, export). */
 export const SANDBOX_WORKSPACE = "sandbox.workspace";
 /** Her skills (how-to documents in her workspace) for the person who asked. */
 export const SKILLS_USE = "skills.use";
@@ -81,10 +81,7 @@ export const WORK_DELEGATE = "work.delegate";
 /** Making an image on the ComfyUI server for the person who asked. */
 export const WORK_IMAGE = "work.image";
 
-/**
- * A bond with her at or above `[modules.actions] work_min_bond` counts as these nodes: real work
- * (files, code, skills, helpers) is for the people she knows well enough.
- */
+/** Real work (files, code, skills, helpers): whoever holds `WORK_BOND` may ask for it. */
 export const WORK_NODES: readonly string[] = [
   SANDBOX_WORKSPACE,
   SANDBOX_CODE_RUN,
@@ -94,14 +91,15 @@ export const WORK_NODES: readonly string[] = [
 ];
 
 /**
- * Lets a bond count as `WORK_NODES` (members have it). Deny it to a role or a person to make the
- * bond no longer enough; nodes they hold themselves still apply.
+ * May ask her for the `WORK_NODES` (members have it). Deny it to a role or a person to stop that;
+ * nodes they hold themselves still apply. The name is from when a bond had to be high enough too;
+ * stored roles hold it, so it stays.
  */
 export const WORK_BOND = "work.bond";
 
 /**
- * Sees her whole workspace. Everyone else who asks gets their own folder (`people/<id>/`). No
- * role lists it, so only owners (`*`) have it.
+ * Sees her whole workspace, with the folders in `people/` that members had before the workspace
+ * became one for everybody. No role lists it, so only owners (`*`) have it.
  */
 export const WORKSPACE_ALL = "sandbox.workspace.all";
 

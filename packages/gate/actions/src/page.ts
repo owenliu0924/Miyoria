@@ -6,11 +6,10 @@
 // files it loads by relative path and a life of weeks, and can be listed and taken back.
 //
 // Here are the rules of who and what, as for `share`: someone asked (the gate's `permit` already
-// held: the workspace node, or a bond at `work_min_bond`); every file of the page is an artifact of
-// the store, live, made where it is asked for or wider, and made for the person who asked (their
-// own folder) unless an owner asks. What a page may hold, its size, expiry, quota and how it is
-// served are the file origin's (`FilePagesKey`, the `api` module). A page counts toward the same
-// daily share limit as an attachment.
+// held); every file of the page is an artifact of the store, live, made where it is asked for or
+// wider, and made for the person who asked unless an owner asks. What a page may hold, its size,
+// expiry, quota and how it is served are the file origin's (`FilePagesKey`, the `api` module). A
+// page counts toward the same daily share limit as an attachment.
 
 import type { ServiceLookup } from "@miyoria/runtime/kernel";
 import {

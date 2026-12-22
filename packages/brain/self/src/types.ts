@@ -30,7 +30,6 @@ import type {
   Timestamp,
 } from "@miyoria/types";
 import type { LimitName, ProfileName, RunProfile } from "./profiles.js";
-import type { Payer } from "./quota.js";
 
 /** One conversation she is part of: its transcript's name and the place it is. */
 export interface RunSession {
@@ -84,7 +83,7 @@ export type Wake =
     }
   /**
    * A time she set came. `from`: who asked for it, when someone did: tools of the run act for
-   * them (their folder, their bond, their quota). Unset: she set it herself.
+   * them (their folder, their bond). Unset: she set it herself.
    */
   | { kind: "timer"; note: string; from?: WakeAuthor | null }
   /**
@@ -288,12 +287,7 @@ export type RunOutcome =
    */
   | "failed"
   /** The signal aborted the run. */
-  | "cancelled"
-  /**
-   * The person the run is for was at their AI quota before the first step: no model call was
-   * made. Someone waiting was told when it frees up, once per capped stretch (`quotaLine`).
-   */
-  | "over_budget";
+  | "cancelled";
 
 export type RunEvent =
   | {
@@ -372,7 +366,7 @@ export type RunEvent =
       calls: number;
       usage: RunUsage;
       cost_usd: number;
-      /** `tokens` when a step's model had no price (charged at the quota's fallback rate). */
+      /** `tokens` when a step's model had no price (charged at a fallback rate). */
       spend_basis: "usd" | "tokens";
       limits: LimitName[];
       ms: number;
@@ -415,17 +409,6 @@ export interface RunInput {
   signal: AbortSignal;
   /** The turn id written on every entry and event; default: a new one. */
   turn?: string;
-  /**
-   * Whom its model calls are charged to (their AI quota): the person it answers or works for.
-   * `null` or unset: nobody (her own initiative). `payerOf` takes its place when given.
-   */
-  payer?: Payer | null;
-  /**
-   * The payer of each person the run works for (every caller of an addressed run, else
-   * `wakeAuthor`): a model step is shared among them, a tool's own model calls go to the one the
-   * call is for, and a call for someone at their quota is refused. `null`: nobody to charge.
-   */
-  payerOf?: (from: WakeAuthor) => Payer | null;
   /**
    * When a reply of a profile that writes `<feel>` blocks went out without one, keep what one
    * repair call needs (`SelfRunner.takeFeelRepair`). Unset: nothing is kept.

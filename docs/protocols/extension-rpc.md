@@ -218,10 +218,10 @@ agent 組 prompt 時,對每個已註冊的 prompt key 送出。逾時 `prompt_ti
 - `parameters` 省略時是空物件 schema;`permission` 是觸發者需要的權限節點(選填)。
 - `read_only`(選填,預設 `false`):這個工具只查不改(查詢、狀態)。模型同一步呼叫好幾個 `read_only` 工具時會同時跑,不再一個等一個。有副作用的工具不要設。SDK 寫法是 `readOnly: true`。
 - `risk`(選填,`low` | `medium` | `high`,預設 `medium`):工具經宿主的閘門呼叫。`low` 直接做;`medium` 有次數上限、會記錄;`high` 她先審核才做。owner 可以用 `[extensions."<id>"] tools."<名字>".risk` 改。
-- `work`(選填,布林):做事的工具(寫東西、跑東西),次數照 `[modules.actions.work]`,成員羈絆到 `work_min_bond` 就叫得到。沒寫時外部工具也用 work 的次數;`work: false` 才用中風險的次數。
+- `work`(選填,布林):做事的工具(寫東西、跑東西),次數照 `[modules.actions.work]`,成員都叫得到。沒寫時外部工具也用 work 的次數;`work: false` 才用中風險的次數。
 - `limits`(選填):`per_hour`、`per_person_per_hour`、`per_day`、`per_person_per_day`、`cooldown_ms`,各自可省;`0` = 沒有這個上限。
 - `followup`(選填,布林):會跑很久的工具,等不到 `inline_wait_ms` 就先回她「在做了」,結果晚點在後續回合給她。
-- `permission` 是 `null`(沒寫)時,節點是 `tools.ext.<id>`:成員要有這個節點,或羈絆到 `work_min_bond`(以前沒寫就是所有人都能叫);`""` 照舊是所有人。
+- `permission` 是 `null`(沒寫)時,節點是 `tools.ext.<id>`:成員都叫得到(`work.bond`,被她封鎖的人和被拿掉這個權限的人除外);`""` 照舊是所有人。
 - 結果:`{"name":"weather_now"}`(登記用的名字)。結果文字一律框成不可信資料給她看。
 
 `tools.unregister`:`{"name":"weather.now"}`。
@@ -399,7 +399,7 @@ watch_poll_ms = 1000
 
 線上的版本仍是 2,舊的擴充照樣能用;新欄位都可以省略。
 
-- `tools.register` / `contributions.tools[]`:多 `risk`、`work`、`limits`、`followup`。工具經宿主的閘門呼叫;沒寫 `permission` 的工具不再是所有人都能叫(節點 `tools.ext.<id>`,成員到 `work_min_bond` 也可以)。
+- `tools.register` / `contributions.tools[]`:多 `risk`、`work`、`limits`、`followup`。工具經宿主的閘門呼叫;沒寫 `permission` 的工具不再是所有人都能叫(節點 `tools.ext.<id>`,成員也可以)。
 - `tools.call`:沒有人開口時 `context.account` 是 `{"id":"self"}`。
 - 新的 `schedule.set`、`schedule.cancel`、`schedule.list`(Ext → Host)、`schedule.fire`(Host → Ext)。
 - 環境變數:萬用字元不再給像密鑰的名字;既有的擴充要在 `[env] pass` 寫上 token 的完整名字。

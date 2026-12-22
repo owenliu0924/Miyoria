@@ -53,7 +53,7 @@ const TURN_TOPICS = [
   Events.AgentTurnCompleted.type,
 ];
 
-/** How often the watched rooms' state is looked at again anyway (the quota frees up, voice). */
+/** How often the watched rooms' state is looked at again anyway (her voice). */
 const STATE_EVERY_MS = 15_000;
 /** A room's `state` goes out at most this often. */
 const STATE_AT_MOST_MS = 1_000;

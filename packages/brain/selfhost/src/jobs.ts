@@ -17,9 +17,6 @@
 //
 // Keeping. Jobs and the reflection's day are rows of the settings store (`delegate:job:<id>`,
 // `delegate:day:reflect`).
-//
-// Money. A job is charged to whoever asked (their AI quota, `quota.ts`), never to the owner's cap;
-// one she started herself to nobody.
 
 import { WORKSPACE_ALL } from "@miyoria/gate/actions";
 import { LlmRouterKey } from "@miyoria/llm/llm";
@@ -57,12 +54,11 @@ import {
   type JobStore,
   JobsPrompt,
   kindLimitsOf,
-  type PersonQuota,
   type RunModel,
   serviceGuard,
   type Wake,
 } from "../../self/src/index.js";
-import { payerOfAuthor } from "./quota.js";
+import { jobHolder } from "./holder.js";
 
 /** The owner of the jobs' task events: `delegate.task.started|progress|done|failed`. */
 export const DELEGATE_OWNER = "delegate";
@@ -206,7 +202,7 @@ export interface RunReflectDeps<T> {
 /**
  * Runs the nightly reflection under the sub-agents' accounting, as a job of kind `reflect`: its
  * calls count against the nightly figure (`[modules.agent.delegate] reflect_daily_usd`; a model
- * without a price at the quota's fallback rate), a call
+ * without a price at a fallback rate), a call
  * that takes the figure past its cap cuts the run, and nothing runs once the day's figure is used
  * up. The reflection itself is not changed: it still calls the router with its own prompt and no
  * tools, so it does not run on `SelfRunner` yet.
@@ -239,8 +235,6 @@ export interface JobsHostDeps {
   quiet: LocalTime | null;
   /** Wakes `context`'s lane. */
   wake: (context: ContextKey, wake: Wake) => void;
-  /** Each person's AI quota: a job is charged to whoever asked. `null` or unset: nobody's. */
-  quota?: PersonQuota | null;
 }
 
 export class JobsHost {
@@ -288,8 +282,7 @@ export class JobsHost {
         ...options.limits,
       },
       dayKey: (now) => new Date(now - dayStart * 3_600_000).toISOString().slice(0, 10),
-      quota: deps.quota ?? null,
-      payerOf: (from) => payerOfAuthor(agent, from),
+      holderOf: (from) => jobHolder(agent, from),
       rules: (context) =>
         pinnedSection(agent.mainline.ownerRules(context), [], agent.ctx.clock.now(), 0),
       forbids: (goal, context) =>

@@ -51,7 +51,7 @@ function memberDemoAsked(): boolean {
 }
 
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("room-demo")) {
-  // Her room without a Core (`/her?room-demo`, `=singing`, `=paused`, `=quota`, `=offline`,
+  // Her room without a Core (`/her?room-demo`, `=singing`, `=paused`, `=offline`,
   // `=novoice`, `=closed`, `=stranger`, `=empty`): made-up data, dev server only.
   void import("./pages/public/room/demo").then((m) => m.installRoomDemo()).finally(start);
 } else if (import.meta.env.DEV && memberDemoAsked()) {

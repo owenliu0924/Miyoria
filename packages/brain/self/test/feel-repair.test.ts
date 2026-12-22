@@ -1,20 +1,17 @@
 // The repair of a reply that went out without its `<feel>` block: what a run keeps for it, the one
 // call (the run's request with her reply and the note, small, no reasoning, labelled `feel`), what
-// it brings back, what it is charged, and when it is skipped or gives up. Scripted model.
+// it brings back, and when it gives up. Scripted model.
 
 import { type ChatRequest, currentLlmTag, type StreamEvent } from "@miyoria/llm/llm";
 import { describe, expect, it } from "vitest";
 import { parseFeel } from "../src/feel.js";
 import { FEEL_REPAIR_LABEL, FEEL_REPAIR_MAX_TOKENS, feelOfRepair } from "../src/feel-repair.js";
 import { PROFILES } from "../src/profiles.js";
-import { type Payer, PersonQuota, type QuotaRules } from "../src/quota.js";
 import { FEEL_REPAIR_NOTE } from "../src/rules.js";
 import type { ModelStream, RunModel } from "../src/types.js";
-import { calls, done, fakeTool, MODEL, rig, say, T0 } from "./harness.js";
+import { calls, done, fakeTool, MODEL, rig, say } from "./harness.js";
 
 const BLOCK = "<feel>\n我: 生氣 中\nOwen: 羈絆 -10「說了兩次不要還一直洗版」\n</feel>";
-const RULES: QuotaRules = { usdPerHour: 1, usdPerDay: 3, unpricedUsdPerMtok: 1 };
-const OWEN: Payer = { person: "p-owen" };
 
 describe("what a run keeps for a repair", () => {
   it("a reply without a block, when asked: once, with the request its next step would send", async () => {
@@ -126,29 +123,6 @@ describe("the repair call", () => {
     const out = await r.runner.takeFeelRepair(result.turn)?.run({ model: own });
     expect(out?.status).toBe("empty");
     expect(asked).toHaveLength(1);
-    expect(r.model.requests).toHaveLength(1);
-  });
-
-  it("is charged to the run's people, an even share each", async () => {
-    const quota = new PersonQuota({ rules: () => RULES });
-    const r = await rig([say("好"), say(BLOCK)], { runner: { compaction: null, quota } });
-    const result = await r.run(undefined, { feelRepair: true, payer: OWEN });
-    const before = quota.used("p-owen", r.clock.now()).hour;
-    expect(before).toBeCloseTo(result.cost_usd, 9);
-    const out = await r.runner.takeFeelRepair(result.turn)?.run();
-    expect(out?.status).toBe("repaired");
-    if (out?.status !== "repaired") return;
-    expect(out.cost_usd).toBeGreaterThan(0);
-    expect(quota.used("p-owen", r.clock.now()).hour).toBeCloseTo(before + (out.cost_usd ?? 0), 9);
-  });
-
-  it("is skipped, with no call, when someone the run worked for is at their quota", async () => {
-    const quota = new PersonQuota({ rules: () => RULES });
-    const r = await rig([say("好"), say(BLOCK)], { runner: { compaction: null, quota } });
-    const result = await r.run(undefined, { feelRepair: true, payer: OWEN });
-    quota.add("p-owen", T0, 1.5);
-    const out = await r.runner.takeFeelRepair(result.turn)?.run();
-    expect(out).toEqual({ status: "skipped", reason: "quota" });
     expect(r.model.requests).toHaveLength(1);
   });
 

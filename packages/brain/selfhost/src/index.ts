@@ -72,9 +72,8 @@ export {
   speakersOf,
   type WarmSlot,
 } from "./prompt.js";
-export { hostQuota, localQuotaDay, payerOf, payerOfAuthor, personKey } from "./quota.js";
 export { quotaSchema } from "./quota-migrations.js";
-export { QuotaStore, quotaTables, WORK_KEY_PREFIX } from "./quota-store.js";
+export { QuotaStore, quotaTables } from "./quota-store.js";
 export {
   type ParseAt,
   parseWhen,
@@ -93,4 +92,3 @@ export { silentWaits, VoiceHost, type VoiceHostDeps, type VoiceLineFacts } from 
 export { type VoiceInput, VoiceLane, type VoiceLaneHost, type VoiceRun } from "./voice-lane.js";
 export { PlaceOutlet, VoiceOutlet, type VoiceOutletHost } from "./voice-outlet.js";
 export { VoicePrompt, type VoiceRoom, voiceReads, WarmValues } from "./voice-prompt.js";
-export { hostWorkQuota, PrefixedBook, workQuotaOver } from "./work-quota.js";

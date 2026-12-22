@@ -91,7 +91,6 @@ import { walletPlayRpc } from "./play-routes.js";
 import { outcomesRpc, promptsRpc } from "./prompts.js";
 import { limitMember, publicRpc } from "./public.js";
 import { pushRpc } from "./push/routes.js";
-import { quotaRpc } from "./quota.js";
 import { reportsRpc } from "./reports.js";
 import { roleRpc } from "./roles.js";
 import { roomRpc } from "./room/routes.js";
@@ -150,7 +149,7 @@ export const router = os.router({
   modules: { list: coreRpc.modules.list, ...settingsRpc, action: coreRpc.modules.action },
   places: { ...placesRpc, ...placesSpacesRpc },
   events: eventsRpc,
-  llm: { ...coreRpc.llm, ...llmCallsRpc, ...quotaRpc, ...llmKeysRpc },
+  llm: { ...coreRpc.llm, ...llmCallsRpc, ...llmKeysRpc },
   economy: economyRpc,
   channels: channelRpc,
   cluster: clusterRpc,

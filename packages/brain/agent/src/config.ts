@@ -478,8 +478,8 @@ export const DelegateConfigSchema = z.object({
   /** Jobs of one person waiting at most; past it their start is refused (she hears so). */
   per_person_queued: z.number().int().nonnegative().default(2),
   /**
-   * What the nightly reflection may spend in a day (USD; a model without a price at
-   * `[modules.agent.quota] unpriced_usd_per_mtok`), so one night cannot use up the day's budget.
+   * What the nightly reflection may spend in a day (USD; a model without a price at a
+   * fallback rate), so one night cannot use up the day's budget.
    */
   reflect_daily_usd: z.number().positive().default(0.5),
   /** Characters of a job's summary she is told when it ends; the rest is for `delegate_read`. */
@@ -492,26 +492,6 @@ export const DelegateConfigSchema = z.object({
   kinds: DelegateKindsSchema.prefault({}),
 });
 export type DelegateConfig = z.output<typeof DelegateConfigSchema>;
-
-/**
- * `[modules.agent.quota]`: each person's AI quota (docs/archive/design/v6-agent.md 「上限收成三種」), the
- * model cost she spends for one person: the runs that answer them, text or voice, and the helper
- * jobs they asked for. Her own initiative is charged to nobody. The owner is never capped. At a
- * limit she answers with one fixed line, once per stretch, and makes no model call.
- */
-export const QuotaConfigSchema = z.object({
-  /** USD per person in a rolling hour; 0: no hourly limit. */
-  person_usd_per_hour: z.number().nonnegative().default(3),
-  /** USD per person in her local day; 0: no daily limit. */
-  person_usd_per_day: z.number().nonnegative().default(10),
-  /** What a million tokens of a model with no price in `[llm.pricing]` count as (USD). */
-  unpriced_usd_per_mtok: z.number().nonnegative().default(1),
-  /** Sandbox CPU seconds per person in a rolling hour (two CPUs flat out); 0: no hourly limit. */
-  person_cpu_seconds_per_hour: z.number().nonnegative().default(7200),
-  /** Sandbox CPU seconds per person in her local day (eight CPU hours); 0: no daily limit. */
-  person_cpu_seconds_per_day: z.number().nonnegative().default(28800),
-});
-export type QuotaConfig = z.output<typeof QuotaConfigSchema>;
 
 /**
  * `[modules.agent.corrections]`: the six checks of her output the runner keeps (numbered as in
@@ -540,8 +520,7 @@ export const CorrectionsConfigSchema = z.object({
   /**
    * A text or voice reply that went out without its `<feel>` block gets one small call after it,
    * on the same prompt and her reply, for the block alone (brain/self `feel-repair.ts`): never
-   * shown or said, charged to the people the reply was for, skipped when one of them is at their
-   * AI quota or the day's budget is not `ok`.
+   * shown or said, skipped while the day's budget is not `ok`.
    */
   feel_repair: z.boolean().default(true),
 });
@@ -704,8 +683,6 @@ export const AgentConfigSchema = z
     mainline: MainLineConfigSchema.prefault({}),
     /** The sub-agents. */
     delegate: DelegateConfigSchema.prefault({}),
-    /** Each person's AI quota. */
-    quota: QuotaConfigSchema.prefault({}),
     /** The after-the-fact corrections that may be switched off once measured (v4 §4.5). */
     corrections: CorrectionsConfigSchema.prefault({}),
     temperature: z.number().nullable().default(null),

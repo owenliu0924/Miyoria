@@ -11,7 +11,6 @@ import {
   ActuatorRegistryKey,
   CapabilityTool,
   REVIEW_PENDING,
-  WORK_BELOW_BOND,
 } from "@miyoria/gate/actions";
 import { type ToolContext, ToolRegistry, ToolRegistryKey } from "@miyoria/llm/tools";
 import {
@@ -49,11 +48,11 @@ const OWNER: AccountRef = { platform: "discord", id: "900" };
 const MEMBER: AccountRef = { platform: "discord", id: "201" };
 const NEWCOMER: AccountRef = { platform: "discord", id: "202" };
 
-/** The owner holds every node; members hold `work.bond`; nobody else anything. */
+/** The owner holds every node; the member holds `work.bond`; the newcomer nothing. */
 class Roles extends BaseAuthorizer {
   allowsSubject(subject: Subject, node: string): boolean {
     if (subject.account.id === OWNER.id) return true;
-    return node === WORK_BOND && [MEMBER.id, NEWCOMER.id].includes(subject.account.id);
+    return node === WORK_BOND && subject.account.id === MEMBER.id;
   }
 }
 
@@ -69,7 +68,6 @@ function attitude(affinity: number): Attitude {
   };
 }
 
-/** The member is well past `work_min_bond` (15); the newcomer is not. */
 const social = {
   attitude: (a: AccountRef) =>
     a.id === MEMBER.id ? attitude(40) : a.id === NEWCOMER.id ? attitude(3) : null,
@@ -173,7 +171,7 @@ describe("extension tools behind the gate", { timeout: 30_000 }, () => {
     expect(h.tools.get("echo_say")).toBeUndefined();
   });
 
-  it("a member at work_min_bond and the owner may ask; a newcomer hears why not", async () => {
+  it("a member and the owner may ask; a newcomer may not", async () => {
     const h = await harness();
     const member = await invoke(h, "ext.test.fixture.echo.say", Principals.user(MEMBER, CTX), {
       text: "hi",
@@ -186,9 +184,9 @@ describe("extension tools behind the gate", { timeout: 30_000 }, () => {
     const newcomer = await invoke(h, "ext.test.fixture.echo.say", Principals.user(NEWCOMER, CTX));
     expect(newcomer).toMatchObject({
       status: "denied",
-      decision: { stage: "permission", reason: WORK_BELOW_BOND },
+      decision: { stage: "permission" },
     });
-    // As a tool call, with `on_own`: still the newcomer's work, still the bond.
+    // As a tool call, with `on_own`: still the newcomer's work.
     const own = await capabilityTool(h, "echo_say").result(
       toolCtx(Principals.user(NEWCOMER, CTX)),
       { text: "x", on_own: true },

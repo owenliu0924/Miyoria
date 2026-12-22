@@ -5,8 +5,7 @@
 // background: what people see or hear is out already, and the next run of the place does not wait
 // for it. The call goes to the router itself, not through the run's model, so it is no part of the
 // next voice run's marks or of a saved prompt. What it brings back is applied like a block of the
-// run. Skipped while the day's LLM budget is not `ok` (only what someone is owed passes then); the
-// runner skips it for someone at their AI quota.
+// run. Skipped while the day's LLM budget is not `ok` (only what someone is owed passes then).
 
 import { errorMessage, type Logger } from "@miyoria/runtime/kernel";
 import type { FeelRepairOutcome, RunModel, SelfRunner } from "../../self/src/index.js";
@@ -83,7 +82,6 @@ export class FeelRepairs {
       {
         turn,
         status: outcome.status,
-        ...(outcome.status === "skipped" && { reason: outcome.reason }),
         ...(outcome.status === "failed" && { err: outcome.error }),
         ...(usage !== null && {
           prompt_tokens: usage.prompt_tokens,

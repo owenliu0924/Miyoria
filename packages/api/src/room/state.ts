@@ -7,7 +7,6 @@
 // or about this person (never her missing someone else), and her face is the one of her last line
 // in this room.
 
-import { PersonQuotaKey } from "@miyoria/brain/self";
 import type { RoomDoing, RoomState } from "@miyoria/contracts/api";
 import { BLOCKED_TAG, hasTag } from "@miyoria/heart/person";
 import { SingerKey } from "@miyoria/sing";
@@ -17,16 +16,13 @@ import {
   ActuatorExecutorKey,
   AffectStateKey,
   AuthorizerKey,
-  isOwnerAccount,
   LiveFeedKey,
   MouthKey,
   PlacesKey,
   SocialSignalsKey,
-  toTimestamp,
 } from "@miyoria/types";
 import { loadMemberOf, type MemberContext } from "../member.js";
 import { songText } from "../public.js";
-import { quotaKey } from "../quota.js";
 import type { ApiState } from "../state.js";
 import type { Watch } from "../watch.js";
 import type { RoomHub } from "./channel.js";
@@ -113,18 +109,6 @@ function mood(state: ApiState, who: RoomWho, hub: RoomHub | undefined): RoomStat
   return { word: (top && MOOD_WORDS[top.name]) ?? CALM, face };
 }
 
-function quota(state: ApiState, who: RoomWho): RoomState["quota"] {
-  const q = state.optional(PersonQuotaKey);
-  const account = who.member.account;
-  if (q === undefined || isOwnerAccount(state.optional(AuthorizerKey), account)) {
-    return { capped: null, until: null };
-  }
-  const at = q.limitAt(quotaKey(account, who.member.person?.id ?? null), state.now());
-  return at === null
-    ? { capped: null, until: null }
-    : { capped: at.which, until: toTimestamp(at.until) };
-}
-
 /** `RoomState` for `account` now. */
 export async function roomState(
   state: ApiState,
@@ -149,7 +133,6 @@ export function roomStateOf(state: ApiState, room: Room, who: RoomWho): RoomStat
     watch: state.optional(LiveFeedKey)?.snapshot().video.on === true,
     paused: state.optional(ActuatorExecutorKey)?.paused === true,
     voice: voiceState(state, room, who.member.account),
-    quota: who.blocked ? { capped: null, until: null } : quota(state, who),
     limits: {
       max_text_chars: room.config.max_text_chars,
       max_files: room.config.max_files,

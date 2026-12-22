@@ -9,21 +9,14 @@
 // The tools stay in it for the same reason; a call she makes is ignored, and so is any text
 // outside the block: nothing of the repair is ever shown or said.
 //
-// Bounded: one attempt, a short timeout, a small `max_tokens`, no reasoning. Charged like the run
-// it belongs to: an even share to each person the run worked for (their AI quota), and skipped
-// when any of them is at their quota. Recorded under the run's turn with the label `feel`.
+// Bounded: one attempt, a short timeout, a small `max_tokens`, no reasoning. Recorded
+// under the run's turn with the label `feel`.
 
-import {
-  type ChatRequest,
-  type Pricing,
-  systemMessage,
-  type Usage,
-  withLlmTag,
-} from "@miyoria/llm/llm";
+import { type ChatRequest, systemMessage, type Usage, withLlmTag } from "@miyoria/llm/llm";
 import { errorMessage } from "@miyoria/runtime/kernel";
 import { TAG_ALIASES } from "../../agent/src/index.js";
+import { stepCost } from "./cost.js";
 import { isFeelLine } from "./feel.js";
-import { chargeOf, type Payer, type PersonQuota, stepCost } from "./quota.js";
 import { FEEL_REPAIR_NOTE } from "./rules.js";
 import type { RunModel } from "./types.js";
 
@@ -41,13 +34,7 @@ export interface FeelRepairSpec {
   purpose: string;
   /** The request the run's next step would have sent: everything up to and with her reply. */
   request: ChatRequest;
-  /** The people the run worked for: each pays an even share. */
-  payers: readonly Payer[];
-  quota: PersonQuota | null;
-  /** USD per million tokens of a model without a price. */
-  rate: () => number;
   model: RunModel;
-  now: () => number;
 }
 
 export interface FeelRepairOptions {
@@ -64,8 +51,6 @@ export type FeelRepairOutcome =
   | { status: "repaired"; feel: string[]; usage: Usage | null; cost_usd: number | null }
   /** She answered without one. */
   | { status: "empty"; usage: Usage | null; cost_usd: number | null }
-  /** No call was made: someone the run worked for is at their AI quota. */
-  | { status: "skipped"; reason: "quota" }
   /** The call failed or timed out; nothing is applied. */
   | { status: "failed"; error: string };
 
@@ -120,14 +105,6 @@ export class FeelRepair {
     if (this.#ran) return { status: "failed", error: "already ran" };
     this.#ran = true;
     const s = this.#s;
-    const quota = s.quota;
-    if (quota !== null) {
-      const now = s.now();
-      const capped = s.payers.some(
-        (p) => p.exempt !== true && quota.limitAt(p.person, now) !== null,
-      );
-      if (capped) return { status: "skipped", reason: "quota" };
-    }
     const model = options.model ?? s.model;
     const timeout = AbortSignal.timeout(options.timeoutMs ?? FEEL_REPAIR_TIMEOUT_MS);
     const signal =
@@ -146,28 +123,12 @@ export class FeelRepair {
         }
       });
     } catch (error) {
-      this.#charge(model.prices?.(), answered, usage);
       return { status: "failed", error: signal.aborted ? "timed out" : errorMessage(error) };
     }
-    const cost_usd = this.#charge(model.prices?.(), answered, usage);
+    const cost_usd = usage === null ? null : stepCost(model.prices?.(), answered, usage);
     const feel = feelOfRepair(text);
     return feel.length === 0
       ? { status: "empty", usage, cost_usd }
       : { status: "repaired", feel, usage, cost_usd };
-  }
-
-  /** Charges the call to the run's people, an even share each; returns its priced cost. */
-  #charge(
-    prices: Record<string, Pricing> | undefined,
-    model: string | null,
-    usage: Usage | null,
-  ): number | null {
-    if (usage === null) return null;
-    const s = this.#s;
-    const cost = stepCost(prices, model, usage);
-    const charged = chargeOf(cost, usage, s.rate());
-    const share = s.payers.length === 0 ? 0 : charged / s.payers.length;
-    for (const p of s.payers) s.quota?.add(p.person, s.now(), share);
-    return cost;
   }
 }

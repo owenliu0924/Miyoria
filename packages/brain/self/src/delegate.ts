@@ -8,11 +8,9 @@
 // `perPersonRunning` and `perPersonQueued`, so one person cannot hold every slot; a start past
 // that is refused with a text she can read.
 //
-// Money. Every call a job makes is charged in USD (a model with no price at the quota's fallback
-// rate) to the job's own budget (the size of the task, hers to pick within the kind's maximum), to
-// the person who asked (their AI quota: a job acts for them; none when she started it herself),
-// and to the job's row. A person at their quota cannot start a job; a running job that takes them
-// past it stops at its next step and writes what it has. The router's daily budget holds over all.
+// Money. Every call a job makes is charged in USD (a model with no price at a fallback rate) to the
+// job's own budget (the size of the task, hers to pick within the kind's maximum) and to the job's
+// row. The router's daily budget holds over all.
 //
 // Rows. A job's row (who asked, where, state, usage, plan, summary) is kept in a `JobStore` while
 // it lives and after it ends, and saved after every step.
@@ -35,7 +33,7 @@ import {
   newId,
   sameAccount,
 } from "@miyoria/types";
-import { roughWait } from "../../agent/src/index.js";
+import { chargeOf } from "./cost.js";
 import {
   DELEGATE_BLOCK,
   DELEGATE_REFUSALS,
@@ -64,7 +62,6 @@ import {
   planTool,
 } from "./plan.js";
 import type { LimitName } from "./profiles.js";
-import { capMinutes, chargeOf, type Payer, type PersonQuota, QUOTA_DEFAULTS } from "./quota.js";
 import { SelfRunner } from "./run.js";
 import {
   type CallableKind,
@@ -343,12 +340,11 @@ export interface DelegatorPorts {
   limits?: DelegateLimitsInput;
   /** The key of a day (the reflection's pool resets when it changes). Default: the UTC date. */
   dayKey?: (now: number) => string;
-  /** Each person's AI quota: whoever asked for a job pays for it. Unset: nobody is capped. */
-  quota?: PersonQuota | null;
-  /** The person behind whoever asked (`Payer`); `null`: nobody to charge. Unset: nobody. */
-  payerOf?: (from: WakeAuthor) => Payer | null;
-  /** USD per million tokens of a model without a price; default the quota's rate. */
-  unpricedUsdPerMtok?: () => number;
+  /**
+   * The person behind whoever asked, whose slots a job takes; `null`: never held (an owner).
+   * Default: their account.
+   */
+  holderOf?: (from: WakeAuthor) => string | null;
   /** The owner's rules as the helper's block 3 (they bind it as they bind her); `null`: none. */
   rules?: (context: ContextKey) => Promise<string | null> | string | null;
   /** The owner's rule that forbids the goal, if one does. */
@@ -436,29 +432,11 @@ export class Delegator {
     return this.#p.clock.now();
   }
 
-  /** USD per million tokens of a model without a price. */
-  #rate(): number {
-    return (
-      this.#p.unpricedUsdPerMtok?.() ??
-      this.#p.quota?.rules().unpricedUsdPerMtok ??
-      QUOTA_DEFAULTS.unpricedUsdPerMtok
-    );
-  }
-
-  /** Whom a job's calls are charged to: whoever asked; `null`: she started it herself. */
-  payerOf(row: Pick<JobRow, "from">): Payer | null {
-    return row.from === null ? null : (this.#p.payerOf?.(row.from) ?? null);
-  }
-
   /** What a job was charged so far (USD, unpriced tokens at the fallback rate). */
   charged(row: JobRow): number {
     return (
       row.usage.cost_usd +
-      chargeOf(
-        null,
-        { prompt_tokens: row.usage.unpriced_tokens, completion_tokens: 0 },
-        this.#rate(),
-      )
+      chargeOf(null, { prompt_tokens: row.usage.unpriced_tokens, completion_tokens: 0 })
     );
   }
 
@@ -482,9 +460,8 @@ export class Delegator {
    */
   #holder(row: Pick<JobRow, "from">): string | null {
     if (row.from === null) return null;
-    const payer = this.payerOf(row);
-    if (payer?.exempt === true) return null;
-    return payer?.person ?? accountRefString(row.from.account);
+    if (this.#p.holderOf !== undefined) return this.#p.holderOf(row.from);
+    return accountRefString(row.from.account);
   }
 
   /** The jobs of `holder` going on. */
@@ -539,11 +516,6 @@ export class Delegator {
     }
     const rule = this.#p.forbids?.(goal, spec.context) ?? null;
     if (rule !== null) return no("directive", DELEGATE_REFUSALS.directive(rule));
-    const capped = this.#p.quota?.capped(this.payerOf(spec), this.#now()) ?? null;
-    if (capped !== null) {
-      const wait = roughWait(capMinutes(capped, this.#now()));
-      return no("quota", DELEGATE_REFUSALS.quota(spec.from?.name ?? "", capped.which, wait));
-    }
     if (this.#p.llmExhausted?.() === true) return no("llm_budget", DELEGATE_REFUSALS.llmBudget);
     const tools = jobTools(kind, (name) => this.#p.tools.entry(name));
     if (tools.length === 0) return no("tools", DELEGATE_REFUSALS.noTools(kind));
@@ -668,7 +640,7 @@ export class Delegator {
     };
     const spent = left.rounds <= 0 || left.wallMs <= 0 || left.tokens <= 0 || left.usd <= 0;
     if (spent) {
-      // One step without tools; the asker's quota and the daily budget still hold it.
+      // One step without tools; the daily budget still holds it.
       return {
         rounds: 1,
         wallMs: 2 * 60_000,
@@ -752,11 +724,7 @@ export class Delegator {
         onEvent: (event) => this.#onRunEvent(live, event),
         ...(this.#p.selfAccount === undefined ? {} : { selfAccount: this.#p.selfAccount }),
       },
-      {
-        quota: this.#p.quota ?? null,
-        unpricedUsdPerMtok: () => this.#rate(),
-        compaction: null,
-      },
+      { compaction: null },
     );
     let outcome: Awaited<ReturnType<SelfRunner["run"]>> | null = null;
     let failure: string | null = null;
@@ -783,7 +751,6 @@ export class Delegator {
           profile,
           signal: live.controller.signal,
           turn: `delegate-${row.id}`,
-          payer: this.payerOf(row),
           openSteps: () => row.plan.filter((s) => s.state !== "done").map((s) => s.text),
         }),
       );
@@ -839,13 +806,9 @@ export class Delegator {
     } else if (outcome === null) {
       state = "failed";
       note = failure === null ? null : `出錯了:${failure}`;
-    } else if (outcome.outcome === "over_budget" || outcome.limits.includes("spend")) {
+    } else if (outcome.limits.includes("spend")) {
       state = "out_of_budget";
-      const capped = this.#p.quota?.capped(this.payerOf(row), this.#now()) ?? null;
-      note =
-        capped === null
-          ? "到了這件工作的預算上限,這是做到那裡的結果"
-          : `${capped.which === "day" ? "今天" : "這個小時"}為要這件工作的人花的額度到了,這是做到那裡的結果`;
+      note = "到了這件工作的預算上限,這是做到那裡的結果";
     } else if (outcome.outcome === "failed") {
       state = "failed";
       note = "模型沒有回答";
@@ -1188,11 +1151,7 @@ export class Delegator {
               tokens === null || tokens === undefined
                 ? 0
                 : tokens.prompt_tokens + tokens.completion_tokens;
-            const usd = chargeOf(
-              call.cost_usd,
-              { prompt_tokens: count, completion_tokens: 0 },
-              this.#rate(),
-            );
+            const usd = chargeOf(call.cost_usd, { prompt_tokens: count, completion_tokens: 0 });
             this.#reflectPool.add(now, usd, count, call.cost_usd !== null);
             row.rounds += 1;
             row.usage.calls += 1;

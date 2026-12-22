@@ -23,14 +23,18 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
     "seed",
     "budget_notice_interval_ms",
     "attention",
-    // The per-conversation hourly cap and the duplicate run caps: each person's AI quota
-    // (`[modules.agent.quota]`) and the profile's fixed ceilings took over (v6-agent.md 「上限收成三種」).
+    // The per-conversation hourly cap and the duplicate run caps: the profile's fixed ceilings took
+    // over (v6-agent.md 「上限收成三種」).
     "session_usd_per_hour",
     "session_tokens_per_hour",
     "text_calls_per_round",
     "text_tokens",
+    // Each person's AI and sandbox CPU quota (removed 2026-12): `[llm.budget] daily_usd` holds.
+    "quota",
   ].map((key) => `modules.agent.${key}`),
-  // [modules.agent.delegate]: the day's cap of all jobs (the daily budget and the quota cover it),
+  // [modules.actions]: the bond someone needed before she worked for them (removed 2026-12).
+  "modules.actions.work_min_bond",
+  // [modules.agent.delegate]: the day's cap of all jobs (the daily budget covers it),
   // the token twins of the USD caps, and per kind the fixed calls per step and token ceiling.
   ...["daily_usd", "daily_tokens", "reflect_daily_tokens"].map(
     (key) => `modules.agent.delegate.${key}`,

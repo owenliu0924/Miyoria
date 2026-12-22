@@ -96,13 +96,6 @@ describe("config", () => {
       max_debounce_ms: 4000,
       mainline: MainLineConfigSchema.parse({}),
       delegate: DelegateConfigSchema.parse({}),
-      quota: {
-        person_usd_per_hour: 3,
-        person_usd_per_day: 10,
-        unpriced_usd_per_mtok: 1,
-        person_cpu_seconds_per_hour: 7200,
-        person_cpu_seconds_per_day: 28_800,
-      },
       history_limit: 240,
       prompt_history: 30,
       mention_users: true,

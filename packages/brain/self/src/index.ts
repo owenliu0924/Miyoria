@@ -2,6 +2,7 @@
 // her, a profile, and ports for everything outside (transcript, tools, model, prompt blocks,
 // guard, outlet). Not wired into the running system yet.
 
+export { chargeOf, stepCost, UNPRICED_USD_PER_MTOK } from "./cost.js";
 export {
   DayPool,
   type DayState,
@@ -95,22 +96,6 @@ export {
   toolSpecs,
   wakeLine,
 } from "./prompt.js";
-export {
-  capMinutes,
-  chargeOf,
-  type Payer,
-  PersonQuota,
-  PersonQuotaKey,
-  type PersonQuotaOptions,
-  QUOTA_DEFAULTS,
-  type QuotaBook,
-  type QuotaCap,
-  type QuotaDay,
-  type QuotaRules,
-  type QuotaUse,
-  stepCost,
-  utcQuotaDay,
-} from "./quota.js";
 export * as rules from "./rules.js";
 export {
   DEFAULT_COMPACTION,

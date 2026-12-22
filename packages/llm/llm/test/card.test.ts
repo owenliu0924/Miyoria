@@ -69,7 +69,7 @@ describe("llm card", () => {
     expect((await low.module.card()).facts.at(-1)).toEqual({ label: "預算", value: "快用完" });
     await low.ask();
     expect((await low.module.card()).facts.at(-1)).toEqual({ label: "預算", value: "用完了" });
-    const free = await start({});
+    const free = await start({ daily_usd: 0 });
     await free.ask();
     expect((await free.module.card()).facts[0]).toEqual({
       label: "今天花費",

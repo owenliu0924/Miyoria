@@ -64,13 +64,14 @@ reflect = "high"       # 每晚的反思和對每個人的反思
 # "ollama" = false
 # "opencode:some-text-model" = false
 
-# 價格(USD / 百萬 token)與預算;不設就不限制
+# 價格(USD / 百萬 token)與預算。daily_usd 是她一天總共能花的上限(所有人和她自己的事加起來),預設 10,
+# 0 = 不限;沒有價目的模型算 0 元,不會被算進去,所以用付費模型時要把價格填上
 # [llm.pricing."deepseek:deepseek-chat"]
 # input_per_mtok = 0.27
 # cached_input_per_mtok = 0.07
 # output_per_mtok = 1.10
 # [llm.budget]
-# daily_usd = 2.0
+# daily_usd = 10
 # monthly_usd = 40.0
 # degrade_at = 0.8           # 用到 80% 時改用便宜模型 / 少主動發話
 # on_exhausted = "stop"
@@ -122,7 +123,7 @@ reflect = "high"       # 每晚的反思和對每個人的反思
 # tools_allow = ["read_*"]
 # trust_read_only_hint = true    # 相信 server 標的 readOnlyHint:同一步的這類呼叫同時跑
 # risk = "medium"                # 這個 server 的工具的風險;不寫 = 中風險,相信 readOnlyHint 時只看的工具是低風險
-# MCP 的工具都經過閘門(有次數上限、會記錄);成員羈絆到 work_min_bond 就能叫,你一定能叫。
+# MCP 的工具都經過閘門(有次數上限、會記錄);成員都能叫。
 # 擴充附的 MCP server 叫 "<擴充 id>-<名字>"(點換成 _),跟著擴充在同一個地方跑;
 # 要調它就寫同名的 [mcp.servers."miyoria_osu-queue"],不寫 command / url(tools_allow、risk、permission、enabled…)
 
@@ -400,7 +401,7 @@ dirs = ["extensions"]
 # 擴充只拿到白名單內的環境變數(PATH、TEMP、HOME…加上 manifest [env] pass 列的),拿不到這裡的密鑰。
 # 萬用字元(MY_EXT_*)不會給看起來像密鑰的變數(名字裡有 KEY、TOKEN、SECRET、PASSWORD…),要寫完整名字;
 # Core 自己的金鑰和 token(LLM_*、DISCORD_*、MIYORIA_API_TOKEN…)manifest 拿不到,只有你在 secrets 列的才給。
-# 擴充的工具都經過閘門:預設中風險(有次數上限、會記錄),成員羈絆到 work_min_bond 就能叫,你一定能叫。
+# 擴充的工具都經過閘門:預設中風險(有次數上限、會記錄),成員都能叫。
 # utc_offset_minutes = 480       # 擴充排程 daily = "HH:MM" 照哪個時區(寫在 [modules.extensions])
 # 要多給一個擴充變數:
 # [extensions."my.extension"]
@@ -693,8 +694,6 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # emergency_step_ms = 20000      # 緊急停止每一步最多等多久,逾時就算失敗、接著做下一步
 # forbidden = ["message.dm"]     # 完全禁止的能力(也可以 "stream.*")
 # dm_strangers = false           # 不私訊不熟的人(熟悉度低於 stranger_familiarity)
-# work_min_bond = 15             # 羈絆到這裡(-100..1000;15 是朋友)的人可以叫她做真的工作:檔案、跑程式、技能、幫手。
-#                                # owner 和自己有那些權限的人不用;羈絆只決定能不能叫,做事不會讓羈絆變動
 # [modules.actions.medium]       # 中風險動作的次數上限(她自己決定或聊天請求時;指令不受限)
 # per_day = 30
 # per_person_per_day = 8
@@ -763,22 +762,10 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # reply_reference = true
 # 文字頻道裡她一次做事的上限:能連續用工具幾步、最長幾秒、一個工具最長幾秒(擋停不下來的迴圈)。
 # 到了上限,最後一步可以用 delegate 把剩下的交給小幫手。每步最多 8 個工具和整次的 token 上限是固定的,
-# 不是設定;錢由下面的每人 AI 額度和 [llm.budget] 管。語音另外算(兩步、12 秒)。也可以在面板替某個伺服器或頻道另外設
+# 不是設定;錢由 [llm.budget] 管。語音另外算(兩步、12 秒)。也可以在面板替某個伺服器或頻道另外設
 # text_rounds = 20
 # text_seconds = 300
 # text_tool_seconds = 60
-
-# 每人的 AI 額度:她為一個人花的模型費用(回他的話,文字或語音,和他要的小幫手工作),照 [llm.pricing] 算;
-# 沒有價目的模型照 unpriced_usd_per_mtok 換成美元。她自己主動的事(看一眼、提醒、反思、她自己開的工作)
-# 不算在任何人身上,只受 [llm.budget] 管。owner 不受限。到了上限,她回那個人一句固定的話(說大概多久後
-# 再來,同一段時間只說一次,不呼叫模型);他要開小幫手會被拒絕,做到一半的工作做完這一步就交代結果。
-# 重啟不會歸零。0 = 不設那個上限
-# [modules.agent.quota]
-# person_usd_per_hour = 3        # 每人最近一小時
-# person_usd_per_day = 10        # 每人她的一天(照 [modules.arbiter] 的換日時間)
-# unpriced_usd_per_mtok = 1      # 沒有價目的模型,每一百萬 token 算多少美元
-# person_cpu_seconds_per_hour = 7200   # 每人最近一小時的沙箱 CPU 秒數(兩顆 CPU 滿載一小時);0 = 不設
-# person_cpu_seconds_per_day = 28800   # 每人她的一天(八個 CPU 小時);0 = 不設
 
 # 語音聊天。也可以用 /voice mode 即時切換。要不要插話 = 她的多話程度(心智迴圈或「活躍點」)
 # × 佔比上限;有人還在講話時她不插嘴。她自己多久開一次口由 [modules.arbiter] 決定
@@ -806,14 +793,13 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # 會先寫計畫);research 只上網查;curator 只整理筆記本。語音頻道裡也可以交代,結果回到她還在的那個語音頻道。
 # 小幫手不會講話、不私訊、不花魚幣、不在 Discord 上做事;結果回到交代的那個地方叫她,有人在等的她一定要交代。
 # 進行中的工作和它們的計畫在她的提示詞「進行中的工作」裡;重啟後沒做完的工作從自己的紀錄接著做。
-# 一件工作的花費算在要它的人的 AI 額度([modules.agent.quota])裡;她自己開的不算在任何人身上
 # [modules.agent.delegate]
 # enabled = true
 # max_running = 3                # 同時跑幾個(1 到 8);多的排隊
 # max_queued = 8                 # 最多排幾個,更多的 delegate 被拒絕(她會知道)
 # per_person_running = 2         # 一個人要的工作同時跑幾個(1 到 8);他多的排隊,讓位子給別人。她自己開的和 owner 的不算
 # per_person_queued = 2          # 一個人要的工作最多排幾個,更多的 delegate 被拒絕(她會跟對方說)
-# reflect_daily_usd = 0.5        # 每晚的反思一天最多花多少美元,另外記(沒有價目的模型照 unpriced_usd_per_mtok 換算)
+# reflect_daily_usd = 0.5        # 每晚的反思一天最多花多少美元,另外記(沒有價目的模型每百萬 token 算 1 美元)
 # result_chars = 1500            # 結果叫醒她時放進去的字數;更長的用 delegate_read 讀
 # read_chars = 8000              # delegate_read 一次給她的字數
 # keep_ended = 20                # 結束的工作留幾個給 delegate_list 和面板
@@ -853,8 +839,8 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # tag_strip = true               # #18 拿掉寫成標籤的工具、DeepSeek 的工具標記和 HTML 標籤
 # self_talk = true               # #19 她寫給自己的盤算(「他在問我…,直接回他就好。」)只拿掉那一行,文字不送、語音不念
 # feel_repair = true             # 文字或語音的回覆送出了、卻漏了最後的 <feel>:之後再問同一個模型一次,只補那一段(同樣的 prompt 加她的回覆,
-#                                # 幾乎都走快取;一次、最多 20 秒、240 token、不推理)。不給人看、不念,不拖慢回覆;費用算在那次回覆的人的
-#                                # AI 額度上(呼叫紀錄的 label 是 feel),那個人到了額度或今天的預算不是 ok 就不補
+#                                # 幾乎都走快取;一次、最多 20 秒、240 token、不推理)。不給人看、不念,不拖慢回覆
+#                                # (呼叫紀錄的 label 是 feel);今天的預算不是 ok 就不補
 
 # 節奏:文字頻道裡她怎麼分幾則送、表情反應的上限(v4 §7.2、§7.3)。這一節在 [modules.agent.rhythm]
 # (不是 [modules.agent.mainline]),下面都是預設值
@@ -1411,7 +1397,7 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # max_batch = 8
 # check_files = true              # 送出前確認模型檔在 ComfyUI 裡
 # keep_days = 0                   # 圖保留幾天(0 永久)
-# # 每個 purpose 每天最多幾張;agent 是她替開口的人畫的(工具 image_make,成員要羈絆到 work_min_bond)
+# # 每個 purpose 每天最多幾張;agent 是她替開口的人畫的(工具 image_make)
 # daily_limits = { gacha = 200, agent = 50 }
 # [modules.imagegen.models.krea2]
 # variants.raw.files.diffusion_model = "krea2_raw_fp8_scaled.safetensors"   # RAW 檔名請改成實際下載的
@@ -1510,7 +1496,7 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # allow_ports = []               # 80 和 443 以外還要允許的連接埠
 # cache_ttl_s = 600              # 同一個搜尋或網頁這段時間內不重查
 # search_per_person_hour = 60    # 每人一小時最多查幾次(付費的搜尋每次都花點數;她自己算一個人);0 = 不限。
-#                                # 讀網頁和看圖不另外計次,由她一次做事的步數和每人的 AI 額度管
+#                                # 讀網頁和看圖不另外計次,由她一次做事的步數管
 
 # 宣告式 HTTP 工具:tools/http/ 裡一個 .toml 一個工具(網址、參數、密鑰從哪來、風險),
 # 擴充的 http-tools/ 資料夾也會讀。請求一樣擋內網、不跟轉址;密鑰只放在標頭,不會出現在結果、紀錄或提示裡。

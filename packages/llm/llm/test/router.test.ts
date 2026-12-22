@@ -178,7 +178,7 @@ describe("cost", () => {
   });
 
   it("tracks_cost_per_model_and_ignores_unpriced_models", async () => {
-    const s = setup(3, budgetConfig(), at(2026, 3, 10, 0));
+    const s = setup(3, budgetConfig({ daily_usd: null }), at(2026, 3, 10, 0));
     await s.router.complete("chat", req());
     await s.router.complete("chat", req());
     const report = s.router.costReport();

@@ -1,5 +1,5 @@
-// The table of the `quota` plugin: each person's AI quota as it was spent (docs/archive/design/v6-agent.md
-// 「上限收成三種」), so a restart does not reset it.
+// The table of the `quota` plugin: what each person's quota (removed 2026-12) counted. Nothing writes
+// it any more (`quota-store.ts`).
 //
 // - `quota_spend`: micro-USD charged to one person in one slot. A `minute` slot (`key`: the epoch
 //   minute) makes up the rolling hour and is pruned after an hour; a `day` slot (`key`: her local

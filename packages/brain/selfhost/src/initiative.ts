@@ -656,8 +656,8 @@ export class Initiative {
   #dueSchedules(now: number): void {
     for (const row of this.book.takeDue(now)) {
       const whose = row.for_account === null ? "" : "(有人請你設的提醒)";
-      // A schedule with a job starts it for the person who asked (their quota, folder and bond);
-      // the job's own result wakes her. Only a job that could not start wakes her with the reason.
+      // A schedule with a job starts it for the person who asked; the job's
+      // own result wakes her. Only a job that could not start wakes her with the reason.
       const failure = row.job === null ? null : this.#startJob(row);
       if (row.job !== null && failure === null) continue;
       this.#add({

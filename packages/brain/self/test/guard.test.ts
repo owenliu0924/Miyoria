@@ -1,10 +1,4 @@
-import {
-  ActuatorRegistryKey,
-  permit,
-  SKILLS_USE,
-  WORK_BELOW_BOND,
-  WORK_BOND,
-} from "@miyoria/gate/actions";
+import { ActuatorRegistryKey, permit, SKILLS_USE, WORK_BOND } from "@miyoria/gate/actions";
 import { LlmRouterKey } from "@miyoria/llm/llm";
 import type { ToolEntry } from "@miyoria/llm/tools";
 import {
@@ -89,22 +83,18 @@ describe("the service guard", () => {
 
   describe("a work node through the gate's permit", () => {
     const OWNER = { platform: "discord", id: "u0" };
-    const bonds: Record<string, number> = { u1: 15, u2: 14 };
+    const members = ["u1", "u2"];
     const authorizer = {
       allows: (account: { id: string }, node: string) =>
-        account.id === "u0" || (node === WORK_BOND && account.id in bonds),
+        account.id === "u0" || (node === WORK_BOND && members.includes(account.id)),
     };
     const social = {
       attitude: (account: { id: string }) =>
-        account.id in bonds ? { affinity: bonds[account.id], blocked: false } : null,
+        members.includes(account.id) ? { affinity: 0, blocked: account.id === "u2" } : null,
     };
     const gate = {
       permit: (account: { platform: string; id: string }, node: string) =>
-        permit(
-          { authorizer: authorizer as never, social: social as never, minBond: 15 },
-          account,
-          node,
-        ),
+        permit({ authorizer: authorizer as never, social: social as never }, account, node),
     };
     const g = serviceGuard({
       services: services([
@@ -126,22 +116,19 @@ describe("the service guard", () => {
     });
     const skill = call("skill", { tool: { permission: SKILLS_USE } } as Partial<ToolEntry>);
 
-    it("a bond at work_min_bond opens a worker and a skill", async () => {
+    it("a member may ask for a worker and a skill", async () => {
       expect(await g.checkCall(delegate("worker"), ctx(asker("u1")))).toEqual(ALLOW);
       expect(await g.checkCall(skill, ctx(asker("u1")))).toEqual(ALLOW);
     });
 
-    it("one below it is told so, with the gate's text", async () => {
-      expect(await g.checkCall(delegate("worker"), ctx(asker("u2")))).toEqual(
-        refuse("permission", WORK_BELOW_BOND),
-      );
-      expect(await g.checkCall(skill, ctx(asker("u2")))).toEqual(
-        refuse("permission", WORK_BELOW_BOND),
-      );
-      // Someone with no way to the node at all is refused as before.
-      expect(await g.checkCall(skill, ctx(asker("u9")))).toEqual(
-        refuse("permission", REFUSALS.permissionAsker),
-      );
+    it("a blocked member and someone who is none may not", async () => {
+      for (const id of ["u2", "u9"]) {
+        for (const c of [delegate("worker"), skill]) {
+          expect(await g.checkCall(c, ctx(asker(id)))).toEqual(
+            refuse("permission", REFUSALS.permissionAsker),
+          );
+        }
+      }
     });
 
     it("her own run may do her own work, nothing else that needs a node", async () => {

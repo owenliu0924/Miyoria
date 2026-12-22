@@ -139,6 +139,7 @@ export const STORE_PLUGINS: readonly StorePlugin<unknown>[] = [
   marketTables,
   memoryTables,
   notesTables,
+  // The per-person quotas are gone; the table stays, and "forget me" still clears it.
   quotaTables,
   reportTables,
   sandboxJobsTables,

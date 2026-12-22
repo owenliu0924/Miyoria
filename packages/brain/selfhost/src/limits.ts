@@ -1,7 +1,7 @@
 // The limits of a text run as its place sets them: `[modules.agent]` `text_rounds`,
 // `text_seconds`, `text_tool_seconds`, a room's own value, then its channel's, its Space's, the
 // cluster's (`AgentHandle.configAt`). Read per run, so a place's new value counts from its next
-// run. Calls per step and the token ceiling are the profile's own; money is the person's quota.
+// run. Calls per step and the token ceiling are the profile's own.
 
 import type { ContextKey } from "@miyoria/types";
 import type { Agent } from "../../agent/src/index.js";

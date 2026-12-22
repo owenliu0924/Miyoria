@@ -7,10 +7,6 @@ import type { RoomLink } from "./room-store";
 /** The capsule's hint: what will happen to what they say. Never a promise she cannot keep (§4). */
 export function capsuleHint(state: RoomState | null): string {
   if (state?.paused) return "她現在暫停中,你說的她會記得";
-  if (state?.quota.capped) {
-    const at = state.quota.until ? clock(state.quota.until) : null;
-    return at ? `她晚點才能回你(${at})` : "她晚點才能回你";
-  }
   if (state?.doing === "offline") return "她現在不在";
   return "跟她說點什麼";
 }
