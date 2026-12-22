@@ -33,6 +33,8 @@ export const JourneyHomeThingSchema = z
   .object({
     id: z.string(),
     name: z.string(),
+    /** What it looks like standing there; `parcel` when nobody said. */
+    form: z.enum(["parcel", "jar", "drawing", "plush", "box"]),
     /** When she took it. */
     at: z.string(),
     /** Who gave it, by the public gift list's rule; `null`: they are not to be named. */

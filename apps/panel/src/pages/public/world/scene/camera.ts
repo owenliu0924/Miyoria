@@ -9,7 +9,7 @@ import { clamp, lerp, path, smooth, TAU } from "./math";
 /** From this far out the map takes over. */
 export const MAP_AT = 0.8;
 /** The nearest and the farthest the eye goes, in metres. */
-const CLOSE = 7;
+const CLOSE = 4.5;
 const HIGH = 1500;
 /** Between the trees there is nothing to see from farther up, short of the map. */
 const FOREST_LIMIT = 0.42;
@@ -28,6 +28,9 @@ export function makeEye(canvas: HTMLElement, air: Air, drifts: Drifts, from: num
   const want = { ...look };
   let beside = start;
   let map = false;
+  /** 0 where one stands, 1 at the window of her house. */
+  let visit = 0;
+  let visiting = 0;
   let width = 1;
   let height = 1;
 
@@ -119,12 +122,29 @@ export function makeEye(canvas: HTMLElement, air: Air, drifts: Drifts, from: num
       const k = 1 - Math.exp(-dt * 5);
       for (const key of ["turn", "tip", "far"] as const) look[key] += (want[key] - look[key]) * k;
       air.u.paper.value = smooth(0.62, 0.92, look.far);
+      visit += clamp(visiting - visit, -dt / 0.8, dt / 0.8);
+    },
+    closer(on: boolean) {
+      visiting = on ? 1 : 0;
+    },
+    /** Turns to her window and looks closer; `big` is how much larger than life the house is drawn. */
+    visit(window: Vector3, big: number) {
+      if (visit === 0) return;
+      const k = visit * visit * (3 - 2 * visit);
+      const from = camera.quaternion.clone();
+      camera.lookAt(window);
+      camera.quaternion.copy(from.slerp(camera.quaternion.clone(), smooth(0, 0.7, k)));
+      const near = MathUtils.radToDeg(2 * Math.atan((0.75 * big) / camera.position.distanceTo(window)));
+      camera.fov = Math.exp(lerp(Math.log(camera.fov), Math.log(Math.min(near, camera.fov)), k));
+      const view = camera.view;
+      camera.setViewOffset(width, height, (view?.offsetX ?? 0) * (1 - k), (view?.offsetY ?? 0) * (1 - k), width, height);
+      camera.updateMatrixWorld();
     },
     stand({ at, m, home }: Subject) {
       const hi = smooth(0.45, 1, look.far);
       const tall = width < height;
       const wood = air.u.wood.value;
-      const d = Math.exp(lerp(Math.log(CLOSE), Math.log(HIGH), look.far)) * (1 - 0.52 * wood) * (home && tall ? 1.55 : 1);
+      const d = Math.max(tall ? CLOSE * 1.35 : CLOSE, Math.exp(lerp(Math.log(CLOSE), Math.log(HIGH), look.far)) * (1 - 0.52 * wood)) * (home && tall ? 1.55 : 1);
       const tip = clamp(lerp(home ? 0.075 : 0.055, 0.74, hi) + look.tip * (1 - hi * 0.6), 0.012, 1.45);
       const leave = home ? 0 : smooth(3300, 4000, m);
       // at home from the side of the door, with its lantern and the second window
@@ -149,8 +169,10 @@ export function makeEye(canvas: HTMLElement, air: Air, drifts: Drifts, from: num
       camera.position.set(x, y + clamp(over, 0, 8), z);
       camera.lookAt(p);
       camera.fov = lerp(34, 38, wood);
-      const aside = (home ? (tall ? 0 : 0.04) : tall ? 0.1 : 0.14) * width * (1 - hi) * (1 - wood * 0.4);
-      const above = lerp(lerp(home ? -0.13 : -0.2, -0.02, hi), -0.13, wood) * height;
+      // right beside her she is in the middle, all of her
+      const by = home ? 1 : smooth(0, 0.22, look.far);
+      const aside = by * (home ? (tall ? 0 : 0.04) : tall ? 0.1 : 0.14) * width * (1 - hi) * (1 - wood * 0.4);
+      const above = lerp(0.3, 1, by) * lerp(lerp(home ? -0.13 : -0.2, -0.02, hi), -0.13, wood) * height;
       camera.setViewOffset(width, height, aside, above, width, height);
       camera.updateMatrixWorld();
       air.u.eye.value.copy(camera.position);

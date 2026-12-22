@@ -25,6 +25,13 @@ export const GIFT_REASON = "gift";
 export const GIFT_KINDS = ["food", "drink", "small_object", "big_object", "experience"] as const;
 export type GiftKind = (typeof GIFT_KINDS)[number];
 
+/** What a gift looks like standing in her house (`/world`): one of a few plain forms. */
+export const GIFT_FORMS = ["parcel", "jar", "drawing", "plush", "box"] as const;
+export type GiftForm = (typeof GIFT_FORMS)[number];
+
+/** A form as it was told or kept; whatever is none of them is a wrapped parcel. */
+export const giftForm = (told: unknown): GiftForm => GIFT_FORMS.find((f) => f === told) ?? "parcel";
+
 /** Why a named gift cannot be given; nothing is charged for any of them. */
 export const GIFT_REFUSALS = [
   "not_a_thing",
@@ -114,8 +121,10 @@ export function isEdible(kind: GiftKind | null): boolean {
   return kind === "food" || kind === "drink";
 }
 
-/** An estimate in NT$ with the kind, or a refusal. */
-export type GiftVerdict = { kind: GiftKind; twd: number } | { refuse: GiftRefusal };
+/** An estimate in NT$ with the kind and what it looks like, or a refusal. */
+export type GiftVerdict =
+  | { kind: GiftKind; twd: number; form?: GiftForm }
+  | { refuse: GiftRefusal };
 
 /**
  * Estimates a named gift with one small model call (provided by the api): what a plain, ordinary

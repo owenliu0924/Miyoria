@@ -83,11 +83,21 @@ SET \`coins\` = CASE \`tier\` WHEN 1 THEN 5 WHEN 2 THEN 20 WHEN 3 THEN 50 WHEN 4
 WHERE \`tier\` IN (1, 2, 3, 4) AND \`refuse\` IS NULL;
 `;
 
+/**
+ * Version 3: what a gift looks like in her house, told by the model with the price. Additive: the
+ * old rows have none and stand there as parcels.
+ */
+const FORMS = `ALTER TABLE \`gifts_prices\` ADD \`form\` text;
+
+ALTER TABLE \`gifts_requests\` ADD \`form\` text;
+`;
+
 /** The gift requests and the price cache with the owner's pins and blocks. */
 export const giftSchema: PluginSchema = {
   plugin: "gifts",
   migrations: [
     { version: 1, name: "init", sql: INIT },
     { version: 2, name: "estimates", sql: ESTIMATES },
+    { version: 3, name: "forms", sql: FORMS },
   ],
 };

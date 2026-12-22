@@ -17,6 +17,8 @@
 }
 .world-view,
 .world-view canvas,
+.world-inside,
+.world-out,
 .world-marks,
 .world-map {
   position: absolute;
@@ -54,6 +56,51 @@
   from {
     opacity: 0;
   }
+}
+
+/* Inside her house: the room over the snowfield, with the same two lines and two quiet buttons. */
+.world-out {
+  pointer-events: none;
+  transition: opacity 250ms;
+}
+.world[data-inside] .world-out {
+  opacity: 0;
+}
+.world-inside {
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease-in-out;
+}
+.world-inside[data-ready] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.world-inside .world-view canvas {
+  opacity: 1;
+  transition: opacity 240ms;
+}
+.world-inside > .world-say,
+.world-inside > .world-do {
+  transition: color 250ms;
+}
+/* near by, the words lie on wood and not on snow */
+.world-inside[data-near] {
+  --ink: #fff6ea;
+  color: var(--ink);
+}
+.world-inside[data-near] :is(.world-say, .world-do) {
+  text-shadow:
+    0 0 3px rgb(20 14 22 / 0.9),
+    0 1px 10px rgb(20 14 22 / 0.85);
+}
+.world-inside[data-near] .world-do svg {
+  filter: drop-shadow(0 0 3px rgb(20 14 22 / 0.9));
+}
+.world-say .world-place {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 32px;
 }
 
 /* A thing to press: a dot over it, its name when asked. */
@@ -186,20 +233,33 @@
 .world-say p {
   font-size: 14px;
 }
-.world-more {
+.world-more,
+.world-do {
   position: absolute;
   z-index: 2;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(22px, env(safe-area-inset-bottom));
   color: var(--ink);
 }
-.world-more:hover {
+.world-more {
+  pointer-events: auto;
+}
+.world-do {
+  display: flex;
+  gap: 4px;
+}
+.world-do button {
+  color: var(--ink);
+}
+.world-more:hover,
+.world-do button:hover {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
   color: var(--ink);
 }
 @media (pointer: coarse) {
   .world-say button,
-  .world-more {
+  .world-more,
+  .world-do button {
     min-height: 44px;
   }
 }
@@ -209,8 +269,15 @@
     bottom: max(16px, env(safe-area-inset-bottom));
     max-width: calc(100% - 9.5rem);
   }
-  .world-more {
+  .world-more,
+  .world-do {
     right: 8px;
     bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .world-do {
+    gap: 0;
+  }
+  .world-do button {
+    padding-inline: 10px;
   }
 }

@@ -507,10 +507,17 @@ The snowfield she walks in, at `/world` (`pages/public/world/`), open to anyone 
 the look with a mock: plain colours lit by the hour, wide and empty, she is small in it. The picture is the page;
 only the site's header, two lines bottom left and one button bottom right stand on it.
 
-- Loaded on demand twice: the page, then `scene/` with `three`, which no other page may import. `scene/index.ts` is
-  the only door: `mountScene(canvas, journey, options)`. The scene is told where she is and decides nothing.
+- Loaded on demand in steps: the page, then `scene/` with `three`, which no other page may import, and `scene/inside/`
+  only when one goes in. Each has one door: `mountScene` and `mountRoom` `(canvas, journey, options)`. The scene is told where she is and decides nothing.
 - One unit is a metre, north is −z, and the scene starts where she is. Her position runs on between two answers of
   the Core at her own pace (`metresAt`), never past what the answer covers. The sky is Taipei's by the real clock.
+- Her figure (`scene/miyo.glb`, the owner's approved model; `scene/miyo.ts`) is one and the same out here and in her
+  house: coat, scarf and suitcase on the snow, the maid dress inside. It moves by its own clips, each running into the
+  next, and has six faces. Two steps of light with a soft border and a dark line round her, in the colours she is
+  painted in: of the light of the hour she takes how bright it is and only a trace of its colour, so her white stays
+  white and her skin skin, at night and by the fire too. Her steps fall into the prints the snow shows.
+- The picture stays the plain colour of the hour until she stands in it, six seconds at most. Does she not come at
+  all, the snow and the room are there without her and nothing is said of what she does.
 - Only what she has found is shown, drawn or named; the rest is a number (「還有 8 樣沒碰到」).
 - The words are in one ink, dark navy or near white, whichever reads better on the snow at this hour (`inkFor`):
   this page's exception to the tokens. Where she is: 18 px, weight 600; the state under it: 14 px.
@@ -518,19 +525,42 @@ only the site's header, two lines bottom left and one button bottom right stand 
   snow from above as paper: her dashed line, a dot and a name for each find, the house, her in pink, the trees'
   edge without a name. Its scale is not even: the field takes most of it.
 - A find and the house carry a small dot, 44 px to press; the thing itself can be pressed too. A popover shows the
-  title, the day, her words and her drawing if there is one; at the house, what friends gave her.
+  title, the day, her words and her drawing if there is one. The house, also on the map, is the way in.
 - 日記和行李 opens the sheet: her diary, what she carries, 送她一樣東西 (the gift form of the member page, `GiveHer` of
   `Gifts.tsx`, under one line on where a gift goes; a visitor gets 登入後可以送 there), 她家裡的東西 with who gave it
   and the day, the reader's own marked 你送的.
 - The house shows that it fills up by count, never one model per thing (`SIGNS`): crates by the wall from 1, a
-  lantern by the door from 3, the second window lit from 6, a higher stack from 10. The inside is not drawn.
-- Asleep outside she is a snow hole with a small light; at home a shape in the lit window.
+  lantern by the door from 3, the second window lit from 6, a higher stack from 10.- Asleep outside she is a snow hole with a small light; at home a shape in the lit window.
 - No WebGL, a lost context or `prefers-reduced-motion`: the same facts as a still page in two columns.
 - A hidden tab draws nothing. Phones get fewer trees, smaller shadows and at most 1.5 pixels a point; any machine
-  that falls behind loses pixels a step at a time.
+  that falls behind loses pixels a step at a time, then her outline, then the cast shadows.
 - The ways in, 她在哪裡 in 現在 and the 雪原 button in her room's header (how far she is while she is out), are away
   when the Core has no journey.
-- Dev server only: `/world?member-demo&journey=<walking|resting|far|home|asleep|forest|start>` (`world/demo.ts`).
+- Dev server only: `/world?member-demo&journey=<walking|resting|far|home|nap|asleep|forest|start>` (`world/demo.ts`);
+  a number after it puts so many things in her house (`home-60`), and `/world?in&…` is the inside.
+
+### Inside her house
+
+`/world?in` (`Inside.tsx`, `scene/inside/`). One room with two walls lifted off, as high as the house outside
+(`HOUSE`). The owner approved the room with a mock; she is the figure of the snowfield in her maid dress.
+
+- In: a short look closer at her window (0.7 s), then the room fades in and the snowfield stops drawing. 出去, or
+  the browser's back, is the same way back; out of an opened link the address is replaced, so back never leads in again.
+- She lives there by herself: by the stove, at the window, on the floor, at the shelf, by the door; the line under
+  她家 says which. Pressed she hops, or bobs where she sits, and is glad; a thing that is
+  pressed makes her look, surprised and then glad. Asleep she is in bed, her tail out of the quilt and the lamp low.
+  Out, the room is empty: her coat, boots and suitcase gone, a low fire, the lantern left on, 她出門了. She walks to
+  the bed or the door first, then the canvas dips for a moment while the room changes; nothing needs a reload.
+- The things are the ones friends gave her. The Core tells each one's form with its price (`parcel`, `jar`,
+  `drawing`, `plush`, `box`); colour, size and kind of box follow from its name, so a thing always looks the same. A
+  few names have a model and a place of their own (`MODELS` in `things.ts`). A rule places the rest, newest first
+  (`arrange`): at most 56 stand about, every friend keeps one in sight, older ones go into the chest under the window.
+- Pressing a thing shows its name, 你送的 or who gave it, and the day; pressing the chest, what is in it.
+  家裡的東西 is the same as a list, which is the way for the keyboard; a name there leads to the thing.
+- The whole room is in the picture however it is turned; it turns only as far as the standing walls allow. A wheel or
+  two fingers go nearer, to her. Near by the words are light with a shadow: they lie on wood then.
+- One mesh and one material for the room, with its soft light worked out once on the graphics card when it is built.
+- No WebGL, a lost context or `prefers-reduced-motion`: the line and the list as a still page.
 
 ## Charts
 

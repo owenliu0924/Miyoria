@@ -1,9 +1,10 @@
-// A made-up journey for the dev-only demo (`/world?member-demo`, `&journey=<scene>`) and the page's tests. The
-// things are the ones the world has, as they look; every line and name is invented.
+// A made-up journey for the dev-only demo (`/world?member-demo`, `&journey=<scene>`, a number after it for so many
+// things in her house: `home-60`, `nap-4`, `walking-15`) and the page's tests. The finds are the ones the world has,
+// as they look; every line and name is invented.
 
 import type { Journey } from "@miyoria/contracts/api";
 
-export const JOURNEY_SCENES = ["walking", "resting", "far", "home", "asleep", "forest", "start"] as const;
+export const JOURNEY_SCENES = ["walking", "resting", "far", "home", "nap", "asleep", "forest", "start"] as const;
 export type JourneyScene = (typeof JOURNEY_SCENES)[number];
 
 const HOUR = 3_600_000;
@@ -28,15 +29,22 @@ const FINDS: Journey["finds"] = [
   { id: "loud-snow", km: 61, title: "會掉的雪", at: ago(3 * HOUR), said: "我只是喊了一聲,整團雪就掉在我頭上。", picture: null },
 ];
 
-const HOME: Journey["home"] = [
-  { id: "plunger", name: "馬桶吸盤", at: ago(5 * 24 * HOUR), by: "阿貓", yours: false },
-  { id: "rubber-duck", name: "橡皮鴨", at: ago(5 * 24 * HOUR), by: "小鯨", yours: true },
-  { id: "fan", name: "小電風扇", at: ago(9 * 24 * HOUR), by: null, yours: false },
-  { id: "spoon", name: "湯匙", at: ago(9 * 24 * HOUR), by: "豆子", yours: false },
-  { id: "alarm-clock", name: "鬧鐘", at: ago(16 * 24 * HOUR), by: "阿貓", yours: false },
-  { id: "swim-ring", name: "游泳圈", at: ago(16 * 24 * HOUR), by: "小鯨", yours: true },
-  { id: "calculator", name: "計算機", at: ago(23 * 24 * HOUR), by: null, yours: false },
+type Thing = Journey["home"][number];
+/** Name, form, and who gave it: `me` is the reader, `-` somebody not to be named. The first four have their own models. */
+const THINGS: readonly (readonly [string, Thing["form"], string])[] = [
+  ["馬桶吸盤", "parcel", "阿貓"], ["橡皮鴨", "plush", "me"], ["小電風扇", "box", "-"], ["湯匙", "parcel", "豆子"], ["鬧鐘", "box", "阿貓"], ["游泳圈", "parcel", "me"], ["計算機", "box", "-"],
+  ["一罐星星糖", "jar", "小雨"], ["一張海的照片", "drawing", "阿哲"], ["小熊布偶", "plush", "米果"], ["梅子醬", "jar", "阿貓"], ["神祕包裹", "parcel", "-"], ["家裡的貓", "drawing", "豆子"], ["企鵝娃娃", "plush", "小雨"], ["拼圖(少一片)", "box", "阿哲"],
+  ["兔子布偶", "plush", "米果"], ["玻璃彈珠", "jar", "豆子"], ["月亮的畫", "drawing", "me"], ["收音機", "box", "阿貓"], ["鯊魚抱枕", "plush", "阿哲"], ["一碗熱湯麵的畫", "drawing", "小雨"], ["鈕扣收藏", "jar", "-"], ["防曬乳", "parcel", "米果"], ["舊相機", "box", "豆子"], ["南部的空氣", "jar", "阿哲"],
+  ["貓咪布偶", "plush", "阿貓"], ["夏天", "drawing", "小雨"], ["延長線", "box", "me"], ["蜂蜜", "jar", "米果"], ["集點卡", "drawing", "-"], ["雨鞋", "parcel", "豆子"], ["青蛙布偶", "plush", "阿哲"], ["骰子", "box", "小雨"], ["貝殼", "jar", "阿貓"], ["雪山", "drawing", "米果"],
+  ["暖暖包", "parcel", "me"], ["耳機", "box", "豆子"], ["襪子一隻", "parcel", "-"], ["草莓果醬", "jar", "阿哲"], ["一朵花", "drawing", "阿貓"], ["氣泡紙", "parcel", "小雨"], ["恐龍布偶", "plush", "米果"], ["遙控器", "box", "豆子"], ["會動的畫", "drawing", "-"], ["海苔醬", "jar", "me"],
+  ["沒中的樂透", "parcel", "阿哲"], ["積木", "box", "阿貓"], ["松果", "jar", "小雨"], ["折疊傘", "parcel", "米果"], ["小章魚", "plush", "豆子"], ["星期五", "drawing", "阿哲"], ["茶葉", "jar", "-"], ["螺絲起子", "box", "阿貓"], ["一袋葉子", "parcel", "小雨"], ["石頭收藏", "box", "me"], ["餅乾屑", "jar", "米果"], ["晚安", "drawing", "豆子"], ["空盒子", "box", "阿哲"], ["小雞", "plush", "阿貓"], ["毛線", "parcel", "小雨"],
 ];
+const MODELLED: readonly (readonly [string, Thing["form"], string])[] = [["用10塊白飯做成的寵物項圈", "box", "阿貓"], ["時髦家豪口罩", "parcel", "me"], ["AK47", "box", "豆子"], ["親手作的白飯戒指", "parcel", "-"]];
+const homeOf = (list: typeof THINGS): Thing[] =>
+  list.map(([name, form, who], i) => ({ id: `t${i}`, name, form, at: ago((3 + i * 1.6) * 24 * HOUR), by: who === "me" ? "小鯨" : who === "-" ? null : who, yours: who === "me" }));
+/** `many` things, the ones with a model of their own first. */
+const homeWith = (many: number) => homeOf([...MODELLED, ...THINGS].slice(0, many));
+const HOME = homeOf(THINGS.slice(0, 7));
 
 export function journeyDemo(scene: JourneyScene = "walking"): Journey {
   const at = (km: number, more: Partial<Journey>): Journey => {
@@ -77,6 +85,8 @@ export function journeyDemo(scene: JourneyScene = "walking"): Journey {
       return at(35.6, { walking: true, next_km: 35.9 });
     case "home":
       return { ...at(0, { today_km: 3.2, carrying: [] }), finds: FINDS.slice(0, 2), unknown: 10 };
+    case "nap":
+      return { ...journeyDemo("home"), sleeping: true, pause: "night" };
     case "asleep":
       return at(18, { sleeping: true, pause: "night" });
     case "forest":
@@ -88,7 +98,9 @@ export function journeyDemo(scene: JourneyScene = "walking"): Journey {
 
 /** The two routes over one journey. */
 export function journeyAnswers(scene?: string | null) {
-  const journey = journeyDemo(JOURNEY_SCENES.find((s) => s === scene));
+  const [name, many] = scene?.split("-") ?? [];
+  const at = journeyDemo(JOURNEY_SCENES.find((s) => s === name));
+  const journey = many === undefined ? at : { ...at, home: homeWith(Number(many) || 0) };
   return (path: string): { body: Journey } | undefined =>
     path === "/api/public/journey" || path === "/api/member/journey" ? { body: journey } : undefined;
 }

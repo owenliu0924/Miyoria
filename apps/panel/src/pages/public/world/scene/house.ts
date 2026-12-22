@@ -5,13 +5,10 @@ import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, P
 import { AIR_GLSL, type Air } from "./air";
 import type { Drifts } from "./drifts";
 import type { Ground } from "./ground";
-import { hash, lerp, path, smooth } from "./math";
+import { HOUSE, hash, lerp, path, smooth } from "./math";
 import { ball, box, cyl, paint, Shapes, tube, WHITE } from "./shapes";
 
-const LONG = 7.2;
-const BROAD = 4.8;
-const WALL = 2.35;
-const RIDGE = 4.5;
+const { long: LONG, broad: BROAD, wall: WALL, ridge: RIDGE } = HOUSE;
 const POST = "#443d49";
 const TONES = ["#74676a", "#7f7173", "#6b6067", "#887a79", "#796c70"];
 const tone = (i: number) => TONES[Math.floor(hash(i, 4) * 5)] ?? POST;

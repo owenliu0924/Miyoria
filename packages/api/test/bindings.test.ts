@@ -151,6 +151,7 @@ describe("static files", () => {
     expect(staticAccess("/card/MYR-0001")).toBe("public");
     expect(staticAccess("/assets/app-1a2b.js")).toBe("public");
     expect(staticAccess("/assets/geist-latin.woff2")).toBe("public");
+    expect(staticAccess("/assets/miyo-1a2b.glb")).toBe("public");
     expect(staticAccess("/favicon.svg")).toBe("public");
     expect(staticAccess("/background.local.jpg")).toBe("public");
     expect(staticAccess("/card-sit.local.webp")).toBe("public");

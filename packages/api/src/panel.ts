@@ -48,6 +48,7 @@ const MIME: Readonly<Record<string, string>> = {
   ".ogg": "audio/ogg",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
+  ".glb": "model/gltf-binary",
 };
 
 /** Text files worth compressing; pictures, video, audio and fonts are compressed already. */
@@ -294,6 +295,7 @@ const ASSET_EXTS = new Set([
   ".wav",
   ".json",
   ".wasm",
+  ".glb",
 ]);
 const LOCAL_ART = /^[a-z0-9][a-z0-9-]*\.local\.(?:jpe?g|png|webp|avif)$/i;
 

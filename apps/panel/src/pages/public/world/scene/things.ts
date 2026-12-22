@@ -6,7 +6,7 @@ import { AIR_GLSL, type Air } from "./air";
 import type { Drifts } from "./drifts";
 import type { Gap, Saplings } from "./forest";
 import type { Ground } from "./ground";
-import { fluke, suitcase } from "./her";
+import { fluke, suitcase } from "./bag";
 import { path } from "./math";
 import { ball, box, cyl, paint, Shapes, tube, WHITE } from "./shapes";
 

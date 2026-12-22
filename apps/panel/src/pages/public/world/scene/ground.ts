@@ -83,8 +83,9 @@ void main(){
 varying vec3 w;uniform sampler2D fine,grains;uniform vec3 her,glow,porch,strange;uniform vec2 home,windows;uniform float north,crackZ,edgeZ;
 ${AIR_GLSL}${WAY_GLSL}${LAND_GLSL}${TILT_GLSL}
 // One foot after the other: q.x across the line, q.y along it in steps.
-float tread(vec2 q,vec2 rough){
-  float i=floor(q.y+.5),side=mod(i,2.)*2.-1.;vec2 f=vec2((q.x-side*.095)/(.078+.012*step(0.,q.y-i)),(q.y-i)*${STEP}/.15);
+// foot: how far beside the line, half as broad, half as long, and the length of a step.
+float tread(vec2 q,vec2 rough,vec4 foot){
+  float i=floor(q.y+.5),side=mod(i,2.)*2.-1.;vec2 f=vec2((q.x-side*foot.x)/(foot.y*(1.+.15*step(0.,q.y-i))),(q.y-i)*foot.w/foot.z);
   float r=length(f)+(texture2D(fine,rough*.9).b-.5)*.35;
   return -(1.-smoothstep(.45,1.05,r))*.062+.014*smoothstep(.95,1.2,r)*(1.-smoothstep(1.2,1.75,r));
 }
@@ -93,12 +94,12 @@ float press(vec2 p){
   float s=-p.y,x=p.x-way(p.y);
   float drag=(1.-smoothstep(.0,.05,abs(x-.03*sin(p.y*2.1))))*smoothstep(.45,.6,texture2D(fine,vec2(.3,p.y*.021)).b)*step(s,-north-.45)*.014;
   if(floor(s/${STEP}+.5)*${STEP}>-north+${STEP}*.5)return -drag;
-  return tread(vec2(x,s/${STEP}),p)-drag;
+  return tread(vec2(x,s/${STEP}),p,vec4(.074,.062,.112,${STEP}))-drag;
 }
 float foreign(vec2 p){
   vec2 q=vec2(p.y-strange.y,(p.x-strange.x)/.62);
   if(q.y<.5||q.y*.62>strange.z)return 0.;
-  return tread(q,p);
+  return tread(q,p,vec4(.095,.078,.15,.44));
 }
 void main(){
   vec3 v=w-eye;float d=length(v);vec2 px=fwidth(w.xz);float size=max(px.x,px.y);

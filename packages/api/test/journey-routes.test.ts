@@ -58,6 +58,7 @@ const present = (id: string, item: string, person: string | null, from: string |
   id,
   item,
   kind: "small_object",
+  form: id === "g4" ? "drawing" : "parcel",
   kind_word: "",
   line: null,
   favourite: false,
@@ -177,6 +178,7 @@ describe("her world's routes", () => {
 
   it("have each thing where it is, its giver as the public list names them, and whose is whose", async () => {
     const list = (v: Journey) => v.home.map((h) => [h.name, h.by, h.yours]);
+    expect((await see()).home.map((h) => h.form)).toEqual(["parcel", "drawing", "parcel"]);
     expect(list(await see())).toEqual([
       ["桌燈", "小美", false],
       ["一本書", null, false],

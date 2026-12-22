@@ -7044,6 +7044,16 @@
         "name": {
           "type": "string"
         },
+        "form": {
+          "type": "string",
+          "enum": [
+            "parcel",
+            "jar",
+            "drawing",
+            "plush",
+            "box"
+          ]
+        },
         "at": {
           "type": "string"
         },
@@ -7060,6 +7070,7 @@
       "required": [
         "id",
         "name",
+        "form",
         "at",
         "by",
         "yours"

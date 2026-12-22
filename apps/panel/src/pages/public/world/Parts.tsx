@@ -84,7 +84,10 @@ function Carrying({ things }: { things: Journey["carrying"] }) {
 }
 
 /** Who gave it is as the Core tells it; someone not to be named is just a friend. */
-export function HomeThings({ things, titled = true }: { things: readonly JourneyHomeThing[]; titled?: boolean }) {
+export const giverOf = (t: JourneyHomeThing) => t.by ?? "一位朋友";
+
+/** What is in her house, one a line. `onPick`: inside, a name leads to where the thing stands. */
+export function HomeThings({ things, titled = true, onPick }: { things: readonly JourneyHomeThing[]; titled?: boolean; onPick?: (id: string) => void }) {
   const list =
     things.length === 0 ? (
       <EmptyLine>還沒有朋友送的東西</EmptyLine>
@@ -92,8 +95,18 @@ export function HomeThings({ things, titled = true }: { things: readonly Journey
       <ul className="divide-y divide-line-soft">
         {things.map((t, i) => (
           <li key={`${t.id}-${t.at}-${i}`} className="flex items-baseline gap-3 py-(--row-y)">
-            <span className="min-w-0 flex-1 text-[13px]">{t.name}</span>
-            {t.yours ? <Yours /> : <span className="truncate text-xs text-muted-foreground">{t.by ?? "一位朋友"}</span>}
+            {onPick ? (
+              <button
+                type="button"
+                onClick={() => onPick(t.id)}
+                className="min-w-0 flex-1 rounded-sm text-left text-[13px] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+              >
+                {t.name}
+              </button>
+            ) : (
+              <span className="min-w-0 flex-1 text-[13px]">{t.name}</span>
+            )}
+            {t.yours ? <Yours /> : <span className="truncate text-xs text-muted-foreground">{giverOf(t)}</span>}
             <span className="shrink-0 text-xs text-muted-foreground">{dayLabel(t.at)}</span>
           </li>
         ))}
