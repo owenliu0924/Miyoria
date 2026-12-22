@@ -8,7 +8,7 @@
 
 ## 現在的狀態
 
-整套服務 2026-12-22 重新開起來了(語音辨識和語音合成還沒開)。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、拍賣和下注、舊的電子遊戲、派對遊戲、每個成員自己的資料夾;加上直播畫面的聊天室;還有餵食卡片的修正)大多還沒有在線上試過,要試的在 [BACKLOG.md](BACKLOG.md) 的「要在線上試的」。
+整套服務 2026-12-22 重新開起來了(語音辨識和語音合成沒有一直開著)。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、拍賣和下注、舊的電子遊戲、派對遊戲、每個成員自己的資料夾;加上直播畫面的聊天室;還有餵食卡片的修正)大多還沒有在線上試過,要試的在 [BACKLOG.md](BACKLOG.md) 的「要在線上試的」。
 
 ## 她有哪些部分
 
@@ -21,11 +21,12 @@
 | 語音 | 聽、講、被打斷 | 上線用過;太慢(11 月量到從對方講完到她出聲,中位數 6 秒) | `packages/voice`、`apps/voice-node`、`workers/asr`、`workers/tts` |
 | 唱歌 | 點歌、用她的聲音翻唱 | 上線用過;要有顯卡的電腦 | `packages/sing`、`workers/sing` |
 | 開台 | Live2D、OBS、字幕、Discord Go Live | 上線用過 | `packages/stage`、`apps/overlay`、`packages/live` |
-| osu! | 自己挑圖、接受點圖,邊打邊講;直播有遊戲版面 | 程式寫好了,真的打過圖;還沒跟她的聲音一起試過 | `packages/play/osu`、`services/osu` |
+| osu! | 自己挑圖、接受點圖,邊打邊講;直播有遊戲版面 | 上線用過(直播看得到她打);還沒跟她的聲音一起試過 | `packages/play/osu`、`services/osu` |
 | 記憶 | 記得人、記得發生過的事、每晚反思 | 上線用過 | `packages/memory` |
 | 心 | 心情、和每個人的羈絆 | 上線用過 | `packages/heart` |
 | 做事 | 上網查、寫檔案、跑程式、做網頁(做好的放到一個連結上給人看);誰開口都可以,做不做她自己決定 | 上網和檔案上線過;跑程式要一台有 Docker 的電腦,還沒接上 | `packages/workspace`、`packages/brain/selfhost` |
-| 畫圖 | 用 ComfyUI 畫圖(以後的 CG 用它) | 程式寫好了,沒有在線上用過;還沒選模型 | `packages/workspace/imagegen` |
+| 圖片卡和 CG | 用魚幣抽她的圖:三星是她的日常,四星是群裡發生過的事,五星抽到才畫、只有一張;聊天時她偶爾會想把那一刻畫下來 | 程式寫好了,還沒有在線上用過 | `packages/play/cards`、`packages/play/moments`、`services/draw` |
+| 畫圖工具 | 用 ComfyUI 畫別人要的圖 | 程式寫好了,沒有在線上用過;還沒選模型 | `packages/workspace/imagegen` |
 | 她的房間 | 每個人在網站上單獨跟她聊 | 上線用過 | `apps/panel`、`packages/api/src/room` |
 | 魚幣和餵食 | 賺魚幣、餵白飯、送禮、市集、卡片 | 上線用過;不再加新的 | `packages/economy`、`packages/play` |
 | 管理面板 | 看狀態、改設定 | 上線用過;不再加新的 | `apps/panel`、`packages/api` |
