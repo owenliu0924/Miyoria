@@ -573,7 +573,7 @@ dirs = ["extensions"]
 # pictures_dir = "data/cards/pictures"          # 圖放在哪裡
 # draw_url = "http://127.0.0.1:8786"            # 畫圖的服務;連不上就晚點再試,卡不會不見
 # own_drawings_per_day = 1    # 她自己每天畫幾張放進大家抽的圖裡(有人在等圖時先不畫);0 = 不畫
-# own_drawings_review = true  # 她畫的要先看過才抽得到;false = 畫好就直接抽得到
+# own_drawings_review = false # 畫好就直接抽得到;true = 她畫的要先看過才抽得到
 # moment_price = 60           # 聊天時她說想畫下這一刻,一張多少魚幣(只有她會提,不能叫她畫)
 # moment_minutes = 10         # 幾分鐘內要決定
 # moment_person_days = 7      # 同一個人隔幾天才會再提

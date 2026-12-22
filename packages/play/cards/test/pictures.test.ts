@@ -715,7 +715,7 @@ describe("a picture of her own day", () => {
       ...over,
     }) satisfies Partial<PictureServiceOptions>;
 
-  it("is drawn once a day at its time, to be looked at, after a restart too", async () => {
+  it("is drawn once a day at its time and can be had at once, after a restart too", async () => {
     const think = vi.fn(async () => DAY_IDEA);
     // Before eight none is due.
     now = T0 - 3 * 3_600_000;
@@ -725,14 +725,14 @@ describe("a picture of her own day", () => {
     expect(think).not.toHaveBeenCalled();
     expect(await service(own(think)).drawOwn(signal())).toBe(true);
     expect(store.pictures.pool()).toMatchObject([
-      { stars: 3, title: "午睡", kind: "daily", state: "review", happened_at: null, person: null },
+      { stars: 3, title: "午睡", kind: "daily", state: "approved", happened_at: null, person: null },
     ]);
     expect(await service(own(think)).drawOwn(signal())).toBe(false);
-    // The next day, one that happened in the group; not looked at first, when the owner says so.
+    // The next day, one that happened in the group; looked at first, when the owner wants it.
     now += DAY;
     const moment = own(async () => ({ ...DAY_IDEA, kind: "moment", happened_at: "2026-12-22" }));
-    expect(await service(moment, { own_drawings_review: false }).drawOwn(signal())).toBe(true);
-    expect(store.pictures.pool("approved")).toMatchObject([
+    expect(await service(moment, { own_drawings_review: true }).drawOwn(signal())).toBe(true);
+    expect(store.pictures.pool("review")).toMatchObject([
       { stars: 4, happened_at: "2026-12-22" },
     ]);
   });
@@ -743,7 +743,7 @@ describe("a picture of her own day", () => {
     const pictures = service(trip);
     await pictures.drawOwn(signal());
     expect(pictures.about("journey:")).toMatchObject([
-      { kind: "trip", about: "journey:pole", state: "review" },
+      { kind: "trip", about: "journey:pole", state: "approved" },
     ]);
     expect(pictures.about("journey_")).toEqual([]);
   });

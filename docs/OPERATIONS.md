@@ -501,7 +501,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 - **Discord**:`/card`(只有自己看得到)顯示最新的一張、「抽一張 · 15 魚幣」、「機率」和到會員頁收藏的連結。只有按那顆寫著價格的按鈕才扣錢;同一顆按兩次是同一張,價格在那之後改了就不抽。沒圖、抽完或錢不夠時按鈕是灰的,底下寫原因。五星畫好時在抽的地方說。
 - **放圖**:把 `<名字>.png`(或 jpg、webp)和 `<名字>.json` 放進 `pictures_dir`(預設 `data/cards/pictures`)底下的 `inbox/`,json 是 `{ "stars": 3, "title": "午睡", "kind": "daily", "happened_at": "2026-12-01", "face_x": 0.5, "face_y": 0.35 }`(`kind` 是 `daily`、`trip` 或 `moment`,後三個可以不寫)。模組啟動時或 `POST /api/pictures/import` 會收進來,狀態是 `review`,核准(`PATCH /api/pictures/<id>`)之後才抽得到;四星要有日期才能核准。不合格的留在 `inbox/`,原因在回應和日誌裡,不會刪。
 - **五星**:抽到時還沒有圖,她想好之後由畫圖的服務(`draw_url`,預設 `http://127.0.0.1:8786`)畫,一次一張,先抽到的先畫,圖存在 `pictures_dir/own/`。失敗時五分鐘後再試,每次加倍、最多隔六小時,重啟也不會丟。
-- **她自己畫的**:每天 `own_drawings_per_day`(1)張,在她的一天裡隨機的時間,沒有人在等圖時才畫。畫她自己做的事(三星)或伺服器裡發生的事(四星),和 `inbox/` 收進來的一樣先等核准;`own_drawings_review = false` 就直接放進去。失敗一天最多試三次。
+- **她自己畫的**:每天 `own_drawings_per_day`(1)張,在她的一天裡隨機的時間,沒有人在等圖時才畫。畫她自己做的事(三星)或伺服器裡發生的事(四星),畫好就直接抽得到;`own_drawings_review = true` 就和 `inbox/` 收進來的一樣先等核准。失敗一天最多試三次。
 - **畫下這一刻**:聊天時只有她會提,沒有指令也沒有按鈕可以叫她畫。價格 `moment_price`(60),`moment_minutes`(10)分鐘內要決定,同一個人隔 `moment_person_days`(7)天,所有人加起來一天最多 `moment_per_day`(2)次(0 = 關掉),每人每天擲一次 `moment_chance`(0.3)。付了錢會排在五星前面畫,不算進每天的抽數和保底;試了六次都畫不出來就退錢。
 - **帳本**的原因是 `card_picture`、`card_moment` 和 `card_refund`。同一個 `key` 重送拿到的是同一張,不會再扣錢;Core 剛好停在扣款和寫卡之間時,啟動後會自己退錢。
 
@@ -612,7 +612,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
    ```
 
 3. `miyoria up draw`。位址不是 `http://127.0.0.1:8786` 時改 `[modules.cards] draw_url`。
-4. 自己準備的圖放進 `[modules.cards] pictures_dir`,在面板的「圖片」頁匯入;每張看過、按了可以,才會進卡池。她平常自己畫的也先等你看(`own_drawings_review`)。
+4. 自己準備的圖放進 `[modules.cards] pictures_dir`,在面板的「圖片」頁匯入;每張看過、按了可以,才會進卡池。她平常自己畫的不用看,直接進卡池(要先看就開 `own_drawings_review`)。
 
 價格、機率、保底、每天幾張和聊天時多久出現一次,都在 `[modules.cards]`。
 

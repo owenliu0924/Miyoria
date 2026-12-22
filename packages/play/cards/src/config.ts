@@ -104,12 +104,12 @@ export const CardsConfigSchema = z
     /** Whether the owner looks at those before anyone can draw them. */
     own_drawings_review: z
       .boolean()
-      .default(true)
+      .default(false)
       .meta(
         setting({
           kind: "switch",
           label: "她畫的要先看過",
-          help: "關掉的話,她畫好就直接抽得到",
+          help: "開著的話,她畫的要你放進卡池才抽得到",
           group: "own",
         }),
       ),

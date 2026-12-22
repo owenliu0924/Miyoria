@@ -1,7 +1,7 @@
 // The pictures she draws for the pool herself: `own_drawings_per_day` a day, each at a time of her
 // day that differs from day to day, and only while nobody who paid waits for a picture. She thinks
-// of something from her own days (`PictureArtist.thinkOfDay`), it is drawn, and it waits for the
-// owner's look like one from the inbox. Only the day's count is kept, so a restart draws none twice.
+// of something from her own days (`PictureArtist.thinkOfDay`), it is drawn, and it can be drawn
+// as a card at once (with `own_drawings_review` it waits for the owner's look first). Only the day's count is kept, so a restart draws none twice.
 
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import { type Clock, newId } from "@miyoria/types";
