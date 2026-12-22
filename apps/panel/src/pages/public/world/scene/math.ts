@@ -60,5 +60,5 @@ export const WAY_GLSL =
 /** Her house, in metres: outside and inside are the same one. */
 export const HOUSE = { long: 7.2, broad: 4.8, wall: 2.35, ridge: 4.5 } as const;
 
-/** The length of one of her steps. */
-export const STEP = 0.44;
+/** The length of one of her steps on the snow. */
+export const STEP = 0.31;

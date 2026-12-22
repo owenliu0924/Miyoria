@@ -13,11 +13,10 @@ import { makeDrifts } from "./drifts";
 import { makeFlakes } from "./flakes";
 import { makeForest, makeLumps, makeSaplings, type Saplings } from "./forest";
 import { makeGround } from "./ground";
-import { makeHer } from "./her";
 import { makeHouse } from "./house";
-import { clamp, path, seeded, smooth, STEP } from "./math";
+import { clamp, lerp, path, seeded, smooth, STEP } from "./math";
+import { headTurn, hue, loadMiyo, makeMiyo, type Miyo, stepPhase } from "./miyo";
 import { letGo } from "./release";
-import { paint } from "./shapes";
 import { makeSky } from "./sky";
 import { makeBurrow, makeThings } from "./things";
 
@@ -25,6 +24,10 @@ import { makeBurrow, makeThings } from "./things";
 export const HOUSE_MARK = "house";
 /** Farther off than this, the page has her somewhere else: the scene is built again there. */
 const JUMP = 150;
+/** How tall she is, with the tuft on her head. */
+const TALL = 1.55;
+/** The first picture waits so long for her, no longer. */
+const WAIT = 6000;
 /** A mark is worth pressing within this many metres of the eye. */
 const MARK_REACH = 420;
 /** The house, and the forest, are only built when she may see them. */
@@ -46,6 +49,8 @@ export interface SceneOptions {
 }
 
 export interface WorldScene {
+  /** Settles once she stands in it, cannot be had, or takes too long: then the picture may be shown. */
+  whole: Promise<void>;
   update(journey: Journey): void;
   setMap(on: boolean): void;
   /** A short look closer at her window, or back from there; `false` when there is no house to look at. */
@@ -86,7 +91,11 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
   const drifts = makeDrifts(from);
   const ground = makeGround(scene, air, drifts, from, edge, o.small);
   const sky = makeSky(scene, air, drifts, rnd);
-  const her = makeHer(scene, paint(air, 1));
+  /** Where she is, whether or not her figure is there yet. */
+  const at = new Vector3();
+  let yaw = Math.PI;
+  let her: Miyo | null = null;
+  let gave = false;
   let saplings: Saplings | null = null;
   const trees = () => (saplings ??= makeSaplings(air, drifts, o.small, rnd));
   const house = from < HOUSE_WITHIN ? makeHouse(scene, air, drifts, ground, from) : null;
@@ -134,20 +143,42 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
     const m = from + gone;
     const z = -gone;
     const x = path(m);
-    her.group.position.set(x, drifts.height(x, z) - 0.045, z);
-    her.group.rotation.y = (dir > 0 ? Math.PI : 0) - (path(m + 0.5) - path(m - 0.5)) * dir;
-    const pose = moving && glance === 0 ? "walk" : journey.pause === "resting" ? "sit" : "stand";
-    her.move(gone, dir, pose, Math.sin(Math.PI * glance), clock);
-    ground.own.her.value.copy(her.group.position);
+    at.set(x, drifts.height(x, z) - 0.03, z);
+    yaw = (dir > 0 ? Math.PI : 0) - (path(m + 0.5) - path(m - 0.5)) * dir;
+    if (her?.group.visible) figure(her, moving, dir, dt);
+    ground.own.her.value.copy(at);
     ground.own.north.value = from - farthest(journey, m);
     return m;
   }
 
+  let looked = 0;
+  /** Her figure there: walking, sitting in the snow, or standing and looking round to the eye. */
+  function figure(she: Miyo, moving: boolean, dir: number, dt: number) {
+    const turning = Math.sin(Math.PI * glance);
+    const sits = !moving && journey.pause === "resting";
+    const to = Math.atan2(eye.camera.position.x - at.x, eye.camera.position.z - at.z);
+    looked = lerp(looked, moving || sits ? headTurn(yaw, to) * turning : 0, 1 - Math.exp(-dt * 7));
+    she.group.position.copy(at);
+    // she turns a little herself when what she looks at is behind her
+    she.group.rotation.y = yaw + headTurn(yaw, to, 0.8) * turning * 0.7;
+    const clip = moving && glance === 0 ? "walk" : sits ? "sit_floor" : glance > 0 ? "idle" : clock % 24 < 6 ? "look_around" : clock % 24 > 18 ? "look_up" : "idle";
+    const face = glance > 0.2 ? "happy" : sits || clock % 40 > 26 ? "calm" : "happy";
+    she.live({ clip, face, dt, phase: stepPhase((dir * gone) / STEP, dir > 0), turn: looked });
+    // the light of the hour, with nearly all of its colour taken out: her white is white and her skin is skin
+    const { sunc, amb, sun, wood } = air.u;
+    const l = she.light;
+    const much = lerp(0.88, 1, smooth(0.5, 0.95, sunc.value.y)) * (1 - wood.value * 0.08);
+    hue(sunc.value, 0.22, l.bright.value).multiplyScalar(much);
+    hue(amb.value, 0.45, l.dim.value).multiplyScalar(much * lerp(0.88, 0.8, air.u.night.value));
+    hue(amb.value, 1, l.ink.value).multiplyScalar(0.13);
+    l.key.value.copy(eye.camera.position).sub(at).normalize().multiplyScalar(0.55).add(sun.value).setY(sun.value.y + 0.55).normalize();
+  }
+
   function show() {
     const home = isHome(journey);
-    her.group.visible = !home && !journey.sleeping;
+    if (her) her.group.visible = !home && !journey.sleeping;
     house?.show(journey.home.length, home, journey.sleeping);
-    burrow.show(journey.sleeping && !home, her.group.position.x, her.group.position.z);
+    burrow.show(journey.sleeping && !home, at.x, at.z);
     if (things.sync(journey.finds)) woods?.clear();
   }
 
@@ -214,19 +245,19 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
     air.u.wood.value = smooth(forest - 25, forest + 55, m) * (1 - air.u.paper.value);
     subject.m = m;
     subject.home = home && door !== null;
-    subject.at.copy(subject.home && door ? door : her.group.position);
-    if (!subject.home) subject.at.y += journey.sleeping ? 0.5 : 1;
+    subject.at.copy(subject.home && door ? door : at);
+    if (!subject.home) subject.at.y += journey.sleeping ? 0.5 : TALL * 0.55;
     eye.stand(subject);
     if (house) eye.visit(sill.set(-0.9, 1.3, -3.6).multiplyScalar(house.group.scale.y).add(house.group.position), house.group.scale.y);
 
-    woods?.plant(her.group.position, things.gaps);
-    lumps?.frame(her.group.position, things.placed.has("loud-snow") && Math.abs((things.placed.get("loud-snow")?.at.z ?? 1e9) - her.group.position.z) < 40);
-    house?.frame(home ? 0 : her.group.position.distanceTo(house.group.position));
+    woods?.plant(at, things.gaps);
+    lumps?.frame(at, things.placed.has("loud-snow") && Math.abs((things.placed.get("loud-snow")?.at.z ?? 1e9) - at.z) < 40);
+    house?.frame(home ? 0 : at.distanceTo(house.group.position));
     things.frame();
     sky.frame(eye.camera, m, forest);
     lamp.target.position.copy(subject.at);
     lamp.position.copy(subject.at).addScaledVector(air.u.sun.value, 60);
-    flakes.mid.value.copy(her.group.position).lerp(eye.camera.position, 0.55).setY(her.group.position.y);
+    flakes.mid.value.copy(at).lerp(eye.camera.position, 0.55).setY(at.y);
     flakes.points.visible = eye.look.far < 0.62;
     ground.blow(eye.look.far < 0.7 && air.u.wood.value < 0.95);
     renderer.render(scene, eye.camera);
@@ -234,19 +265,28 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
     for (const t of things.placed.values()) mark(t.id, t.at, MARK_REACH);
     if (house) mark(HOUSE_MARK, roof.copy(house.group.position).setY(house.group.position.y + 5.7 * house.group.scale.y), 4000, 16);
 
-    // A slow machine gets fewer pixels, a step at a time.
+    // A slow machine gets less, a step at a time.
     if (frame > 50 && real < 0.2) {
       slow += real;
       count += 1;
       if (count === 60) {
-        if (slow / 60 > 0.022 && ratio > 1) {
-          ratio = Math.max(1, ratio - 0.25);
-          size();
-        }
+        if (slow / 60 > 0.022) lighter();
         slow = count = 0;
       }
     }
     wake();
+  }
+  /** Fewer pixels, then she without her outline, then no cast shadows. */
+  let spared = 0;
+  function lighter() {
+    if (ratio > 1) {
+      ratio = Math.max(1, ratio - 0.25);
+      size();
+      return;
+    }
+    spared += 1;
+    if (spared === 1) her?.plain(true);
+    if (spared === 2) lamp.castShadow = false;
   }
   const wake = () => {
     if (pending === 0 && !document.hidden && !resting) pending = requestAnimationFrame(draw);
@@ -265,7 +305,23 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
   show();
   wake();
 
+  const whole = Promise.race([
+    loadMiyo().then(
+      (gltf) => {
+        const she = makeMiyo(gltf, air, "coat", TALL, 1);
+        if (gave) return she.dispose();
+        her = she;
+        she.plain(spared > 0);
+        scene.add(she.group);
+        show();
+      },
+      (e: unknown) => console.warn("her figure did not come; the snow is there without her", e),
+    ),
+    new Promise<void>((done) => setTimeout(done, WAIT)),
+  ]);
+
   return {
+    whole,
     update(next) {
       journey = next;
       show();
@@ -288,6 +344,8 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("webglcontextlost", lost);
       eye.dispose();
+      gave = true;
+      her?.dispose();
       letGo(scene);
       renderer.dispose();
       renderer.forceContextLoss();

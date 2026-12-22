@@ -64,8 +64,11 @@ export function Inside({ journey, after, leaving, onShown, onOut, failed }: Insi
             onLost: () => latest.current.failed(),
           });
           if (import.meta.env.DEV) (window as { worldInside?: RoomScene }).worldInside = scene.current;
-          setReady(true);
-          shown = window.setTimeout(() => latest.current.onShown(), 450);
+          scene.current.whole.then(() => {
+            if (gone) return;
+            setReady(true);
+            shown = window.setTimeout(() => latest.current.onShown(), 450);
+          });
         } catch (e) {
           console.warn("her room cannot be drawn here", e);
           latest.current.failed();

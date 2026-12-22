@@ -5,14 +5,14 @@ import { Box3, ColorManagement, LinearSRGBColorSpace, Mesh, Raycaster, Scene, Ve
 import type { Journey } from "@miyoria/contracts/api";
 import { isOut } from "../../journey";
 import { taipeiHour } from "../daylight";
-import { makeHerAtHome, type HomePose } from "../her";
-import { clamp, lerp, TAU } from "../math";
+import { lerp, TAU } from "../math";
+import { type Clip, type Face, headTurn, loadMiyo, makeMiyo, type Miyo, PACE, SEAT, stepPhase } from "../miyo";
 import { letGo } from "../release";
 import { makeDots, makeGlows, makePanes, makeSnow } from "./around";
 import { bake } from "./bake";
 import { Build, detail } from "./build";
 import { makeRoomEye } from "./eye";
-import { herPaint, makeRoomAir, roomPaint } from "./light";
+import { lightHer, makeRoomAir, roomPaint } from "./light";
 import { BED, buildRoom, CHEST, LIGHTS, STOOL } from "./room";
 import { makeSheet } from "./sheet";
 import { arrange, buildThings, type Spot } from "./things";
@@ -32,6 +32,8 @@ export interface RoomOptions {
   onLost: () => void;
 }
 export interface RoomScene {
+  /** Settles once she is in it, cannot be had, or takes too long: then the picture may be shown. */
+  whole: Promise<void>;
   update(journey: Journey): void;
   /** Lifts this present a little and holds it in the light; `null` puts it back. */
   hold(id: string | null): void;
@@ -49,29 +51,39 @@ interface Stand {
   /** The way she faces, and how she turns her head there, one after the other. */
   face: number;
   gaze: readonly number[];
-  pose: HomePose;
+  /** One after the other, a few seconds each, and the face that goes with it. */
+  does: readonly (readonly [Clip, Face])[];
   say: string;
   /** For how many seconds. */
   stay: number;
   /** On the way there from the middle of the room. */
   via?: readonly (readonly [number, number])[];
 }
+/** How tall she is, with the tuft on her head. */
+const TALL = 1.35;
+/** Where she lies: her head on the pillow, her face to the room. */
+const PILLOW = [BED.x, BED.y, BED.z0 + 0.95] as const;
 const HUB = [-0.3, -0.75] as const;
 const STANDS = {
-  stove: { p: [STOOL.x, STOOL.z + 0.02], y: 0, face: -1.28, pose: "stool", say: "在爐子旁邊取暖", gaze: [-0.25, 0.75, 0.2], stay: 18, via: [[-0.42, -1.25]] },
-  window: { p: [-0.2, -2.4], y: 0, face: 2.72, pose: "window", say: "在看窗外", gaze: [0.1, -0.75, -0.2], stay: 16, via: [[0.12, -1.6]] },
-  floor: { p: [0.02, 0.74], y: 0.092, face: 0.72, pose: "floor", say: "坐在地上", gaze: [0.05, 0.45, -0.35], stay: 16 },
-  shelf: { p: [-1.52, -0.75], y: 0, face: -1.3, pose: "stand", say: "在看朋友送的東西", gaze: [0.5, -0.2, 0.9], stay: 10 },
-  door: { p: [-1.6, 1.7], y: 0.024, face: -0.9, pose: "stand", say: "在想要不要出門", gaze: [0.7, 0.2], stay: 8, via: [[-1.2, 0.35], [-1.35, 1.1]] },
-  bed: { p: [0.86, -1.75], y: 0, face: 1.57, pose: "stand", say: "要睡了", gaze: [0], stay: 0.4, via: [[0.5, -1.2]] },
+  stove: { p: [STOOL.x, STOOL.z + 0.02], y: STOOL.y - SEAT * TALL, face: -0.3, does: [["sit_stool", "calm"], ["sit_stool", "happy"]], say: "在爐子旁邊取暖", gaze: [-0.75, 0.3, -0.4], stay: 18, via: [[-0.42, -1.25]] },
+  window: { p: [0.05, -2.34], y: 0, face: 2.45, does: [["look_up", "calm"], ["look_up", "happy"], ["idle", "calm"]], say: "在看窗外", gaze: [0.45, 0.3, -0.85], stay: 16, via: [[0.12, -1.6]] },
+  floor: { p: [0.02, 0.74], y: 0.092, face: 0.72, does: [["sit_floor", "calm"], ["sit_floor", "happy"]], say: "坐在地上", gaze: [0.05, 0.45, -0.35], stay: 16 },
+  shelf: { p: [-1.52, -0.75], y: 0, face: -0.45, does: [["look_up", "happy"], ["look_around", "glad"]], say: "在看朋友送的東西", gaze: [-0.85, -0.6, 0.4], stay: 10 },
+  door: { p: [-1.6, 1.7], y: 0.024, face: -0.9, does: [["idle", "calm"], ["look_around", "calm"]], say: "在想要不要出門", gaze: [0.7, 0.2], stay: 8, via: [[-1.2, 0.35], [-1.35, 1.1]] },
+  bed: { p: [0.86, -1.75], y: 0, face: 1.57, does: [["idle", "blink"]], say: "要睡了", gaze: [0], stay: 0.4, via: [[0.5, -1.2]] },
 } satisfies Record<string, Stand>;
 type StandName = keyof typeof STANDS;
 const DAY: readonly StandName[] = ["stove", "window", "floor", "shelf", "door"];
-const PACE = 0.62;
+/** How far she goes in a second. */
+const SPEED = 0.56;
+/** The first picture waits so long for her, no longer. */
+const WAIT = 6000;
 
 /** How the room stands: she is up, in bed, or gone. */
 type Mode = "up" | "asleep" | "out";
 const modeOf = (j: Journey): Mode => (isOut(j) ? "out" : j.sleeping ? "asleep" : "up");
+
+const sits = (c: Clip) => c === "sit_floor" || c === "sit_stool";
 
 const turned = (from: number, to: number) => {
   const d = (to - from) % TAU;
@@ -92,8 +104,8 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
   makePanes(scene, air);
   const dots = makeDots(scene, air, o.small);
   const glows = makeGlows(scene, air);
-  const her = makeHerAtHome(scene, herPaint(air));
-  her.over.position.set(BED.x - 0.03, BED.y + 0.05, BED.z1 - 0.02);
+  let her: Miyo | null = null;
+  let gave = false;
   const eye = makeRoomEye(canvas, air, tap);
 
   // ---- the room, made again whenever something in it changed
@@ -145,11 +157,14 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
   let said = "";
   /** She turns to what was pressed, for a while. */
   let glance = { to: 0, left: 0 };
+  let atOnce = true;
+  /** For how long she has seen what was pressed. */
+  let seen = 9;
   /** Where the page has her by now; the room follows once she has walked there. */
   let going: Mode | null = null;
   const say = (line: string) => {
-    if (line !== said) o.onDoing(line);
     said = line;
+    if (her || mode === "out") o.onDoing(line); // of somebody who is not there nothing is said
   };
   const go = (to: StandName) => {
     const a: Stand = STANDS[at];
@@ -171,10 +186,10 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
   function settle(from: Mode | null) {
     going = null;
     build();
-    her.group.visible = mode !== "out";
-    her.over.visible = mode === "asleep";
+    if (her) her.group.visible = mode !== "out";
+    atOnce = true;
     if (mode === "asleep") {
-      pos.set(BED.x, 0.645, BED.z0 + 1.68);
+      pos.set(...PILLOW);
       way = [];
       say("睡著了");
     } else if (mode === "out") say("她出門了");
@@ -210,24 +225,26 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
   }
 
   const v = new Vector3();
-  function live(dt: number, clock: number) {
+  function live(dt: number) {
     joy = Math.max(0, joy - dt / 1.7);
     if (mode === "out") return;
     const here: Stand = STANDS[at];
-    let pose: HomePose = here.pose;
+    let [clip, face] = here.does[Math.floor(Math.max(0, stayed) / 6) % here.does.length] ?? (["idle", "happy"] as const);
+    seen += dt;
     let turnTo = 0;
     let nodTo = 0;
     const next = way[0];
     if (mode === "asleep") {
-      pose = "sleep";
-      turnTo = 0.66 + (joy > 0 ? Math.sin(joy * Math.PI) * 0.25 : 0);
-      nodTo = 0.42;
+      clip = "sleep";
+      face = "asleep";
+      nodTo = Math.sin(joy * Math.PI) * -0.12; // tapped, she only stirs
     } else if (next && joy === 0) {
-      pose = "walk";
+      clip = "walk";
+      face = "happy";
       const dx = next[0] - pos.x;
       const dz = next[1] - pos.z;
       const d = Math.hypot(dx, dz);
-      const step = Math.min(d, dt * PACE);
+      const step = Math.min(d, dt * SPEED);
       walked += step;
       if (d > 1e-3) {
         pos.x += (dx / d) * step;
@@ -242,17 +259,19 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
           say(here.say);
         }
       }
-    } else if (next) pose = "stand";
+    } else if (next) clip = "idle";
     else {
       stayed += dt;
       pos.x = lerp(pos.x, here.p[0], 1 - Math.exp(-dt * 6));
       pos.z = lerp(pos.z, here.p[1], 1 - Math.exp(-dt * 6));
       pos.y = lerp(pos.y, here.y, 1 - Math.exp(-dt * 12));
-      yaw += turned(yaw, joy > 0 && pose === "stand" ? eye.look.az : here.face) * (1 - Math.exp(-dt * 6));
+      yaw += turned(yaw, joy > 0 && !sits(clip) ? eye.look.az : here.face) * (1 - Math.exp(-dt * 6));
       turnTo = here.gaze[Math.floor(stayed / 5) % here.gaze.length] ?? 0;
       if (glance.left > 0) {
         glance.left -= dt;
-        turnTo = clamp(turned(yaw, glance.to), -1.1, 1.1);
+        turnTo = headTurn(yaw, glance.to);
+        if (!sits(clip)) clip = "idle";
+        face = seen < 0.9 ? "surprised" : "glad";
       }
       if (stayed > (going ? Math.min(1.2, here.stay) : here.stay) && glance.left <= 0) {
         if (going) turnOver(going);
@@ -263,26 +282,31 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
       }
     }
     if (joy > 0 && mode === "up") {
-      turnTo = clamp(turned(yaw, eye.look.az), -1.1, 1.1);
-      nodTo = -0.16;
+      turnTo = headTurn(yaw, eye.look.az);
+      nodTo = -0.1;
+      face = "glad";
+      if (!sits(clip)) clip = "hop";
     }
     const k = 1 - Math.exp(-dt * 6);
     turn = lerp(turn, turnTo, k);
     nod = lerp(nod, nodTo, k);
+    if (!her) return;
     her.group.position.copy(pos);
-    her.group.rotation.set(mode === "asleep" ? -Math.PI / 2 : 0, mode === "asleep" ? 0 : yaw, 0);
-    her.live({ pose, walked, turn, nod, joy, dt, clock });
-    her.group.updateMatrixWorld();
+    // tapped while she sits, she bobs
+    if (joy > 0 && sits(clip)) her.group.position.y += Math.abs(Math.sin(joy * Math.PI * 2)) * 0.05 * joy;
+    her.group.rotation.y = mode === "asleep" ? Math.PI / 2 : yaw;
+    her.live({ clip, face, dt, phase: stepPhase(walked / (PACE * TALL), false), turn, nod, atOnce });
+    atOnce = false;
+    lightHer(air, her.light, her.head(v));
     // where she stands in the light
-    her.head.getWorldPosition(v);
     const [top, low] = air.u.her.value;
     if (mode === "asleep") {
       top.set(0, -9, 0, 0.1);
       low.set(0, -9, 0, 0.1);
       air.u.feet.value.set(0, -9, 0);
     } else {
-      top.set(v.x, v.y + 0.13, v.z, 0.17);
-      low.set((v.x + pos.x) / 2, v.y - 0.42, (v.z + pos.z) / 2, 0.21);
+      top.set(v.x, v.y, v.z, 0.36);
+      low.set((v.x + pos.x) / 2, v.y - 0.5, (v.z + pos.z) / 2, 0.2);
       air.u.feet.value.set(pos.x, Math.max(0.01, pos.y), pos.z);
     }
   }
@@ -292,7 +316,10 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
   let hop = 0;
   function hold(id: string | null) {
     const spot = spots.find((s) => s.thing.id === id);
-    if (id !== held && spot) hop = 1;
+    if (id !== held && spot) {
+      hop = 1;
+      seen = 0;
+    }
     held = id;
     const u = (room?.material as ReturnType<typeof roomPaint> | undefined)?.uniforms;
     if (u?.pick) u.pick.value = spot?.id ?? 0;
@@ -312,14 +339,13 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
     ray.setFromCamera(new Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), eye.camera);
     let best: string | null = null;
     let far = Number.POSITIVE_INFINITY;
-    if (mode !== "out") {
-      her.head.getWorldPosition(v);
-      v.y += mode === "asleep" ? 0 : 0.12;
-      const reach = Math.max(0.2, 14 / (eye.scale(1) / v.distanceTo(eye.camera.position)));
+    if (her && mode !== "out") {
+      her.head(v);
+      const reach = Math.max(0.42, 14 / (eye.scale(1) / v.distanceTo(eye.camera.position)));
       if (ray.ray.distanceToPoint(v) < reach) far = v.distanceTo(eye.camera.position) - 0.2;
       if (mode === "up") {
-        v.y -= 0.5;
-        if (ray.ray.distanceToPoint(v) < 0.26) far = Math.min(far, v.distanceTo(eye.camera.position) - 0.2);
+        v.y -= 0.45;
+        if (ray.ray.distanceToPoint(v) < 0.24) far = Math.min(far, v.distanceTo(eye.camera.position) - 0.2);
       }
       if (far < 1e9) best = "";
     }
@@ -382,11 +408,11 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
     hop = Math.max(0, hop - dt / 0.5);
     const u = (room?.material as ReturnType<typeof roomPaint> | undefined)?.uniforms;
     if (u?.hop) u.hop.value = Math.abs(Math.sin(hop * Math.PI * 1.5)) * hop;
-    live(dt, clock);
-    if (mode === "out") middle.set(0, 0.9, 0);
+    live(dt);
+    if (mode === "out" || !her) middle.set(0, 0.9, 0);
     else {
-      her.head.getWorldPosition(middle);
-      if (mode === "up") middle.y -= 0.22;
+      her.head(middle);
+      if (mode === "up") middle.y -= 0.14;
     }
     eye.see(dt, middle);
     renderer.render(scene, eye.camera);
@@ -394,14 +420,17 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
       near = !near;
       o.onNear(near);
     }
-    // A slow machine gets fewer pixels, a step at a time.
+    // A slow machine gets fewer pixels, a step at a time, and then she goes without her outline.
     if (frame > 50 && real < 0.2) {
       slow += real;
       count += 1;
       if (count === 60) {
-        if (slow / 60 > 0.022 && ratio > 1) {
-          ratio = Math.max(1, ratio - 0.25);
-          size();
+        if (slow / 60 > 0.022) {
+          if (ratio === 1) her?.plain(true);
+          else {
+            ratio = Math.max(1, ratio - 0.25);
+            size();
+          }
         }
         slow = count = 0;
       }
@@ -425,7 +454,24 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
   settle(null);
   wake();
 
+  const whole = Promise.race([
+    loadMiyo().then(
+      (gltf) => {
+        const she = makeMiyo(gltf, air, "dress", TALL, 0);
+        if (gave) return she.dispose();
+        her = she;
+        she.group.visible = mode !== "out";
+        atOnce = true;
+        scene.add(she.group);
+        say(said);
+      },
+      (e: unknown) => console.warn("her figure did not come; the room is there without her", e),
+    ),
+    new Promise<void>((done) => setTimeout(done, WAIT)),
+  ]);
+
   const scenes: RoomScene & { stage?: unknown } = {
+    whole,
     update(next) {
       journey = next;
       build();
@@ -459,13 +505,15 @@ export function mountRoom(canvas: HTMLCanvasElement, first: Journey, o: RoomOpti
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("pointermove", point);
       eye.dispose();
+      gave = true;
+      her?.dispose();
       letGo(scene);
       renderer.dispose();
       renderer.forceContextLoss();
     },
   };
   // for the pictures and the measuring: puts her somewhere, and turns the eye
-  if (import.meta.env.DEV) scenes.stage = { put, go, eye: eye.want, joy: () => tapHer(), her: () => her.head.getWorldPosition(v).project(eye.camera).toArray(), stay: () => (stayed = -1e9) };
+  if (import.meta.env.DEV) scenes.stage = { put, go, eye: eye.want, joy: () => tapHer(), her: () => her?.head(v).project(eye.camera).toArray(), stay: () => (stayed = -1e9), pos, miyo: () => her };
   function tapHer() {
     joy = 1;
   }

@@ -2,7 +2,7 @@
 // walls are lifted off. The walls are as high as the house is outside (`HOUSE`).
 
 import type { BufferGeometry } from "three";
-import { suitcase } from "../her";
+import { suitcase } from "../bag";
 import { clamp, HOUSE, hash, lerp, smooth, TAU } from "../math";
 import { ball, Shapes, WHITE } from "../shapes";
 import { APART, away, band, block, type Build, card, geo, ring, rod, sheet, type Triple, turned } from "./build";
@@ -205,7 +205,7 @@ function bed(b: Build, sheetOf: PictureSheet, asleep: boolean) {
   });
   b.add(pillow, "#f1ede6", { p: [x, 0.465, z0 + 0.33] });
   // the quilt: thrown back when she is up, over her when she sleeps
-  const from = z0 + (asleep ? 0.62 : 0.8);
+  const from = z0 + 0.8;
   const to = z1 - 0.05;
   const half = w / 2 + 0.05;
   const quilt = sheet(34, 34, (u, v) => {
@@ -215,16 +215,15 @@ function bed(b: Build, sheetOf: PictureSheet, asleep: boolean) {
     let y = 0.505 - over * 0.98 + 0.012 * Math.sin(v * 21 + u * 9) * (over > 0 ? 0.3 : 1) + 0.01 * Math.sin(u * 23 - v * 6);
     if (over > 0) y -= 0.03;
     if (asleep) {
-      // shoulders, then legs, and knees a little drawn up
-      y += 0.25 * Math.exp(-((s / lerp(0.27, 0.17, v)) ** 2)) * smooth(0, 0.06, v + 0.05) * lerp(1, 0.6, v);
-      y += 0.09 * Math.exp(-(((s - 0.1) / 0.15) ** 2) - ((v - 0.55) / 0.13) ** 2);
+      // a small hill: she is short, and lies on her side
+      y += lerp(0.45, 0.36, smooth(0, 0.4, v)) * smooth(0.74, 0.3, v) * Math.exp(-(Math.abs((s - 0.01) / 0.36) ** 2.8));
     } else {
       y += 0.09 * Math.exp(-((v - 0.04) ** 2) * 260) * (over > 0 ? 0.3 : 1) + 0.045 * Math.exp(-((v - 0.3 - s * 0.35) ** 2) * 190);
     }
     return [x + side, y, lerp(from, to, v) + (over > 0 ? 0.015 * Math.sin(v * 26) : 0)];
   });
   b.add(away(quilt, [x, 0, (from + to) / 2]), "#ffffff", { rect: sheetOf.quilt });
-  const edge: Triple[] = [[x - half + 0.02, 0.5, from], [x - 0.27, asleep ? 0.64 : 0.555, from + 0.02], [x + 0.02, asleep ? 0.755 : 0.6, from], [x + 0.28, asleep ? 0.63 : 0.56, from + 0.02], [x + half - 0.02, 0.5, from]];
+  const edge: Triple[] = [[x - half + 0.02, 0.5, from], [x - 0.27, asleep ? 0.78 : 0.555, from + 0.02], [x + 0.02, asleep ? 0.965 : 0.6, from], [x + 0.29, asleep ? 0.78 : 0.56, from + 0.02], [x + half - 0.02, 0.5, from]];
   b.add(band(edge, () => [0.075, 0.034], 26, 10), "#dfe6ee");
 }
 

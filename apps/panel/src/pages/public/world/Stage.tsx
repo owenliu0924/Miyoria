@@ -65,7 +65,8 @@ function useScene(on: boolean, journey: Journey, onMap: (on: boolean) => void, f
             onLost: () => latest.current.failed(),
           });
           if (import.meta.env.DEV) (window as { worldScene?: WorldScene }).worldScene = scene.current;
-          setReady(true);
+          // the plain colour of the hour until she stands in the picture
+          scene.current.whole.then(() => !gone && setReady(true));
         } catch (e) {
           console.warn("her world cannot be drawn here", e);
           latest.current.failed();

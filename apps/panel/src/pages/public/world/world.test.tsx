@@ -17,19 +17,19 @@ import type { RoomOptions } from "./scene/inside";
 import { arrange, MOST } from "./scene/inside/things";
 import WorldPage from "./WorldPage";
 
-const mounted = vi.hoisted(() => ({ options: null as unknown, scene: null as unknown, inRoom: null as unknown, room: null as unknown, fail: false }));
+const mounted = vi.hoisted(() => ({ options: null as unknown, scene: null as unknown, inRoom: null as unknown, room: null as unknown, fail: false, whole: Promise.resolve() }));
 vi.mock("./scene", () => ({
   mountScene: (_canvas: unknown, _journey: unknown, options: unknown) => {
     if (mounted.fail) throw new Error("no WebGL");
     mounted.options = options;
-    mounted.scene = { update: vi.fn(), setMap: vi.fn(), visit: vi.fn(() => true), rest: vi.fn(), info: vi.fn(), dispose: vi.fn() };
+    mounted.scene = { whole: mounted.whole, update: vi.fn(), setMap: vi.fn(), visit: vi.fn(() => true), rest: vi.fn(), info: vi.fn(), dispose: vi.fn() };
     return mounted.scene;
   },
 }));
 vi.mock("./scene/inside", () => ({
   mountRoom: (_canvas: unknown, _journey: unknown, options: unknown) => {
     mounted.inRoom = options;
-    mounted.room = { update: vi.fn(), hold: vi.fn(), placeOf: () => null, stowed: vi.fn(() => []), info: vi.fn(), dispose: vi.fn() };
+    mounted.room = { whole: mounted.whole, update: vi.fn(), hold: vi.fn(), placeOf: () => null, stowed: vi.fn(() => []), info: vi.fn(), dispose: vi.fn() };
     return mounted.room;
   },
 }));
@@ -121,6 +121,21 @@ describe("the scene", () => {
     expect(screen.getByRole("button", { name: /回到她身邊/ })).toHaveAttribute("aria-pressed", "true");
     unmount();
     expect(scene().dispose).toHaveBeenCalled();
+  });
+
+  it("stays plain until she stands in the picture", async () => {
+    webgl();
+    answers({ journey: "walking" });
+    let come = () => {};
+    mounted.whole = new Promise<void>((done) => {
+      come = done;
+    });
+    const { container } = renderPage(<WorldPage />);
+    await waitFor(() => expect(mounted.scene).not.toBeNull());
+    mounted.whole = Promise.resolve();
+    expect(container.querySelector(".world-view")).not.toHaveAttribute("data-ready");
+    act(() => come());
+    await waitFor(() => expect(container.querySelector(".world-view")).toHaveAttribute("data-ready"));
   });
 
   it("stands still while one is inside her house, and is not made for a link that leads inside", async () => {

@@ -511,6 +511,13 @@ only the site's header, two lines bottom left and one button bottom right stand 
   only when one goes in. Each has one door: `mountScene` and `mountRoom` `(canvas, journey, options)`. The scene is told where she is and decides nothing.
 - One unit is a metre, north is −z, and the scene starts where she is. Her position runs on between two answers of
   the Core at her own pace (`metresAt`), never past what the answer covers. The sky is Taipei's by the real clock.
+- Her figure (`scene/miyo.glb`, the owner's approved model; `scene/miyo.ts`) is one and the same out here and in her
+  house: coat, scarf and suitcase on the snow, the maid dress inside. It moves by its own clips, each running into the
+  next, and has six faces. Two steps of light with a soft border and a dark line round her, in the colours she is
+  painted in: of the light of the hour she takes how bright it is and only a trace of its colour, so her white stays
+  white and her skin skin, at night and by the fire too. Her steps fall into the prints the snow shows.
+- The picture stays the plain colour of the hour until she stands in it, six seconds at most. Does she not come at
+  all, the snow and the room are there without her and nothing is said of what she does.
 - Only what she has found is shown, drawn or named; the rest is a number (「還有 8 樣沒碰到」).
 - The words are in one ink, dark navy or near white, whichever reads better on the snow at this hour (`inkFor`):
   this page's exception to the tokens. Where she is: 18 px, weight 600; the state under it: 14 px.
@@ -526,7 +533,7 @@ only the site's header, two lines bottom left and one button bottom right stand 
   lantern by the door from 3, the second window lit from 6, a higher stack from 10.- Asleep outside she is a snow hole with a small light; at home a shape in the lit window.
 - No WebGL, a lost context or `prefers-reduced-motion`: the same facts as a still page in two columns.
 - A hidden tab draws nothing. Phones get fewer trees, smaller shadows and at most 1.5 pixels a point; any machine
-  that falls behind loses pixels a step at a time.
+  that falls behind loses pixels a step at a time, then her outline, then the cast shadows.
 - The ways in, 她在哪裡 in 現在 and the 雪原 button in her room's header (how far she is while she is out), are away
   when the Core has no journey.
 - Dev server only: `/world?member-demo&journey=<walking|resting|far|home|nap|asleep|forest|start>` (`world/demo.ts`);
@@ -535,12 +542,13 @@ only the site's header, two lines bottom left and one button bottom right stand 
 ### Inside her house
 
 `/world?in` (`Inside.tsx`, `scene/inside/`). One room with two walls lifted off, as high as the house outside
-(`HOUSE`). The owner approved the room with a mock; she is the figure of the snowfield (`her.ts`) without her coat.
+(`HOUSE`). The owner approved the room with a mock; she is the figure of the snowfield in her maid dress.
 
 - In: a short look closer at her window (0.7 s), then the room fades in and the snowfield stops drawing. 出去, or
   the browser's back, is the same way back; out of an opened link the address is replaced, so back never leads in again.
 - She lives there by herself: by the stove, at the window, on the floor, at the shelf, by the door; the line under
-  她家 says which. Pressed she is glad for a moment. Asleep she is in bed, her tail over its end and the lamp low.
+  她家 says which. Pressed she hops, or bobs where she sits, and is glad; a thing that is
+  pressed makes her look, surprised and then glad. Asleep she is in bed, her tail out of the quilt and the lamp low.
   Out, the room is empty: her coat, boots and suitcase gone, a low fire, the lantern left on, 她出門了. She walks to
   the bed or the door first, then the canvas dips for a moment while the room changes; nothing needs a reload.
 - The things are the ones friends gave her. The Core tells each one's form with its price (`parcel`, `jar`,

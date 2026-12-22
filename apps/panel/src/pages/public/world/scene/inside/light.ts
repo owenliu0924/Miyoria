@@ -1,9 +1,10 @@
 // The light of the room: the outside's own hour (`air.ts`), falling in through the two windows, and the stove and
-// the lantern. One shader draws the room and everything in it, another her, both with the same `room()`.
+// the lantern. One shader draws the room and everything in it; she is lit by `lightHer`.
 
 import { type IUniform, ShaderMaterial, type Texture, Vector3, Vector4 } from "three";
 import { AIR_GLSL, makeAir } from "../air";
-import { clamp, HOUSE, smooth } from "../math";
+import { clamp, HOUSE, lerp, smooth } from "../math";
+import { hue, type Miyo } from "../miyo";
 
 export const STOVE = new Vector3(-1.22, 0.62, -1.92);
 export const LAMP = new Vector3(0, 2.48, -1.75);
@@ -67,13 +68,10 @@ float shaft(vec3 p){
   return o;
 }
 /** b: how much of the sky, the stove and the lantern is seen from here. */
-vec3 room(vec3 p,vec3 n,vec3 b,float self){
+vec3 room(vec3 p,vec3 n,vec3 b){
   vec3 ls=stoveAt-p;float ds=length(ls);ls/=ds;vec3 ll=lampAt-p;float dl=length(ll);ll/=dl;
-  float ao=b.x,ps=1.,pl=1.,pw=1.;
-  if(self<.5){
-    ps=min(pass(p,ls,ds,her[0]),pass(p,ls,ds,her[1]));pl=min(pass(p,ll,dl,her[0]),pass(p,ll,dl,her[1]));pw=min(pass(p,sun,9.,her[0]),pass(p,sun,9.,her[1]));
-    vec3 f=p-feet;ao*=1.-.62*exp(-dot(f,f)*13.)*step(.5,n.y);
-  }
+  float ps=min(pass(p,ls,ds,her[0]),pass(p,ls,ds,her[1])),pl=min(pass(p,ll,dl,her[0]),pass(p,ll,dl,her[1])),pw=min(pass(p,sun,9.,her[0]),pass(p,sun,9.,her[1]));
+  vec3 f=p-feet;float ao=b.x*(1.-.62*exp(-dot(f,f)*13.)*step(.5,n.y));
   vec3 cold=amb*(.34+.66*pow(ao,1.15))*(.86+.14*n.y)*mix(1.34,1.42,night);
   // what the warm light gives back from the wood
   vec3 back=vec3(1.,.62,.36)*(.24*lamp+.13*fire*(1.-lamp*.75)*max(night,.35))*(.35+.65*ao);
@@ -100,7 +98,7 @@ void main(){
 }`,
     fragmentShader: `centroid varying vec3 w,n,c,b;centroid varying vec2 t,q;uniform sampler2D sheet;${ROOM_GLSL}
 void main(){
-  vec3 m=normalize(n);vec3 o=c*texture2D(sheet,t).rgb;vec3 l=room(w,m,b,0.);
+  vec3 m=normalize(n);vec3 o=c*texture2D(sheet,t).rgb;vec3 l=room(w,m,b);
   l=mix(l,vec3(1.05,1.,.92),q.x*max(.35,max(lamp,.3)));l*=1.+q.y*.22;
   float rim=pow(1.-max(dot(m,normalize(eye-w)),0.),3.);
   vec3 r=o*l+(amb*.10+vec3(.10,.05,.02)*lamp)*rim*b.x*(1.-q.x);
@@ -109,21 +107,25 @@ void main(){
   });
 }
 
-/** Her: the outside's paint (`paint(air, 1)`: soft steps, a rim, white that stays white), lit by the room. */
-export function herPaint(air: RoomAir) {
-  return new ShaderMaterial({
-    uniforms: air.u,
-    vertexColors: true,
-    vertexShader: "varying vec3 w,n,c;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=mat3(modelMatrix)*normal;c=color;gl_Position=projectionMatrix*viewMatrix*p;}",
-    fragmentShader: `varying vec3 w,n,c;${ROOM_GLSL}
-void main(){
-  vec3 m=normalize(n);vec3 v=normalize(eye-w);
-  // a little of it comes from where one looks, or her front would be a dark shape before the fire
-  vec3 l=room(w,m,vec3(.86,1.,1.),1.)+(amb*vec3(.16,.13,.09)+vec3(.27,.225,.2)*lamp)*(.35+.65*max(dot(m,v),0.));
-  l*=mix(.86,1.,lamp);
-  float rim=pow(1.-max(dot(m,v),0.),3.);float white=step(.93,min(c.r,c.g));
-  vec3 o=c*l*mix(1.12,1.,white)+low*rim*.12*(1.-white)+l*rim*.10;
-  gl_FragColor=vec4(tone(o)+dith(gl_FragCoord.xy),1.);
-}`,
-  });
+/**
+ * Her in the light of the room. It comes from over the shoulder of the one who looks, a little from where the light
+ * really is; nearly all of its colour is taken out, so her white stays white and her skin skin, and the fire keeps
+ * an edge of its own on her.
+ */
+export function lightHer(air: RoomAir, l: Miyo["light"], at: Vector3): void {
+  const { amb, sunc, sun, lamp, fire, eye, night } = air.u;
+  const day = smooth(0.12, 0.7, amb.value.y) * (1 - night.value);
+  const warm = Math.min(1, lamp.value);
+  const much = Math.max(lerp(0.62, 1, day), 0.62 + 0.35 * warm);
+  hue(cold.copy(sunc.value).lerp(amb.value, 0.5), 0.35, l.bright.value).lerp(LAMPLIGHT, warm * (1 - day * 0.5)).multiplyScalar(much);
+  hue(amb.value, 0.4, l.dim.value).lerp(LAMPSHADE, warm * (1 - day * 0.5)).multiplyScalar(much * 0.8);
+  l.ink.value.set(0.075, 0.08, 0.15).multiplyScalar(0.6 + 0.4 * much);
+  l.key.value.copy(LAMP).sub(at).normalize().lerp(sun.value, 1 - warm).multiplyScalar(0.5);
+  cold.copy(eye.value).sub(at).normalize();
+  l.key.value.addScaledVector(cold, 0.75).setY(l.key.value.y + 0.35).normalize();
+  l.glowFrom.value.copy(STOVE);
+  l.glow.value.set(0.34, 0.15, 0.04).multiplyScalar((fire.value * Math.max(warm, night.value, 0.25)) / (1 + at.distanceToSquared(STOVE) * 0.5));
 }
+const cold = new Vector3();
+const LAMPLIGHT = new Vector3(1, 0.985, 0.958);
+const LAMPSHADE = new Vector3(0.97, 0.94, 0.97);
