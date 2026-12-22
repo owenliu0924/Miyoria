@@ -101,7 +101,7 @@ function pictureText(card: KeepsakePicture, her: string): CardBlock[] {
 
 function oddsText(odds: KeepsakeOdds): CardBlock[] {
   const lines = [
-    `一張 ${odds.price}，一天最多 ${odds.per_day} 張。`,
+    `一張 ${odds.price}${odds.per_day === null ? "" : `，一天最多 ${odds.per_day} 張`}。`,
     ...odds.stars.map((s) => `${"★".repeat(s.stars)}　${s.shown}%`),
   ];
   if (odds.guarantee4 !== null) lines.push(`${odds.guarantee4} 張內一定有四星以上。`);
@@ -115,7 +115,7 @@ function oddsText(odds: KeepsakeOdds): CardBlock[] {
 /** Why nothing can be drawn now, or `null`. */
 function blocked(today: KeepsakePictures, coin: string): string | null {
   if (!today.open) return "現在還沒有圖可以抽。";
-  if (today.left <= 0) return "今天抽完了，明天再來。";
+  if (today.left === 0) return "今天抽完了，明天再來。";
   if (today.balance !== null && today.balance < today.price) {
     return `${coin}不夠，你有 ${today.balance}。`;
   }
@@ -166,13 +166,14 @@ export function registerCard(
       }
     }
     const why = blocked(today, coin);
-    const under = [note, why ?? `今天還能抽 ${today.left} 張。`].filter((x) => x !== null);
+    const left = today.left === null ? null : `今天還能抽 ${today.left} 張。`;
+    const under = [note, why ?? left].filter((x) => x !== null);
     const picture = pictureParts(image === null ? null : { ...image, alt });
     return cardReply(
       [
         ...picture.blocks,
         ...words,
-        { type: "muted", text: under.join("\n") },
+        ...(under.length > 0 ? [{ type: "muted" as const, text: under.join("\n") }] : []),
         {
           type: "buttons",
           buttons: [

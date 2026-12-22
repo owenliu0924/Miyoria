@@ -566,7 +566,7 @@ dirs = ["extensions"]
 # [modules.cards]
 # enabled = true
 # draw_price = 15             # 抽一張多少魚幣
-# draw_daily_cap = 5          # 一個人一天最多抽幾張(她的當地日)
+# draw_daily_cap = 0          # 一個人一天最多抽幾張(她的當地日;0 = 不限)
 # star_weights = { s3 = 75, s4 = 20, s5 = 5 }   # 三、四、五星的權重(公開的機率表照這個算;沒有四星圖時,四星的算給三星)
 # guarantee4 = 10             # 這麼多張內一定有四星以上
 # guarantee5 = 30             # 這麼多張內一定有五星

@@ -39,7 +39,8 @@ describe("drawing a card", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.body).toEqual({ key: expect.stringMatching(/^[\w:.-]{8,128}$/) });
     await userEvent.click(within(stage).getByRole("button", { name: "關閉" }));
-    expect(await screen.findByText("今天還能抽 3 / 5 張")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /抽一張/ })).toBeEnabled();
+    expect(screen.queryByText(/今天還能抽/)).toBeNull();
   });
 
   it("does not ask when the coins or the day do not allow it", async () => {
@@ -48,13 +49,19 @@ describe("drawing a card", () => {
     expect(await screen.findByText(/還差 6/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /抽一張/ })).toBeDisabled();
   });
+
+  it("counts the day down where the Core has a limit", async () => {
+    const demo = picturesDemo()("/api/member/pictures", null)?.body as object;
+    page((path) => (path === "/api/member/pictures" ? { body: { ...demo, per_day: 5, left: 3 } } : undefined));
+    expect(await screen.findByText("今天還能抽 3 / 5 張")).toBeInTheDocument();
+  });
 });
 
 describe("the gallery", () => {
   it("shows theirs, and of the others only the number and the stars", async () => {
     page();
     const all = await screen.findByLabelText("收藏");
-    expect(await within(all).findByText("3 / 8")).toBeInTheDocument();
+    expect(await within(all).findByText("集到 3 張,現在共有 8 張,她會繼續畫")).toBeInTheDocument();
     expect(within(all).getByText("最後一枚硬幣")).toBeInTheDocument();
     expect(within(all).getByText("×5")).toBeInTheDocument();
     expect(within(all).queryByText("它比我先到")).toBeNull();

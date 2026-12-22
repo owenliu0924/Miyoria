@@ -60,9 +60,10 @@ export const MemberPicturesSchema = z
     open: z.boolean(),
     /** Fish coins per draw. */
     price: z.number().int(),
-    per_day: z.number().int(),
-    /** Draws left today. */
-    left: z.number().int(),
+    /** null: no limit. */
+    per_day: z.number().int().nullable(),
+    /** Draws left today; null: no limit. */
+    left: z.number().int().nullable(),
     /** The draw by which four stars or more are certain, counted from the next one (1: the next);
      * null: there are no four-star pictures yet. */
     to4: z.number().int().nullable(),
@@ -148,7 +149,8 @@ export const PictureOddsSchema = z
   .object({
     open: z.boolean(),
     price: z.number().int(),
-    per_day: z.number().int(),
+    /** Draws a day; null: no limit. */
+    per_day: z.number().int().nullable(),
     /** One draw without a guarantee. */
     stars: StarOdds,
     /** Within `within` draws one is drawn by `stars`; null: there are no four-star pictures yet. */

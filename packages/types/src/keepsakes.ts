@@ -80,9 +80,10 @@ export interface KeepsakePictures {
   /** Whether there is anything to draw now. */
   open: boolean;
   price: number;
-  per_day: number;
-  /** Draws left today. */
-  left: number;
+  /** `null`: no limit. */
+  per_day: number | null;
+  /** Draws left today; `null`: no limit. */
+  left: number | null;
   /** Their coins; `null` when they are not known. */
   balance: number | null;
   /** Their newest copy. */
@@ -97,7 +98,8 @@ export interface KeepsakePictures {
 /** The public odds of a draw, as a chat reply prints them. */
 export interface KeepsakeOdds {
   price: number;
-  per_day: number;
+  /** Draws a day; `null`: no limit. */
+  per_day: number | null;
   /** `shown` is a percentage with two decimals, without the sign (`"12.50"`). */
   stars: { stars: number; shown: string }[];
   /** Within this many draws one has four stars or more; `null`: there are no four-star pictures. */

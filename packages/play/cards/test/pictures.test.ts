@@ -211,7 +211,12 @@ describe("the stars", () => {
     expect(pictures.odds().stars.map((s) => s.shown)).toEqual(["95.00", "0.00", "5.00"]);
     add("party", 4);
     const odds = pictures.odds();
-    expect(odds).toMatchObject({ open: true, price: 15, per_day: 5, guarantee5: { within: 30 } });
+    expect(odds).toMatchObject({
+      open: true,
+      price: 15,
+      per_day: null,
+      guarantee5: { within: 30 },
+    });
     expect(odds.stars.map((s) => s.shown)).toEqual(["75.00", "20.00", "5.00"]);
     expect(odds.guarantee4).toMatchObject({ within: 10 });
     expect(odds.guarantee4?.stars.map((s) => s.shown)).toEqual(["0.00", "80.00", "20.00"]);
@@ -231,7 +236,7 @@ describe("a draw", () => {
     expect(drawn.copy).toMatchObject({ stars: 3, picture: { id: "nap", number: 1 }, place });
     expect(told).toEqual([drawn.copy.serial]);
     expect(pictures.view("p1")).toMatchObject({
-      left: 4,
+      left: null,
       to4: null,
       to5: 29,
       pictures: [{ count: 1, picture: { id: "nap" } }],
@@ -260,9 +265,17 @@ describe("a draw", () => {
     expect(wallet.charges.size).toBe(1);
   });
 
-  it("stops at five a day, at once too, and starts again the next local day", async () => {
+  it("has no limit a day by default", async () => {
     add("nap", 3);
     const pictures = service();
+    for (let i = 0; i < 12; i++) {
+      expect((await pictures.draw(payer("p1"), `k${i}`)).ok).toBe(true);
+    }
+  });
+
+  it("stops at the day's limit, at once too, and starts again the next local day", async () => {
+    add("nap", 3);
+    const pictures = service({}, { draw_daily_cap: 5 });
     const all = await Promise.all(
       Array.from({ length: 7 }, (_, i) => pictures.draw(payer("p1"), `k${i}`)),
     );

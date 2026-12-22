@@ -126,7 +126,7 @@ export interface PictureDrawInput {
   /** Epoch ms. */
   now: number;
   /** At most `max` draws since `since` (epoch ms). */
-  cap: { max: number; since: number };
+  cap: { max: number | null; since: number };
 }
 
 /** What may be changed of a picture of the pool. */
@@ -356,7 +356,8 @@ export class PictureStore {
   draw(input: PictureDrawInput): PictureCopy {
     const { person, now, random, serial } = input;
     return this.#write(() => {
-      if (this.drawnSince(person, input.cap.since) >= input.cap.max) {
+      const { max, since } = input.cap;
+      if (max !== null && this.drawnSince(person, since) >= max) {
         throw new PictureDrawError("daily_cap");
       }
       const pool = this.pool("approved");

@@ -14,7 +14,7 @@ const weight = () => z.number().nonnegative();
  * ```toml
  * [modules.cards]
  * draw_price = 15
- * draw_daily_cap = 5
+ * draw_daily_cap = 0
  * star_weights = { s3 = 75, s4 = 20, s5 = 5 }
  * pictures_dir = "data/cards/pictures"
  * portrait = "live2d"
@@ -37,13 +37,13 @@ export const CardsConfigSchema = z
       .nonnegative()
       .default(15)
       .meta(setting({ kind: "coins", label: "抽一次的價格", group: "draw" })),
-    /** Draws one person has per local day. */
+    /** Draws one person has per local day; 0: as many as they can pay for. */
     draw_daily_cap: z
       .number()
       .int()
-      .positive()
-      .default(5)
-      .meta(setting({ kind: "number", label: "每人每天幾抽", group: "draw" })),
+      .nonnegative()
+      .default(0)
+      .meta(setting({ kind: "number", label: "每人每天幾抽（0 = 不限）", group: "draw" })),
     /** The chance of each number of stars, as weights (they need not sum to 100). */
     star_weights: z
       .object({

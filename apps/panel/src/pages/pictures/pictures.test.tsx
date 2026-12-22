@@ -69,6 +69,15 @@ describe("Pictures", () => {
     expect(screen.getByRole("radio", { name: "可以抽 2", hidden: true })).toBeInTheDocument();
   });
 
+  it("lets every waiting one in at once", async () => {
+    const { sent } = core([picture("a", 1), picture("b", 2), picture("c", 3, { state: "retired" })]);
+    renderPage(<PicturesPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "全部放進卡池" }));
+    expect(await screen.findByRole("radio", { name: "可以抽 2" })).toBeInTheDocument();
+    expect(sent).toEqual([{ state: "approved" }, { state: "approved" }]);
+    expect(screen.queryByRole("button", { name: "全部放進卡池" })).toBeNull();
+  });
+
   it("moves between pictures with the arrow keys", async () => {
     core([picture("a", 1), picture("b", 2)]);
     renderPage(<PicturesPage />);

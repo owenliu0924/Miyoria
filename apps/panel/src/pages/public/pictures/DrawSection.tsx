@@ -141,9 +141,8 @@ export function DrawSection() {
             </Button>
             <Odds />
           </div>
-          {why ? (
-            <EmptyLine>{why}</EmptyLine>
-          ) : (
+          {why && <EmptyLine>{why}</EmptyLine>}
+          {!why && m.left !== null && (
             <p className="text-xs text-muted-foreground tabular-nums">
               今天還能抽 {m.left} / {m.per_day} 張
             </p>
