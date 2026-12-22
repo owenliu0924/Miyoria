@@ -14,7 +14,7 @@ import type { PictureCopy, PictureStore } from "./picture-store.js";
 import { type CardsMomentRow, cardsCopy, cardsMoment, cardsPending } from "./schema.js";
 
 /** Why no moment can be offered: switched off, not their day, one not long ago, enough for today. */
-export type MomentRefusal = "off" | "not_today" | "recent" | "day_full";
+export type MomentRefusal = "paused" | "off" | "not_today" | "recent" | "day_full";
 
 export interface Moment {
   id: string;

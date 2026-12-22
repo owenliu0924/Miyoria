@@ -79,6 +79,8 @@ export interface KeepsakePicture {
 export interface KeepsakePictures {
   /** Whether there is anything to draw now. */
   open: boolean;
+  /** Drawing is switched off for a while. */
+  paused: boolean;
   price: number;
   /** `null`: no limit. */
   per_day: number | null;

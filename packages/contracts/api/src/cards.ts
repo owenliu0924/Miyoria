@@ -61,6 +61,9 @@ export const MemberPicturesSchema = z
   .object({
     /** Whether anything can be drawn now. */
     open: z.boolean(),
+    /** Drawing is switched off for a while: no draws and no moments, and what is in `drawing` waits.
+     * Everything else works. */
+    paused: z.boolean(),
     /** Fish coins per draw. */
     price: z.number().int(),
     /** null: no limit. */
@@ -87,6 +90,8 @@ export const MemberPicturesSchema = z
         started_at: z.string().nullable(),
         /** Pictures, anybody's, she draws before it. */
         ahead: z.number().int(),
+        /** A try failed or drawing fails now: nobody can say when it is done. */
+        late: z.boolean(),
       }),
     ),
     /** Five-star ones she has finished and they have not looked at yet, oldest first; they are among

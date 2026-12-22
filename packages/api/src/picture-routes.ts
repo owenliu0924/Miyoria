@@ -43,6 +43,7 @@ const NO_MOMENT = "這張已經不在了";
 const NO_DATE = "四星要填發生的日子才能核可";
 
 const REFUSED: Readonly<Record<DrawRefusal["reason"], number>> = {
+  paused: 409,
   closed: 409,
   daily_cap: 429,
   capped: 429,
@@ -171,6 +172,7 @@ async function mine(state: ApiState, c: ApiContext, who: MemberContext): Promise
   const view = pictures.view(who.person?.id ?? null);
   return {
     open: view.open,
+    paused: view.paused,
     price: view.price,
     per_day: view.per_day,
     left: view.left,
@@ -182,12 +184,13 @@ async function mine(state: ApiState, c: ApiContext, who: MemberContext): Promise
       count,
       last_at,
     })),
-    drawing: view.drawing.map(({ copy, started_at, ahead }) => ({
+    drawing: view.drawing.map(({ copy, started_at, ahead, late }) => ({
       serial: copy.serial,
       stars: copy.stars,
       created_at: copy.created_at,
       started_at,
       ahead,
+      late,
     })),
     ready: view.ready.flatMap(({ serial, picture }) =>
       picture === null ? [] : [{ serial, picture: pictureOf(picture) }],

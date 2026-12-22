@@ -9832,6 +9832,9 @@
         "open": {
           "type": "boolean"
         },
+        "paused": {
+          "type": "boolean"
+        },
         "price": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -9935,6 +9938,9 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "late": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -9942,7 +9948,8 @@
               "stars",
               "created_at",
               "started_at",
-              "ahead"
+              "ahead",
+              "late"
             ]
           }
         },
@@ -10028,6 +10035,7 @@
       },
       "required": [
         "open",
+        "paused",
         "price",
         "per_day",
         "left",

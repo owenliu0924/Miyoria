@@ -2388,6 +2388,34 @@ describe("the picture cards", () => {
   const owner = (r: Rig, method: "GET" | "PATCH" | "POST", path: string, json?: unknown) =>
     raw(r.base, method, path, { token: TOKEN, ...(json === undefined ? {} : { json }) });
 
+  it("are not drawn while drawing is switched off; the rest of the page works", async () => {
+    const r = await rig();
+    const cookie = await r.login("alice");
+    r.fund(ALICE, 1000);
+    await add(r, "nap", 3);
+    await add(r, "walk", 3);
+    give(r, ALICE, "nap", 4);
+    const off = pictureService(r.cardStore, r.picturesDir, () => r.purse, { drawing: false });
+    r.sup.services.provide("cards", PictureCardsKey, off);
+    for (const count of [1, 10]) {
+      const refused = await draw(r, cookie, "key-00001", count);
+      expect([refused.status, refused.body]).toEqual([409, { error: "抽卡暫停中,之後會再開" }]);
+    }
+    expect(r.purse.charges).toEqual([]);
+    expect((await r.get("/api/member/pictures", cookie)).body).toMatchObject({
+      open: true,
+      paused: true,
+      pictures: [{ id: "nap", count: 4 }],
+    });
+    const file = await r.get("/api/member/pictures/nap/image?download=1", cookie);
+    expect(file.status).toBe(200);
+    const body = { picture: "nap", want: "walk" };
+    expect((await r.post("/api/member/pictures/exchange", cookie, body)).status).toBe(200);
+    const history = await r.get("/api/member/pictures/history", cookie);
+    expect(history.body).toMatchObject({ cards: { length: 2 } });
+    expect((await r.get("/api/public/pictures/odds")).status).toBe(200);
+  });
+
   it("are drawn for coins, once per key, and shown on their page", async () => {
     const r = await rig();
     const cookie = await r.login("alice");

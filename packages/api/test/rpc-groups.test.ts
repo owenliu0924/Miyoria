@@ -167,6 +167,7 @@ const DRAWN = {
 } satisfies ApiOutputs["pictures"]["exchange"];
 const MINE = {
   open: true,
+  paused: false,
   price: 15,
   per_day: 5,
   left: 4,
@@ -180,6 +181,7 @@ const MINE = {
       stars: 0,
       created_at: "2026-12-22T03:00:00.000Z",
       started_at: null,
+      late: false,
       ahead: 1,
     },
   ],

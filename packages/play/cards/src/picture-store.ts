@@ -118,6 +118,8 @@ export interface DrawingCopy {
 export interface WaitingCopy {
   copy: PictureCopy;
   ahead: number;
+  /** Tries that failed. */
+  attempts: number;
 }
 
 /** The key of the `i`th copy (from 0) of a draw of several; no request's own key has a `#`. */
@@ -513,23 +515,18 @@ export class PictureStore {
     this.#db.ensureOpen();
     const C = cardsCopy;
     const line = this.#db.orm
-      .select({ serial: C.serial, next: C.next_try_at })
+      .select({ serial: C.serial, next: C.next_try_at, attempts: C.attempts })
       .from(C)
       .where(eq(C.state, "drawing"))
       .orderBy(asc(C.stars), asc(C.created_at), asc(C.serial))
       .all();
     const theirs = this.#copies(and(eq(C.person_id, person), eq(C.state, "drawing")));
     return theirs.map((copy) => {
-      const before = line.slice(
-        0,
-        Math.max(
-          0,
-          line.findIndex((l) => l.serial === copy.serial),
-        ),
-      );
+      const at = line.findIndex((l) => l.serial === copy.serial);
+      const before = line.slice(0, Math.max(at, 0));
       // One that failed and waits for its next try holds nobody up.
       const ahead = before.filter((l) => l.next === null || Date.parse(l.next) <= now).length;
-      return { copy, ahead };
+      return { copy, ahead, attempts: line[at]?.attempts ?? 0 };
     });
   }
 
