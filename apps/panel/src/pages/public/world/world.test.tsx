@@ -30,12 +30,13 @@ function webgl() {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as never);
 }
 
-const answers = (o: { journey?: string | null; member?: boolean } = {}) => {
+const answers = (o: { journey?: string | null; member?: boolean; stranger?: boolean } = {}) => {
   const member = memberDemoAnswer({ journey: o.journey });
   const open = journeyAnswers(o.journey);
   return mockFetch((method, url, body) => {
     if (o.member === false && url.pathname.startsWith("/api/member/")) return { status: 401, body: { error: "not signed in" } };
-    if (o.member === false && url.pathname === "/api/public/journey") return open(url.pathname, body);
+    if (o.member === false && url.pathname === "/api/public/journey") return open(url.pathname);
+    if (o.stranger && url.pathname === "/api/member/gifts") return { status: 403, body: { error: "stranger" } };
     return member(method, url, body);
   });
 };
@@ -117,34 +118,40 @@ describe("the scene", () => {
     const list = within(await screen.findByRole("dialog", { name: "她家" })).getAllByRole("listitem");
     expect(list).toHaveLength(journeyDemo("home").home.length);
     expect(list[0]).toHaveTextContent("馬桶吸盤阿貓");
-    expect(list[1]).toHaveTextContent("橡皮鴨你給的");
+    expect(list[1]).toHaveTextContent("橡皮鴨你送的");
     expect(list[2]).toHaveTextContent("一位朋友");
   });
 });
 
-describe("the gift for the road", () => {
-  it("is one thing of the list, once", async () => {
+describe("a gift for her", () => {
+  it("is the gift of the member page: named, priced, confirmed, with where it goes said first", async () => {
     const fetched = answers();
     renderPage(<WorldPage />);
-    const put = await screen.findByRole("button", { name: "放進她的行李" });
-    expect(put).toBeDisabled();
-    await userEvent.click(screen.getByRole("radio", { name: "橡皮鴨" }));
-    await userEvent.click(put);
-    expect(await screen.findByText("這一趟你已經給過她東西了")).toBeInTheDocument();
-    expect(screen.queryByRole("radio")).toBeNull();
-    const bag = screen.getByRole("region", { name: "帶在路上的" });
-    expect(within(bag).getByText("橡皮鴨").closest("li")).toHaveTextContent("橡皮鴨你給的");
-    const posts = fetched.mock.calls.filter(([, init]) => init?.method === "POST");
-    expect(posts.map(([, init]) => init?.body)).toEqual(['{"id":"rubber-duck"}']);
+    const give = await screen.findByRole("region", { name: "送她一樣東西" });
+    expect(give).toHaveTextContent("她收下的東西會放在家裡,下次出門可能會帶著。");
+    await userEvent.type(await within(give).findByLabelText("要送她什麼"), "會發光的橡皮鴨");
+    await userEvent.click(within(give).getByRole("button", { name: "問價" }));
+    expect(await within(give).findByRole("region", { name: "報價" })).toHaveTextContent("會發光的橡皮鴨");
+    await userEvent.click(within(give).getByRole("button", { name: "確認" }));
+    expect(await within(give).findByText("送出了,等她回應")).toBeInTheDocument();
+    const posts = fetched.mock.calls.filter(([, init]) => init?.method === "POST").map(([u]) => new URL(String(u), "http://x").pathname);
+    expect(posts.map((p) => p.split("/").at(-1))).toEqual(["quote", "confirm"]);
   });
 
   it("asks a visitor to log in, and comes back here", async () => {
     answers({ member: false });
     renderPage(<WorldPage />);
-    const link = await screen.findByRole("link", { name: "登入後可以給" });
+    const link = await screen.findByRole("link", { name: "登入後可以送" });
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("next=/world");
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByLabelText("要送她什麼")).toBeNull();
     expect(screen.getByText("往北 12.4 公里")).toBeInTheDocument();
+  });
+
+  it("says so to someone she does not know", async () => {
+    answers({ stranger: true });
+    renderPage(<WorldPage />);
+    expect(await screen.findByText("她還不認識你,先和她說說話吧")).toBeInTheDocument();
+    expect(screen.queryByLabelText("要送她什麼")).toBeNull();
   });
 });
 

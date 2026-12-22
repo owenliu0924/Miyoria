@@ -1,7 +1,7 @@
 // A made-up journey for the dev-only demo (`/world?member-demo`, `&journey=<scene>`) and the page's tests. The
 // things are the ones the world has, as they look; every line and name is invented.
 
-import type { Journey, MemberJourney } from "@miyoria/contracts/api";
+import type { Journey } from "@miyoria/contracts/api";
 
 export const JOURNEY_SCENES = ["walking", "resting", "far", "home", "asleep", "forest", "start"] as const;
 export type JourneyScene = (typeof JOURNEY_SCENES)[number];
@@ -27,11 +27,6 @@ const FINDS: Journey["finds"] = [
   { id: "forest", km: 60, title: "雪森林", at: ago(4 * HOUR), said: "風一進來就停了。好高。", picture: null },
   { id: "loud-snow", km: 61, title: "會掉的雪", at: ago(3 * HOUR), said: "我只是喊了一聲,整團雪就掉在我頭上。", picture: null },
 ];
-
-const THINGS = [
-  ["umbrella", "折疊傘"], ["spoon", "湯匙"], ["rubber-duck", "橡皮鴨"], ["heat-pack", "暖暖包"], ["bubble-wrap", "氣泡紙"], ["plunger", "馬桶吸盤"],
-  ["fan", "小電風扇"], ["sunscreen", "防曬乳"], ["swim-ring", "游泳圈"], ["alarm-clock", "鬧鐘"], ["calculator", "計算機"], ["socks", "襪子"],
-].map(([id = "", name = ""]) => ({ id, name }));
 
 const HOME: Journey["home"] = [
   { id: "plunger", name: "馬桶吸盤", at: ago(5 * 24 * HOUR), by: "阿貓", yours: false },
@@ -91,26 +86,9 @@ export function journeyDemo(scene: JourneyScene = "walking"): Journey {
   }
 }
 
-/** The three routes over one journey: a gift goes into her bag, once. */
+/** The two routes over one journey. */
 export function journeyAnswers(scene?: string | null) {
-  const known = JOURNEY_SCENES.find((s) => s === scene);
-  let mine: MemberJourney = { ...journeyDemo(known), gift: { can: true, why: null, things: THINGS } };
-  return (path: string, body: unknown): { status?: number; body: unknown } | undefined => {
-    if (path === "/api/public/journey") {
-      const { gift: _gift, ...all } = mine;
-      return { body: all };
-    }
-    if (path === "/api/member/journey") return { body: mine };
-    if (path === "/api/member/journey/gift") {
-      const thing = THINGS.find((t) => t.id === (body as { id?: string } | undefined)?.id);
-      if (!thing) return { status: 404, body: { error: "沒有這樣東西" } };
-      mine = {
-        ...mine,
-        carrying: [...mine.carrying, { ...thing, yours: true }],
-        gift: { ...mine.gift, can: false, why: "這一趟你已經給過她東西了" },
-      };
-      return { body: mine };
-    }
-    return undefined;
-  };
+  const journey = journeyDemo(JOURNEY_SCENES.find((s) => s === scene));
+  return (path: string): { body: Journey } | undefined =>
+    path === "/api/public/journey" || path === "/api/member/journey" ? { body: journey } : undefined;
 }

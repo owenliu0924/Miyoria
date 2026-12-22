@@ -6,10 +6,14 @@
 import { picturesDemo } from "../pictures/demo";
 import { journeyAnswers } from "../world/demo";
 import type {
+  GiftAskResult,
+  GiftQuoteView,
+  GiftViewItem,
   IssuedCard,
   IssuedFortune,
   MemberSession,
   MemberView,
+  MyGifts,
   PublicSongs,
   PublicStatus,
   WalletView,
@@ -256,7 +260,7 @@ const DEX = {
   legacy: null,
 };
 
-const GIFTS_MINE = {
+const GIFTS_MINE: MyGifts = {
   open: true,
   currency: COIN,
   twd_per_coin: 1,
@@ -339,6 +343,29 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
   let slip: IssuedFortune | null = null;
   const pictures = picturesDemo();
   const journey = o.journey === null ? null : journeyAnswers(o.journey);
+  let mine: MyGifts = GIFTS_MINE;
+  /** A gift from its price to her answer, which she still owes them. */
+  const giving = (path: string, body: unknown) => {
+    if (path === "/api/member/gifts/quote") {
+      const item = (body as { name: string }).name;
+      const price = 120;
+      const quote: GiftQuoteView = {
+        id: `Q-${item}`, item, kind: "small_object", kind_word: "小東西", twd: price, twd_per_coin: 1, band: "有點心意", price, big: false,
+        currency: COIN, balance: wallet.balance, balance_after: wallet.balance - price, expires_at: iso(3 * 60_000), fallback: false, note: null,
+      };
+      return { body: { status: "quote", quote, item: null, reason: null, message: null } satisfies GiftAskResult };
+    }
+    const [, id, what] = /^\/api\/member\/gifts\/(Q-.+)\/(confirm|cancel)$/.exec(decodeURIComponent(path)) ?? [];
+    if (id === undefined) return undefined;
+    const gift: GiftViewItem = {
+      ...(GIFTS_MINE.gifts[0] as GiftViewItem), id, item: id.slice(2), kind: "small_object", kind_word: "小東西", price: 120, twd: 120,
+      status: what === "confirm" ? "confirmed" : "cancelled", line: null, favourite: false, answered_by: null, created_at: iso(0), answered_at: null,
+    };
+    mine = { ...mine, gifts: [gift, ...mine.gifts] };
+    if (what === "cancel") return { body: gift };
+    wallet = { ...wallet, balance: wallet.balance - gift.price };
+    return { body: { gift, charged: true, balance: wallet.balance } };
+  };
   const spaceOf = (url: URL) => spaces.find((s) => s.id === url.searchParams.get("space")) ?? spaces[0] ?? null;
   return (method: string, url: URL, body: unknown): { status?: number; body?: unknown } | undefined => {
     const path = url.pathname;
@@ -408,7 +435,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
       case "/api/member/cards/dex":
         return { body: DEX };
       case "/api/member/gifts":
-        return { body: GIFTS_MINE };
+        return { body: mine };
       case "/api/member/files":
         return { body: FILES };
       case "/api/member/room":
@@ -420,7 +447,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
       case "/api/member/market/tickets":
         return { body: TICKETS };
       default:
-        return journey?.(path, body) ?? pictures(path, body);
+        return journey?.(path) ?? giving(path, body) ?? pictures(path, body);
     }
   };
 }
