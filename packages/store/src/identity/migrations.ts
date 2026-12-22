@@ -1,4 +1,4 @@
-// The `identity` plugin's migrations (docs/design/v5-data.md §4.1).
+// The `identity` plugin's migrations (docs/archive/design/v5-data.md §4.1).
 //
 // Generated from the Drizzle tables in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // identity` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner
@@ -104,7 +104,7 @@ CREATE UNIQUE INDEX \`persons_handle_idx\` ON \`persons\` ("handle" COLLATE NOCA
 CREATE INDEX \`rooms_space_idx\` ON \`rooms\` (\`space_id\`);
 `;
 
-// v2, phase 6 (docs/design/v5-places.md §5): the primary Space, and a person's Spaces by account.
+// v2, phase 6 (docs/archive/design/v5-places.md §5): the primary Space, and a person's Spaces by account.
 // An install that already has servers makes primary the one she is still in with the most
 // members (then the oldest, then the lowest id): for the single-server install, its only server.
 // A database with no Space gets none; the first one `Identity` sees later becomes primary. Columns
@@ -122,7 +122,7 @@ CREATE INDEX \`space_members_account_idx\` ON \`space_members\` (\`account_id\`)
 CREATE UNIQUE INDEX \`spaces_primary_idx\` ON \`spaces\` (\`is_primary\`) WHERE "spaces"."is_primary" = 1;
 `;
 
-// v3, phase 6 (docs/design/v5-places.md §2): anyone who acts in a Space is its member, not only
+// v3, phase 6 (docs/archive/design/v5-places.md §2): anyone who acts in a Space is its member, not only
 // someone who wrote there. Until now only a message made a member; this gives the members the log
 // can prove to the people who acted there before without a `space_members` row. Only rows that
 // name the Space: an event's own `space_id` (identity resolved it from the event's context) with
@@ -159,7 +159,7 @@ WHERE NOT EXISTS (
 GROUP BY x.\`space_id\`, x.\`account_id\`;
 `;
 
-// v4, phase 6 (docs/design/v5-places.md §1): which Spaces were already hers before servers were
+// v4, phase 6 (docs/archive/design/v5-places.md §1): which Spaces were already hers before servers were
 // told apart. Every Space that exists when this runs is established, the primary and every other
 // server she was already in (one she left too: its row existed, so coming back is coming home):
 // each goes on as it did, with the cluster's settings. A Space first seen later starts quiet until

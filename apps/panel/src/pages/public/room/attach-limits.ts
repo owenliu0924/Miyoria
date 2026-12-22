@@ -1,4 +1,4 @@
-// What may be attached to one line (docs/design/her-room.md §3.3): at most `max_files`, a picture
+// What may be attached to one line (docs/archive/design/her-room.md §3.3): at most `max_files`, a picture
 // (png, jpeg, webp, gif) up to `max_image_bytes`, anything else up to `max_file_bytes`. The Core
 // checks again by the bytes; this only spares an upload that would be refused. No DOM.
 

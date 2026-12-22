@@ -1,4 +1,4 @@
-// How her cards are paid for (docs/design/v5-play.md §2): a port the economy provides
+// How her cards are paid for (docs/archive/design/v5-play.md §2): a port the economy provides
 // (`CardWalletKey`) and the cards plugin (`@miyoria/play/cards`) charges through, so neither
 // package depends on the other. A charge is keyed by the card's serial, so a retry is the same
 // charge, and a card that could not be written gives its coins back, found by the same key. Coins

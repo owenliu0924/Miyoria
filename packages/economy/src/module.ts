@@ -52,7 +52,7 @@ const CLEAR_DANMAKU_ACTION: ModuleCardAction = {
 };
 
 /**
- * Module `economy` (docs/design/economy.md): coins people earn by being with her and spend on
+ * Module `economy` (docs/archive/design/economy.md): coins people earn by being with her and spend on
  * feeding her and small gifts. Provides `EconomyKey` (the member routes and the Discord commands
  * use it) and registers `economy.give` (her tool `give_coins`) and the speaker's own
  * `economy.accept_food` / `economy.checkin` / `economy.look` and her own money's tools

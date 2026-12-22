@@ -1,4 +1,4 @@
-// What a platform reports besides messages (docs/design/v5-contracts.md §3, K12a): a connection of
+// What a platform reports besides messages (docs/archive/design/v5-contracts.md §3, K12a): a connection of
 // hers is up, someone is typing, someone reacted to a message, and what the platform says about
 // people (presence, voice states, members). Each type is the bus topic it is published on, and its
 // payload is that event's data. `platform.message.created` is a chat line (`chat.ts`).

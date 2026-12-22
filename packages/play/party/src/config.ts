@@ -39,7 +39,7 @@ export const PartyRewardsConfigSchema = z.object({
 });
 
 /**
- * `[modules.party]`: party games (docs/design/v4-plan.md §9.1, v5-play.md §5): song guessing in
+ * `[modules.party]`: party games (docs/archive/design/v4-plan.md §9.1, v5-play.md §5): song guessing in
  * voice, turtle soup in voice or in a text channel. Nothing starts on its own: a game only begins
  * when she calls `party_start`, so the module is on by default.
  *

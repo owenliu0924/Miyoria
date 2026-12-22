@@ -1,4 +1,4 @@
-// The `<feel>` block (docs/design/v5-heart.md §2.1): never in what people see or hear, in every
+// The `<feel>` block (docs/archive/design/v5-heart.md §2.1): never in what people see or hear, in every
 // shape it may come in.
 
 import { describe, expect, it } from "vitest";

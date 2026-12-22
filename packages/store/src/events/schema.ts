@@ -1,4 +1,4 @@
-// Core migration 2: the event log (docs/design/v5-data.md §2.2). Hand-written SQL, not Drizzle:
+// Core migration 2: the event log (docs/archive/design/v5-data.md §2.2). Hand-written SQL, not Drizzle:
 // the redaction trigger, the partial indexes and the JSON views of later steps are outside what
 // Drizzle declares (research_notes/v5/drizzle-trial.md). Never edit it once a V5 database exists.
 //

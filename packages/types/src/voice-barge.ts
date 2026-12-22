@@ -1,4 +1,4 @@
-// Barge-in (docs/design/v2-architecture.md §3.9): what happened to her speech when somebody
+// Barge-in (docs/archive/design/v2-architecture.md §3.9): what happened to her speech when somebody
 // talked while she spoke, and why. Published by the voice module so the agent can record a
 // cancelled turn as `cancelled{cause: "barge_in", by}` (`TurnOutcome`) and tell a short pause
 // from a real interruption.

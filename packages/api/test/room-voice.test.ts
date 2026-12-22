@@ -1,4 +1,4 @@
-// Her voice in the room (docs/design/her-room.md §3.8): a WAV of one line of hers in this
+// Her voice in the room (docs/archive/design/her-room.md §3.8): a WAV of one line of hers in this
 // account's room, within 30 minutes and not too long; made once and kept for a second tab; at most
 // `voice_lines_per_hour`; and the room's state saying why it cannot be heard.
 

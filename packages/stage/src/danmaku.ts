@@ -1,4 +1,4 @@
-// Danmaku on the stage node (docs/design/v5-play.md §11.6): which overlay pages show them, and how
+// Danmaku on the stage node (docs/archive/design/v5-play.md §11.6): which overlay pages show them, and how
 // each line ended, for Core to keep or give back its price.
 //
 // A page whose danmaku layer is on says so (`danmaku_ready`) after it connects; only those pages

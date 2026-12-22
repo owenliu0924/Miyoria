@@ -1,4 +1,4 @@
-// Each person's AI quota, read-only (docs/design/v6-agent.md 「上限收成三種」): `GET /api/llm/quota`
+// Each person's AI quota, read-only (docs/archive/design/v6-agent.md 「上限收成三種」): `GET /api/llm/quota`
 // for the owners (the limits, and everyone she spent on in her day, the most first), and the
 // `quota` field of the member page (`member.ts`), the person's own numbers.
 

@@ -1,4 +1,4 @@
-// Evidence: what makes a memory part of her past (docs/design/v3-architecture.md §11).
+// Evidence: what makes a memory part of her past (docs/archive/design/v3-architecture.md §11).
 //
 // A person fact is stored only when a line somebody really said backs it. The check is lexical
 // and runs without a model: the fact has to share content words with the line it cites, so a

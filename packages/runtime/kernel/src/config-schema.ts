@@ -85,7 +85,7 @@ export const CoreSectionSchema = z.object({
 const word = (fallback: string, max = 32) => z.string().trim().min(1).max(max).default(fallback);
 
 /**
- * `[character]`: who she is in this profile (docs/design/v5-profiles.md). Every default is
+ * `[character]`: who she is in this profile (docs/archive/design/v5-profiles.md). Every default is
  * `DEFAULT_CHARACTER`'s (a test keeps them equal), so a file without the section reads as before.
  */
 export const CharacterSectionSchema = z.object({

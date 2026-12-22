@@ -1,4 +1,4 @@
-// `routes.toml` (docs/design/v5-hostd.md §16): the ways Core may reach this machine's services,
+// `routes.toml` (docs/archive/design/v5-hostd.md §16): the ways Core may reach this machine's services,
 // written by the machine's owner beside `host.toml`. Read once at start; `miyoria down` and `up`
 // apply a change. A file that does not load is one problem for the whole file: the host then
 // reports no routes and Core routes it as before (`[network] advertise`, else the relay).

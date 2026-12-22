@@ -1,4 +1,4 @@
-// A database opened for a few plugins' tables only (docs/design/v5-profiles.md §7): the
+// A database opened for a few plugins' tables only (docs/archive/design/v5-profiles.md §7): the
 // install's machine database, which a profile with a database of its own opens beside its store.
 //
 // The same driver, pragmas and migration runner as the store (`SqliteStore.open`), with core's

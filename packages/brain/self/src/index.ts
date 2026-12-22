@@ -1,4 +1,4 @@
-// @miyoria/brain/self: the turn runner of phase 3 (docs/design/v5-brain.md). One run: what woke
+// @miyoria/brain/self: the turn runner of phase 3 (docs/archive/design/v5-brain.md). One run: what woke
 // her, a profile, and ports for everything outside (transcript, tools, model, prompt blocks,
 // guard, outlet). Not wired into the running system yet.
 

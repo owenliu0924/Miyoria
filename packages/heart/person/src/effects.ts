@@ -1,6 +1,6 @@
 // What the economy moves in a relationship besides what someone said (`RelationshipEffectsKey`):
 // a paid gift adds a hair of bond and trust. Since phase 4 step 4 it is a change of `heart_person` with cause `evidence`, under the same daily
-// caps as her own proposals (docs/design/v5-heart.md §2.3 "禮物維持現有的一點點"): a gift of the
+// caps as her own proposals (docs/archive/design/v5-heart.md §2.3 "禮物維持現有的一點點"): a gift of the
 // same kind is worth `repeat_damping` less each time the same day, and stops at its own daily cap
 // (`kind_cap`).
 //

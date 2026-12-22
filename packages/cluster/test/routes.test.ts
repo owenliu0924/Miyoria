@@ -1,4 +1,4 @@
-// Several routes per host (docs/design/v5-hostd.md §16), with a fake fetch, a fake relay and a fake
+// Several routes per host (docs/archive/design/v5-hostd.md §16), with a fake fetch, a fake relay and a fake
 // clock: what a host without routes still gets (exactly the old behaviour), Core's own checks of
 // the routes (TLS), which route fits which work, failover and resting, probing, and downloads that
 // travel in ranges over a tunnel and resume over the next route.

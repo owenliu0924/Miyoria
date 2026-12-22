@@ -1,4 +1,4 @@
-// The Arbiter (docs/design/v5-contracts.md §3, K12a): impulses that want her to speak or act,
+// The Arbiter (docs/archive/design/v5-contracts.md §3, K12a): impulses that want her to speak or act,
 // its decision on each, and the ledger of what she did and tried. Each type is the bus topic it is
 // published on, and its payload is that event's data. Songs and followups publish impulses; the
 // Arbiter publishes the rest.

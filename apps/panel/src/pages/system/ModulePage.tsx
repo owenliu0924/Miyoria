@@ -1,11 +1,11 @@
-// One subsystem (`/system/$id`, docs/design/v5-settings.md §7.2): its state and card, the settings
+// One subsystem (`/system/$id`, docs/archive/design/v5-settings.md §7.2): its state and card, the settings
 // the panel may change (drawn from the descriptor Core sends), and their change log. A save is one
 // button, 「儲存並重新啟動 X」: Core writes the next config revision and restarts the module, or
 // waits for her to finish singing / the stream to end when the restart would stop what she is
 // using, which the button's confirm says first. The form keeps its own draft; it does not check
 // values beyond HTML's limits, Core's problems come back under each field.
 //
-// A field that may differ per server or per channel (docs/design/v5-places.md) can be set for the
+// A field that may differ per server or per channel (docs/archive/design/v5-places.md) can be set for the
 // server picked in the header (`?space=`) or for one of its channels: 範圍 switches the form to
 // that place's own values, which apply at once, with no restart. The switch is drawn only when it
 // means something (more than one server, or a field per channel).

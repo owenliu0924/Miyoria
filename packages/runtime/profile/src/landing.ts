@@ -1,4 +1,4 @@
-// A profile's front page (docs/design/v5-profiles.md §8): `profiles/<id>/landing/landing.json`.
+// A profile's front page (docs/archive/design/v5-profiles.md §8): `profiles/<id>/landing/landing.json`.
 //
 //   {"builtin": "miyoria"}                       the first character's hand-made page (the panel's)
 //   {"line": "…", "cover": "cover.webp",         a page of her own: plain text, and pictures that

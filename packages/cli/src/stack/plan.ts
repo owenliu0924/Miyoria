@@ -1,7 +1,7 @@
 // The plan the old launcher computed from `[stack]` and `[machine]`: what ran where, with which
 // command, folder and environment. The launcher is gone (hostd runs the services from their
 // `service.toml`); the plan stays for `host migrate` and the pin test of the descriptors
-// (`test/descriptors.test.ts`), and goes with `[stack]` and `[machine]` (docs/design/v5-hostd.md §12).
+// (`test/descriptors.test.ts`), and goes with `[stack]` and `[machine]` (docs/archive/design/v5-hostd.md §12).
 
 import { dirname, join, resolve } from "node:path";
 import { workerBaseEnv } from "@miyoria/hostd";

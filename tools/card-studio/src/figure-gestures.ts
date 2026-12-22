@@ -1,4 +1,4 @@
-// What her figure does in a conversation (docs/design/her-room.md §7.5, "對話中的反應"): a nod
+// What her figure does in a conversation (docs/archive/design/her-room.md §7.5, "對話中的反應"): a nod
 // when the member says something, a thinking pose while she works out her reply, a small bounce
 // when her bond with them goes up and a look away when it goes down. Each is a curve over time in
 // the model's own rig units (degrees for the head, -1..1 for the eyes), added on top of the idle

@@ -1,4 +1,4 @@
-// Stable handles (docs/design/v2-architecture.md §3.1, phase 0 item 13): the one name she uses
+// Stable handles (docs/archive/design/v2-architecture.md §3.1, phase 0 item 13): the one name she uses
 // for a person in prompts and in everything she writes down (lessons, recaps, agenda, feelings).
 //
 // A handle is the person's display name, kept in a persistent table so it does not change from

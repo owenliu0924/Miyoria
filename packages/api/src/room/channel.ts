@@ -1,4 +1,4 @@
-// The room's channel to the browser (docs/design/her-room.md §3.4): one hub per account, each with a
+// The room's channel to the browser (docs/archive/design/her-room.md §3.4): one hub per account, each with a
 // ring of its last events, and the streams (tabs) of that account reading from it. Nothing here is
 // ever broadcast to every room: a hub is reached by its account only (`roomAccount(context)`), so
 // one member's events cannot reach another's stream.

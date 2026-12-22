@@ -161,7 +161,7 @@ export function cardText(card: Card): string {
 }
 
 /**
- * A picture message's parts (docs/design/v5-play.md §11.5): its image block, with its summary as
+ * A picture message's parts (docs/archive/design/v5-play.md §11.5): its image block, with its summary as
  * the alt text, and its file. Nothing without a picture, so a reply keeps its text either way.
  */
 export function pictureParts(

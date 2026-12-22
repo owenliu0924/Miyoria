@@ -1,4 +1,4 @@
-// The main line of V3 (docs/design/v3-architecture.md §4, §7, §10): the one foreground decider.
+// The main line of V3 (docs/archive/design/v3-architecture.md §4, §7, §10): the one foreground decider.
 //
 // * `TurnOutput`: what one call of the main line produces. What she says and what she does are the
 //   same decision (§10), so they come out of the same response.

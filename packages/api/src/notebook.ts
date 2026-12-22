@@ -1,4 +1,4 @@
-// What the memory module added in V4 (docs/design/v4-plan.md §5), read-only:
+// What the memory module added in V4 (docs/archive/design/v4-plan.md §5), read-only:
 //
 // * `GET /api/notebook`: the pages of her notebook, newest change first. Only pages she wrote for
 //   herself (no place) are readable here: a page written in a DM or in a guild belongs to that

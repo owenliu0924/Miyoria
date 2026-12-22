@@ -1,4 +1,4 @@
-// The work lane as far as it is left (docs/design/v4-plan.md §4.3): tasks an owner drives one step
+// The work lane as far as it is left (docs/archive/design/v4-plan.md §4.3): tasks an owner drives one step
 // at a time, the lane's daily tokens, what owners keep across restarts, and the
 // rows tasks of the old main line left when a restart cut them.
 

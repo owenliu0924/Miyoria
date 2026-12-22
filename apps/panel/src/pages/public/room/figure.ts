@@ -1,4 +1,4 @@
-// Her figure on the stage (docs/design/her-room.md §7.3): her Live2D model when the Core can serve
+// Her figure on the stage (docs/archive/design/her-room.md §7.3): her Live2D model when the Core can serve
 // it (`live2d.ts`), and nothing otherwise. The room never shows recorded video of her (the owner's
 // word, 2026-11-28): while she loads, when she cannot be drawn, or when the Core serves no figure,
 // the stage is the backdrop alone.

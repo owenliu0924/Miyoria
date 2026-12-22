@@ -1,5 +1,5 @@
 // The owner's per-channel levels: how much she may talk in each text channel, and the level of a
-// whole server for its channels that have none of their own (docs/design/v5-places.md). Both
+// whole server for its channels that have none of their own (docs/archive/design/v5-places.md). Both
 // routes take `?space=` (identity's Space id; default: the primary).
 
 import { z } from "zod";

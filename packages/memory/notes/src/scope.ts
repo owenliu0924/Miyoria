@@ -1,4 +1,4 @@
-// Where a line may be shown, in the event log's vocabulary (docs/design/v5-data.md §2.4):
+// Where a line may be shown, in the event log's vocabulary (docs/archive/design/v5-data.md §2.4):
 //
 // | scope    | names            | shown                                                      |
 // |----------|------------------|------------------------------------------------------------|

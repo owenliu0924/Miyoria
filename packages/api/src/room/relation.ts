@@ -1,4 +1,4 @@
-// The room's relation panel (docs/design/her-room.md §3.7): `/api/member/me`'s bond, line and
+// The room's relation panel (docs/archive/design/her-room.md §3.7): `/api/member/me`'s bond, line and
 // memories, from the same functions, with the memories' ids. Forgetting one works it out again: the
 // id must be among what this person may see now, so guessing an id deletes nothing else.
 

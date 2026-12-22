@@ -1,4 +1,4 @@
-// `/me card` (docs/design/v5-play.md §2, §6.3): the daily card she gives, the same one the member
+// `/me card` (docs/archive/design/v5-play.md §2, §6.3): the daily card she gives, the same one the member
 // page gives, through the `Keepsakes` service the api module provides. Without it (api off, no
 // cards) the answer is a neutral notice.
 //

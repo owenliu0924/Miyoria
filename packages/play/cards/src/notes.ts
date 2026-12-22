@@ -1,4 +1,4 @@
-// What she hears of the cards (docs/design/v5-play.md §2, §6.1, §6.3): a card worth a word reaches
+// What she hears of the cards (docs/archive/design/v5-play.md §2, §6.1, §6.3): a card worth a word reaches
 // her as a note she may react to, the way the party games tell her about a game (an `Observation`
 // on the event log, not silent, in her working context). Only these are worth one: a milestone
 // card (she gave it for a tier they reached), a card she dropped in a channel and who picked it

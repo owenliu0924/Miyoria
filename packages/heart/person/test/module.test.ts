@@ -1,4 +1,4 @@
-// Module `heart` (docs/design/v5-heart.md §2.9): it owns the store's `heart` plugin, puts its config
+// Module `heart` (docs/archive/design/v5-heart.md §2.9): it owns the store's `heart` plugin, puts its config
 // section's rules in force, moves the old records over once, runs the daily pass by her local day
 // on its clock, and provides `HeartKey`; through it her `feel` is applied by the rules and the lines
 // people say are counted.

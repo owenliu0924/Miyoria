@@ -1,5 +1,5 @@
 // The migration from the old places her feelings about people live in to `heart_person` rows
-// (docs/design/v5-heart.md §2.2, H8). It reads what the caller loaded and returns the rows and one
+// (docs/archive/design/v5-heart.md §2.2, H8). It reads what the caller loaded and returns the rows and one
 // `heart.changed` (cause `migrate`) per person; the caller writes them. Nothing old is deleted.
 //
 // What goes where:

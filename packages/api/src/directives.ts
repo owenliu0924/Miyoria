@@ -1,4 +1,4 @@
-// The owner's rules (docs/design/v3-architecture.md §9): `GET /api/directives` (the rules in force;
+// The owner's rules (docs/archive/design/v3-architecture.md §9): `GET /api/directives` (the rules in force;
 // `?history=1` adds the ended ones), `POST /api/directives` and `DELETE /api/directives/{id}`.
 //
 // The panel only says who is asking: a session is its account, resolved like anyone else's, and the

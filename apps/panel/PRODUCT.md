@@ -4,7 +4,7 @@
 
 <!-- Inferred from the owner's redesign brief and the repository (no interview round was possible
 in this session); the V3 direction was approved by the owner on 2026-11-07, see
-docs/design/v3-architecture.md §17. -->
+docs/archive/design/v3-architecture.md §17. -->
 
 ## Platform
 

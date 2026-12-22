@@ -1,4 +1,4 @@
-// The fortune slip (docs/design/economy.md §13), on the member page:
+// The fortune slip (docs/archive/design/economy.md §13), on the member page:
 //
 // * `GET /api/member/fortune`: today's slip or `null`, and what one costs.
 // * A slip is drawn only as the paid add-on of the daily check-in (`checkinFortune`, asked with

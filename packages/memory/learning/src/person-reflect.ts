@@ -1,4 +1,4 @@
-// Her nightly reflection on one person (docs/design/v5-heart.md §2.4, phase 4 step 4): after the
+// Her nightly reflection on one person (docs/archive/design/v5-heart.md §2.4, phase 4 step 4): after the
 // daily reflection, one call per person who did anything with her since the last night. She reads
 // that person's row (words and numbers), the day's changes with their quotes, the day's evidence,
 // the memories of the day that involve them and the words she wrote about them before, and

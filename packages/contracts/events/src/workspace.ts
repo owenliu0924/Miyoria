@@ -1,4 +1,4 @@
-// Her workspace (docs/design/v5-contracts.md §3, K12a): image jobs and the code sandbox's tool
+// Her workspace (docs/archive/design/v5-contracts.md §3, K12a): image jobs and the code sandbox's tool
 // proposals, runs, workspace checks and sessions. Each type is the bus topic it is published on,
 // and its payload is that event's data. None of them carries code, output or a prompt: a proposed
 // tool is named by its hash, a run by its exit and its size.

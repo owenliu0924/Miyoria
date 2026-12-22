@@ -1,4 +1,4 @@
-// The profile's front page and its words (docs/design/v5-profiles.md §8): with the first character
+// The profile's front page and its words (docs/archive/design/v5-profiles.md §8): with the first character
 // nothing in the served page changes; another profile's words reach the panel, and its own front
 // page and pictures are served under the static rules, nothing else.
 

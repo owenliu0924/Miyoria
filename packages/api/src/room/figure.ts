@@ -1,4 +1,4 @@
-// Her Live2D figure for the room's page (docs/design/her-room.md §7.3, "Live2D"): what the page needs
+// Her Live2D figure for the room's page (docs/archive/design/her-room.md §7.3, "Live2D"): what the page needs
 // to draw her in the member's browser, made ready once on this machine and served under
 // `/api/member/room/figure/` to a member's session.
 //

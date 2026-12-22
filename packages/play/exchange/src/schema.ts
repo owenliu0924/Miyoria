@@ -1,4 +1,4 @@
-// The tables of the `exchange` plugin (docs/design/exchange.md §11, v5-data.md §3.2), as Drizzle
+// The tables of the `exchange` plugin (docs/archive/design/exchange.md §11, v5-data.md §3.2), as Drizzle
 // definitions: `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, and
 // the store's drift test keeps the two together.
 //

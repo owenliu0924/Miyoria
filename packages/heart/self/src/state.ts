@@ -1,6 +1,6 @@
 // The `SelfStateKey` service: the engine advanced to "now" on every call, plus her mood. Every
 // change calls `changed` so the module saves it. How she feels about each person is the heart's
-// (`HeartKey`, docs/design/v5-heart.md §2.10): 在意, the one she cares about most and how much she
+// (`HeartKey`, docs/archive/design/v5-heart.md §2.10): 在意, the one she cares about most and how much she
 // misses someone are read from it, never kept here.
 
 import type {

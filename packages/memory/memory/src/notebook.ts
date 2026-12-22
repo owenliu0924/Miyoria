@@ -73,7 +73,7 @@ export function originOf(where: NotebookWhere): PageOrigin {
   if (c.kind === "dm" || c.scope === null) {
     const partner = where.accounts?.[0];
     // The partner's own platform: her room is a DM on `web` with a Discord account, and what is
-    // written there is that person's DM page, as in their Discord DM (docs/design/her-room.md §10).
+    // written there is that person's DM page, as in their Discord DM (docs/archive/design/her-room.md §10).
     return {
       type: "dm",
       platform: partner?.platform ?? c.platform,

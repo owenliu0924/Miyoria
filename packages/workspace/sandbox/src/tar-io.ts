@@ -1,5 +1,5 @@
 // The one place that makes and opens the tar files a folder travels in between Core and a sandbox
-// computer (docs/design/v6-sandbox.md §4). Both sides use it: whatever arrives is unpacked here,
+// computer (docs/archive/design/v6-sandbox.md §4). Both sides use it: whatever arrives is unpacked here,
 // and nothing else unpacks a tar. Only regular files and directories exist on the way in or out;
 // links, devices and anything else are left behind and named in `skipped`.
 

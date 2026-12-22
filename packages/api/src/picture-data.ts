@@ -1,4 +1,4 @@
-// A member's own pictures (docs/design/v5-play.md §11.5), put together from exactly what their
+// A member's own pictures (docs/archive/design/v5-play.md §11.5), put together from exactly what their
 // member page shows them and through the same views (`member.ts`, the keepsakes, the wallet): the
 // ring's coarse position and the words for the bond, trust and familiarity, never their numbers;
 // their own lines per day, their own song requests, their cards and coins. Someone she does not

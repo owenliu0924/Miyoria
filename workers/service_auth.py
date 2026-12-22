@@ -1,4 +1,4 @@
-"""The bearer token check every worker app installs (docs/design/v5-hostd.md §7).
+"""The bearer token check every worker app installs (docs/archive/design/v5-hostd.md §7).
 
 hostd starts a worker with two secrets in its environment:
 

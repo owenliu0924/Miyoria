@@ -1,6 +1,6 @@
 // @miyoria/memory/notes: L3 of her memory. One document per person, place, topic and herself,
 // made of lines with where each may be shown, how she knows it and what it rests on; the segment
-// pass that writes them (docs/design/v5-brain.md B7, v5-architecture.md §7.4). Her notebook and
+// pass that writes them (docs/archive/design/v5-brain.md B7, v5-architecture.md §7.4). Her notebook and
 // knowledge tools, the prompt sections and the nightly reflection work on it; the old pages and
 // documents are left as they are.
 

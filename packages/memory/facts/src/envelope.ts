@@ -1,4 +1,4 @@
-// The facts writer's side of the event log (docs/design/v5-data.md §2): how a log line becomes an
+// The facts writer's side of the event log (docs/archive/design/v5-data.md §2): how a log line becomes an
 // envelope in the store's `events` table, and how a stored envelope reads back as a log line.
 // Pure: the store resolves places and people when it commits the batch, so nothing here touches
 // the disk or waits.

@@ -1,7 +1,7 @@
 // Runtime control of the agent: the levels of each place (channel mode, activeness, voice mode,
 // language), which voice channel she is in, and the LLM budget state.
 //
-// The levels live in `place_settings` (plugin `agent`, keys `LEVEL_KEYS`; docs/design/v5-places.md)
+// The levels live in `place_settings` (plugin `agent`, keys `LEVEL_KEYS`; docs/archive/design/v5-places.md)
 // and are read through the module's `PlaceConfig`: a room's own value, then its channel's (a
 // thread), then its Space's, then `[modules.agent]` (`channels`, then `default_mode`), then the
 // profile. A room of a new server (not established: first seen after servers were told apart),
@@ -107,7 +107,7 @@ export interface LevelSettings {
   ): void;
 }
 
-/** What the levels need of Core's places (docs/design/v5-places.md). */
+/** What the levels need of Core's places (docs/archive/design/v5-places.md). */
 export interface LevelPlaces {
   places: Places;
   settings: LevelSettings;
@@ -236,7 +236,7 @@ export class AgentHandle {
 
   /**
    * `[modules.agent]` at `context`: a room's own values, its channel's, its Space's, then the
-   * cluster's (docs/design/v5-places.md), for the fields marked `scope: "room"`. Without the places
+   * cluster's (docs/archive/design/v5-places.md), for the fields marked `scope: "room"`. Without the places
    * services, or when the place cannot be read: the cluster's.
    */
   configAt(context: ContextKey): AgentConfig {

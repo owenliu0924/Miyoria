@@ -1,4 +1,4 @@
-// The cluster (docs/design/v5-hostd.md §6.2): the machines that joined Core, their control links,
+// The cluster (docs/archive/design/v5-hostd.md §6.2): the machines that joined Core, their control links,
 // and the services their hostd runs. Each type is the bus topic it is published on, and its
 // payload is that event's data.
 //

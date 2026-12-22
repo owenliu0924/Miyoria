@@ -1,4 +1,4 @@
-// The tables of the `cards` plugin (docs/design/v5-play.md §2, §6.3), as Drizzle definitions:
+// The tables of the `cards` plugin (docs/archive/design/v5-play.md §2, §6.3), as Drizzle definitions:
 // `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, with the catalogue
 // of `catalogue.ts` seeded after it by hand, and the store's drift test
 // (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together.
@@ -177,7 +177,7 @@ export const cardsLegacy = sqliteTable(
 );
 
 /**
- * A card she dropped in a channel (docs/design/v5-play.md §6.2): the first person to pick it up
+ * A card she dropped in a channel (docs/archive/design/v5-play.md §6.2): the first person to pick it up
  * before it expires gets it, as a card of kind `drop` (`serial`). Kept after it is picked up or
  * gone: the day's drops of a channel, and who picked up the last one, are counted from here.
  */

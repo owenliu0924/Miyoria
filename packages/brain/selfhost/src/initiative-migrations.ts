@@ -49,7 +49,7 @@ CREATE INDEX \`initiative_schedules_due_idx\` ON \`initiative_schedules\` (\`due
 `;
 
 /**
- * Version 2 (phase 6, docs/design/v5-places.md): the Space each row came from. Filled from the
+ * Version 2 (phase 6, docs/archive/design/v5-places.md): the Space each row came from. Filled from the
  * row's own place (`context`'s platform and server, as identity knows them); a row without a
  * place stays `NULL` (home). Additive.
  */

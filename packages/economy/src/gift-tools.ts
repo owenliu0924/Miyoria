@@ -1,4 +1,4 @@
-// Free-form gifts and her (docs/design/economy.md §16):
+// Free-form gifts and her (docs/archive/design/economy.md §16):
 //
 // * `economy.gift_quote` (tool `gift_quote`): someone in the conversation says they give her
 //   something (「送你一杯珍奶」). She calls it instead of acting as if it happened; it charges

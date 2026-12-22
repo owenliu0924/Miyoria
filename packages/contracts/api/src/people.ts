@@ -1,5 +1,5 @@
 // The people she knows and how she feels about them, and an admin's hand on their coins. Every
-// route here is an admin route. How she feels is the heart's row (`heart_person`, docs/design/
+// route here is an admin route. How she feels is the heart's row (`heart_person`, docs/archive/design/
 // v5-heart.md §2.2): the list, the person page, the edits, the owner's adjustments and anchors all
 // go through it, in its words (`bond`, `impression`). One list serves every page.
 

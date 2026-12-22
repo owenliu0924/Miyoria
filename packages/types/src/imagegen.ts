@@ -1,4 +1,4 @@
-// Image generation (`packages/imagegen`, docs/design/imagegen.md): other parts of her ask for
+// Image generation (`packages/imagegen`, docs/archive/design/imagegen.md): other parts of her ask for
 // pictures through `ImageGen` (`ImageGenKey`); the module runs them on a ComfyUI server, one job
 // at a time, and keeps every job and its pictures on disk. Nothing here is user-facing: there are
 // no commands, and a picture is only a file until whoever asked for it decides what it is for.

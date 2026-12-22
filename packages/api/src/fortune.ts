@@ -1,4 +1,4 @@
-// A fortune slip (今日籤詩) she writes for someone who paid for one (docs/design/economy.md §13):
+// A fortune slip (今日籤詩) she writes for someone who paid for one (docs/archive/design/economy.md §13):
 // a rank, a short title, a four line poem, a few fields (戀愛, 學業, ...) and a personal line. The
 // words are hers, the shape is the system's: every text is cut to size and passed by what the member
 // page passes (nobody else named, moderation), and a rank that is not one of the six is replaced

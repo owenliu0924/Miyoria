@@ -1,4 +1,4 @@
-// Reading a database file without changing it, for the cut-over tools (docs/design/v5-data.md §7,
+// Reading a database file without changing it, for the cut-over tools (docs/archive/design/v5-data.md §7,
 // §8 step 12): `db import-links` reads the V4 file, `db doctor` looks at any file, `db archive`
 // copies the archived one.
 //

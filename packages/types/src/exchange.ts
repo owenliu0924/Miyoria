@@ -1,4 +1,4 @@
-// The ledger reasons of the deep-sea exchange, removed 2026-12 (docs/design/exchange.md): its rows
+// The ledger reasons of the deep-sea exchange, removed 2026-12 (docs/archive/design/exchange.md): its rows
 // stay in members' wallets, so the economy still reads them (their labels in a statement, their
 // class in the health table). Nothing writes them any more but the plugin's last migration, which
 // gave members back what they still had in it (`exchange_refund`).

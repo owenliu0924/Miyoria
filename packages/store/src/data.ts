@@ -1,4 +1,4 @@
-// Data categories (docs/design/v5-data.md §3.4): every kind of data she has, what makes it up, and
+// Data categories (docs/archive/design/v5-data.md §3.4): every kind of data she has, what makes it up, and
 // how to count, export and delete it. One definition, shared by the panel's data page
 // (`/api/data/*`), the Discord `/admin memory wipe` and the factory reset.
 //

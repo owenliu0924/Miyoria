@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// The sandbox service (`workers/sandbox`, docs/design/v6-sandbox.md): JSON bodies of `/v1/`.
+// The sandbox service (`workers/sandbox`, docs/archive/design/v6-sandbox.md): JSON bodies of `/v1/`.
 // What is not JSON (upload parts, the tar of a sync, the log, proc stdin and stdout) is raw
 // bytes; the paths, headers and limits are in the design document. Ids are Core's ULIDs
 // (lowercase, `^[0-9a-z]{26}$`) and live in the path, not in a body.

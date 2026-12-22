@@ -1,4 +1,4 @@
-// Following the room's stream (docs/design/her-room.md §3.4): reconnects with a growing wait,
+// Following the room's stream (docs/archive/design/her-room.md §3.4): reconnects with a growing wait,
 // resumes with `Last-Event-ID`, and treats silence as death (the server pings every 15 s; the
 // panel's `watchdog`). A `reset` (the events since the last id are gone) is passed on like any
 // event: the page reads the backlog again. No DOM.

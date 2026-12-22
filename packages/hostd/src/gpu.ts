@@ -1,5 +1,5 @@
 // Reading the graphics card: one reader for `host.info` and for the GPU arbiter (§8 of
-// docs/design/v5-hostd.md, docs/design/v5-gpu.md §3.3). It must agree with what the Python workers
+// docs/archive/design/v5-hostd.md, docs/archive/design/v5-gpu.md §3.3). It must agree with what the Python workers
 // read (`workers/device_memory.py`): the same card (the first of `CUDA_VISIBLE_DEVICES` when that
 // is a number, else 0) and the same "free" (the device's own number, every process counted).
 //

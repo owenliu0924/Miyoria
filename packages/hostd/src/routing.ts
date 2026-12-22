@@ -1,4 +1,4 @@
-// What this host reports of each service's `[routing]` (docs/design/v5-hostd.md §15): whether its
+// What this host reports of each service's `[routing]` (docs/archive/design/v5-hostd.md §15): whether its
 // `needs` hold here (ready, or the reason), the hash of what makes its results differ between hosts
 // (`variant`), what the host's owner allows (`accept`, `concurrency` in `host.toml`, which Core
 // cannot change), and the load its health answer reports.

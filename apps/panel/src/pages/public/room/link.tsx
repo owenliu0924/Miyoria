@@ -1,4 +1,4 @@
-// The way from the member page to her room (docs/design/her-room.md §7.4), shown only while the room
+// The way from the member page to her room (docs/archive/design/her-room.md §7.4), shown only while the room
 // is open to this member: `GET /api/member/room` answering `open: true`. A Core without the room
 // (404) or a room closed to them shows nothing. Apart from the page so the member page does not
 // load it.

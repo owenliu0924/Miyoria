@@ -4,7 +4,7 @@
 // records, some of it under other names (`facts.*`).
 //
 // Tests check every published event against it (`bus-check.ts`). Topics are added area by area
-// (K12a in docs/design/v5-contracts.md); a topic missing here is reported as unregistered.
+// (K12a in docs/archive/design/v5-contracts.md); a topic missing here is reported as unregistered.
 
 import { ACTIVITY_EVENTS } from "./activity.js";
 import { AGENT_EVENTS } from "./agent.js";

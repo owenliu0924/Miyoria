@@ -1,4 +1,4 @@
-// Task events (docs/design/v5-contracts.md §3, K12a): the lifecycle of one task, published on
+// Task events (docs/archive/design/v5-contracts.md §3, K12a): the lifecycle of one task, published on
 // `<owner>.task.<type>` (`taskTopic` in @miyoria/types). The owner is one word or more
 // (`worklane`, `ext.<id>` with dots in the id), so the topics are registered as families, one per
 // event type: `**.task.done` covers `worklane.task.done` and `ext.acme.web.task.done`. Publishers: the agent's work lane, activity steering and the

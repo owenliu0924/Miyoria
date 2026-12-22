@@ -1,5 +1,5 @@
 // The nightly tidy of her notes: a system job, not hers, that sees every document but merges and
-// shortens only within one scope (docs/design/v5-brain.md, 每晚整理筆記).
+// shortens only within one scope (docs/archive/design/v5-brain.md, 每晚整理筆記).
 //
 // - A night takes up to `documents_per_night` documents, those that need it most: the fullest
 //   (against `linesPerDocument` and `linesPerSection`) and with the most lines that say nearly

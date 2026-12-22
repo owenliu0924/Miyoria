@@ -1,4 +1,4 @@
-// The numbers of the heart's rules (docs/design/v5-heart.md §2.3, the owner's decisions H3, H4,
+// The numbers of the heart's rules (docs/archive/design/v5-heart.md §2.3, the owner's decisions H3, H4,
 // H9): the size of one `feel` proposal per field, the daily caps, the repeat damping and the
 // rates of the daily decay pass. One schema, every field with a default, like a module's config
 // section; the module that will own `heart_person` reads it as its section.

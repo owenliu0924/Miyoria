@@ -1,4 +1,4 @@
-// What the market posts in Discord (docs/design/v5-play.md §11.4): neutral system cards, never
+// What the market posts in Discord (docs/archive/design/v5-play.md §11.4): neutral system cards, never
 // her words, with buttons (and modals for an amount or a name) that `/me auction` and
 // `/me lottery` route (`commands.ts`), so nobody has to type a command to take part.
 //

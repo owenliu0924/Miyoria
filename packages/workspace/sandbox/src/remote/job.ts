@@ -1,4 +1,4 @@
-// One job on a computer of the cluster (docs/design/v6-sandbox.md §2, §3): `SandboxJob` over
+// One job on a computer of the cluster (docs/archive/design/v6-sandbox.md §2, §3): `SandboxJob` over
 // the service's HTTP calls. Its events arrive through the client's one long-poll per computer
 // (`handle`); everything that changes something is a `PUT` under an id Core chose, so a request
 // sent again over another route does the same thing once.

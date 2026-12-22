@@ -6,7 +6,7 @@
 // The worker is the `turn` endpoint of Core's registry, found at each question; with none, the
 // silence decides too.
 //
-// `TurnGate` is docs/design/v3-architecture.md §13.4 "LLM first, TTS after the turn is confirmed":
+// `TurnGate` is docs/archive/design/v3-architecture.md §13.4 "LLM first, TTS after the turn is confirmed":
 // an utterance goes to ASR and the LLM as soon as the model says the speaker is done, but that
 // can be wrong, and the GPU is the scarcest thing she has. So a reply only starts synthesizing
 // when the people it answers are not talking and stayed quiet for `turn_confirm_ms`. It opens by

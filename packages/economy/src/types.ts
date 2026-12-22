@@ -1,5 +1,5 @@
 // The shapes shared with the panel, the stage overlay and the Discord commands. Changing one
-// changes the contract (docs/design/economy.md).
+// changes the contract (docs/archive/design/economy.md).
 
 import {
   type AccountRef,
@@ -29,14 +29,14 @@ export interface EarnLine {
 }
 
 /**
- * Paid things another part of her sells (docs/design/economy.md §13): the card routes, the overlay, the fortune. The economy only charges, caps per day and refunds; what is bought is
+ * Paid things another part of her sells (docs/archive/design/economy.md §13): the card routes, the overlay, the fortune. The economy only charges, caps per day and refunds; what is bought is
  * the caller's. Prices and daily limits are `[modules.economy]` keys of the same name.
  */
 export type PaidItem = "card_foil" | "screen_message" | "fortune";
 
 export const PAID_ITEMS: readonly PaidItem[] = ["card_foil", "screen_message", "fortune"];
 
-/** Most coins one hand adjustment may add or take (docs/design/economy.md §14). */
+/** Most coins one hand adjustment may add or take (docs/archive/design/economy.md §14). */
 export const MAX_ADJUST = 100_000;
 /** Longest note on a hand adjustment, in characters. */
 export const MAX_ADJUST_NOTE_CHARS = 100;
@@ -223,7 +223,7 @@ export interface Economy {
     ref?: string | null,
   ): Promise<Purchase>;
   /**
-   * An admin adds (`amount` > 0) or takes (< 0) coins by hand (docs/design/economy.md §14): one
+   * An admin adds (`amount` > 0) or takes (< 0) coins by hand (docs/archive/design/economy.md §14): one
    * `admin_adjust` row, audited with the note and `by`, invisible to her and to the board.
    * `EconomyError`: 400 a bad amount or note, 402 it would go below 0, 403 someone she does not
    * know. A blocked person is fine. The same key twice answers what the first did.
@@ -236,7 +236,7 @@ export interface Economy {
     key: string,
   ): Promise<AdjustResult>;
   /**
-   * An admin's look at someone's wallet (docs/design/economy.md §14): the balance and their
+   * An admin's look at someone's wallet (docs/archive/design/economy.md §14): the balance and their
    * newest `limit` rows, blocked people included. Empty for someone she does not know.
    */
   statement(account: AccountRef, limit?: number): Promise<WalletExport>;

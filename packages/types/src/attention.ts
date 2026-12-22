@@ -1,4 +1,4 @@
-// `attention_key` (docs/design/v3-architecture.md §6, §8): the content key of a thing that
+// `attention_key` (docs/archive/design/v3-architecture.md §6, §8): the content key of a thing that
 // happened, so saying it again in other words is still the same thing (`Impulse.attention`, the V3
 // fact layer).
 

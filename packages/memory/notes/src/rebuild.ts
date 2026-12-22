@@ -1,4 +1,4 @@
-// Rebuilding her memory from the event log (docs/design/v5-brain.md, Q10): the chat lines since a
+// Rebuilding her memory from the event log (docs/archive/design/v5-brain.md, Q10): the chat lines since a
 // date are grouped by session, cut into segments as the segment pass cuts a live session (a pause
 // of `idleMs`, `maxLines` lines), and each segment goes through `runSegmentPass`, so the episodes
 // and the documents are the ones the live pass would have written.

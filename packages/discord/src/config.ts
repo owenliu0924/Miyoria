@@ -5,7 +5,7 @@
 //   command_guilds = ["123456789012345678"]   # or ["*"]: every server she is in
 //   self_account_ids = ["234567890123456789"]
 //
-// Per server (docs/design/v5-places.md): `ambient_text`, `ambient_channels`, and the emoji's and
+// Per server (docs/archive/design/v5-places.md): `ambient_text`, `ambient_channels`, and the emoji's and
 // stickers' `enabled` and `descriptions`; per room: `ambient_follow`. A server she joined after the
 // original one starts quiet: until something is set for it there, only messages that mention or
 // reply to her reach her, and the owner's emoji and sticker meanings of the file are not its own.
@@ -37,7 +37,7 @@ const Snowflake = z.union([z.string(), z.number()]).transform((value, ctx) => {
 });
 
 /**
- * `[modules."platform.discord.bot".emoji]`: the server's custom emoji (docs/design/server-emoji.md).
+ * `[modules."platform.discord.bot".emoji]`: the server's custom emoji (docs/archive/design/server-emoji.md).
  *
  *   [modules."platform.discord.bot".emoji]
  *   descriptions = { fanfan = "一碗白飯,討飯用" }
@@ -70,7 +70,7 @@ export const EmojiConfigSchema = z.object({
 export type EmojiConfig = z.output<typeof EmojiConfigSchema>;
 
 /**
- * `[modules."platform.discord.bot".stickers]`: the server's stickers (docs/design/server-emoji.md).
+ * `[modules."platform.discord.bot".stickers]`: the server's stickers (docs/archive/design/server-emoji.md).
  * She writes `[貼圖: 名字]` in a line and the sticker goes with that message; never in voice.
  *
  *   [modules."platform.discord.bot".stickers]
@@ -141,7 +141,7 @@ export const DiscordConfigSchema = z
      */
     presence_intents: z.boolean().default(true),
     /**
-     * Which guild messages she gets to read (docs/design/v3-architecture.md §19 item 4):
+     * Which guild messages she gets to read (docs/archive/design/v3-architecture.md §19 item 4):
      *
      * - `allowlist` (default): a guild message reaches her only when it mentions her, replies to
      *   her, or is in a channel listed in `ambient_channels`. DMs always do.

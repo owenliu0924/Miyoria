@@ -148,13 +148,13 @@ docs/             Architecture, design notes, protocols, decisions and the roadm
 ## Guides
 
 - [Architecture](docs/ARCHITECTURE.md): node topology, the kernel and module model, the brain, memory, social, queue, extensions, voice, stage.
-- [Autonomy design](docs/design/autonomy.md): the mind loop, the action gate, guardrails, and the record of each phase as it shipped.
+- [Autonomy design](docs/archive/design/autonomy.md): the mind loop, the action gate, guardrails, and the record of each phase as it shipped.
 - [Operations](docs/OPERATIONS.md): deployment layouts, ports, Docker, upgrades, backups, logs, and a security checklist.
 - [Speech workers](workers/README.md): ASR, TTS and singing on a GPU, and the fake workers for running without one.
 - [Voice node](apps/voice-node/README.md): the self-account voice client and Go Live.
 - [Stage link](docs/protocols/stage-link.md): VTube Studio, OBS scenes, the overlay, lip sync and song videos.
 - [Decisions](docs/DECISIONS.md): why things are the way they are.
-- [V5 plan](docs/design/v5-architecture.md) and [backlog](docs/design/backlog.md): what is built, what is next, and what is open or waiting for a decision. The [Roadmap](docs/ROADMAP.md) is the history of the earlier phases.
+- [V5 plan](docs/archive/design/v5-architecture.md) and [backlog](docs/archive/design/backlog.md): what is built, what is next, and what is open or waiting for a decision. The [Roadmap](docs/archive/ROADMAP.md) is the history of the earlier phases.
 
 ## Building from source
 
@@ -173,7 +173,7 @@ pnpm --filter miyoria build   # the npm package (esbuild) in packages/cli/dist/
 
 ## Status
 
-Phases 0 to 5 of the [V5 plan](docs/design/v5-architecture.md) are merged and run live (the contracts and data layer, the per-machine supervisor hostd, the new brain, the heart, and the play features such as daily cards, the economy sinks and party games; online karaoke ran for a while and was removed, see [docs/archive/karaoke.md](docs/archive/karaoke.md), and so was the deep-sea exchange, see [docs/design/exchange.md](docs/design/exchange.md)). Since November 2026 she has run live on a real Discord server: voice chat, Go Live, VTube Studio, OBS and singing. What is open, deferred or waiting for a decision is listed in [docs/design/backlog.md](docs/design/backlog.md); what is next (phases 6 and 7) is in [docs/design/v5-architecture.md](docs/design/v5-architecture.md) and [docs/design/v5-play.md](docs/design/v5-play.md). Playing video games (Minecraft, Neuro SDK games, osu!) was removed; what it learned is kept in [docs/archive/games.md](docs/archive/games.md). The older [roadmap](docs/ROADMAP.md) is kept as history. The rewrite from the original Rust prototype is complete; the prototype is still in the git history.
+Phases 0 to 5 of the [V5 plan](docs/archive/design/v5-architecture.md) are merged and run live (the contracts and data layer, the per-machine supervisor hostd, the new brain, the heart, and the play features such as daily cards, the economy sinks and party games; online karaoke ran for a while and was removed, see [docs/archive/karaoke.md](docs/archive/karaoke.md), and so was the deep-sea exchange, see [docs/archive/design/exchange.md](docs/archive/design/exchange.md)). Since November 2026 she has run live on a real Discord server: voice chat, Go Live, VTube Studio, OBS and singing. What is open, deferred or waiting for a decision is listed in [docs/archive/design/backlog.md](docs/archive/design/backlog.md); what is next (phases 6 and 7) is in [docs/archive/design/v5-architecture.md](docs/archive/design/v5-architecture.md) and [docs/archive/design/v5-play.md](docs/archive/design/v5-play.md). Playing video games (Minecraft, Neuro SDK games, osu!) was removed; what it learned is kept in [docs/archive/games.md](docs/archive/games.md). The older [roadmap](docs/archive/ROADMAP.md) is kept as history. The rewrite from the original Rust prototype is complete; the prototype is still in the git history.
 
 ## License
 

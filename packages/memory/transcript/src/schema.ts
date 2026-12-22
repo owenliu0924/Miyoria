@@ -1,5 +1,5 @@
-// The tables of the `transcript` plugin: L1 of her memory (docs/design/v5-architecture.md §7.4,
-// docs/design/v5-brain.md B3), as Drizzle definitions. One transcript per session, in the model's
+// The tables of the `transcript` plugin: L1 of her memory (docs/archive/design/v5-architecture.md §7.4,
+// docs/archive/design/v5-brain.md B3), as Drizzle definitions. One transcript per session, in the model's
 // own message form, append-only, compacted when it grows, kept across restarts.
 //
 // The design names this `memory_transcripts` under the `memory` plugin. It is a plugin of its own

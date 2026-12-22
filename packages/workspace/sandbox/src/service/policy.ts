@@ -1,5 +1,5 @@
 // What this machine's owner lets the sandbox service do: `[sandbox]` of `host.toml` with its
-// defaults (docs/design/v6-sandbox.md §12.1), read again every 60 seconds. Core cannot change any
+// defaults (docs/archive/design/v6-sandbox.md §12.1), read again every 60 seconds. Core cannot change any
 // of it. The TOML itself is parsed by the caller (`miyoria sandbox serve` hands hostd's
 // `parseHostConfig` in), so this package needs no TOML parser and the rules are hostd's own.
 

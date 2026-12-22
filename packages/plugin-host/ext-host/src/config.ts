@@ -206,7 +206,7 @@ export function extensionSettings(config: Config, id: string): ExtensionSettings
 }
 
 /**
- * Where an extension runs when `run_in` does not say (docs/design/v6-sandbox.md §16 item 3):
+ * Where an extension runs when `run_in` does not say (docs/archive/design/v6-sandbox.md §16 item 3):
  * anything granted `input` stays on this machine, because it works on its keyboard; everything
  * else goes into a sandbox when the app has a launcher for that (`ExtensionLauncherKey`).
  */

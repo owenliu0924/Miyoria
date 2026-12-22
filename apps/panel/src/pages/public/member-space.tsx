@@ -1,4 +1,4 @@
-// Which server a member block is about (docs/design/v5-places.md §6): the person's own servers from
+// Which server a member block is about (docs/archive/design/v5-places.md §6): the person's own servers from
 // `GET /api/member/spaces`, the one they picked last in this browser, else the Core's default.
 // The public site has no router, so the choice is page state, remembered per browser.
 //

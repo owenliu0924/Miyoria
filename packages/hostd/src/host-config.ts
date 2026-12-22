@@ -1,4 +1,4 @@
-// `host.toml`: what this machine runs (docs/design/v5-hostd.md §3), and the state folder it names.
+// `host.toml`: what this machine runs (docs/archive/design/v5-hostd.md §3), and the state folder it names.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

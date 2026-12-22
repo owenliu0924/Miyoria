@@ -1,4 +1,4 @@
-// The guard over today's services: the outer walls of docs/design/v4-patches.md §2 ("外牆"),
+// The guard over today's services: the outer walls of docs/archive/design/v4-patches.md §2 ("外牆"),
 // asked at the moment of a call or a line instead of before a turn. Each service is looked up
 // when it is needed (a module may have restarted); one that is not there checks nothing, except
 // the Authorizer, without which a tool that needs a permission is refused.

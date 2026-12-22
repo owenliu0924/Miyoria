@@ -1,4 +1,4 @@
-// The stage 3 acceptance metric (docs/design/v2-architecture.md §4) with fakes: 「開台聊天」,
+// The stage 3 acceptance metric (docs/archive/design/v2-architecture.md §4) with fakes: 「開台聊天」,
 // 「關台」, 「離開語音」 20 times in a row, with a second caller (the panel) asking at the same
 // time. Afterwards nothing is left over, nothing started twice, and the scene director (fed by
 // the manager's snapshots, like `stage.link`) never flapped.

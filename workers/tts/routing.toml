@@ -1,4 +1,4 @@
-# [routing] of the TTS worker (docs/design/v5-hostd.md §15), beside service.toml for older hostds.
+# [routing] of the TTS worker (docs/archive/design/v5-hostd.md §15), beside service.toml for older hostds.
 #
 # session: her speech is a stream of sentences that stays on one worker; another host is only a
 # failover between sessions. Realtime: the host nearest Core first, never placed by queue length.

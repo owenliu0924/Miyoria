@@ -1,4 +1,4 @@
-// Picture messages (docs/design/v5-play.md §9, §11.5): the templates of `@miyoria/card-face/pictures`
+// Picture messages (docs/archive/design/v5-play.md §9, §11.5): the templates of `@miyoria/card-face/pictures`
 // drawn to PNG, the `Pictures` service other modules ask through `PicturesKey`.
 //
 // The drawing is the path `og.ts` takes: SVG, then resvg with the bundled fonts only (no browser,

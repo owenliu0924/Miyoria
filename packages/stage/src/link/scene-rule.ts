@@ -1,4 +1,4 @@
-// The scene as a function of her situation (docs/design/v2-architecture.md §3.2):
+// The scene as a function of her situation (docs/archive/design/v2-architecture.md §3.2):
 // `scene = f(presence, broadcast, activity, her override)`, plus the few windows only the stage
 // knows (the starting scene after going live, the ending scene, brb after silence, back to the
 // scene before a song). Pure: same inputs, same answer. The scene director switches OBS to it;

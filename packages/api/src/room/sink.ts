@@ -1,4 +1,4 @@
-// The room's `PlatformSink` (docs/design/her-room.md §2.5): her replies reach the room by the way
+// The room's `PlatformSink` (docs/archive/design/her-room.md §2.5): her replies reach the room by the way
 // they reach Discord (runner, mouth, output review, scheduler, `PlatformSinks.get("web")`), and this
 // sink hands each line to the hub of the account whose room it is, never to anyone else's.
 //

@@ -1,4 +1,4 @@
-// Economy 2.0 on the member page (docs/design/v5-architecture.md §9.4), in the `wallet` group: the
+// Economy 2.0 on the member page (docs/archive/design/v5-architecture.md §9.4), in the `wallet` group: the
 // session's person and nobody else's.
 //
 // * `GET /api/member/quests`: today's three quests. The first look of the day has her think of the

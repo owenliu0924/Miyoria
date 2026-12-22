@@ -1,4 +1,4 @@
-// Module `cluster` (docs/design/v5-hostd.md §6): serves the control link hosts dial, keeps the
+// Module `cluster` (docs/archive/design/v5-hostd.md §6): serves the control link hosts dial, keeps the
 // hosts that joined, and offers the registry of service endpoints, the hosts and the guard
 // sources to other modules (`ClusterKey`).
 //
@@ -181,7 +181,7 @@ export interface ClusterModuleOptions {
   checkout?: CheckoutSource | null;
   /**
    * The machines' tables (the hosts, their keys' hashes, invites, estimates, routing controls):
-   * Core's wiring gives the install's machine database's (docs/design/v5-profiles.md §7), which
+   * Core's wiring gives the install's machine database's (docs/archive/design/v5-profiles.md §7), which
    * stays open across restarts of the module. Default: the store's (`store.plugin(clusterTables)`).
    */
   machines?: ClusterTables;

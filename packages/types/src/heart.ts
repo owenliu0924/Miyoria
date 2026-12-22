@@ -1,4 +1,4 @@
-// The heart as the rest of the program sees it (docs/design/v5-heart.md §2.1, §2.5, §2.9): the
+// The heart as the rest of the program sees it (docs/archive/design/v5-heart.md §2.1, §2.5, §2.9): the
 // words of a `feel` block, the words she reads for each number of a person, and the service the
 // module `heart` provides (`HeartKey`). The rows and the rules that move them live in
 // `@miyoria/heart/person`; the brain and memory packages do not depend on it, so what they read

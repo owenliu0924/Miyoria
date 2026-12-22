@@ -1,4 +1,4 @@
-// The files she makes (docs/design/v5-data.md §5, v5-architecture §11.2): the artifact store's
+// The files she makes (docs/archive/design/v5-data.md §5, v5-architecture §11.2): the artifact store's
 // lifecycle events, and the vocabulary its rows share with them.
 //
 // - `artifact.created`: one per stored artifact, in the transaction that writes its row. Its scope

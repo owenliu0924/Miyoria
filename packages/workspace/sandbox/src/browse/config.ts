@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * `[modules.sandbox.browser]`: a real browser in a `browser` job on a computer of the cluster
- * (docs/design/v6-agent-split.md P6). Its traffic leaves through the job's egress proxy like any
+ * (docs/archive/design/v6-agent-split.md P6). Its traffic leaves through the job's egress proxy like any
  * program's, so the limits here are about one person holding a machine, not about the network.
  */
 export const BrowseConfigSchema = z.object({

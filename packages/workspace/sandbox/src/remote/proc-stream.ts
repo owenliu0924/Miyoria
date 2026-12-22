@@ -1,4 +1,4 @@
-// A background process in a job (docs/design/v6-sandbox.md §3.7) as Node streams, so the code
+// A background process in a job (docs/archive/design/v6-sandbox.md §3.7) as Node streams, so the code
 // that talks to it (an extension's JSON-RPC, the browser driver, an MCP server) does not know it
 // runs on another computer. Its output comes in the computer's one event long-poll as
 // `proc_out` (with the byte offset of each piece); a gap (events dropped, a reset) is filled with

@@ -1,4 +1,4 @@
-// Who a line is for (docs/design/v2-architecture.md §3.3): what of the old attention prefilter the
+// Who a line is for (docs/archive/design/v2-architecture.md §3.3): what of the old attention prefilter the
 // runner's triage still reads.
 //
 // * direct address: a mention, a reply to her, her name, a DM (`directReason`); in voice a Latin

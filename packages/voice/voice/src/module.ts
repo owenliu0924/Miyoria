@@ -226,7 +226,7 @@ export class VoiceModule implements Module {
       gate,
     });
     ctx.provide(VoiceSinkKey, speaker);
-    // Her room (docs/design/her-room.md §3.8). A worker is reachable when the registry has a
+    // Her room (docs/archive/design/her-room.md §3.8). A worker is reachable when the registry has a
     // healthy `tts` endpoint Core can call, the one an `http-worker` provider would pick.
     ctx.provide(
       HerVoiceKey,

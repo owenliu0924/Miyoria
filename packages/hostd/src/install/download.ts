@@ -1,4 +1,4 @@
-// One file of `[[install.files]]`, downloaded into the host's model folder (docs/design/v5-hostd.md
+// One file of `[[install.files]]`, downloaded into the host's model folder (docs/archive/design/v5-hostd.md
 // §9): https only, from an allowlist of hosts (each redirect is checked too, and there are at most a
 // few), into `<file>.part` with a Range request to continue an interrupted transfer, with a timeout
 // when no data comes and retries with backoff, and checked against the descriptor's SHA-256 before

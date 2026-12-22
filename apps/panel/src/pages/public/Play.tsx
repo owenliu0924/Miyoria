@@ -1,4 +1,4 @@
-// Economy 2.0 on the member page (docs/design/v5-architecture.md §9.4, v5-play.md §4.2): today's
+// Economy 2.0 on the member page (docs/archive/design/v5-architecture.md §9.4, v5-play.md §4.2): today's
 // three quests in the rail, and the predictions in the main column. Everything is what
 // `/api/member/quests` and `/api/member/predictions` answer. Nothing here ticks a quest or settles
 // a prediction: a game, a song, she or the owner does. A Core without the routes or the economy

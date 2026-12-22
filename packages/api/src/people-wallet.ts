@@ -1,4 +1,4 @@
-// An admin's hand on someone's coins (docs/design/economy.md §14):
+// An admin's hand on someone's coins (docs/archive/design/economy.md §14):
 //
 // * `GET /api/people/{id}/wallet`: their balance and newest rows (panel access only).
 // * `POST /api/people/{id}/wallet/adjust` `{ amount, note, key }`: adds (or, negative, takes)

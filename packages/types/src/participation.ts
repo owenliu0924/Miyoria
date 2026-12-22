@@ -1,5 +1,5 @@
 // The port other parts of her (party games, the live web page) call to pay coins for taking part
-// in something (docs/design/v4-plan.md §10, "玩了就賺"). The economy implements it; the caller only
+// in something (docs/archive/design/v4-plan.md §10, "玩了就賺"). The economy implements it; the caller only
 // says who, what and a key. Amounts, per-activity and per-day limits, strangers and blocked people
 // are the economy's business (`[modules.economy] play_*`), so a caller never needs to know them.
 

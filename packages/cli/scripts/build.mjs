@@ -111,7 +111,7 @@ if (!existsSync(profiles)) {
   console.error(`build: ${profiles} not found`);
   process.exit(1);
 }
-// A profile with its own character (docs/design/v5-profiles.md) also holds that character's
+// A profile with its own character (docs/archive/design/v5-profiles.md) also holds that character's
 // config, secrets and database; none of those may ever enter the package.
 const localOnly = (path) => {
   const p = path.replaceAll("\\", "/");

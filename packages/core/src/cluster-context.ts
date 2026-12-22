@@ -1,4 +1,4 @@
-// Who listens to her and which songs are needed now, for the hosts' GPU arbiters (docs/design/
+// Who listens to her and which songs are needed now, for the hosts' GPU arbiters (docs/archive/design/
 // v5-gpu.md §12.2): the `sing` module hands every audience context it tells its song worker to
 // this sink, and it goes to the `cluster` module, which sends `cluster.context` to the approved
 // hosts with a `sing`, `tts` or `asr` service. The cluster service is looked up at every call (the

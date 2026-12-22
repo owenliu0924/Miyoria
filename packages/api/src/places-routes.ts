@@ -1,4 +1,4 @@
-// The Spaces for the space pickers (contracts `spaces.ts`, docs/design/v5-places.md §6):
+// The Spaces for the space pickers (contracts `spaces.ts`, docs/archive/design/v5-places.md §6):
 //
 // * `GET /api/places/spaces` (admin): every Space she is in, with the primary flag and the number
 //   of members, and the default an admin page uses (`adminSpace`).

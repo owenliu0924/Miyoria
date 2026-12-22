@@ -1,4 +1,4 @@
-// The picture on a card, in one place (docs/design/cards.md §6): the link preview, the member page,
+// The picture on a card, in one place (docs/archive/design/cards.md §6): the link preview, the member page,
 // the public check page and `/me card` all get it from `cardArt`.
 //
 // It is her rendered picture (`CardPortraitKey`, from the card's draw snapshot) when something

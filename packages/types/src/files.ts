@@ -2,7 +2,7 @@ import type { MessageRef } from "./platform.js";
 import { serviceKey } from "./service-key.js";
 
 // Files people send her (not images). The reader downloads and extracts them in the code sandbox
-// and answers with text that is already an untrusted data block; see docs/design/file-attachments.md.
+// and answers with text that is already an untrusted data block; see docs/archive/design/file-attachments.md.
 
 /** A file to read. `who` is a stable key of the sender (`platform:id`), for per-person limits. */
 export interface FileRequest {

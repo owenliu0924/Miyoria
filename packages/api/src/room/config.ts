@@ -1,4 +1,4 @@
-// `[modules.api.room]`: her room (docs/design/her-room.md §6), the page where a logged-in member is
+// `[modules.api.room]`: her room (docs/archive/design/her-room.md §6), the page where a logged-in member is
 // alone with her. Off by default; it also needs `[modules.api.public] enabled`. These are the
 // transport's limits, not rules of hers: what she answers is decided where it always is.
 //

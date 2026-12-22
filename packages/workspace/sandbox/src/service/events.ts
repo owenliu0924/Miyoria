@@ -1,4 +1,4 @@
-// Every job's events in one ring (docs/design/v6-sandbox.md §3.5): Core keeps one long poll per
+// Every job's events in one ring (docs/archive/design/v6-sandbox.md §3.5): Core keeps one long poll per
 // machine, because the relay carries at most 16 streams per machine and one per exec or proc would
 // use them up. The cursor is `<boot>:<seq>`; a cursor of another start, or older than what is kept,
 // gets `reset` (Core reconciles with `GET /v1/jobs`).

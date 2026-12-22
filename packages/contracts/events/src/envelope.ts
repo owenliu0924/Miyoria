@@ -1,4 +1,4 @@
-// The event envelope (docs/design/v5-data.md §2.2): one shape for the bus, the `events` table and
+// The event envelope (docs/archive/design/v5-data.md §2.2): one shape for the bus, the `events` table and
 // every reader of either.
 //
 // Core stamps `seq`, `source`, `tier` and `redacted_at`: `seq` is the commit order and exists

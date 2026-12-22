@@ -1,4 +1,4 @@
-// Her own life (docs/design/v4-plan.md §8): what she does when nobody needs her, the timers she
+// Her own life (docs/archive/design/v4-plan.md §8): what she does when nobody needs her, the timers she
 // sets herself.
 //
 // * `LifeActivityId`: the rows of the §8.1 table, plus singing (she does it, it is not a row).

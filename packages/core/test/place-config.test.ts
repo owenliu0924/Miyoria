@@ -1,4 +1,4 @@
-// Core's `PlaceConfig` (docs/design/v5-places.md §3): room → parent → space → cluster → default,
+// Core's `PlaceConfig` (docs/archive/design/v5-places.md §3): room → parent → space → cluster → default,
 // union lists, the channel-in-space rule, and a place setting applied without a restart.
 
 import { MarketConfigSchema } from "@miyoria/play/market";

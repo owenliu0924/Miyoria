@@ -1,4 +1,4 @@
-// Free-form gifts (docs/design/economy.md §16): a member names anything (「一杯珍奶」「一把電吉他」),
+// Free-form gifts (docs/archive/design/economy.md §16): a member names anything (「一杯珍奶」「一把電吉他」),
 // the system prices it, the member confirms, and she decides whether she takes it.
 //
 // * Asking (`ask`) charges nothing. The name is made plain (`giftName`); the fixed foods named in

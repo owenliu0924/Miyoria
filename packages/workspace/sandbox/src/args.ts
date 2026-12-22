@@ -107,7 +107,7 @@ export interface ContainerSpec {
    * `-i` run of the program. Default `false`.
    */
   detached?: boolean;
-  // The fields below are the sandbox service's (docs/design/v6-sandbox.md §2.3). Left out, the
+  // The fields below are the sandbox service's (docs/archive/design/v6-sandbox.md §2.3). Left out, the
   // arguments are exactly the local backend's.
   /** Host directory mounted read-write at `/home/sandbox` (where `pip --user` and npm install). */
   homeDir?: string | null;

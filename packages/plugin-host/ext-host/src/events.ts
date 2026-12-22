@@ -8,7 +8,7 @@
 // (`platform.message.created`, `gate.decision`, `ext.<id>.task.done`, which the task families
 // cover: task events come from `task.event` and the host's checks). Two built-in events are the
 // exception: `self.nudge` and `self.feel` are inputs meant for extensions
-// (docs/design/autonomy.md), so one of them may be published with a granted `events` pattern that
+// (docs/archive/design/autonomy.md), so one of them may be published with a granted `events` pattern that
 // matches it. Outside that:
 //
 // - `ext.<own id>.…` is always allowed;

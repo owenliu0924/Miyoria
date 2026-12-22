@@ -4,7 +4,7 @@ Why: RVC trained on her voice sounds steadier and more like her, but it cannot r
 someone else's singing (ContentVec loses Japanese singing, and her model only ever heard speech).
 Given a vocal that is already her voice with the words in place, it keeps them (on her own speech
 it loses almost nothing), so the chain "YingMusic, then RVC" gets YingMusic's words and RVC's voice
-(2026-11-09 tests: docs/design/backlog.md, 唱歌轉換).
+(2026-11-09 tests: docs/archive/design/backlog.md, 唱歌轉換).
 
 RVC runs in Applio's own environment (its venv, ``core.py infer``) as a subprocess: its torch and
 dependencies differ from this worker's. After YingMusic / Seed-VC the pitch is not moved (the vocal

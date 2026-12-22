@@ -1,4 +1,4 @@
-// Probing the routes of the route table (docs/design/v5-hostd.md §16). `tick` sends the probes
+// Probing the routes of the route table (docs/archive/design/v5-hostd.md §16). `tick` sends the probes
 // that are due: per route a small `GET` (the gateway's `/_miyoria/probe`, or a service's `/health`
 // on a `tailnet` route) every `probe_secs`, one right after a failed route's rest is over, and on
 // gateway routes a throughput sample of `sample_kib` every `sample_secs`. The relay is measured by

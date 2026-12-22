@@ -1,5 +1,5 @@
 // The cluster: the machines that joined Core (`hostd` on each), the codes to join with, what each
-// machine runs, and where each capability can be used now (docs/design/v5-hostd.md §6, §7). The
+// machine runs, and where each capability can be used now (docs/archive/design/v5-hostd.md §6, §7). The
 // owner manages hosts from the panel and the CLI; `POST /api/cluster/join` is the one route a
 // machine uses before it has anything but a code.
 //

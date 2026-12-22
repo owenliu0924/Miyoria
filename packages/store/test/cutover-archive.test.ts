@@ -1,4 +1,4 @@
-// `db archive` (docs/design/v5-data.md §7 steps 2-4): the three files move together, the copy and
+// `db archive` (docs/archive/design/v5-data.md §7 steps 2-4): the three files move together, the copy and
 // the manifest are made, an open database is refused, a missing side file is fine, and a run that
 // stopped at any step finishes when run again.
 

@@ -4,7 +4,7 @@
 // file is parsed, decoded or executed in the Core process, and without a working sandbox the file
 // is declined: there is no unsandboxed fallback. The text is returned as an untrusted data block.
 // A file attached in her room (`https://uploads.room.invalid/<id>`) is not on a CDN: the room's
-// `IncomingFiles` service hands it over without a network (docs/design/her-room.md §3.3).
+// `IncomingFiles` service hands it over without a network (docs/archive/design/her-room.md §3.3).
 
 import {
   type Clock,

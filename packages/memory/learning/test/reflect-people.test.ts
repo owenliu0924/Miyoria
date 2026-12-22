@@ -1,4 +1,4 @@
-// Her reflections since phase 4 step 4 (docs/design/v5-heart.md §2.4): the daily one keeps its
+// Her reflections since phase 4 step 4 (docs/archive/design/v5-heart.md §2.4): the daily one keeps its
 // own system, reasoning `reflect`, goals and the interaction threshold, and no longer tidies
 // person cards; after it, one call per person who did anything with her since the last night,
 // most first, capped per night, applied through the heart (`HeartKey.reflect`) less any item that cannot be,

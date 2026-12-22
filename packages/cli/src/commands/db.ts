@@ -1,4 +1,4 @@
-// `miyoria db`: the cut-over tools (docs/design/v5-data.md §7, §8 step 12), offline, printing what
+// `miyoria db`: the cut-over tools (docs/archive/design/v5-data.md §7, §8 step 12), offline, printing what
 // the store's functions did: `import-links` (who people are, from the V4 database), `archive`
 // (moves a stopped V4 database aside with a single-file copy and hashes) and `doctor` (what a
 // database file is, read-only).

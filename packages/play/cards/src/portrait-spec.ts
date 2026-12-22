@@ -1,4 +1,4 @@
-// A card's draw as a picture to render (docs/design/cards.md §3–§6): its parts and expression,
+// A card's draw as a picture to render (docs/archive/design/cards.md §3–§6): its parts and expression,
 // looked up in `portrait-looks.ts`, become what the renderer holds the model in (motions,
 // parameters, expression files), how much of her the picture shows, and the background drawn
 // behind her. The seed adds small offsets to the pose (a head turned a few degrees more, the eyes

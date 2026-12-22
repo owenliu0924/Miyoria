@@ -1,4 +1,4 @@
-// The GPU arbiter's calls to the evictable services of this machine (docs/design/v5-gpu.md §8):
+// The GPU arbiter's calls to the evictable services of this machine (docs/archive/design/v5-gpu.md §8):
 // `offload`, `reload`, `busy` and `health`, at the paths of each descriptor (`[gpu] offload`,
 // `reload`, `busy`; `[run.health] http`). The address and the service's own token come from the
 // daemon at each call (`HostApi.target`), so a restart on another port or with a new token is

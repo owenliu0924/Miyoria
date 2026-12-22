@@ -1,5 +1,5 @@
 // The memory plugin's tables (`src/tables.ts`), moved from the store's behaviour suite with
-// them (docs/design/v5-data.md §8 step 9b): every case on a fresh database, in memory and on a
+// them (docs/archive/design/v5-data.md §8 step 9b): every case on a fresh database, in memory and on a
 // file. One database is one character: the profile a caller names is not part of any key, so the
 // cases that once kept two profiles apart now pin that both names read the same records.
 

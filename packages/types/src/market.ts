@@ -1,4 +1,4 @@
-// How the weekly market is paid for (docs/design/v5-play.md §4.5, §11.4): a port the economy
+// How the weekly market is paid for (docs/archive/design/v5-play.md §4.5, §11.4): a port the economy
 // provides (`MarketWalletKey`) and the market plugin (`@miyoria/play/market`) moves coins through,
 // so neither package depends on the other, and a port the market provides to the singer
 // (`SongPriorityKey`) for the song priority ticket. Coins are only earned, never bought; nothing

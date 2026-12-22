@@ -1,4 +1,4 @@
-// What people attach in her room (docs/design/her-room.md §3.3): memory only, an id of 128 random
+// What people attach in her room (docs/archive/design/her-room.md §3.3): memory only, an id of 128 random
 // bits, one line per upload and only its owner's, 30 minutes unsent and 30 more once sent, and the
 // `.invalid` URL that only this service answers (never `http://`, another host or a query).
 

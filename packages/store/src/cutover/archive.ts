@@ -1,4 +1,4 @@
-// `miyoria db archive`: steps 2 to 4 of the cut-over (docs/design/v5-data.md §7) for a stopped V4.
+// `miyoria db archive`: steps 2 to 4 of the cut-over (docs/archive/design/v5-data.md §7) for a stopped V4.
 //
 // - It refuses a file that is not V4, and refuses while anything holds the database open
 //   (`heldFiles`).

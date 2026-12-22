@@ -1,4 +1,4 @@
-// Bounties (docs/design/economy.md §13): a task she pays for out of her own purse. Another way to
+// Bounties (docs/archive/design/economy.md §13): a task she pays for out of her own purse. Another way to
 // earn, and the money comes from her side, not out of thin air.
 //
 // * She posts one (`post_bounty`): the reward is held out of her purse (`bounty_hold`), the task

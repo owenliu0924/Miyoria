@@ -1,4 +1,4 @@
-// Core's own checkout (docs/design/v5-hostd.md §14): the commit a remote update names, and how a
+// Core's own checkout (docs/archive/design/v5-hostd.md §14): the commit a remote update names, and how a
 // host's commit stands to it. Read from the local repository with git, never fetched; the answers
 // are kept for a short while so the hosts page can ask on every poll.
 

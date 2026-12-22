@@ -1,4 +1,4 @@
-// Requests to the `sandbox` service of one computer (docs/design/v6-sandbox.md §3), through the
+// Requests to the `sandbox` service of one computer (docs/archive/design/v6-sandbox.md §3), through the
 // cluster's `EndpointSource.request` (direct, a route, or the control link's relay). Every reply
 // is checked against its contract shape before anything uses it: the computer is someone else's.
 

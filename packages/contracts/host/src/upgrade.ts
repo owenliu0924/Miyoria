@@ -1,4 +1,4 @@
-// Updating a host from Core (docs/design/v5-hostd.md §14): what a host says about its checkout,
+// Updating a host from Core (docs/archive/design/v5-hostd.md §14): what a host says about its checkout,
 // whether it takes updates from Core, and the one update job it runs at a time.
 //
 // Core never sends a command. `host.upgrade` names a commit; the host runs its own fixed sequence

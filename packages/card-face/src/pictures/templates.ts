@@ -1,4 +1,4 @@
-// The picture templates (docs/design/v5-play.md §9, §11.5): typed functions from data to a laid-out
+// The picture templates (docs/archive/design/v5-play.md §9, §11.5): typed functions from data to a laid-out
 // picture (`Drawn`) and the one-line summary that goes with it as alt text. Each reads like a page
 // of the panel: the frame with `分類 / 頁面`, then blocks with a title and their data, a chart block
 // with its 24 px headline where there is a trend, strips of facts, hairline rows. Only what the data

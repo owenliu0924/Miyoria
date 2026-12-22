@@ -1,4 +1,4 @@
-// The `cards` plugin's migrations (docs/design/v5-data.md §3.2, docs/design/v5-play.md §2, §6.3).
+// The `cards` plugin's migrations (docs/archive/design/v5-data.md §3.2, docs/archive/design/v5-play.md §2, §6.3).
 //
 // Generated from the Drizzle tables in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // cards` (drizzle-kit, plus `STRICT`; for a later migration, what the migrated database lacks),

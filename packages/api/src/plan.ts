@@ -1,4 +1,4 @@
-// What she wants to do, read-only (docs/design/v2-architecture.md §3.7): `GET
+// What she wants to do, read-only (docs/archive/design/v2-architecture.md §3.7): `GET
 // /api/mind/goals?closed=false` (her structured agenda, soonest trigger first; `closed=true`
 // adds the ones that are done or dropped when the agenda keeps them). The agenda service is
 // looked up for the optional getter `all()` that its contract does not list.

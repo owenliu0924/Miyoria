@@ -1,4 +1,4 @@
-// The images jobs run in (docs/design/v6-sandbox.md §6): their tags come from the image folder's
+// The images jobs run in (docs/archive/design/v6-sandbox.md §6): their tags come from the image folder's
 // contents, so a changed Dockerfile is a new tag. The service never builds (that downloads about
 // 2 GB and is the machine owner's call, `miyoria sandbox build`); it finds the tag it wants, or
 // the newest older one of the same contract (`stale`), or says the image is not there.

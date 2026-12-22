@@ -4,7 +4,7 @@
 // (`EventStore` takes one), so later plugins add their definitions there.
 //
 // Payload schemas are permissive (`JsonValueSchema`) on purpose: the real ones per type are a
-// later step (K12a in docs/design/v5-contracts.md).
+// later step (K12a in docs/archive/design/v5-contracts.md).
 //
 // The `facts.*` types are what the V3 facts writer (`@miyoria/memory/facts`) records: one type per
 // line kind, and three for observations, split by how long they are kept. They are not named
@@ -42,7 +42,7 @@
 // Every change of one of her numbers for a person is one `heart.changed`, appended in the
 // transaction that writes the `heart_person` row: for the owner, kept. What happened between her
 // and someone that the nightly reflection weighs is one `heart.evidence`, kept a year
-// (`HEART_LOG_EVENTS`, docs/design/v5-heart.md §2.2).
+// (`HEART_LOG_EVENTS`, docs/archive/design/v5-heart.md §2.2).
 //
 // Every card she gives is one `cards.drawn`, appended with its `cards_card` row, and a series of the
 // dex completed one `cards.titled` (`CARDS_EVENTS`): in the person's DM scope, kept a year.

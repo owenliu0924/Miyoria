@@ -1,4 +1,4 @@
-// What she hears of the market (docs/design/v5-play.md §11.4), the way she hears of a card worth a
+// What she hears of the market (docs/archive/design/v5-play.md §11.4), the way she hears of a card worth a
 // word: one short line as a note she may react to in her own words. Names are untrusted. Nothing
 // here asks her to treat anyone differently, and the song priority ticket is never mentioned.
 

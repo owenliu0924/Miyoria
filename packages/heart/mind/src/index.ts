@@ -1,4 +1,4 @@
-// @miyoria/heart/mind: what is left of her mind loop (docs/design/v5-heart.md §2.6, §2.10).
+// @miyoria/heart/mind: what is left of her mind loop (docs/archive/design/v5-heart.md §2.6, §2.10).
 //
 // Module `MindModule` (`mind`) keeps her thought journal (`MindKey`: her `feel` applications and
 // her reflections, a line each), her goals (`GoalAgendaKey`; a goal whose trigger fires becomes an

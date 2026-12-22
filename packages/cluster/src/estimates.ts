@@ -1,4 +1,4 @@
-// What Core has measured of each host (docs/design/v5-hostd.md §15.4): per host and capability, how
+// What Core has measured of each host (docs/archive/design/v5-hostd.md §15.4): per host and capability, how
 // long a unit takes there and how fast its results come back, and per capability how large a
 // unit's results are. Each is a decayed average (the newest sample weighs `ALPHA`), kept in the
 // `cluster_estimates` table so a restart of Core does not forget them.

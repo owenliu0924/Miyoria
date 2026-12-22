@@ -1,4 +1,4 @@
-// Working Context (docs/design/v3-architecture.md §5): what she knows right now, one bucket per
+// Working Context (docs/archive/design/v3-architecture.md §5): what she knows right now, one bucket per
 // writer, as a projection of the log.
 //
 // * `replace-self`: state (a song, who is in voice, the broadcast). A new state replaces the old

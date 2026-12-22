@@ -1,4 +1,4 @@
-// Content safety (docs/design/v3-architecture.md §16): a review of her output that does not
+// Content safety (docs/archive/design/v3-architecture.md §16): a review of her output that does not
 // depend on the model, and a defence for what comes in.
 //
 // * Output: every outgoing path (replies, fallback model output, translations, the text just

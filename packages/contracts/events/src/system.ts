@@ -1,4 +1,4 @@
-// The kernel and the scheduler (docs/design/v5-contracts.md §3, K12a): a module's state changed,
+// The kernel and the scheduler (docs/archive/design/v5-contracts.md §3, K12a): a module's state changed,
 // Core is shutting down, and an action of hers left the scheduler. Each type is the bus topic it is
 // published on, and its payload is that event's data.
 //

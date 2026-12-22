@@ -1117,7 +1117,7 @@ export class CardStore {
 
   /**
    * What the import from the V4 database kept of `person` for their keepsake (`persons.legacy`,
-   * docs/design/v5-data.md D4); `null` for someone it did not bring.
+   * docs/archive/design/v5-data.md D4); `null` for someone it did not bring.
    */
   importedLegacy(person: PersonId): LegacySnapshot | null {
     this.#db.ensureOpen();

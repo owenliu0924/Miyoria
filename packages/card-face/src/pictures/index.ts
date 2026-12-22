@@ -1,4 +1,4 @@
-// `@miyoria/card-face/pictures`: the picture messages' templates as SVG (docs/design/v5-play.md
+// `@miyoria/card-face/pictures`: the picture messages' templates as SVG (docs/archive/design/v5-play.md
 // §11.5). Pure and deterministic: the same data and backdrop give the same SVG. The api module
 // draws them to PNG with resvg (`packages/api/src/pictures.ts`), which also prepares the backdrop.
 

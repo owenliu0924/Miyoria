@@ -1,4 +1,4 @@
-// Achievements and titles (docs/design/v4-plan.md §10). An achievement is a milestone of what the
+// Achievements and titles (docs/archive/design/v4-plan.md §10). An achievement is a milestone of what the
 // person already did (read off their ledger), paid once: a `small` or a `big` reward
 // (`achievement_small`, `achievement_big`) under the day's `achievement_cap`. Unlocking is a
 // ledger row (reason `achievement`, ref the id, key `achv:<id>`), so it is paid once per person
@@ -10,7 +10,7 @@
 // A title is the name an achievement gives, shown beside the person's wallet; titles her shop sold
 // (it is gone) and achievements of things that are gone (drawing collectibles) stay with whoever
 // has them. Nothing here ranks anyone and no number or title reaches her feelings for the person
-// (docs/design/v4-plan.md §15).
+// (docs/archive/design/v4-plan.md §15).
 
 import type { AccountRef } from "@miyoria/types";
 import { type EconomyService, localDay, type Member } from "./economy.js";

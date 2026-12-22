@@ -1,6 +1,6 @@
 // `image.make` (tool `image_make`): she draws a picture for the person who asked, on the ComfyUI
 // server (the only way pictures are made: ComfyUI's API, nothing else). The picture comes back
-// as an artifact made for that person in the place of the turn (docs/design/v6-agent.md), so
+// as an artifact made for that person in the place of the turn (docs/archive/design/v6-agent.md), so
 // `share` can hand it over, and as a picture she can look at.
 //
 // It is a work step like her file tools: held by owners, and by members whose bond with her

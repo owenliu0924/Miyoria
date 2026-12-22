@@ -1,4 +1,4 @@
-// A member's line in her room (docs/design/her-room.md §3.3, §3.10): the refusals in their fixed
+// A member's line in her room (docs/archive/design/her-room.md §3.3, §3.10): the refusals in their fixed
 // words, a blocked person's line that goes nowhere, the chat log written before the bus hears it,
 // the input defence asked once with the line's id, and the room's own rate.
 

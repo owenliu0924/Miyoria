@@ -1,4 +1,4 @@
-// A request to a service of a host with routes (docs/design/v5-hostd.md §16): over the best route
+// A request to a service of a host with routes (docs/archive/design/v5-hostd.md §16): over the best route
 // for the work, and over the next one when a route fails and sending again is safe.
 //
 // Safe to send again: the request never left (the connection was refused, the name did not

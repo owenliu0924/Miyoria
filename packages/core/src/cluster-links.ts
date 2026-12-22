@@ -1,4 +1,4 @@
-// Where Core's node links listen, for `cluster.links` (docs/design/v5-hostd.md §6.4, H4b): the
+// Where Core's node links listen, for `cluster.links` (docs/archive/design/v5-hostd.md §6.4, H4b): the
 // `cluster` module tells a host approved for `voice-room` where `voice.link` is and its token, and
 // one approved for `renderer` the same of `stage.link`, so a joined machine's voice node and stage
 // need neither written by hand. hostd builds the address from its own `[cluster] url` (Core's host

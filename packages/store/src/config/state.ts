@@ -1,4 +1,4 @@
-// `plugin_state` (docs/design/v5-data.md §6): each plugin's small persistent values, and the old
+// `plugin_state` (docs/archive/design/v5-data.md §6): each plugin's small persistent values, and the old
 // `SettingsStore` kept working over it while its callers move (§8 step 8).
 //
 // - `PluginState` is the plugins' own interface: one JSON value per (plugin, key) with the version

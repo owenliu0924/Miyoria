@@ -1,4 +1,4 @@
-// Server push on the page side (docs/design/v5-architecture.md §11.4). One stream per page, its
+// Server push on the page side (docs/archive/design/v5-architecture.md §11.4). One stream per page, its
 // audience set by the page (`PushProvider`): the member stream on a logged-in member's pages, the
 // public one elsewhere. Each hook that can be pushed says which topic it is and where its polled
 // answer lives in the query cache (`usePushed`); the stream writes each value there, so the

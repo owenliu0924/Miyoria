@@ -2,7 +2,7 @@
 
 > 2026-12-12 寫。線上唱 K(會員在網頁唱、算分、歌詞、編輯器、多人房間、她直播上的唱 K 場景)因為專案收斂到核心(會串流的 AI VTuber)要拿掉。這份是給以後重做的人:程式已經不在了,這裡寫它做成什麼樣子、難的地方怎麼解、哪些數字是重點、哪些沒解決。程式都在 git 的 `f7ddf556`(main 上最後一個還有它的 commit),怎麼拿回來見 §6。
 >
-> 寫法:能從程式、註解、測試或設計文件查到的才寫成事實,檔名和行號是 `f7ddf556` 的;只是我的推論的地方會標「(推論)」。原本的設計文件 `docs/design/karaoke.md`(1,100 行,含每一步「做了什麼」)也在那個 commit 裡,細節比這份多,但它有一部分是「打算」,這份以程式為準,兩邊不一樣的地方在文中指出。
+> 寫法:能從程式、註解、測試或設計文件查到的才寫成事實,檔名和行號是 `f7ddf556` 的;只是我的推論的地方會標「(推論)」。原本的設計文件 `docs/archive/design/karaoke.md`(1,100 行,含每一步「做了什麼」)也在那個 commit 裡,細節比這份多,但它有一部分是「打算」,這份以程式為準,兩邊不一樣的地方在文中指出。
 
 ## 0. 一段話
 
@@ -16,7 +16,7 @@
 
 | 步 | 日期、分支 | 內容 | 主要 commit |
 |---|---|---|---|
-| 設計 | 11-17 | `docs/design/karaoke.md` §0–§17,owner 看過後改了三件事(見 §3.3、§3.4) | |
+| 設計 | 11-17 | `docs/archive/design/karaoke.md` §0–§17,owner 看過後改了三件事(見 §3.3、§3.4) | |
 | 1 | 11-18 `v5p5d` | 單人網頁唱 K:worker 的 `purpose: "karaoke"`、評分模組、外掛、會員頁 | `14b9682ef` `19955f3e0` `7fe8e038b` `99f4a28e1` |
 | 2 | 11-18 `v5p5h` | 歌詞核對(Qwen3-ASR)、逐字對齊、讀音、照字切音符、換調,`reference.json` 第 2 版 | `886393cd7` `ec2c3617e` |
 | 3 | 11-18 `v5p5i` | KTV 樣子的畫面、背景影片、用錄音算正式分數 | `0c8f5d258` `55523f333` `3b7b563d2` `59941bc8a` `8fe7c2d61` |
@@ -518,7 +518,7 @@ git restore --source=f7ddf556 -- \
   workers/sing/lyricsync.py workers/sing/readings.py workers/sing/alignenv.py workers/sing/align \
   workers/tests/test_sing_karaoke.py workers/tests/test_sing_karaoke_lyrics.py \
   workers/tests/test_sing_karaoke_stream.py workers/tests/test_sing_karaoke_voice.py \
-  docs/design/karaoke.md
+  docs/archive/design/karaoke.md
 ```
 
 共用的檔裡的唱 K 部分要手動搬(那些檔之後會繼續改,整個蓋回去會把別的改動弄掉);用 `git show f7ddf556:<路徑>` 看當時的樣子,用 `git log -p f7ddf556 -S karaoke -- <路徑>` 找當時加的那幾段:

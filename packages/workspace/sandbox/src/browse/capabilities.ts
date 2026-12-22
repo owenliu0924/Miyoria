@@ -1,4 +1,4 @@
-// The browser behind the gate (docs/design/v6-agent-split.md P6): four tools on a real Chromium in
+// The browser behind the gate (docs/archive/design/v6-agent-split.md P6): four tools on a real Chromium in
 // a `browser` job on a computer of the cluster (`sessions.ts`), never on Core's machine, its
 // traffic through the job's egress proxy like any program's (no LAN, tailnet, metadata or mail).
 //
@@ -124,7 +124,7 @@ export const BrowseShotArgsSchema = z.object({
 });
 export type BrowseShotArgs = z.output<typeof BrowseShotArgsSchema>;
 
-/** What the browser needs from the module (docs/design/v6-agent-split.md §3.5). */
+/** What the browser needs from the module (docs/archive/design/v6-agent-split.md §3.5). */
 export interface BrowseOptions {
   client: SandboxClient;
   /** `null`: the call's `WorkQuotaKey`, read at each call. */

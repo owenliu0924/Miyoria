@@ -1,4 +1,4 @@
-// The built-in context menu entries (docs/design/v4-plan.md §9.3).
+// The built-in context menu entries (docs/archive/design/v4-plan.md §9.3).
 //
 // - message "要她回這則": asks her to answer that message. She still decides (gate, activeness,
 //   speaking budget); the request goes to the `MessageActions` service the agent provides.

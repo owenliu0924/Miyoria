@@ -1,4 +1,4 @@
-// Her tools for economy 2.0 (docs/design/v4-plan.md §10). Two kinds, like the rest of the package:
+// Her tools for economy 2.0 (docs/archive/design/v4-plan.md §10). Two kinds, like the rest of the package:
 //
 // * The speaker's own things (quests, bets, her room): always the
 //   authenticated author of the message she answers, never a name in the arguments; no `on_own`.

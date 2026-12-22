@@ -1,5 +1,5 @@
 // The tables of the `initiative` plugin: what wakes her when nobody spoke to her, on the phase-3
-// turn runner (docs/design/v5-architecture.md §7.3 「排程」, §7.6 「主動」; docs/design/v5-brain.md
+// turn runner (docs/archive/design/v5-architecture.md §7.3 「排程」, §7.6 「主動」; docs/archive/design/v5-brain.md
 // B6).
 //
 // - `initiative_schedules`: the times she set herself (`schedule`, and `remind_me` while the new
@@ -14,7 +14,7 @@
 //   itself: an item wakes her at most once, whatever came of that run.
 // - `job` (schedules, v6): a worker or research job the schedule starts for the person who asked
 //   when it comes due; the job is charged to that person's quota, folder and bond.
-// - `space_id` (both tables, phase 6, docs/design/v5-places.md): identity's Space of the place a
+// - `space_id` (both tables, phase 6, docs/archive/design/v5-places.md): identity's Space of the place a
 //   row came from; `null` for one of no server (a DM, her home). Not a foreign key, like the rest.
 //
 // No foreign keys, like the transcripts: a place or a person need not be known to identity.

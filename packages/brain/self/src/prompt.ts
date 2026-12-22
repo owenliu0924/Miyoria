@@ -1,4 +1,4 @@
-// The request of one run, laid out for the provider's prefix cache (docs/design/v5-brain.md
+// The request of one run, laid out for the provider's prefix cache (docs/archive/design/v5-brain.md
 // 「提示詞版面」):
 //
 //     [system]     1  persona core, then the runner's rules            fixed

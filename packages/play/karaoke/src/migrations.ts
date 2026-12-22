@@ -1,4 +1,4 @@
-// The `karaoke` plugin's migrations (docs/design/v5-data.md §3.2, karaoke.md).
+// The `karaoke` plugin's migrations (docs/archive/design/v5-data.md §3.2, karaoke.md).
 //
 // Generated from the Drizzle tables in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // karaoke` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner
@@ -217,7 +217,7 @@ CREATE INDEX \`karaoke_reference_edits_song_idx\` ON \`karaoke_reference_edits\`
 `;
 
 /**
- * Step 6 of phase 6 (docs/design/v5-places.md §10): a room belongs to the server it was opened in.
+ * Step 6 of phase 6 (docs/archive/design/v5-places.md §10): a room belongs to the server it was opened in.
  * A room row names no channel or server of its own (its notice's channel was never kept), so every
  * room from before goes to the primary Space (identity v2 chose it); a database with no Space yet
  * keeps `NULL`. A column only: no row moves or goes. Songs, references and scores stay each

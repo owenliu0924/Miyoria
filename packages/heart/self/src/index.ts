@@ -1,6 +1,6 @@
-// @miyoria/heart/self: her inner state (docs/design/autonomy.md §4, §23).
+// @miyoria/heart/self: her inner state (docs/archive/design/autonomy.md §4, §23).
 //
-// Module `SelfModule` (`self`) keeps her feelings with one writer (docs/design/v2-architecture.md
+// Module `SelfModule` (`self`) keeps her feelings with one writer (docs/archive/design/v2-architecture.md
 // §3.6): three layers at three speeds. Drives (六欲: social, play, attention, rest, curiosity,
 // esteem, hunger, longing) and boredom drift on their own and drop when something satisfies
 // them. Emotions (七情 and a few more: discrete, coexisting, each fading toward its baseline at

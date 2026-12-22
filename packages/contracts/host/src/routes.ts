@@ -1,4 +1,4 @@
-// The ways Core can reach a host's services (docs/design/v5-hostd.md §16): the `routes.toml` a
+// The ways Core can reach a host's services (docs/archive/design/v5-hostd.md §16): the `routes.toml` a
 // machine's owner writes beside `host.toml`, and what hostd reports of it. A host may have several
 // routes; Core measures them, picks the one that fits the work and falls back when one fails.
 //

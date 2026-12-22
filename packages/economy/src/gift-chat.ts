@@ -1,4 +1,4 @@
-// Gifts offered in conversation (docs/design/economy.md §16, 「說一聲就送」): a member tells her
+// Gifts offered in conversation (docs/archive/design/economy.md §16, 「說一聲就送」): a member tells her
 // 「送你一杯珍奶」 and she calls `gift_quote` (gift-tools.ts), which lands here.
 //
 // * Nothing is charged here. A named thing goes through the same `GiftDesk.ask` as

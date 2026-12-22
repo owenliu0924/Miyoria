@@ -1,4 +1,4 @@
-// The pictures `live2d.ts` keeps on disk (docs/design/cards.md §6), bounded: about a megabyte per
+// The pictures `live2d.ts` keeps on disk (docs/archive/design/cards.md §6), bounded: about a megabyte per
 // card, so without a cap the folder grows forever. Every picture can be rendered again from its
 // card, so past `[modules.cards] portrait_cache_max_mb` the ones used longest ago are deleted.
 //

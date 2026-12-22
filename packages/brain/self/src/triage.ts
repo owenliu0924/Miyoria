@@ -1,4 +1,4 @@
-// When to wake her and where to look (docs/design/v5-brain.md 「設計的結論」, v5-architecture §7.1).
+// When to wake her and where to look (docs/archive/design/v5-brain.md 「設計的結論」, v5-architecture §7.1).
 // Plain rules, no dice and no scores:
 //
 // - her own lines, bots' lines, flagged lines and anything muted never wake her;

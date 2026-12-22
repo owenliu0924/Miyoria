@@ -1,4 +1,4 @@
-// `followup` on a medium-risk tool (docs/design/v6-sandbox.md §10.1): no review, the run goes
+// `followup` on a medium-risk tool (docs/archive/design/v6-sandbox.md §10.1): no review, the run goes
 // on past the turn, and the answer is the result when it is quick, else "still working" now and
 // the result as a notice later.
 

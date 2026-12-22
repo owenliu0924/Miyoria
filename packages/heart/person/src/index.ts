@@ -1,5 +1,5 @@
 // @miyoria/heart/person: her numbers and words for each person, and the rules that move them
-// (docs/design/v5-heart.md §2.2, §2.3; phase 4 step 1, "資料和規則").
+// (docs/archive/design/v5-heart.md §2.2, §2.3; phase 4 step 1, "資料和規則").
 //
 // - `model.ts`: a person as a `heart_person` row (nine numbers, her words about them, the tier
 //   anchors, when she last saw them, `legacy`).

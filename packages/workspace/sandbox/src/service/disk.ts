@@ -1,4 +1,4 @@
-// How much a job's folders hold (docs/design/v6-sandbox.md §2.2, §15): bind mounts have no quota,
+// How much a job's folders hold (docs/archive/design/v6-sandbox.md §2.2, §15): bind mounts have no quota,
 // so they are measured every 5 seconds while something runs, and a job over `disk_mb` is stopped.
 // The folders are the program's: the walk never follows a link (directory entries are read with
 // their types, a link is counted as a link), and it stops at `MAX_ENTRIES`.

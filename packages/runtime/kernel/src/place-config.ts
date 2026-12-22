@@ -1,4 +1,4 @@
-// A module's config resolved per place (docs/design/v5-places.md): `placeConfig(ctx, Schema)` reads
+// A module's config resolved per place (docs/archive/design/v5-places.md): `placeConfig(ctx, Schema)` reads
 // which fields may differ per Space or Room from the schema's `setting({...})` meta and asks Core's
 // `PlaceConfigKey` service for the resolver. Without the service (a unit test, a node without a
 // store) every place gets the cluster value, so a module written against it runs anywhere.

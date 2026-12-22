@@ -1,4 +1,4 @@
-// The tables of the `karaoke` plugin (docs/design/karaoke.md 「做了什麼(第一步)」), as Drizzle
+// The tables of the `karaoke` plugin (docs/archive/design/karaoke.md 「做了什麼(第一步)」), as Drizzle
 // definitions: `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, and
 // the store's drift test (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together.
 //
@@ -168,7 +168,7 @@ export const karaokeResults = sqliteTable(
 );
 
 /**
- * A room (migration 4, docs/design/karaoke.md 「做了什麼第四步」): what has to outlive a restart of
+ * A room (migration 4, docs/archive/design/karaoke.md 「做了什麼第四步」): what has to outlive a restart of
  * Core so the coins come out right. Who is in it, the song and the live scores are in memory only;
  * a restart closes every open room.
  *
@@ -178,7 +178,7 @@ export const karaokeResults = sqliteTable(
  * - `sung`: a round of it was sung through (results settled): then the opening is never given back.
  * - `refund`: `none`, `due` (to give back: written with the room's end, in the same transaction),
  *   `done`.
- * - `space_id` (migration 6, docs/design/v5-places.md §10): the server the room was opened in
+ * - `space_id` (migration 6, docs/archive/design/v5-places.md §10): the server the room was opened in
  *   (identity's `spaces.id`); its list, its notice and her comments are that server's. Rooms from
  *   before have the primary Space; `null` only without any Space (a store without identity).
  */
@@ -272,7 +272,7 @@ export const karaokeRoomPayouts = sqliteTable(
 );
 
 /**
- * A song's edited reference (migration 5, docs/design/karaoke.md 「做了什麼第六步」): one row per
+ * A song's edited reference (migration 5, docs/archive/design/karaoke.md 「做了什麼第六步」): one row per
  * song a panel admin corrected. The worker's `reference.json` on Core stays as the worker wrote it
  * (and goes with the song's files a day after it was last sung); this row is what everyone sings
  * against while it exists, and a restore deletes it.

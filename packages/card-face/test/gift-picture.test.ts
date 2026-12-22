@@ -1,4 +1,4 @@
-// The picture of a gift she kept (docs/design/economy.md §16): the gift, her line, the day, and
+// The picture of a gift she kept (docs/archive/design/economy.md §16): the gift, her line, the day, and
 // nothing that reads like a price or a bond.
 
 import { describe, expect, it } from "vitest";

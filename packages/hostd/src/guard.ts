@@ -1,5 +1,5 @@
 // Where guarded states come from when no control link has set a source: Core's public status, if
-// Core is a service of this host (docs/design/v5-hostd.md §4).
+// Core is a service of this host (docs/archive/design/v5-hostd.md §4).
 
 import type { HostGuardState } from "@miyoria/contracts/host";
 import type { GuardSource } from "./api.js";

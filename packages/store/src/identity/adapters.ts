@@ -1,5 +1,5 @@
 // The store's older interfaces over the `identity` tables, so every caller keeps working while
-// it moves (docs/design/v5-data.md §8 step 4): `PeopleStore`, `IdentityStore`, the
+// it moves (docs/archive/design/v5-data.md §8 step 4): `PeopleStore`, `IdentityStore`, the
 // `HandleDirectory`, and the settings keys of a person's choices (`privacy:*`, `voice_consent:*`,
 // `exchange_colors:*`, which callers write under `_global`), which now live in `persons.prefs`.
 

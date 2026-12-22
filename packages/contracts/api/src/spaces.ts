@@ -1,4 +1,4 @@
-// The Spaces (servers) she is in, for the space pickers (docs/design/v5-places.md §6): every one with
+// The Spaces (servers) she is in, for the space pickers (docs/archive/design/v5-places.md §6): every one with
 // the primary flag for the admin side, and the logged-in person's own for the member pages. A Space
 // id here is identity's (`spaces.id`), the one a route's `?space=` takes (`SpaceQuery`).
 

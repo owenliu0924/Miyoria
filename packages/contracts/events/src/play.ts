@@ -1,4 +1,4 @@
-// What viewers queue (docs/design/v5-contracts.md §3, K12a): the request queue's activations, votes
+// What viewers queue (docs/archive/design/v5-contracts.md §3, K12a): the request queue's activations, votes
 // and snapshots. Each type is the bus topic it is published on, and its payload is that event's
 // data. (The game director's sessions, goals, skills, decision traces and mood nudges and the game
 // account links went with the games in 2026-12: docs/archive/games.md.)

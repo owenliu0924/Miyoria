@@ -1,4 +1,4 @@
-// Her faces in the room's Live2D figure (docs/design/her-room.md §7.3, "Live2D"): what each face the
+// Her faces in the room's Live2D figure (docs/archive/design/her-room.md §7.3, "Live2D"): what each face the
 // page asks for (`ROOM_FIGURE_FACES`) is on her model, and which of the model's parameters move her.
 //
 // The model is DeepSeek-chan (VTube Studio's 大肥鱼). The faces are the stream's (the profile's

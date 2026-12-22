@@ -1,5 +1,5 @@
 // The sandbox service that `miyoria sandbox serve` runs on a computer that takes jobs
-// (docs/design/v6-sandbox.md §1): a `node:http` server over the Docker CLI. It checks Docker and
+// (docs/archive/design/v6-sandbox.md §1): a `node:http` server over the Docker CLI. It checks Docker and
 // its images every 30 seconds and says in `/health` whether it can take work (`ready`, with the
 // reason in words), reads the owner's `[sandbox]` of `host.toml` every 60 seconds, and after a
 // restart takes back the jobs whose containers still run and removes everything else of its own.

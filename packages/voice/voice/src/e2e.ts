@@ -12,7 +12,7 @@
 //
 // `tts_queue` ends when the worker starts synthesizing, so it holds the wait for the turn to be
 // confirmed, for a TTS slot and for the worker's GPU lock; `tts_first` is synthesis alone. That
-// split is what tells contention from a slow model (docs/design/v3-architecture.md §13.1).
+// split is what tells contention from a slow model (docs/archive/design/v3-architecture.md §13.1).
 //
 // The listener registers a measurement per transcribed utterance (`heard`). The agent marks its
 // steps (`mark`); the speaker marks the first text of the reply (`textReady`), then binds the

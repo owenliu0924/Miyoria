@@ -1,4 +1,4 @@
-// The guarded states of the cluster (docs/design/v5-hostd.md §4, §5): a voluntary restart on a
+// The guarded states of the cluster (docs/archive/design/v5-hostd.md §4, §5): a voluntary restart on a
 // host waits while one is active. Modules add a source each (Core adds `singing` and `live`);
 // `cluster.guard` answers with the states that are active now.
 

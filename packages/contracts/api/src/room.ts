@@ -1,4 +1,4 @@
-// Her room (docs/design/her-room.md): one logged-in member alone with her. A DM on the `web`
+// Her room (docs/archive/design/her-room.md): one logged-in member alone with her. A DM on the `web`
 // platform: the session's account is the author, and nothing here takes anyone else's id. Her bond
 // stays words and the ring (`MemberBondSchema`); a change in it is a direction and her quote, never
 // a number.

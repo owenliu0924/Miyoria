@@ -1,4 +1,4 @@
-// Config revisions (docs/design/v5-data.md §6): the cluster config as numbered, whole documents.
+// Config revisions (docs/archive/design/v5-data.md §6): the cluster config as numbered, whole documents.
 // The current config is the highest version; a change is the next revision, never an edit, so
 // every earlier config stays readable and two can be compared. Each revision commits a
 // `config.revised` event (owner, kept) naming who wrote it and the paths that changed.

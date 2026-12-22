@@ -1,4 +1,4 @@
-// Her songs on the bus (docs/design/v5-contracts.md §3, K12a): the cues the `sing` module
+// Her songs on the bus (docs/archive/design/v5-contracts.md §3, K12a): the cues the `sing` module
 // publishes while she sings (the stage forwards them to the overlay, the avatar and OBS), and the
 // song the worker is preparing. Each type is the bus topic it is published on, and its payload is
 // that event's data.

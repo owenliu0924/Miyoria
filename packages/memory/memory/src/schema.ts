@@ -1,4 +1,4 @@
-// The tables of the `memory` plugin (docs/design/v5-data.md §3.2), as Drizzle definitions: the
+// The tables of the `memory` plugin (docs/archive/design/v5-data.md §3.2), as Drizzle definitions: the
 // V4 store's `memory_records` and `memory_vector_version` moved as they were, without
 // `profile_id` (one database is one character). `migrations.ts` holds the SQL drizzle-kit
 // generates from them, `STRICT` added, and after it the hand-written full-text index and triggers

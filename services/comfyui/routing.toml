@@ -1,4 +1,4 @@
-# [routing] of ComfyUI (docs/design/v5-hostd.md §15), beside service.toml for older hostds.
+# [routing] of ComfyUI (docs/archive/design/v5-hostd.md §15), beside service.toml for older hostds.
 #
 # job: each picture stands alone. ComfyUI has its own queue, which hostd does not read (it is an
 # external program), so Core sees no load for it. It does not take the GPU lease, so it names nothing

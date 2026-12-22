@@ -1,4 +1,4 @@
-// Health probes (docs/design/v5-hostd.md §4): HTTP, TCP, or the process being alive.
+// Health probes (docs/archive/design/v5-hostd.md §4): HTTP, TCP, or the process being alive.
 
 import { tcpConnect } from "./ports.js";
 

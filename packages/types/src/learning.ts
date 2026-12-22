@@ -1,4 +1,4 @@
-// Reflection and learning (docs/design/autonomy.md §19, phase G): what she organizes herself.
+// Reflection and learning (docs/archive/design/autonomy.md §19, phase G): what she organizes herself.
 //
 // * Conversation states (`ConversationStatesKey`, module `conversation`): her running notes on
 //   each conversation, folded in continuously from the message log. A fixed envelope (context,

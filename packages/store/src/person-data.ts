@@ -1,5 +1,5 @@
 // What happens to a person's rows in every schema when they ask to be forgotten, or when two
-// people turn out to be one (docs/design/v5-data.md §2.4, §3.1, §4.2). Each schema that keeps
+// people turn out to be one (docs/archive/design/v5-data.md §2.4, §3.1, §4.2). Each schema that keeps
 // something about people may declare a hook for both (`StorePlugin.forgetPerson`,
 // `StorePlugin.mergePerson`, and the store's own schemas here); this coordinator calls every
 // installed schema's hook in one transaction and records the request as one event in it.

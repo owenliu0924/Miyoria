@@ -1,5 +1,5 @@
 // The worker helper, the per-kind limits from the config, the helpers' plan and her section of
-// the jobs going on (docs/design/v6-agent.md 第一批).
+// the jobs going on (docs/archive/design/v6-agent.md 第一批).
 
 import { contentText } from "@miyoria/llm/llm";
 import type { Tool, ToolContext } from "@miyoria/llm/tools";

@@ -1,4 +1,4 @@
-// The per-machine supervisor (docs/design/v5-hostd.md).
+// The per-machine supervisor (docs/archive/design/v5-hostd.md).
 export {
   type Caller,
   type ClusterClient,

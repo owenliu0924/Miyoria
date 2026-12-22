@@ -1,5 +1,5 @@
 // The `gifts` plugin's tables on the store's database (`gift-schema.ts`): the free-form gifts
-// members named and what became of them, and the price of each name (docs/design/economy.md §16).
+// members named and what became of them, and the price of each name (docs/archive/design/economy.md §16).
 // The coins are rows of the economy's ledger, keyed by these ids; nothing here moves any.
 //
 // Core's store opens this plugin (`STORE_PLUGINS`); the module `economy` uses it. A person asking

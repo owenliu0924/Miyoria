@@ -1,4 +1,4 @@
-// Which profile runs, and where its config and data are (docs/design/v5-profiles.md).
+// Which profile runs, and where its config and data are (docs/archive/design/v5-profiles.md).
 //
 // A profile is `profiles/<id>/`: the persona files it always had and, when it is a character of
 // its own, a `miyoria.toml` (with `.env` and `data/` beside it). One runs at a time. It is picked
@@ -168,7 +168,7 @@ export function listProfileFolders(profilesDir: string): ProfileFolder[] {
 }
 
 /**
- * Where the machines are for a profile of its own (docs/design/v5-profiles.md §7): the install's
+ * Where the machines are for a profile of its own (docs/archive/design/v5-profiles.md §7): the install's
  * database and its `[modules.cluster]`, which every profile shares.
  */
 export interface MachineSource {

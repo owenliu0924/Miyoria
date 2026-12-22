@@ -1,4 +1,4 @@
-// The room's sink (docs/design/her-room.md §2.5): her text without Discord's markup, each line to
+// The room's sink (docs/archive/design/her-room.md §2.5): her text without Discord's markup, each line to
 // the hub of the account whose room it is and nobody else's, her echo on the bus as her own
 // (`ROOM_SELF`), and `typing` at most once a second.
 

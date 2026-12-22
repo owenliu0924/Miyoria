@@ -88,14 +88,14 @@ export interface ArbiterModuleOptions {
 
 /**
  * Module `arbiter`: the one gate for what wants her to speak without being asked that is not her
- * own start (docs/design/v2-architecture.md §3.3): a claimed observation, a song, a notice. Provides
+ * own start (docs/archive/design/v2-architecture.md §3.3): a claimed observation, a song, a notice. Provides
  * `ArbiterKey`; publishes `arbiter.decision`, `arbiter.ledger` and `affect.event`
  * `topic_ignored`; takes impulses from `ArbiterKey.submit` and the `arbiter.impulse` topic.
  * Accepted speak impulses are opened by the agent (`ImpulseHostKey`). Her own starts (greetings,
  * followups, overdue promises, her plans) are the new runner's initiative
  * (`@miyoria/brain/selfhost`): their impulses are refused here.
  *
- * It is the Floor (`FloorKey`, docs/design/v3-architecture.md §7): nothing here runs an action,
+ * It is the Floor (`FloorKey`, docs/archive/design/v3-architecture.md §7): nothing here runs an action,
  * and every non-silent observation of a claiming writer (`CLAIMING`) asks for the mic from the log.
  */
 export class ArbiterModule implements Module {

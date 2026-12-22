@@ -1,4 +1,4 @@
-// Her life of her own (docs/design/v4-plan.md §8.1, §8.2): the things she can do when nobody
+// Her life of her own (docs/archive/design/v4-plan.md §8.1, §8.2): the things she can do when nobody
 // needs her, each tied to a capability, and who decides which one fits now.
 //
 // 2026-11-10: the owner's complaint was that she only sings and "is not

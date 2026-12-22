@@ -1,4 +1,4 @@
-// The wallet the weekly market is paid through (`MarketWalletKey`, docs/design/v5-play.md §4.5,
+// The wallet the weekly market is paid through (`MarketWalletKey`, docs/archive/design/v5-play.md §4.5,
 // §11.4): each movement is one ledger row of its own reason (`MARKET_REASONS`), keyed so a retry
 // is the same row, and it all runs in turn with every other spend of this process.
 //

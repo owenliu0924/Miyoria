@@ -1,4 +1,4 @@
-// `miyoria profile list | show | use | new` (docs/design/v5-profiles.md): which characters this
+// `miyoria profile list | show | use | new` (docs/archive/design/v5-profiles.md): which characters this
 // install has, which one runs, picking the one that runs next, and starting a new, empty one.
 // None of them touches a profile's data; `new` refuses a folder that is already there.
 

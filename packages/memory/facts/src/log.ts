@@ -1,11 +1,11 @@
-// The EventLog (docs/design/v3-architecture.md §5): append-only, one line per fact.
+// The EventLog (docs/archive/design/v3-architecture.md §5): append-only, one line per fact.
 //
 // `append` only touches memory: the event goes into the hot window, the write buffer and the
 // projections, and a task writes the buffer in one transaction every `flush_ms`. So a slow or
 // broken store can never reach a turn or the voice path: `append` does not throw and does not
 // wait, and while the store fails the buffer holds on, bounded, dropping its oldest events.
 //
-// The store is the event log on `events` (docs/design/v5-data.md §2): a flush hands it the
+// The store is the event log on `events` (docs/archive/design/v5-data.md §2): a flush hands it the
 // buffered lines as envelopes (`envelope.ts`), and what it reads comes back as lines. Events that
 // are not lines (an LLM call's metadata) take the same buffer through `record`, so they reach the
 // store in the same flush and never make their producer wait either.

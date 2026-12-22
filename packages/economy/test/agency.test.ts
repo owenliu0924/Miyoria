@@ -1,4 +1,4 @@
-// Her own money (docs/design/economy.md §13), through her real tools and the real gate against a
+// Her own money (docs/archive/design/economy.md §13), through her real tools and the real gate against a
 // real store (SQLite in memory) and fakes of the rest of her: the share of gifts that is hers, what
 // she treats people to, crowdfunding goals (escrow, reached, expired, withdrawn) and bounties.
 

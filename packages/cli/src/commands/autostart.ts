@@ -1,5 +1,5 @@
 // `miyoria host autostart on | off | status`: start this workspace's hostd when the current user
-// logs in (docs/design/v5-hostd.md §4, H10). Nothing here is elevated and nothing runs unless the
+// logs in (docs/archive/design/v5-hostd.md §4, H10). Nothing here is elevated and nothing runs unless the
 // owner asks: the commands that change the system are printed first and run through an injected
 // runner (tests assert the exact command lines).
 //

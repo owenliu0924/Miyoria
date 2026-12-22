@@ -6,7 +6,7 @@
 // spans), Core (context every 1.5 s, go 4 s after `waiting`) and the stages (fixed step times).
 // The song worker is played by `Worker`, a port of the job loop of workers/sing/server.py
 // (`run_job`, `_gpu_stage`, `_place`, `_open_window`, `_close_window`, `_give_gpu_back`, the gate)
-// in which every GPU question goes to the arbiter as the lease client of docs/design/v5-gpu.md
+// in which every GPU question goes to the arbiter as the lease client of docs/archive/design/v5-gpu.md
 // §12 does: `gpu.acquire` where `GpuJob.decide` was, `gpu.renew` with `step` where `tick` was and
 // with `end` where `finished`/`stopped` were, `gpu.busy` where `SpeechYield.busy` was, and
 // `gpu.release` where `Exclusive.end`/`window_closed` were.

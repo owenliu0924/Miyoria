@@ -1,6 +1,6 @@
 # Miyoria 架構設計
 
-> 狀態:2026-11-21,V5(階段 0 到 5 已合併,現況與還沒做的事見 [design/v5-architecture.md](design/v5-architecture.md) 與 [design/backlog.md](design/backlog.md);V2 到 V4 的設計文件是歷史)。程式碼慣例見 [TS-CONVENTIONS.md](TS-CONVENTIONS.md)。決策理由與待確認問題見 [DECISIONS.md](DECISIONS.md),實作順序見 [ROADMAP.md](ROADMAP.md)。
+> 狀態:2026-11-21,V5(階段 0 到 5 已合併,現況與還沒做的事見 [archive/design/v5-architecture.md](archive/design/v5-architecture.md) 與 [archive/design/backlog.md](archive/design/backlog.md);V2 到 V4 的設計文件是歷史)。程式碼慣例見 [TS-CONVENTIONS.md](TS-CONVENTIONS.md)。決策理由與待確認問題見 [DECISIONS.md](DECISIONS.md),實作順序見 [ROADMAP.md](archive/ROADMAP.md)。
 
 Miyoria 是打造「全能 AI waifu」的框架;角色本身是一個 **profile**(人格 + LLM + 聲音 + Live2D 模型),第一個角色是鯨魚娘 **DeepSeek-chan**(`profiles/deepseek-chan/`)。角色常駐在通訊平台(先做 Discord),能在文字頻道主動聊天、加入語音聽人說話並決定要不要插話、記得每個人、對人有好感度;同時能以 VTuber 形式直播。整個系統由可獨立啟停的**子系統(module)**組成,並以**擴充套件(extension)**和 **MCP** 對外延伸。
 
@@ -94,7 +94,7 @@ hostd 啟動服務、探測健康、當掉時依退避重啟、輪替日誌,並�
 
 **控制連線(control link)**是別台電腦加入 Core 的方式:那台的 hostd **主動**撥一條 WebSocket 到 Core 的 `cluster` 模組(預設 `127.0.0.1:7880`,路徑 `/cluster-link`),用 `host.key` 認證。Core 的主人先 `miyoria host invite` 給一次性邀請碼,另一台 `miyoria host join`,Core 的主人再 `miyoria host approve`;核准之前它的服務不會被用。Core 要呼叫那台的服務時,HTTP 請求(包括做好的歌這樣的大檔)走同一條連線回去,所以那台不用開埠;登記處把這種端點標成「經連線」,Core 直接連的標成「直連」。即時語音(ASR、TTS、turn、VAD)只用直連端點,所以那些服務在別台時,那台要設 `[network] advertise`。反方向,別台的服務也能經 hostd 請 Core 代跑:翻唱 worker 問 LLM(`cluster.llm`)、請 ASR 辨識(`cluster.fetch`),金鑰不離開 Core。
 
-設計文件:[design/v5-hostd.md](design/v5-hostd.md)(hostd、`service.toml`、`host.toml`、主機協定、登記處、加入與 token)、[design/v5-contracts.md](design/v5-contracts.md)(契約)、[design/v5-gpu.md](design/v5-gpu.md)(顯示卡仲裁,還沒做完)。操作見 [OPERATIONS.md](OPERATIONS.md) §4。
+設計文件:[archive/design/v5-hostd.md](archive/design/v5-hostd.md)(hostd、`service.toml`、`host.toml`、主機協定、登記處、加入與 token)、[archive/design/v5-contracts.md](archive/design/v5-contracts.md)(契約)、[archive/design/v5-gpu.md](archive/design/v5-gpu.md)(顯示卡仲裁,還沒做完)。操作見 [OPERATIONS.md](OPERATIONS.md) §4。
 
 ---
 
@@ -166,7 +166,7 @@ export interface BusEnvelope {
 - 每個事件型別在 `@miyoria/contracts/events` 有一個定義(名字、版本、`data` 的 schema),集中登記在 `BUS_EVENTS`;`@miyoria/types` 把它們轉出成 `Events`。發布和讀取都用定義:`ctx.publish(Events.X, data)`、`is(Events.X, env)`。測試可以打開檢查(`MIYORIA_BUS_CHECK=strict`),發布沒登記的型別或不合 schema 的 `data` 就失敗。
 - 跨節點:voice link / stage link 只送各自協定定義的訊息,不轉送整條匯流排。
 - 離開程序的地方送的是同一個信封的 JSON:管理 API 的事件串流(`GET /api/events`)、給擴充套件的通知(協定第 2 版,依權限過濾)、重播紀錄的每一行。擴充自己的事件放在 `ext.<擴充 id>.` 底下。
-- 存進資料庫的事件(`events` 表)是同一個信封再加上 `seq`、保留等級和遮蔽時間,見 [v5-data.md](design/v5-data.md)。
+- 存進資料庫的事件(`events` 表)是同一個信封再加上 `seq`、保留等級和遮蔽時間,見 [v5-data.md](archive/design/v5-data.md)。
 
 ---
 
@@ -190,7 +190,7 @@ flowchart LR
 
 ## 4. 大腦(認知核心)
 
-套件:`@miyoria/brain/self`(一次 run 的跑者)、`@miyoria/brain/selfhost`(把跑者接到文字、語音和主動發話)、`@miyoria/brain/agent`(輸入檢查、人設、說話的嘴 `MainLine`、聊天等級與節奏)。設計見 [design/v5-brain.md](design/v5-brain.md);Core 把 `selfHost()` 裝在 agent 模組上。
+套件:`@miyoria/brain/self`(一次 run 的跑者)、`@miyoria/brain/selfhost`(把跑者接到文字、語音和主動發話)、`@miyoria/brain/agent`(輸入檢查、人設、說話的嘴 `MainLine`、聊天等級與節奏)。設計見 [archive/design/v5-brain.md](archive/design/v5-brain.md);Core 把 `selfHost()` 裝在 agent 模組上。
 
 ### 4.1 輸入與逐字稿
 
@@ -224,7 +224,7 @@ flowchart LR
 
 - **機會**:到期的排程(timer)、過了期限的承諾(commitment)、到期的追問(followup)、顯著的世界事件(world)、冷場的地方(quiet,`quiet_mins`)、她想念的人(longing,每天一次,在她和對方的 DM)、每天第一次的早晨(morning,`[modules.mind] daily_hour` 之後)。不是對話的東西(到期的排程、顯著的世界事件、追問、承諾)先放進她的收件匣(`initiative` 表),顯示在她下一次 run 的第 6 塊。
 - **閘門**(依序,第一個擋下的被記錄成 `arbiter.decision` 的 `rejected` 與原因):沒有地方、面板的暫停主動、安靜時段、預算、同意(DM 對象被封鎖或選擇退出)、聊天等級、每日 / 每地方 / 每人上限、最小間隔、退避(沒人理就加倍)、連續沒人回的次數、同類冷卻。通過的就叫醒她(文字 profile),run 裡她可以什麼都不說;結果寫進帳本(`ok` / `ignored` / `failed`)。一個機會只叫醒她一次。
-- **Arbiter**(`arbiter` 模組,`ArbiterKey`,docs/design/v2-architecture.md §3.3)現在負責其他模組要她說的話:唱歌報幕、notice 都是 Impulse,由 `ImpulseHostKey`(`selfhost/src/impulses.ts`)開成該地方 lane 的一個 run;Arbiter 管底線、發言權 Floor(`brain/arbiter/src/floor.ts`:同一件事不重複說、沒人接就不對空氣講話)與稍後再試。固定文字(面板的「說」)不經過這裡,直接走嘴(`MouthKey.say`)。
+- **Arbiter**(`arbiter` 模組,`ArbiterKey`,docs/archive/design/v2-architecture.md §3.3)現在負責其他模組要她說的話:唱歌報幕、notice 都是 Impulse,由 `ImpulseHostKey`(`selfhost/src/impulses.ts`)開成該地方 lane 的一個 run;Arbiter 管底線、發言權 Floor(`brain/arbiter/src/floor.ts`:同一件事不重複說、沒人接就不對空氣講話)與稍後再試。固定文字(面板的「說」)不經過這裡,直接走嘴(`MouthKey.say`)。
 - `agent` 和 `arbiter` 兩個模組是必要的:設定檔把任何一個關掉(`enabled = false`)會在啟動時失敗。「冷場」只有一個訊號:world 的 `channel_quiet`。
 
 ### 4.4 一次 run:提示詞、迴圈與工具
@@ -322,7 +322,7 @@ export interface Attitude {
 
 全域狀態 `valence`(愉快)/ `arousal`(興奮)/ `energy`(精神),會往 persona 設定的基準值慢慢回歸,並受事件影響(被稱讚、深夜)。Mood 會影響語氣、主動發話頻率、TTS 情感參數、VTS 表情。
 
-### 6.4 感知與自我(自主層階段 B,見 [design/autonomy.md](design/autonomy.md) §3、§4)
+### 6.4 感知與自我(自主層階段 B,見 [archive/design/autonomy.md](archive/design/autonomy.md) §3、§4)
 
 - **`world` 模組**(`@miyoria/memory/world`,`WorldStateKey`):從匯流排整理出世界快照——Discord presence(在線狀態、遊戲含開始時間、Spotify、直播、自訂狀態)、伺服器成員、所有語音頻道的語音狀態(誰在哪、靜音 / 拒聽、視訊 / 分享螢幕)、各文字頻道熱度(最近則數、最後發言、便宜的滾動話題詞,不叫 LLM)、她在的語音頻道的對話熱度(`voice.utterance`:最近幾句、誰剛說話、最後一句幾秒前、是不是「正在聊天」)、她自己的狀態(語音、Go Live、OBS 直播與場景、遊戲)、當地時間。Bot 把 gateway 事件轉成 `platform.presence` / `platform.voice_state` / `platform.member`(型別在 `@miyoria/types` 的 `world.ts`)。
   - **顯著事件** `world.salient`:便宜規則(她在意的人上線 / 進語音、有人開始玩她有興趣的遊戲、熱鬧頻道冷下來、在她最近沒參與的頻道被提到),合併重複(`coalesce_ms`)、同一件事冷卻(`cooldown_secs`)、每分鐘上限(依分數優先)。
@@ -332,18 +332,18 @@ export interface Attitude {
   - prompt 段落 `self`(「你的內在」):明顯的慾望、這裡的方針、到期的議程、對在場的人的感覺。
 - Admin API:`GET /api/self`、`GET /api/world`(唯讀);`GET /api/channels/levels`、`PUT /api/channels/level`(文字頻道的聊天等級,改要 `admin.channel.mode`);面板「內心」頁(狀態 · 感情 · 世界 · 想法;「世界」底下可以改聊天等級)。
 
-### 6.5 心智迴圈(自主層階段 C,見 [design/autonomy.md](design/autonomy.md) §5、§15)
+### 6.5 心智迴圈(自主層階段 C,見 [archive/design/autonomy.md](archive/design/autonomy.md) §5、§15)
 
 - **`mind` 模組**(`@miyoria/heart/mind`,`MindKey`):觸發是 `world.salient`(合併)、自適應心跳(閒時約 12 分鐘、熱鬧 / 在語音 4 分鐘、議程到期 3 分鐘;沒事就漸慢,安靜時段與預算 degraded 再慢,exhausted 停)、她的回合結束、她所在的語音頻道聊完後冷場、其他模組的建議。上限只有設定 `[modules.mind]` 的每小時次數與最小間隔。
 - 一次想法 = 一次 `mind` 用途呼叫(thinking 開,沒設就用 `chat`):system 只有人格、規則、能力清單與她自己的數字;世界摘要、地點與人(短代號)、觸發、建議、記憶(`memory` contributor)、議程、最近的想法都在 user role 的資料區塊。回覆是 JSON,zod 逐項驗證並設上限:內心獨白、感情描述(好感只能給 `+` / `-` 提示,經 social 的每日上限)、慾望微調、多話程度與主動程度、議程、意圖。
 - 意圖交給 agent(`IntentSinkKey`,§4.3),一律過閘門(principal `self`;`ActionRequest.about` 讓「不要主動找我」與每人次數套用在相關的人身上)。
-- **防重複與退避**(見 [design/autonomy.md](design/autonomy.md) §20):每個地點自己主動開口有最小間隔,沒人接就加倍;她提過、沒人接的話題(`MindKey.unanswered`)進心智迴圈與回合的 prompt,而且不會再被主動提起;失敗的動作與相關議程(`AgendaItem.blocked`)在狀況改變前不再試;她自己發起的回合結束不會觸發新的想法。
+- **防重複與退避**(見 [archive/design/autonomy.md](archive/design/autonomy.md) §20):每個地點自己主動開口有最小間隔,沒人接就加倍;她提過、沒人接的話題(`MindKey.unanswered`)進心智迴圈與回合的 prompt,而且不會再被主動提起;失敗的動作與相關議程(`AgendaItem.blocked`)在狀況改變前不再試;她自己發起的回合結束不會觸發新的想法。
 - **想法日誌**:設定 `mind:thought:<id>`(保留最新 `journal_keep` 則),含觸發、獨白、改變、意圖與結果(閘門決定、她說的話),發 `mind.thought`。`/admin memory wipe` 的「記憶與關係」會一起刪。
 - Admin API:`GET /api/mind`、`GET /api/mind/thoughts`、`GET /api/mind/approvals`、`POST /api/mind/approvals/{id}/approve|deny`、`POST /api/mind/pause|resume`(變更要 `owner.autonomy.approve`);面板「內心 → 想法」。暫停(`/admin autonomy pause` 或面板)時她不思考。
 
 ---
 
-### 6.6 反思與學習(自主層階段 G,見 [design/autonomy.md](design/autonomy.md) §19)
+### 6.6 反思與學習(自主層階段 G,見 [archive/design/autonomy.md](archive/design/autonomy.md) §19)
 
 套件 `@miyoria/memory/learning`,三個模組;服務介面在 `@miyoria/types` 的 `learning.ts`。
 
@@ -760,7 +760,7 @@ registry.register(
 | `chat.start` | — | 她主動在請求的情境開口(文字頻道,或她所在的語音頻道):開一個她自己發起的回合;預設每天 24 次、每人 4 次、冷卻 1 分鐘 | 中 | agent |
 | `chat.dm` | — | 她主動私訊某人聊天(`consent: dm`);預設每天 6 次、每人 2 次、冷卻 10 分鐘 | 中 | agent |
 | `speak` | — | 在語音頻道說一句話(面板的「說這句話」) | 低 | 內建 |
-| `sing.request` | `sing_request` | 準備一首歌(`workers/sing` 用她的聲音翻唱;指令 / 面板 = 好了就唱),見 [design/autonomy.md](design/autonomy.md) §22 | 中 | sing |
+| `sing.request` | `sing_request` | 準備一首歌(`workers/sing` 用她的聲音翻唱;指令 / 面板 = 好了就唱),見 [archive/design/autonomy.md](archive/design/autonomy.md) §22 | 中 | sing |
 | `sing.play` / `sing.stop` | `sing_start` / `sing_stop` | 在她所在的語音頻道唱準備好的歌(先等她說完);停止(`all` = 連歌單清空) | 低 | sing |
 | `test.high` | `test_high_risk` | 什麼都不做的高風險佔位(`[modules.actions] test_capability = true` 才有) | 高 | actions |
 | `code.run` | `code_run` | 在離線的 Docker 容器裡跑她寫的 Python / Node(`session`:`fresh` 用完即丟,或她命名的工作階段,`/work` 會保留;`network` 一律 `none`);輸出以不可信資料區塊回來 | 高 | sandbox(opt-in,Docker 可用時) |
@@ -840,7 +840,7 @@ registry.register(
 
 - **設定分層**:`miyoria.toml`(檔案,`${VAR}` / `${VAR:-預設}` 引用環境變數)→ `.env` 與環境變數 → DB 中的執行期設定(頻道模式、人格覆寫等由 Panel / 指令改的)。每個 module 的設定都有 zod schema(轉成 JSON Schema 給 Panel)。
 - **Secrets**:放 `.env`(`miyoria init` 產生,不進 git)或環境變數,`miyoria.toml` 只用 `${VAR}` 引用。
-- **資料庫**:SQLite(`node:sqlite`,WAL,`data/miyoria.db`),只有這一種(PostgreSQL 在 V5 拿掉了,見 [design/v5-data.md](design/v5-data.md) D1)。每個擁有資料表的外掛宣告自己的 schema(`PluginSchema`),migrations 寫成 TypeScript 字串,跟著那個套件走:store 自己的是 `core`(事件紀錄,`migrate.ts`、`events/schema.ts`)、`identity`、`config`、`artifact` 和 `legacy`;auth、directive、economy、memory、cards(她給的卡,`packages/play/cards`)的在各自的套件裡。一般的資料表用 Drizzle 定義,SQL 由 `pnpm --filter @miyoria/store schema:sql <plugin>` 產生後 commit,有測試比對兩邊;`events` 表、全文搜尋和 trigger 是手寫 SQL。`legacy`(`packages/store/src/legacy-schema`)只剩一個 migration,建立還在用、還沒有外掛的三張 V4 表:`relationships`、`relationship_deltas`(social)和 `member_cards`(會員頁的舊卡,只讀:階段 5 起新的每日卡在 cards 外掛的 `cards_card`,舊卡原樣留著、照樣驗得到);它們保留 `profile_id`,等階段 4、5 換成新的表。Core 啟動時依相依順序自動套用,記在 `_migrations`(含 checksum);已經跑過的 migration 被改過、或檔案是 V4 的舊資料庫(有 `schema_version`)時 Core 拒絕啟動,而且不會寫入那個檔案。之後的 schema 變更一律是新的 migration,不改舊的。不另外加 Redis 或 message broker(事件匯流排在程序內,跨節點走 WebSocket)。
+- **資料庫**:SQLite(`node:sqlite`,WAL,`data/miyoria.db`),只有這一種(PostgreSQL 在 V5 拿掉了,見 [archive/design/v5-data.md](archive/design/v5-data.md) D1)。每個擁有資料表的外掛宣告自己的 schema(`PluginSchema`),migrations 寫成 TypeScript 字串,跟著那個套件走:store 自己的是 `core`(事件紀錄,`migrate.ts`、`events/schema.ts`)、`identity`、`config`、`artifact` 和 `legacy`;auth、directive、economy、memory、cards(她給的卡,`packages/play/cards`)的在各自的套件裡。一般的資料表用 Drizzle 定義,SQL 由 `pnpm --filter @miyoria/store schema:sql <plugin>` 產生後 commit,有測試比對兩邊;`events` 表、全文搜尋和 trigger 是手寫 SQL。`legacy`(`packages/store/src/legacy-schema`)只剩一個 migration,建立還在用、還沒有外掛的三張 V4 表:`relationships`、`relationship_deltas`(social)和 `member_cards`(會員頁的舊卡,只讀:階段 5 起新的每日卡在 cards 外掛的 `cards_card`,舊卡原樣留著、照樣驗得到);它們保留 `profile_id`,等階段 4、5 換成新的表。Core 啟動時依相依順序自動套用,記在 `_migrations`(含 checksum);已經跑過的 migration 被改過、或檔案是 V4 的舊資料庫(有 `schema_version`)時 Core 拒絕啟動,而且不會寫入那個檔案。之後的 schema 變更一律是新的 migration,不改舊的。不另外加 Redis 或 message broker(事件匯流排在程序內,跨節點走 WebSocket)。
 - **資料類別**(`@miyoria/store` 的 `data.ts`,`DATA_CATEGORIES`):把她的每一類資料對應到資料表、設定 key 與前綴(角色本身的 profile 或節點共用的 `_global`),標出相依(刪人物會一起刪關係、稱呼與感情)、快取它的 module、是否所有角色共用、刪除要不要輸入 profile id、是否保留不刪。`ProfileDataStore` 依類別計數(`inventory`)、匯出 JSON(`export`)、在一個交易裡刪除(`wipe`)。不變式寫在結構裡:watermark 只屬於「聊天紀錄」類別,所以永遠和聊天紀錄(事件紀錄裡的聊天事件)一起刪;稽核紀錄、LLM 用量、面板登入是保留類別,任何刪除與重設都不碰;「角色與權限」是重設而不是清空,同一個交易裡寫回內建角色,設定檔的擁有者不存在資料庫裡,所以永遠不會被鎖在外面。`/admin memory wipe` 與面板的 `/api/data/*` 都走這份定義。她自己整理的資料不管長什麼樣子都在 `knowledge` 類別(`knowledge:doc:*`),學到的事、反思與回饋在 `learning`,對話筆記在 `conversation`(跟著聊天紀錄一起刪)。新增會存資料的 module 時,要把它的資料表或設定 key 加進來(沒被任何類別認領的設定會出現在「其他設定」)。
 - **可觀測性**:pino 結構化日誌(`MIYORIA_LOG_LEVEL`);Admin API 的 `GET /metrics` 提供 Prometheus metrics(事件數、LLM 首 token 延遲、用量等),可以接 Grafana;每個回合有 Decision Trace,Panel 內建檢視。OpenTelemetry 之後再加。
 - **Docker**:Core 映像檔(`deploy/Dockerfile.core`,Node 24)用 compose 跑;Stage 在 Windows 原生跑;GPU workers 可以用 Docker(WSL2 + NVIDIA container toolkit)或原生。

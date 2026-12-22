@@ -1,4 +1,4 @@
-// The `artifact` plugin's migrations (docs/design/v5-data.md §5).
+// The `artifact` plugin's migrations (docs/archive/design/v5-data.md §5).
 //
 // Generated from the Drizzle tables in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // artifact` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner

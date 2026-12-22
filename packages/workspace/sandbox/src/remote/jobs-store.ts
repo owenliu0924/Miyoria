@@ -1,5 +1,5 @@
 // What Core remembers of the jobs it opened on the computers of the cluster (the `sandbox` store
-// plugin, `sandbox_jobs`, docs/design/v6-sandbox.md §9.3), so a restart of Core finds its
+// plugin, `sandbox_jobs`, docs/archive/design/v6-sandbox.md §9.3), so a restart of Core finds its
 // sessions again instead of leaving them to their lease. Plain SQL on the store's connection:
 // the Drizzle definition the migration is checked against is in the store's `schema-sql.ts`.
 

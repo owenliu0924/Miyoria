@@ -1,4 +1,4 @@
-// GPU leases between the services of one machine and its hostd (docs/design/v5-gpu.md §12).
+// GPU leases between the services of one machine and its hostd (docs/archive/design/v5-gpu.md §12).
 //
 // The song worker is the one holder today. It asks before every GPU stage (`gpu.acquire`), checks
 // in before every step of it (`gpu.renew` with `step`), reports how the stage ended (`gpu.renew`

@@ -1,4 +1,4 @@
-// The completions Core lends the cluster (docs/design/v5-hostd.md §5, H8): a service of a host
+// The completions Core lends the cluster (docs/archive/design/v5-hostd.md §5, H8): a service of a host
 // asks through its hostd (`cluster.llm`) and the `cluster` module, once it allowed the request,
 // runs it here through Core's own LLM router, so the key stays in Core and the call is counted in
 // the budget and written to the call log like any other, labelled with the host and service.

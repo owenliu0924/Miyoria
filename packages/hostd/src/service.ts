@@ -1,4 +1,4 @@
-// One service under supervision: its state machine (docs/design/v5-hostd.md §4), port, probes,
+// One service under supervision: its state machine (docs/archive/design/v5-hostd.md §4), port, probes,
 // restarts with backoff and give-up, and its log.
 //
 //   stopped → starting → running → stopping → stopped

@@ -1,4 +1,4 @@
-// How a turn went (docs/design/v5-data.md §2.7, §8 step 6): her attention decision and how the
+// How a turn went (docs/archive/design/v5-data.md §2.7, §8 step 6): her attention decision and how the
 // turn ended. Both are bus events today, so each type keeps its dotted bus topic and its payload
 // is that bus event's data:
 //

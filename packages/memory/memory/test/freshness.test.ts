@@ -1,4 +1,4 @@
-// Memory and followup freshness (docs/design/v2-architecture.md §1.9 「一直卡在很久以前的事」,
+// Memory and followup freshness (docs/archive/design/v2-architecture.md §1.9 「一直卡在很久以前的事」,
 // §3.9): a real minimum score, episodes that fade in days, present people that need a text
 // match, present-tense notes that expire, followups that close, and a gag that cannot fill
 // every recall.

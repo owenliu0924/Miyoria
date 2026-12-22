@@ -196,7 +196,7 @@ export class MindModule implements Module {
   }
 
   /**
-   * Her own life (docs/design/v4-plan.md §8): the life log (`LifeLogKey`), her timers
+   * Her own life (docs/archive/design/v4-plan.md §8): the life log (`LifeLogKey`), her timers
    * (`ReminderDeskKey`, capability `self.remind` / tool `remind_me`, delivered while the module
    * runs).
    */

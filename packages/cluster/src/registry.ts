@@ -1,4 +1,4 @@
-// The registry of service endpoints (docs/design/v5-hostd.md §6.3, §15): where each capability can
+// The registry of service endpoints (docs/archive/design/v5-hostd.md §6.3, §15): where each capability can
 // be used now. Built from the latest `host.report` of every connected host and from the static
 // entries of `[modules.cluster.static]`; nothing of it is stored but the estimates of §15.4 and the
 // owner's controls, which the cluster module keeps in its tables.

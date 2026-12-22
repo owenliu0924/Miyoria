@@ -2,7 +2,7 @@
 
 > 2026-12-12 寫。「她玩電子遊戲」這一整塊(Minecraft 模組加 adapter、Neuro Game SDK 橋接、osu! 擴充、`packages/play/game` 的遊戲導演、SDK 的遊戲介面)因為專案收斂到核心(會串流的 AI VTuber)要拿掉,之後從頭重新設計。這份是給以後重做的人:程式已經不在了,這裡寫它做成什麼樣子、難的地方、哪些數字和協定是重點、哪些沒解決。程式都在 git 的 `2c398566`(main 上最後一個還有它的 commit),怎麼拿回來見 §6。
 >
-> 寫法:能從程式、註解、測試、設計文件或 commit 查到的才寫成事實,檔名是 `2c398566` 的;只是我的推論的地方標「(推論)」。沒有記錄的就寫沒有記錄。原本的設計和調查文件留在 `docs/design/`(`minecraft-findings.md`、`minecraft-autonomy.md`、`v6-body.md`、`v4-plan.md` §11),細節比這份多。
+> 寫法:能從程式、註解、測試、設計文件或 commit 查到的才寫成事實,檔名是 `2c398566` 的;只是我的推論的地方標「(推論)」。沒有記錄的就寫沒有記錄。原本的設計和調查文件留在 `docs/archive/design/`(`minecraft-findings.md`、`minecraft-autonomy.md`、`v6-body.md`、`v4-plan.md` §11),細節比這份多。
 >
 > 派對遊戲(`packages/play/party`:海龜湯、猜歌)**不在**這次拿掉的範圍,它是 Discord 上的小遊戲,和這裡的「她操作一個電子遊戲」是兩條路。
 

@@ -164,7 +164,7 @@ export class DiscordBotModule implements Module {
     ctx.spawn("gateway", (signal) => runGateway(client, token, shared, ctx, signal));
   }
 
-  /** The module's config per server and room, when Core has the places (docs/design/v5-places.md). */
+  /** The module's config per server and room, when Core has the places (docs/archive/design/v5-places.md). */
   #places(ctx: ModuleContext): AmbientPlaces | null {
     const places = ctx.services.get(PlacesKey);
     if (places === undefined) return null;

@@ -1,4 +1,4 @@
-// What is left of her mind loop (phase 4 step 5, docs/design/v5-heart.md §2.6): the journal records
+// What is left of her mind loop (phase 4 step 5, docs/archive/design/v5-heart.md §2.6): the journal records
 // her reflections and her `feel` in a line each, and a goal whose trigger fires becomes an item of
 // her inbox on the new runner (a fired `mind.reminder`), never a Plan call. Nothing here calls a
 // model to think, and `MindKey` no longer takes suggestions.

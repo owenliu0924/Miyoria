@@ -1,6 +1,6 @@
 # 沙箱服務(`sandbox`)
 
-hostd 在一台有 Docker 的電腦上跑的服務:替她(和 owner、成員、插件)在這台的容器裡跑程式、shell、瀏覽器和插件的程序。Core 經叢集叫它,協定是 HTTP + JSON,`/v1/...`。設計在 [`docs/design/v6-sandbox.md`](../../docs/design/v6-sandbox.md),程式在 [`packages/workspace/sandbox/src/service/`](../../packages/workspace/sandbox/src/service/),Core 那一側在 `packages/workspace/sandbox/src/remote/`。
+hostd 在一台有 Docker 的電腦上跑的服務:替她(和 owner、成員、插件)在這台的容器裡跑程式、shell、瀏覽器和插件的程序。Core 經叢集叫它,協定是 HTTP + JSON,`/v1/...`。設計在 [`docs/archive/design/v6-sandbox.md`](../../docs/archive/design/v6-sandbox.md),程式在 [`packages/workspace/sandbox/src/service/`](../../packages/workspace/sandbox/src/service/),Core 那一側在 `packages/workspace/sandbox/src/remote/`。
 
 ```
 workers/sandbox/

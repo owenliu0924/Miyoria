@@ -1,4 +1,4 @@
-// The task contract for activity-type extensions (docs/design/v2-architecture.md §3.8).
+// The task contract for activity-type extensions (docs/archive/design/v2-architecture.md §3.8).
 //
 // Its shapes are the ones in `@miyoria/contracts/ext` (the host reads the same schemas), plus
 // `TaskRunner`: the typed way to implement `TaskExecutor`. The runner owns the lifecycle so an
@@ -55,7 +55,7 @@ export type SteerOutcome = ExtSteerOutcome;
 export const STEER_OUTCOMES = EXT_STEER_OUTCOMES;
 
 /**
- * A change of direction for a running task, keeping its progress (docs/design/v3-architecture.md
+ * A change of direction for a running task, keeping its progress (docs/archive/design/v3-architecture.md
  * §10.6).
  */
 export type TaskSteer = Omit<ExtTaskSteer, "patch"> & {

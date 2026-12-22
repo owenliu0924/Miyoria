@@ -154,9 +154,9 @@ export function stripTags(text: string): string {
 /** A pictographic emoji with its modifiers, joiners and variation selectors. */
 const PICTOGRAPH =
   /\p{Extended_Pictographic}(?:[\u{1F3FB}-\u{1F3FF}️]|‍\p{Extended_Pictographic})*/gu;
-/** A server emoji written `:name:` (docs/design/server-emoji.md). */
+/** A server emoji written `:name:` (docs/archive/design/server-emoji.md). */
 const SHORTCODE = /(?<!\w):\w{2,32}:(?!\w)/g;
-/** A server sticker written `[貼圖: 名字]` (docs/design/server-emoji.md): never said aloud. */
+/** A server sticker written `[貼圖: 名字]` (docs/archive/design/server-emoji.md): never said aloud. */
 const STICKER = /\[\s*(?:貼圖|sticker)\s*[:：][^[\]\n]{0,60}\]/gi;
 
 /**

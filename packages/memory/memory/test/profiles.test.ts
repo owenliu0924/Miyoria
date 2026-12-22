@@ -303,7 +303,7 @@ describe("person profiles", () => {
   });
 });
 
-describe("person profiles from the heart (docs/design/v5-heart.md §2.9)", () => {
+describe("person profiles from the heart (docs/archive/design/v5-heart.md §2.9)", () => {
   const sora: HeartView = {
     person: pS,
     bond: 60,

@@ -1,5 +1,5 @@
 // `pnpm --filter @miyoria/eval blind --old DIR --new DIR [--config FILE] [--out DIR] [--runs N]
-// [--seed S] [--only 1,5,9]`: the persona blind test (docs/design/persona-v4.md §6). Writes
+// [--seed S] [--only 1,5,9]`: the persona blind test (docs/archive/design/persona-v4.md §6). Writes
 //   blind-sheet.md      what the owner reads: situations with answers A and B
 //   blind-choices.txt   the form the owner fills in (`3: A`)
 //   blind-key.json      which version was A where, every answer, and the counters (do not open early)

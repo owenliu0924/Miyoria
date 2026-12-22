@@ -1,4 +1,4 @@
-// The channel levels of the admin Space (docs/design/v5-places.md): the channels of the server the
+// The channel levels of the admin Space (docs/archive/design/v5-places.md): the channels of the server the
 // page is about (`useAdminSpace`), and that server's own level. Without a `?space=` the Core lists
 // the primary's, as a single-server install always had.
 

@@ -1,4 +1,4 @@
-// Picture messages on `/me profile` and `/admin person show` (docs/design/v5-play.md §11.5): the
+// Picture messages on `/me profile` and `/admin person show` (docs/archive/design/v5-play.md §11.5): the
 // personal card in place of the bare ring, `week:true` for the week's review, the owner's card with
 // the numbers, and the ring or the text whenever there is no picture.
 

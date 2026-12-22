@@ -1,4 +1,4 @@
-// The work lane (docs/design/v4-plan.md §4.3), as far as it is left: tasks an owner drives one step
+// The work lane (docs/archive/design/v4-plan.md §4.3), as far as it is left: tasks an owner drives one step
 // at a time (`WorkLane.open`), off the Floor. The owner decides when to think and
 // what each step does; the lane keeps the transcript (what it saw, what it tried, what came of it),
 // counts the tokens against the lane's daily total and shows the task (`worklane`-owned task

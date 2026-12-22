@@ -1,5 +1,5 @@
 // The `service.toml` hostd reads: the shared descriptor of `@miyoria/contracts/host` with hostd's own
-// `[[install.files]]` (docs/design/v5-hostd.md §2, §9). Each file names where it comes from (an
+// `[[install.files]]` (docs/archive/design/v5-hostd.md §2, §9). Each file names where it comes from (an
 // https URL, or a Hugging Face repository at a pinned commit), its SHA-256 and size, what it is
 // and its licence. What the schema cannot say (exactly one source, a path that stays inside the
 // model folder, a host on the allowlist, a commit rather than a branch) is checked here too, so

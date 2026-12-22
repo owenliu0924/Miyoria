@@ -1,5 +1,5 @@
 // `miyoria doctor`, per service: what a service's descriptor says it needs, checked against this
-// host (docs/design/v5-hostd.md §9). Everything here is read-only; `--fix` is the caller's, and
+// host (docs/archive/design/v5-hostd.md §9). Everything here is read-only; `--fix` is the caller's, and
 // it only syncs an environment or downloads `install.files`. Checking a file hashes it when it is
 // new or changed since its hash was remembered (`--deep` hashes every one).
 

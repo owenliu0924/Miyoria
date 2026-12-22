@@ -1,4 +1,4 @@
-// Her room, funded by the audience (docs/design/v4-plan.md §10): furniture, an outfit, a background
+// Her room, funded by the audience (docs/archive/design/v4-plan.md §10): furniture, an outfit, a background
 // that cost more than anyone gives alone, so people put coins in together until it is hers.
 //
 // * `room_items` is the catalogue (id, label, price). A pledge is `1..room_pledge_max` coins, never

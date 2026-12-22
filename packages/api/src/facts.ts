@@ -1,4 +1,4 @@
-// The fact layer, read-only (docs/design/v3-architecture.md §5, §8): the EventLog with its `cause`
+// The fact layer, read-only (docs/archive/design/v3-architecture.md §5, §8): the EventLog with its `cause`
 // chains, what she knows right now and what really reached someone. The panel's 意識軸 reads these.
 //
 // * `GET /api/facts/events`: `kind`, `source` (comma lists), `person`, `attention_key`, `context`

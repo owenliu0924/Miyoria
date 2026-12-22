@@ -1,4 +1,4 @@
-// Her room (docs/design/her-room.md §2.3, §3.7): what a member says there is scoped as their
+// Her room (docs/archive/design/her-room.md §2.3, §3.7): what a member says there is scoped as their
 // Discord DM is, and the relation panel's "forget this one" deletes that one memory.
 
 import type { MemoryScope } from "@miyoria/store";

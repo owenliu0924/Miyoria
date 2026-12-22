@@ -1,4 +1,4 @@
-// LLM calls as events (docs/design/v5-data.md §2.6, §8 step 7): the envelope an `llm.call` gets,
+// LLM calls as events (docs/archive/design/v5-data.md §2.6, §8 step 7): the envelope an `llm.call` gets,
 // the cost and usage totals read back over its partial index, and the `llm_usage` data category
 // that counts and exports them. What the router and the `llm` module report from them is pinned
 // in @miyoria/llm (usage-pin.test.ts) and @miyoria/memory/facts (llm-usage.test.ts).

@@ -1,4 +1,4 @@
-// The profile's words for the texts of this package (docs/design/v5-profiles.md): the coins' name
+// The profile's words for the texts of this package (docs/archive/design/v5-profiles.md): the coins' name
 // (`[modules.economy] currency`) and how a text refers to her (`[character] pronoun`). Core
 // provides both at boot; a bare registry (unit tests) reads the first character's.
 

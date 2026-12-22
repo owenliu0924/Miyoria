@@ -1,4 +1,4 @@
-// `[modules.market]` (docs/design/v5-play.md §4.5, §11.1, §11.4): the song priority ticket, the
+// `[modules.market]` (docs/archive/design/v5-play.md §4.5, §11.1, §11.4): the song priority ticket, the
 // weekly auction and the weekly lottery. Every field has a default (the owner's numbers of
 // 2026-11-17); the auction runs only in a channel (`auction_channel`), the lottery always (its
 // notices need a channel too). Weekdays count from Sunday (0) to Saturday (6), in her local time.

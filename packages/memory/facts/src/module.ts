@@ -1,8 +1,8 @@
-// Module `facts`: runs the fact layer (docs/design/v3-architecture.md §21). It listens to the whole
+// Module `facts`: runs the fact layer (docs/archive/design/v3-architecture.md §21). It listens to the whole
 // bus and provides the log and the delivery ledger the main line writes her lines to; every write
 // stays in memory until the flush task picks it up, so a broken log costs the log, not a turn.
 //
-// It is also the one writer of the raw record from the bus (docs/design/v5-data.md §2.3): every
+// It is also the one writer of the raw record from the bus (docs/archive/design/v5-data.md §2.3): every
 // chat line goes to the store's chat events as it arrives (`record.ts`), her decisions and each
 // turn's outcome are lines of the log stored under their bus topics (`envelope.ts`), and each LLM
 // call's `llm.call`, each `eval.run` and each `artifact.shared` go through the log's buffer as they

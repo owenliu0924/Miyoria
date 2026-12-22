@@ -1,4 +1,4 @@
-// The owner's per-channel levels (docs/design/autonomy.md §21): which levels are a ceiling on her
+// The owner's per-channel levels (docs/archive/design/autonomy.md §21): which levels are a ceiling on her
 // own talkativeness, reading the old `ambient`, and how the level is shown to her. (The glances a
 // level allows are the runner's triage; the gap between her own starts is her initiative's gates.)
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-> 每個 phase 結束時都要有**實際能用的東西**。順序依你說的重點排:先讓她在 Discord 文字頻道活起來,再加語音,最後才是直播與遊戲。架構細節見 [ARCHITECTURE.md](ARCHITECTURE.md)。
+> 每個 phase 結束時都要有**實際能用的東西**。順序依你說的重點排:先讓她在 Discord 文字頻道活起來,再加語音,最後才是直播與遊戲。架構細節見 [ARCHITECTURE.md](../ARCHITECTURE.md)。
 
 ## V5(現在)
 
@@ -15,7 +15,7 @@
 - [ ] 階段 5 剩下的:生圖卡等模型選定([design/v5-play.md](design/v5-play.md))
 - [x] 階段 6 很多地方(PR #96 到 #99,2026-11-22):profile、Space / Room、每個 Space 的設定、檔案網域、伺服器推送
 - [x] 階段 7 能做事的 agent(PR #123,2026-11-27):工作區、沙盒、瀏覽器、擴充工具、排程([design/v6-agent.md](design/v6-agent.md));沙盒還沒有機器
-- [x] ~~階段 8 身體(她玩遊戲)~~:2026-12-12 整塊移除(Minecraft、Neuro、osu! 擴充和遊戲導演),留下的經驗在 [archive/games.md](archive/games.md);設計文件 [design/v6-body.md](design/v6-body.md) 留作歷史
+- [x] ~~階段 8 身體(她玩遊戲)~~:2026-12-12 整塊移除(Minecraft、Neuro、osu! 擴充和遊戲導演),留下的經驗在 [games.md](games.md);設計文件 [design/v6-body.md](design/v6-body.md) 留作歷史
 
 ## 歷史:V5 之前的階段清單
 
@@ -58,7 +58,7 @@
 
 ## Phase 2:語音
 
-- [x] `apps/voice-node`(TS):self 帳號登入、進出語音、每人 PCM 串流、播放音訊;用 [Voice Link 協定](protocols/voice-link.md)(WebSocket)接 Core
+- [x] `apps/voice-node`(TS):self 帳號登入、進出語音、每人 PCM 串流、播放音訊;用 [Voice Link 協定](../protocols/voice-link.md)(WebSocket)接 Core
 - [x] 雙帳號整合:bot 收 `/join`、self 帳號執行;`voice:*` lane 經 `VoiceSink` 播放;self 掉線時語音降級、文字照常
 - [x] `@miyoria/voice/speech`:ASR / TTS 介面、fallback chain;provider:`http-worker`、OpenAI 相容(雲端備援)、GPT-SoVITS
 - [x] `workers/`:ASR(SenseVoice / Qwen3-ASR)與 TTS(Qwen3-TTS,逐句串流)的 FastAPI worker、Docker、聲音設計工具、假 worker
@@ -125,7 +125,7 @@
 
 ## Phase 7:遊戲
 
-> 2026-12-12:「她玩電子遊戲」這一整塊已移除(Game adapter 協定、Minecraft 模組和 adapter、遊戲導演、`/game start / stop / goal / status`、`[modules.game]`),程式不在了。下面是當時的清單,勾選狀態停在當時;留下的經驗見 [archive/games.md](archive/games.md)。唱歌、點歌佇列等不是遊戲的項目仍在。
+> 2026-12-12:「她玩電子遊戲」這一整塊已移除(Game adapter 協定、Minecraft 模組和 adapter、遊戲導演、`/game start / stop / goal / status`、`[modules.game]`),程式不在了。下面是當時的清單,勾選狀態停在當時;留下的經驗見 [games.md](games.md)。唱歌、點歌佇列等不是遊戲的項目仍在。
 
 - [x] Game adapter 協定:`game = "<id>"` 的擴充擁有 `game.<id>.*` 命名空間
 - [x] `extensions/minecraft/mod`:Fabric 1.21.1 橋接模組(Baritone + 可選 AltoClef),`gradlew build` 通過
@@ -161,7 +161,7 @@
 
 ## TypeScript 改寫
 
-Phase 0–8 先用 Rust 寫成原型(留在 git 歷史裡),之後整個改寫成 TypeScript(理由見 [DECISIONS.md](DECISIONS.md) ADR 13)。
+Phase 0–8 先用 Rust 寫成原型(留在 git 歷史裡),之後整個改寫成 TypeScript(理由見 [DECISIONS.md](../DECISIONS.md) ADR 13)。
 
 - [x] pnpm workspace(Node 24):`packages/*` 的 `@miyoria/*` 套件逐一移植,module id、設定鍵、事件、JSON 格式與預設值照舊,測試一併移植
 - [x] Store:SQLite(`node:sqlite`)跑一份行為測試(PostgreSQL 在 V5 拿掉)

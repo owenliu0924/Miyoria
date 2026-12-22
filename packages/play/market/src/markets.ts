@@ -1,4 +1,4 @@
-// The market of every Space (docs/design/v5-places.md, phase 6): one `MarketService` per Space she
+// The market of every Space (docs/archive/design/v5-places.md, phase 6): one `MarketService` per Space she
 // is in, each with that Space's settings (`PlaceConfig`, read at each use, so a Space's change
 // applies without a restart) and its own rows (`MarketStore.forSpace`), and one more that is
 // everyone's: the song priority ticket, whose price and daily limit are the same everywhere.

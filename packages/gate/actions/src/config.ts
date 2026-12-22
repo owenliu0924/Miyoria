@@ -87,7 +87,7 @@ export const ActionsConfigSchema = z.object({
   emergency_step_ms: z.number().int().positive().default(20_000),
   /**
    * Capabilities nobody may use (`"voice.join"`, `"stream.*"`, `"*"`). Per place too
-   * (docs/design/v5-places.md): a Space's and a room's lists add to this one and never lift
+   * (docs/archive/design/v5-places.md): a Space's and a room's lists add to this one and never lift
    * anything from it (union).
    */
   forbidden: z

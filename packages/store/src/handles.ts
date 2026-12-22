@@ -1,4 +1,4 @@
-// The stable handle table (docs/design/v2-architecture.md §3.1): the one name she uses for a
+// The stable handle table (docs/archive/design/v2-architecture.md §3.1): the one name she uses for a
 // person in prompts and in everything she writes down. A handle is the display name the
 // account had when it was first seen, kept here so it never changes between calls; only a
 // second person with the same name gets a suffix (`Owen`, `Owen#2`).

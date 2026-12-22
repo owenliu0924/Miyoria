@@ -1,4 +1,4 @@
-// Coins for the people who played a voice party game (docs/design/v4-plan.md §9.1 and §10): the
+// Coins for the people who played a voice party game (docs/archive/design/v4-plan.md §9.1 and §10): the
 // `PartyRewards` service `@miyoria/play/party` looks up when a scored game ends.
 //
 // * The game says how many coins each person earned; this only decides whether they are paid.

@@ -1,4 +1,4 @@
-// Chat lines on the event log (docs/design/v5-data.md §2.7, §8 step 5): what people say in text
+// Chat lines on the event log (docs/archive/design/v5-data.md §2.7, §8 step 5): what people say in text
 // and voice and what she says and sends, one event each, and `MessageLog` read back from them.
 //
 // - Writing: `message`, `utterance` and `playback` take the bus events' data as they are, so the
@@ -10,7 +10,7 @@
 //   index, newest first, skipping redacted ones; `authoredSince` counts them, redacted ones too
 //   (the envelope stays for counts). The profile argument is ignored: one database belongs to
 //   one character (decision D6). `page` reads a session's text messages a page at a time, newest
-//   first, for her room's backlog (docs/design/her-room.md §3.5), over the same index.
+//   first, for her room's backlog (docs/archive/design/her-room.md §3.5), over the same index.
 // - Forgetting: "do not remember this" (`redactMessage`) redacts every event filed under the
 //   message's key, her observations of it included; "forget me" (`forgetPerson`) redacts every
 //   line of a person, and her own lines in their room (`web:dm:<person>`), in one transaction

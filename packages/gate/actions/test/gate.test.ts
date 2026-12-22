@@ -70,7 +70,7 @@ describe("gate order", () => {
     }
     g.registry.configure({ ...g.registry.config, forbidden: [] });
 
-    // Per place (docs/design/v5-places.md): a room adds to the cluster's list and never lifts it.
+    // Per place (docs/archive/design/v5-places.md): a room adds to the cluster's list and never lifts it.
     const cluster = { ...g.registry.config, forbidden: ["t.high"] };
     const perRoom: PlaceConfig<ActionsConfig> = {
       base: () => cluster,

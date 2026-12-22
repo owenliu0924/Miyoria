@@ -1,4 +1,4 @@
-// `/me wallet`, `/me checkin`, `/me feed`: the coin wallet in Discord (docs/design/economy.md §7).
+// `/me wallet`, `/me checkin`, `/me feed`: the coin wallet in Discord (docs/archive/design/economy.md §7).
 //
 // The `/me i` panel has a wallet page (status line `me wallet`, buttons that run `me checkin` /
 // `me feed`), and `me wallet` also carries the same three buttons when run on its own. Same
@@ -175,7 +175,7 @@ class Handler {
       // A stranger or a blocked person: the same plain line as the web page, no buttons.
       if (!view.can_earn) return notice("info", STRANGER);
       const price = (item: FeedItem) => view.shop.find((s) => s.id === item);
-      // This week's coins as a picture over the text (docs/design/v5-play.md §11.5).
+      // This week's coins as a picture over the text (docs/archive/design/v5-play.md §11.5).
       const drawn = picture ? await this.#picture(inv) : pictureParts(null);
       const blocks: CardBlock[] = [
         ...drawn.blocks,

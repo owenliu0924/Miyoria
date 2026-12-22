@@ -1,7 +1,7 @@
 // Pins of what a restart keeps of LLM usage, cost and the budget: the `llm` module beside the
 // facts module on one store, stopped and started again as Core does (both services the app
 // provides, facts first so it stops last). Written as literals against the totals as they were
-// kept before LLM calls became events (docs/design/v5-data.md §8 step 7), so the step keeps
+// kept before LLM calls became events (docs/archive/design/v5-data.md §8 step 7), so the step keeps
 // every number. Only `Date` is faked: the modules' timers run.
 
 import {

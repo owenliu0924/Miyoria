@@ -1,4 +1,4 @@
-// What may be shown to one person about themselves (docs/design/v3-architecture.md §17.1). Text
+// What may be shown to one person about themselves (docs/archive/design/v3-architecture.md §17.1). Text
 // she wrote can name anyone, so before a line reaches a page it must be shown to carry nobody
 // else's name. The check fails closed: a line that merely looks like it names someone is dropped,
 // because showing nothing costs far less than showing one person another's name.

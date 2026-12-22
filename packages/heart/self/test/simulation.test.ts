@@ -1,4 +1,4 @@
-// The acceptance metric of stage 4 (docs/design/v2-architecture.md §4): "time with any emotion
+// The acceptance metric of stage 4 (docs/archive/design/v2-architecture.md §4): "time with any emotion
 // above 0.8 is under 10%". A day of synthetic events, drawn from rates that follow a streamer's
 // day (quiet night, busy evening, songs, praise and the odd insult), through the same
 // paths the module uses: rule events, social events, appraisals and the drives.

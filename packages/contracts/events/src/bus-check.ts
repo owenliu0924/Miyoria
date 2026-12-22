@@ -1,5 +1,5 @@
 // Checking what is published on the in-process bus against the registered payload schemas
-// (docs/design/v5-contracts.md §3, K12a). Tests only: the kernel's bus hands every envelope to a
+// (docs/archive/design/v5-contracts.md §3, K12a). Tests only: the kernel's bus hands every envelope to a
 // hook that exists only under Vitest, and the repository's test setup (`vitest.bus-check.ts`)
 // feeds them to a `BusCheck`. Nothing in production validates a bus payload.
 //

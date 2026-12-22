@@ -1,4 +1,4 @@
-// `miyoria init`: guided setup. The first question is what this machine is for (docs/design/
+// `miyoria init`: guided setup. The first question is what this machine is for (docs/archive/design/
 // v5-hostd.md §11): text chat only (Core, no GPU), text and voice (Core with the speech workers),
 // or services for somebody else's Core. The first two write `miyoria.toml`, `.env`, the profile
 // and a `host.toml` with the services of this machine; the third writes only `host.toml`. No

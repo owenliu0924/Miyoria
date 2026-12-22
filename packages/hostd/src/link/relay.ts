@@ -1,4 +1,4 @@
-// The host's half of the relay over the control link (docs/design/v5-hostd.md §7.1): Core sends
+// The host's half of the relay over the control link (docs/archive/design/v5-hostd.md §7.1): Core sends
 // `relay.request` for a service of this machine; the daemon looks the service up with
 // `HostApi.target`, calls it with its own authorization, answers with the response head and
 // streams the body back as binary frames, within the credit Core gives.

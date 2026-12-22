@@ -8,7 +8,7 @@
 // * `started_game`: someone started playing a game she is interested in.
 // * `channel_quiet`: a lively channel had no messages for `quiet_after_secs`, or the voice
 //   channel she is in went quiet after a conversation (nobody, her included, said anything for
-//   `voice_quiet_secs`). The one "cold channel" signal (docs/design/v2-architecture.md §3.3):
+//   `voice_quiet_secs`). The one "cold channel" signal (docs/archive/design/v2-architecture.md §3.3):
 //   whoever reads `world.salient` may wake her on it, and she decides whether to raise something.
 // * `mentioned`: she was mentioned / replied to in a guild context she has not spoken in for
 //   `away_secs`.

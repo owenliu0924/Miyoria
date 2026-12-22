@@ -1,4 +1,4 @@
-// Who may see an artifact: the event scopes (docs/design/v5-data.md §2.4) read for a file.
+// Who may see an artifact: the event scopes (docs/archive/design/v5-data.md §2.4) read for a file.
 //
 // | scope    | visible to                                                                     |
 // |----------|--------------------------------------------------------------------------------|

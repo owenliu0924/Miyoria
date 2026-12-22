@@ -1,4 +1,4 @@
-// Economy 2.0 for the admins (docs/design/v4-plan.md §10), about the whole economy and
+// Economy 2.0 for the admins (docs/archive/design/v4-plan.md §10), about the whole economy and
 // never about one person's coins (`people-wallet.ts` has those):
 //
 // * `GET /api/economy/health`: coins issued against recovered per day. `available: false` until a

@@ -1,4 +1,4 @@
-// The `identity` plugin's operations (docs/design/v5-data.md §4): persons and their accounts,
+// The `identity` plugin's operations (docs/archive/design/v5-data.md §4): persons and their accounts,
 // handles, a person's own choices, link codes, merges, and the resolver from a `ContextKey` to a
 // space, a room and a session. Every call is synchronous (`node:sqlite`) and runs in one
 // transaction, joining the caller's when there is one (`Db.tx`).

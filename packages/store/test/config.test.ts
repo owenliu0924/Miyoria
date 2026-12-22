@@ -1,4 +1,4 @@
-// The `config` plugin (docs/design/v5-data.md §6): its tables' constraints, plugin state, and the
+// The `config` plugin (docs/archive/design/v5-data.md §6): its tables' constraints, plugin state, and the
 // settings keys kept as plugin state rows.
 
 import { openTestDb, type TestDb } from "@miyoria/store/testing";

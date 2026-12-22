@@ -1,5 +1,5 @@
 // A Docker CLI process that stays open: a proc's `docker exec -i`, whose stdin and stdout are the
-// channel (docs/design/v6-sandbox.md §3.7). `DockerRunner` runs a call to its end; this keeps it.
+// channel (docs/archive/design/v6-sandbox.md §3.7). `DockerRunner` runs a call to its end; this keeps it.
 // Same rules: no shell, the filtered environment of `dockerCliEnv`.
 
 import { spawn } from "node:child_process";

@@ -31,7 +31,7 @@ import type { CardBlock } from "./reply.js";
 import { ArgKind, argSpec } from "./spec.js";
 
 /**
- * The three channel tiers (docs/design/v3-architecture.md §14.3). A tier is a shortcut for one
+ * The three channel tiers (docs/archive/design/v3-architecture.md §14.3). A tier is a shortcut for one
  * of the agent's channel levels; the finer levels (`quiet`, `lively`, `always`) stay in the
  * select below the buttons.
  */
@@ -78,7 +78,7 @@ const SCOPE_FIELD = field("scope", "範圍（可留空）", {
 const MODULE_FIELD = field("id", "模組 id", { placeholder: "例如 llm" });
 
 /**
- * The rules she keeps (docs/design/v3-architecture.md §9), on `/miyo` and `/admin` both. What a
+ * The rules she keeps (docs/archive/design/v3-architecture.md §9), on `/miyo` and `/admin` both. What a
  * person may do with a rule depends on their account, not on the page they use. The list is a
  * status line on the private `/admin` and a button on the public `/miyo` (the answer comes back
  * privately: a shared message never shows it).
@@ -829,7 +829,7 @@ export interface PanelsOptions {
 /** The four panels (see the page tables above). */
 export function panelDefs(options: PanelsOptions = {}): PanelDef[] {
   const policyUrl = options.policyUrl?.trim() || null;
-  // Who she is in this profile (docs/design/v5-profiles.md); Miyoria without a running Core.
+  // Who she is in this profile (docs/archive/design/v5-profiles.md); Miyoria without a running Core.
   const her = options.services?.get(CharacterKey) ?? DEFAULT_CHARACTER;
   return [
     {

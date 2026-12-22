@@ -1,4 +1,4 @@
-// Her room end to end (docs/design/her-room.md §10, the largest risk): the room's context is on the
+// Her room end to end (docs/archive/design/her-room.md §10, the largest risk): the room's context is on the
 // platform `web` while its author is a Discord account, and identity, the transcript, artifact
 // visibility, `<feel>`'s name matching, the quota and her initiative were written for one platform
 // per conversation. This boots the real Core (real store, real host, real scheduler, the API with

@@ -1,5 +1,5 @@
 // The time-and-place lines (`whenAndWhere`): her room on the site is said as her room, not as a
-// DM of the `web` platform (docs/design/her-room.md §2.4).
+// DM of the `web` platform (docs/archive/design/her-room.md §2.4).
 
 import { type ContextKey, roomContext } from "@miyoria/types";
 import { describe, expect, it } from "vitest";

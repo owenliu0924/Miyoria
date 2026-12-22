@@ -1,4 +1,4 @@
-// The heart's numbers as the people pages show them (docs/design/v5-heart.md §2.2, §2.11): their
+// The heart's numbers as the people pages show them (docs/archive/design/v5-heart.md §2.2, §2.11): their
 // names, their scales, the words for why one moved and what happened, and the levels over time
 // read back from a history page.
 

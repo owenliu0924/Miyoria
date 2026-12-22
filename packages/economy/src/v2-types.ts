@@ -1,4 +1,4 @@
-// The shapes of economy 2.0 (docs/design/v4-plan.md §10) that the panel, the Discord commands and the
+// The shapes of economy 2.0 (docs/archive/design/v4-plan.md §10) that the panel, the Discord commands and the
 // other parts of her share. `Economy2` is what `Economy2Key` provides; the basic `Economy` of
 // types.ts is unchanged so nothing that implements or fakes it breaks.
 
@@ -8,7 +8,7 @@ import { serviceKey } from "@miyoria/types";
 // ---- quests ----------------------------------------------------------------------------------
 
 /**
- * The three of a day (docs/design/v5-architecture.md §9.4): one with her (`new_topic`), one with
+ * The three of a day (docs/archive/design/v5-architecture.md §9.4): one with her (`new_topic`), one with
  * other people (`together`), one she thought of for them from what she remembers (`her_pick`).
  */
 export type QuestId = "new_topic" | "together" | "her_pick";

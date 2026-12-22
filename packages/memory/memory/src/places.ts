@@ -118,7 +118,7 @@ export function withheldTalk(partner: Handle | null): string {
 }
 
 /**
- * The head of what she read of another place from where she is (the `look` tool, docs/design/
+ * The head of what she read of another place from where she is (the `look` tool, docs/archive/design/
  * v5-places.md §9): those words are that place's, shown here only as far as `disclose` allowed.
  * Nothing written from a run is made of them (the segment pass leaves such a tool result out), so
  * they never become a note or a memory of the place she read them in, which would carry them to

@@ -145,7 +145,7 @@ class Notes implements PartyOutput {
 }
 
 /**
- * Module `party`: party games (docs/design/v4-plan.md §9.1, v5-play.md §5) that she hosts:
+ * Module `party`: party games (docs/archive/design/v4-plan.md §9.1, v5-play.md §5) that she hosts:
  * turtle soup and song guessing. One game per channel; players answer by speaking or by typing in
  * the voice channel's text chat, and a turtle soup can be played in a text channel altogether.
  *

@@ -11,7 +11,7 @@ export const log = getLogger("sandbox.service");
 
 export const MIB = 1024 * 1024;
 
-/** Ids are Core's ULIDs, lower case (docs/design/v6-sandbox.md §3.1). */
+/** Ids are Core's ULIDs, lower case (docs/archive/design/v6-sandbox.md §3.1). */
 export const ID = /^[0-9a-z]{26}$/;
 
 /** A refusal with its wire code; the server turns it into `SandboxErrorBody`. */

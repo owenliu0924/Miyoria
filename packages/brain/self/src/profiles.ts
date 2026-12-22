@@ -1,4 +1,4 @@
-// The four ways the one turn runner is run (docs/design/v5-brain.md 「設計的結論」): the same loop
+// The four ways the one turn runner is run (docs/archive/design/v5-brain.md 「設計的結論」): the same loop
 // with different limits, reasoning and tools. A profile never changes within a session, so the
 // tools it leaves out are left out for the whole session and the tool list keeps its prefix.
 

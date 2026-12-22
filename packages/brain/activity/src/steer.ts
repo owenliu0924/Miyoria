@@ -1,4 +1,4 @@
-// Steer (docs/design/v3-architecture.md §10.6): changing a running task's goal without losing its
+// Steer (docs/archive/design/v3-architecture.md §10.6): changing a running task's goal without losing its
 // progress. This is the manager's half; the executor's half is `TaskExecutor.steer`.
 //
 // What it guarantees on top of the executor:

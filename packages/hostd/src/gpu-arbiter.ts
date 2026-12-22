@@ -1,4 +1,4 @@
-// The GPU arbiter inside the daemon (docs/design/v5-gpu.md §12, v5-hostd.md §8): the pure
+// The GPU arbiter inside the daemon (docs/archive/design/v5-gpu.md §12, v5-hostd.md §8): the pure
 // `Arbiter` of `./arbiter` with the real clock and timers, the card reader, the HTTP calls to the
 // speech services, a profile file in the state folder, and the services of this host as tenants
 // (evictable: TTS, ASR) and holders (on_demand: the song worker).

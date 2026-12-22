@@ -1,4 +1,4 @@
-// 經濟 / 禮物: free-form gifts as the owner sees them (docs/design/economy.md §16). Every gift with who
+// 經濟 / 禮物: free-form gifts as the owner sees them (docs/archive/design/economy.md §16). Every gift with who
 // gave it, the NT$ estimate and the price in coins, how it was priced and what she said, with 退款 on
 // a charged one; then the names pinned to a price (in coins, or in NT$ that follows the rate) or
 // blocked. Writes need `admin.economy.adjust`; the session does not say which nodes it holds, so a

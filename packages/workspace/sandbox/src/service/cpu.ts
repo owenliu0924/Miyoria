@@ -1,4 +1,4 @@
-// CPU a job used (docs/design/v6-sandbox.md §7): its own cgroup's running total, read inside the
+// CPU a job used (docs/archive/design/v6-sandbox.md §7): its own cgroup's running total, read inside the
 // container (`--cgroupns private` makes `/sys/fs/cgroup` the container's own; `/sys` is read-only
 // there, so the program cannot change it). Read as the keeper's uid, not the program's. When
 // neither cgroup file can be read, `docker stats` is sampled and summed (`sampled`, less exact).

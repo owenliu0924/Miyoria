@@ -1,4 +1,4 @@
-// Jobs (docs/design/v6-sandbox.md §2, §3.4, §13): one long-lived container each, with its own
+// Jobs (docs/archive/design/v6-sandbox.md §2, §3.4, §13): one long-lived container each, with its own
 // folders, its own internal network and its own egress proxy. This file is the state machine:
 // opening (with the machine's reservations), the lease, idle and lifetime, ending and tearing
 // down, and taking jobs back after the service restarted. What runs inside a job is in

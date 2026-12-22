@@ -1,4 +1,4 @@
-// The artifact store (docs/design/v5-data.md §5, v5-architecture §11.2): the files she makes, as
+// The artifact store (docs/archive/design/v5-data.md §5, v5-architecture §11.2): the files she makes, as
 // immutable content plus a record.
 //
 // Ingest. Bytes come from a buffer, a stream or an existing file and are written to a temporary

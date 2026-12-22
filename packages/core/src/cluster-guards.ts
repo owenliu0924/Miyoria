@@ -1,4 +1,4 @@
-// The guarded states Core gives the cluster (docs/design/v5-hostd.md §4): a host's voluntary
+// The guarded states Core gives the cluster (docs/archive/design/v5-hostd.md §4): a host's voluntary
 // restart waits while she sings or is live. They read the same sources as the public status
 // route (`publicStatus` in `@miyoria/api`), through their service keys, so the cluster package
 // needs neither `sing` nor `live` nor `voice`.

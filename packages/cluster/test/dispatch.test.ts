@@ -1,4 +1,4 @@
-// Routing classes and job dispatch (docs/design/v5-hostd.md §15), on the registry fed directly
+// Routing classes and job dispatch (docs/archive/design/v5-hostd.md §15), on the registry fed directly
 // with an injected clock: `single` conflicts, `session` stickiness, the score of `job` work (queue,
 // speed, transfer, penalties), units sent together, reservations, unknown load, variants, the
 // speech-host rule, the owner's controls, the host owner's limits, and the estimates kept across a

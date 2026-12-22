@@ -1,4 +1,4 @@
-// Which front page loads (docs/design/v5-profiles.md): the first character's hand-made one
+// Which front page loads (docs/archive/design/v5-profiles.md): the first character's hand-made one
 // (`Landing.tsx`, "builtin", the default and the only one a page without the Core's tag knows), or
 // the page for any other profile (`ProfileLanding.tsx`: its own content, or the plain one). Each is
 // a chunk of its own, so a profile never downloads the other's page, and the builtin one loads

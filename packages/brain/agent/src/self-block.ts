@@ -1,4 +1,4 @@
-// One renderer per concept (docs/design/v2-architecture.md §3.5): her own state
+// One renderer per concept (docs/archive/design/v2-architecture.md §3.5): her own state
 // for the trusted system part (`SELF_BLOCK_KEYS`) and the people present for the data part.
 //
 // Each renderer reads the v2 blackboard service when it is there and falls back to today's
@@ -450,7 +450,7 @@ function personAttrs(p: PresentPerson, src: PeopleSources): PersonAttrs | null {
   const attrs: PersonAttrs = { name: p.handle, shown_as: shownAs(p) };
   const view = p.person === null ? null : (src.heart?.view(p.person) ?? null);
   if (view !== null) {
-    // The heart's row (docs/design/v5-heart.md §2.9): the tier and the slow values as words; the
+    // The heart's row (docs/archive/design/v5-heart.md §2.9): the tier and the slow values as words; the
     // exact level and the fast values are block 7's (`heartNowBody`): block 4 is the cached
     // prefix, and the level moves with every whole point. Her words (call name, impression,
     // stance) are the heart's too: the nightly reflection, `set_call_name` and the panel write
@@ -481,7 +481,7 @@ function personAttrs(p: PresentPerson, src: PeopleSources): PersonAttrs | null {
 export const HEART_NOW_TITLE = "你現在對在場的人的感覺:";
 
 /**
- * Block 7's lines about the people here (docs/design/v5-heart.md §2.5): her exact 羈絆 level
+ * Block 7's lines about the people here (docs/archive/design/v5-heart.md §2.5): her exact 羈絆 level
  * (`level="N/1000"`, what her feel rules weigh a fall against), the values that move by the day
  * (warmth, grudge, longing) as words, and a sentence when a grudge or longing is high. Block 4 is
  * cached until the people, the summary or her slow words about them change, so these are not

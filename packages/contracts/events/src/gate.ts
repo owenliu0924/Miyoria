@@ -1,4 +1,4 @@
-// The gate and its neighbours (docs/design/v5-contracts.md §3, K12a): a decision on an action
+// The gate and its neighbours (docs/archive/design/v5-contracts.md §3, K12a): a decision on an action
 // request, an outcome nobody's ledger took, the emergency stop, and moderation's blocks and
 // flagged inputs. Each type is the bus topic it is published on, and its payload is that event's
 // data.

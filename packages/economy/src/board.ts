@@ -1,4 +1,4 @@
-// The sponsor board (docs/design/economy.md §13): everyone she knows who spent coins on her lately,
+// The sponsor board (docs/archive/design/economy.md §13): everyone she knows who spent coins on her lately,
 // ranked by how much. On by default, and anyone can leave; never a balance. A person is one wallet
 // and one line (their linked accounts, and whoever they absorbed), and leaving takes them off.
 // There is one board for everyone, and the same board narrowed to one server's members (phase 6):

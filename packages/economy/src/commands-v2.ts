@@ -1,4 +1,4 @@
-// The Discord side of economy 2.0 (docs/design/v4-plan.md §10): `/me quests`, `/me bet` and the
+// The Discord side of economy 2.0 (docs/archive/design/v4-plan.md §10): `/me quests`, `/me bet` and the
 // rest. Same rules as commands.ts: neutral cards, a stranger gets the plain line, the answer to
 // anything that moves coins is only for whoever pressed it, and every spend carries a fresh key.
 

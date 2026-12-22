@@ -4,7 +4,7 @@
 
 # 架構檢討與 v2 方案(草案)
 
-> 狀態:**階段 0–5 已實作,階段 6 已實作任務契約**(2026-11-06;Minecraft 換方法仍待討論,見 §7)。原本的 review 與方案保留如下。前半是現況 review(程式碼 + 本機資料庫實際紀錄),後半是重整方案與分階段計畫。參考了 [AIRI](https://airi.moeru.ai/docs/en/)、Generative Agents(記憶流 / 反思 / 計畫)、Mindcraft / Voyager(Minecraft 代理)的做法。現有設計見 [autonomy.md](autonomy.md)、[ARCHITECTURE.md](../ARCHITECTURE.md)。
+> 狀態:**階段 0–5 已實作,階段 6 已實作任務契約**(2026-11-06;Minecraft 換方法仍待討論,見 §7)。原本的 review 與方案保留如下。前半是現況 review(程式碼 + 本機資料庫實際紀錄),後半是重整方案與分階段計畫。參考了 [AIRI](https://airi.moeru.ai/docs/en/)、Generative Agents(記憶流 / 反思 / 計畫)、Mindcraft / Voyager(Minecraft 代理)的做法。現有設計見 [autonomy.md](autonomy.md)、[ARCHITECTURE.md](../../ARCHITECTURE.md)。
 
 ## 0. 一句話結論
 

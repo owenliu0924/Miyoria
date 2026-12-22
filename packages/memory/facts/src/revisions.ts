@@ -1,4 +1,4 @@
-// `revision` (docs/design/v3-architecture.md §6): goes up only when the thing really changed.
+// `revision` (docs/archive/design/v3-architecture.md §6): goes up only when the thing really changed.
 //
 // Two kinds of things have keys. State (who is in voice, the stage) changes when its fingerprint
 // does, and an unchanged state is no event at all. An event (crafted a stone pickaxe, took damage

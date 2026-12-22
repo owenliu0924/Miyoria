@@ -1,4 +1,4 @@
-// What the text path on the new runner keeps of the old one (docs/design/v5-brain.md B4).
+// What the text path on the new runner keeps of the old one (docs/archive/design/v5-brain.md B4).
 
 import { ActuatorRegistry, ActuatorRegistryKey, ReplyReferencesKey } from "@miyoria/gate/actions";
 import { type ChatRequest, contentText } from "@miyoria/llm/llm";

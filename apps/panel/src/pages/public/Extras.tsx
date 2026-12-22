@@ -1,4 +1,4 @@
-// The newer places to spend on the member page (docs/design/economy.md §13): today's fortune slip
+// The newer places to spend on the member page (docs/archive/design/economy.md §13): today's fortune slip
 // (drawn with the check-in, see Wallet.tsx),
 // sending coins to a friend, the sponsor board and her bounties. A Core
 // without a route leaves its block out; someone she does not know never gets this far (the

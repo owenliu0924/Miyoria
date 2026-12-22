@@ -1,4 +1,4 @@
-// The browser driver (docs/design/v6-agent-split.md P6): a proc of a `browser` job, started by
+// The browser driver (docs/archive/design/v6-agent-split.md P6): a proc of a `browser` job, started by
 // Core as `node /opt/miyoria/browser/driver.mjs`, spoken to in JSON-RPC 2.0 with `Content-Length`
 // frames on stdin and stdout. stdout carries only frames; everything else goes to stderr.
 //

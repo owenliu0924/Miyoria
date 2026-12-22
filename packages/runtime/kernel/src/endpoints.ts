@@ -1,5 +1,5 @@
 // Where a worker is: the part of Core's endpoint registry (`@miyoria/cluster`,
-// docs/design/v5-hostd.md §6.3) that a module uses. It is declared here, once, so modules do not
+// docs/archive/design/v5-hostd.md §6.3) that a module uses. It is declared here, once, so modules do not
 // depend on the cluster module: Core's wiring hands the registry in, tests hand in a fake.
 // `Endpoint` has the shape of `HostEndpoint` in `@miyoria/contracts/host`.
 

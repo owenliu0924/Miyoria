@@ -1,4 +1,4 @@
-// Commitments (docs/design/v3-architecture.md §10.2): what she said she would do, as objects, so a
+// Commitments (docs/archive/design/v3-architecture.md §10.2): what she said she would do, as objects, so a
 // promise cannot just evaporate. They live in the log (a `decision` per change), so a restart keeps
 // them. An overdue one comes back twice: in the prompt on every turn, and once as an observation
 // that may ask for the mic. Then she does it or says so herself.

@@ -1,4 +1,4 @@
-// The fact layer of V3 (docs/design/v3-architecture.md §5, §6, §8).
+// The fact layer of V3 (docs/archive/design/v3-architecture.md §5, §6, §8).
 //
 // * `LogEvent`: one immutable line of the EventLog, the single source of what she perceived,
 //   thought, decided, said and did. Everything else is a projection of it.

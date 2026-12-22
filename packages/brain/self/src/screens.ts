@@ -1,5 +1,5 @@
 // From the text of one model step to the lines that may leave, as it streams. These are the
-// screens the new runner keeps from today's turn (docs/design/v4-patches.md §2, owner decision
+// screens the new runner keeps from today's turn (docs/archive/design/v4-patches.md §2, owner decision
 // Q8), each of them today's code:
 //
 // - #11 `<emo:thinking>…</emo:thinking>` is her reasoning and is never shown; #18 a tool written
@@ -17,7 +17,7 @@
 // others are; nothing is held back waiting for the next. Links and ``` blocks are never read out:
 // each comes as a line of its own (`asideLine`), for the outlet to put in writing.
 //
-// Her `<feel>` blocks (docs/design/v5-heart.md §2.1) never go out: the parser swallows them and
+// Her `<feel>` blocks (docs/archive/design/v5-heart.md §2.1) never go out: the parser swallows them and
 // they are kept apart (`feel`) for the host to apply; a line that reads like one written without
 // its tags is left out too (`isFeelLine`). A step that is only a feel block is silent, as with
 // `<silence/>`, and its feel still counts.

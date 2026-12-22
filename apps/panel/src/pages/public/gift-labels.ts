@@ -1,4 +1,4 @@
-// Words for free-form gifts (docs/design/economy.md §16), shared by the member page, the public
+// Words for free-form gifts (docs/archive/design/economy.md §16), shared by the member page, the public
 // collection and 經濟 / 禮物.
 
 import type { AdminGiftItem, GiftViewItem } from "@miyoria/contracts/api";

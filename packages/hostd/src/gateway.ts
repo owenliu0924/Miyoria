@@ -1,4 +1,4 @@
-// hostd's gateway (docs/design/v5-hostd.md §16): the one HTTP(S) entry of this machine for the
+// hostd's gateway (docs/archive/design/v5-hostd.md §16): the one HTTP(S) entry of this machine for the
 // `direct` and `tunnel` routes. `<route url>/svc/<service>/<path>` reaches a service of this
 // machine, `/_miyoria/probe` answers Core's probes. Nothing else is served.
 //

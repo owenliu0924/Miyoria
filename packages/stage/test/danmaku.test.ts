@@ -1,4 +1,4 @@
-// Danmaku on the stage (docs/design/v5-play.md §11.6): the message and its bounds, the forwarder's
+// Danmaku on the stage (docs/archive/design/v5-play.md §11.6): the message and its bounds, the forwarder's
 // part, and on the node which pages are waited for and how each line ends exactly once.
 
 import {

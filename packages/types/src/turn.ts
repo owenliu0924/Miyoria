@@ -1,4 +1,4 @@
-// Turn ownership (docs/design/v2-architecture.md §3.9): every turn knows whom it answers, new
+// Turn ownership (docs/archive/design/v2-architecture.md §3.9): every turn knows whom it answers, new
 // input cannot kill it unconditionally, and every turn ends with a recorded outcome.
 //
 // * `TurnFocus`: who addressed her (`addressed_by`), the messages the reply is for (`focus`:

@@ -1,4 +1,4 @@
-// What is left of her mind loop since phase 4 step 5 (docs/design/v5-heart.md §2.6, §2.10):
+// What is left of her mind loop since phase 4 step 5 (docs/archive/design/v5-heart.md §2.6, §2.10):
 //
 // * Her thought journal (`MindKey`): her `feel` applications and her reflections, a line each,
 //   so the panel's 內心 page still shows what went on inside her. Nothing here calls a model to

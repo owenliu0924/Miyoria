@@ -75,7 +75,7 @@ export interface SongEntry {
    */
   practice?: boolean;
   /**
-   * Requested with a song priority ticket (點歌優先券, docs/design/v5-play.md §11.4): it stands
+   * Requested with a song priority ticket (點歌優先券, docs/archive/design/v5-play.md §11.4): it stands
    * ahead of every song still to sing that was requested without one.
    */
   priority?: boolean;

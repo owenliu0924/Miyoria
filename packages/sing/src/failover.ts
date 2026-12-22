@@ -10,7 +10,7 @@
 // used as it is.
 //
 // The list comes in the registry's order, which for the `job` class is its dispatch order
-// (docs/design/v5-hostd.md §15): the worker that would have a new song back soonest first. A worker
+// (docs/archive/design/v5-hostd.md §15): the worker that would have a new song back soonest first. A worker
 // may be listed without taking new work (`takesWork: false`: drained, excluded, her speech host):
 // it gets no new song, but the songs and jobs it holds are still fetched from it.
 // Each new song is a unit the registry counts against its worker (`reserve`) until its job ends,

@@ -1,4 +1,4 @@
-// The page talks to the Core only through `RoomApi` (docs/design/her-room.md §7.3): the JSON routes
+// The page talks to the Core only through `RoomApi` (docs/archive/design/her-room.md §7.3): the JSON routes
 // through the route table's client (`api.rpc.room.*`), the stream as its event iterator, and the
 // three routes that are not JSON (an upload's raw body, her voice's WAV, her file) with the headers
 // every member request carries (`ApiClient.headers`: the CSRF guard, same-origin credentials, no

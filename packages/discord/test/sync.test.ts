@@ -177,7 +177,7 @@ describe("runSyncLoop", () => {
   });
 });
 
-/** Every command the repository registers (docs/design/v3-architecture.md §14.2). */
+/** Every command the repository registers (docs/archive/design/v3-architecture.md §14.2). */
 const TREE = [
   "help",
   "admin autonomy pause",

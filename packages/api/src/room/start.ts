@@ -1,4 +1,4 @@
-// Her room inside the `api` module (docs/design/her-room.md §2): the `web` platform. Started with
+// Her room inside the `api` module (docs/archive/design/her-room.md §2): the `web` platform. Started with
 // the module when `[modules.api.room] enabled` (and the public side) is on, stopped with it:
 //
 // * registers the room's sink (`WebSink`) and says the platform is ready, with `ROOM_SELF` as her

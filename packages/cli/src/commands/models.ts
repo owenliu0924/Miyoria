@@ -1,4 +1,4 @@
-// `miyoria models pull | ls | gc`: the host's model folder, `<state>/models` (docs/design/v5-hostd.md
+// `miyoria models pull | ls | gc`: the host's model folder, `<state>/models` (docs/archive/design/v5-hostd.md
 // §9). Hugging Face repositories are fetched with the service's own environment; `gc` lists what no
 // enabled service names and deletes only after a confirmation.
 

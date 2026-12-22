@@ -1,5 +1,5 @@
 // Requests Core sends through a host's control link to a service of that host
-// (docs/design/v5-hostd.md §7.1).
+// (docs/archive/design/v5-hostd.md §7.1).
 //
 // One relayed request is one stream with an id Core picks, unique per connection. Core opens it
 // with the JSON-RPC request `relay.request`; hostd answers with the status and headers as soon as

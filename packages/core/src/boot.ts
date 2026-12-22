@@ -118,7 +118,7 @@ const ACTIONS_MODULE = ActionsModule.ID;
 const DIRECTIVE_MODULE = DirectiveModule.ID;
 
 /**
- * The plugins whose tables live in the store (docs/design/v5-data.md §3): the catalog opens the
+ * The plugins whose tables live in the store (docs/archive/design/v5-data.md §3): the catalog opens the
  * store with them, so their migrations run at start whether the module is on or off.
  */
 export const STORE_PLUGINS: readonly StorePlugin<unknown>[] = [
@@ -155,7 +155,7 @@ export interface ModuleDeps {
   baseDir: string;
   /**
    * The machines' tables (`cluster_*`), shared by every profile: the store's, or for a profile
-   * with a database of its own the install's database's (docs/design/v5-profiles.md §7). Absent
+   * with a database of its own the install's database's (docs/archive/design/v5-profiles.md §7). Absent
    * (deps made by hand): the store's.
    */
   machines?: ClusterTables;
@@ -202,7 +202,7 @@ export interface CoreOptions {
   /** Uses this store instead of opening `core.database_url` (tests). */
   store?: Store;
   /**
-   * The profile has a config and data of its own (docs/design/v5-profiles.md); `false` (default):
+   * The profile has a config and data of its own (docs/archive/design/v5-profiles.md); `false` (default):
    * it runs on the install's, as the first character always has. Only shown, never acted on.
    */
   ownProfile?: boolean;
@@ -325,7 +325,7 @@ export async function buildCoreWith(
   services.provide(k, PlatformSinksKey, new PlatformSinks());
   services.provide(k, PlatformHistoriesKey, new PlatformHistories());
   services.provide(k, SupervisorKey, supervisor);
-  // Where extension programs run (docs/design/v6-sandbox.md §16 q3): in a job on a computer of
+  // Where extension programs run (docs/archive/design/v6-sandbox.md §16 q3): in a job on a computer of
   // the cluster that takes plugins, else here as before. Provided before any `ext.<id>` starts;
   // the client is read at each launch, the sandbox module provides it later (or never). Only with
   // a sandbox that can use the cluster: the launcher waits a little at boot for a computer, which
@@ -346,7 +346,7 @@ export async function buildCoreWith(
     });
     services.provide(k, ExtensionLauncherKey, launcher);
   }
-  // What the panel changes of a module's config, laid over the file (docs/design/v5-settings.md).
+  // What the panel changes of a module's config, laid over the file (docs/archive/design/v5-settings.md).
   const settings = new ModuleSettings({
     config,
     revisions: store.moduleState.revisions,
@@ -358,7 +358,7 @@ export async function buildCoreWith(
       }
       return null;
     },
-    // A module's own values per Space and Room (docs/design/v5-places.md).
+    // A module's own values per Space and Room (docs/archive/design/v5-places.md).
     ...(store.places && store.config
       ? {
           places: {
@@ -396,7 +396,7 @@ export async function buildCoreWith(
     services.provide(k, AttachmentSourceKey, new ArtifactAttachments(store.artifacts));
   }
   services.provide(k, ProfileDataStoreKey, store.profileData);
-  // Spaces, Rooms and members, and each module's config per place (docs/design/v5-places.md).
+  // Spaces, Rooms and members, and each module's config per place (docs/archive/design/v5-places.md).
   if (store.places) {
     services.provide(k, PlacesKey, store.places);
     if (store.config) {

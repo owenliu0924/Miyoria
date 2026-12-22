@@ -319,7 +319,7 @@ export interface WorkCap {
   used: { hour: number; day: number };
 }
 
-/** 每人的沙箱 CPU 秒數(docs/design/v6-sandbox.md §8)。 */
+/** 每人的沙箱 CPU 秒數(docs/archive/design/v6-sandbox.md §8)。 */
 export interface WorkQuota {
   /** 這次呼叫算誰的;她自己的(沒有 requester)是 null。 */
   payerOf(principal: Principal): WorkPayer | null;
@@ -697,7 +697,7 @@ export function sandboxLauncher(o: SandboxLauncherOptions): ExtensionLauncher;
 | `packages/plugin-host/ext-host/src/extension.ts`、`config.ts`、`manifest.ts`、`cli.ts` | P7 | P8 不改它們 |
 | `packages/workspace/web/src/index.ts` | P7 | |
 | `.github/workflows/ci.yml` | P9 | 新的 job `docker-sandbox`:buildx 建 `workers/sandbox/image` 和 `image/browser`(不推),像 `docker-core` |
-| `docs/design/backlog.md`、`v6-agent.md` 的狀態、`docs/OPERATIONS.md` | P9 | 每一包把留下的事寫在交付說明裡 |
+| `docs/archive/design/backlog.md`、`v6-agent.md` 的狀態、`docs/OPERATIONS.md` | P9 | 每一包把留下的事寫在交付說明裡 |
 | `packages/workspace/sandbox/README.md` | P3 | P2 另外寫 `workers/sandbox/README.md` |
 
 ## 5. 整合要做的,照每一包

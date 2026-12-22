@@ -1,4 +1,4 @@
-// `Sandbox` on the computers of the cluster (docs/design/v6-sandbox.md §9): the gate, her tools,
+// `Sandbox` on the computers of the cluster (docs/archive/design/v6-sandbox.md §9): the gate, her tools,
 // the file reader and `workspace_run` call it exactly as they call the local Docker backend.
 //
 // - A fresh run is a `run` job: opened, the call's folder sent in (when it mounts the workspace),

@@ -1,4 +1,4 @@
-// The tables of the `config` plugin (docs/design/v5-data.md §6), as Drizzle definitions.
+// The tables of the `config` plugin (docs/archive/design/v5-data.md §6), as Drizzle definitions.
 //
 // - `config_revisions`: the cluster config, one whole JSON document per version; the current one
 //   is the highest version, and nothing is ever rewritten.

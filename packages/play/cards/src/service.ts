@@ -1,5 +1,5 @@
 // The cards as the rest of Core uses them (`CardsKey`): issuing a daily card, the odds table, a
-// person's pity, dex and wishlist (docs/design/v5-play.md §2, §6.3).
+// person's pity, dex and wishlist (docs/archive/design/v5-play.md §2, §6.3).
 //
 // A daily card costs `price` fish coins, the first of the day too, and a person gets at most
 // `daily_cap` a day (her local day); a foil finish is paid on top. One person's cards are issued
@@ -398,7 +398,7 @@ export class CardService {
   }
 
   /**
-   * The milestone card of `tier` for `person` (docs/design/v5-play.md §6.1, P4): the bond entered
+   * The milestone card of `tier` for `person` (docs/archive/design/v5-play.md §6.1, P4): the bond entered
    * a tier it had never reached. One per tier per person, whatever happens after (down and up again
    * gives nothing new), so at most one per tier above 認識: 15. A tier given a card before whose
    * card is gone (they asked her to forget them, and the heart's tier floor went with it) gives

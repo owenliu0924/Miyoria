@@ -631,7 +631,7 @@ export class Speaker implements VoiceSink {
     if (guild === null) {
       throw new VoiceLinkError(`voice context \`${contextKeyString(context)}\` has no guild`);
     }
-    // Emoji and server emoji shortcodes cannot be said (docs/design/server-emoji.md).
+    // Emoji and server emoji shortcodes cannot be said (docs/archive/design/server-emoji.md).
     const stripped = stripEmoji(stripTags(rawText));
     if (stripped === "") return "completed";
     this.#lineAt.set(guild, this.#d.ctx.clock.now());

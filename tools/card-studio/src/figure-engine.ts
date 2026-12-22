@@ -1,4 +1,4 @@
-// Her Live2D figure's engine (docs/design/her-room.md §7.3, "Live2D"): the model, what moves her and
+// Her Live2D figure's engine (docs/archive/design/her-room.md §7.3, "Live2D"): the model, what moves her and
 // the drawing, with Live2D's own Web Framework. Nothing here touches the page: it draws into the
 // canvas it is given, which is the page's own canvas on the main thread (`figure.ts`) or that
 // canvas handed over to a worker (`figure-worker.ts`), so that her frames do not wait on the page

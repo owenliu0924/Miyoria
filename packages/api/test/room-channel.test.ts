@@ -1,4 +1,4 @@
-// Her room's hubs (docs/design/her-room.md §3.4): event ids `<run>-<n>`, what a reconnect with
+// Her room's hubs (docs/archive/design/her-room.md §3.4): event ids `<run>-<n>`, what a reconnect with
 // `Last-Event-ID` is told, the ring of 200 events or 10 minutes, and one account's hub never
 // hearing another's.
 

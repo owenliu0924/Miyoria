@@ -109,7 +109,7 @@ export const ApiConfigSchema = z.object({
   /** The page anyone can see and the page of each logged-in person. On by default. */
   public: PublicConfigSchema.prefault({}),
   /**
-   * The picture behind her picture messages (docs/design/v5-play.md §11.5), relative to the
+   * The picture behind her picture messages (docs/archive/design/v5-play.md §11.5), relative to the
    * working directory. Empty: the public page's own (`background.local.jpg` in the panel's
    * folder); without either the panel's 暮色 gradient.
    */

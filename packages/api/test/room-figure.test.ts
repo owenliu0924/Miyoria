@@ -1,4 +1,4 @@
-// Her room's Live2D figure (docs/design/her-room.md §7.3, "Live2D"): what of a model's folder is
+// Her room's Live2D figure (docs/archive/design/her-room.md §7.3, "Live2D"): what of a model's folder is
 // served (only what the manifest names, by hash), how, to whom, and the faces read against a
 // fixture model. Live2D's own files are not needed: the model here is made up.
 

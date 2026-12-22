@@ -1,4 +1,4 @@
-// The live evaluation on the record (docs/design/v5-brain.md, B1): one run of the live suites
+// The live evaluation on the record (docs/archive/design/v5-brain.md, B1): one run of the live suites
 // (`pnpm eval --live`) as its summary. The same shape is one line of `history.jsonl` in the run's
 // out folder, which stays the source of truth: the file is written by the eval tool, read by the
 // API for the panel's trend, and published by the `eval` module as `eval.run` after a nightly run.

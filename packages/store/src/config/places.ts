@@ -1,10 +1,10 @@
-// Per-place settings (docs/design/v5-data.md §6): one plugin's setting overridden for one Space or
+// Per-place settings (docs/archive/design/v5-data.md §6): one plugin's setting overridden for one Space or
 // one Room, resolved room, then space, then the cluster config, then the schema default (the last
 // two are the plugin's to apply). Each write or removal commits a `settings.changed` event (owner,
 // kept) in the same transaction. A place must exist (`spaces` / `rooms` of identity) before it
 // gets a setting.
 //
-// Core's `PlaceConfig` (`core/src/place-config.ts`, docs/design/v5-places.md) reads them for every
+// Core's `PlaceConfig` (`core/src/place-config.ts`, docs/archive/design/v5-places.md) reads them for every
 // module, and drops its cache when `onChange` reports a write: a place setting applies at once.
 // The per-channel modes still come from `[modules.agent]` and the `channel_mode:` settings keys
 // until the agent moves here (phase 6, P3).

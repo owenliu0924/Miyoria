@@ -1,4 +1,4 @@
-// The north-star measures of docs/design/v3-architecture.md §18.1, computed from the EventLog and
+// The north-star measures of docs/archive/design/v3-architecture.md §18.1, computed from the EventLog and
 // the delivery ledger and nothing else. A measure with no source yet is listed in `UNMEASURED`
 // with what is missing; none of them is ever filled in by a guess.
 

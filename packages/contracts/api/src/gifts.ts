@@ -1,4 +1,4 @@
-// Free-form gifts (docs/design/economy.md §16): a member names anything for her, the system prices
+// Free-form gifts (docs/archive/design/economy.md §16): a member names anything for her, the system prices
 // it (a real-world estimate in NT$ at the economy's fixed rate), the member confirms, and she takes
 // it or gives it back.
 //

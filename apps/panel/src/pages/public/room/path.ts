@@ -1,4 +1,4 @@
-// Where her room lives (docs/design/her-room.md §1), apart from the page so the member area can link
+// Where her room lives (docs/archive/design/her-room.md §1), apart from the page so the member area can link
 // to it without loading it.
 
 /** The member's room with her. */

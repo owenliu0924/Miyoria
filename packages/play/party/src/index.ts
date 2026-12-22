@@ -1,4 +1,4 @@
-// @miyoria/play/party: module `party`, party games she hosts (docs/design/v4-plan.md §9.1,
+// @miyoria/play/party: module `party`, party games she hosts (docs/archive/design/v4-plan.md §9.1,
 // v5-play.md §5): song guessing in voice, turtle soup in voice or in a text channel. The framework
 // (one game per channel, players, rounds, timers, scores, a clean end) is `Table`; each game is a
 // `Game`; her tools are `party_start` / `party_host` / `party_play` / `party_ask`.

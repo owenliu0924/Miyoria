@@ -1,4 +1,4 @@
-// Who people are, for the heart (phase 4 step 5, docs/design/v5-heart.md §2.10): which person an
+// Who people are, for the heart (phase 4 step 5, docs/archive/design/v5-heart.md §2.10): which person an
 // account belongs to, their name, her own accounts and names, the owner tag for the accounts the
 // authorizer treats as owners, and `/me link` (two accounts, one person). It used to be the
 // `social` module's; its numbers are gone, so what is left lives with the rows it is about.

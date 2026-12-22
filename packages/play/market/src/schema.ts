@@ -1,4 +1,4 @@
-// The tables of the `market` plugin (docs/design/v5-play.md §11.4), as Drizzle definitions:
+// The tables of the `market` plugin (docs/archive/design/v5-play.md §11.4), as Drizzle definitions:
 // `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, and the store's
 // drift test (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together.
 //

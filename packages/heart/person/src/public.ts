@@ -1,4 +1,4 @@
-// What a member may see of how she feels about them (docs/design/v5-heart.md §2.7, H2): the same
+// What a member may see of how she feels about them (docs/archive/design/v5-heart.md §2.7, H2): the same
 // ring as the panel's without the number, the tier's name and how far to the next, and words for
 // trust and familiarity. Never a raw value: the only numbers are the ring's lap and how full it
 // is, and the progress within the tier, both in steps of a twentieth, so a page shows roughly

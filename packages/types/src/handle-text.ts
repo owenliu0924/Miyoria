@@ -1,5 +1,5 @@
 // Keeping per-call reference codes (`u1`, `p2`, `g3`) out of persisted text
-// (docs/design/v2-architecture.md §1.6, phase 0 item 13). Writers of lessons, recaps, notes,
+// (docs/archive/design/v2-architecture.md §1.6, phase 0 item 13). Writers of lessons, recaps, notes,
 // agenda text and memories run their text through `repairHandleText` before storing it; the
 // one-time migration of already stored text uses the same function.
 

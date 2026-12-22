@@ -1,4 +1,4 @@
-// The pinned layer (docs/design/v3-architecture.md §11): what is in every prompt without being
+// The pinned layer (docs/archive/design/v3-architecture.md §11): what is in every prompt without being
 // looked up. Persona and rules come from whoever owns them (`PinnedSource`); the open
 // commitments and one line per person present are composed here from memory.
 //

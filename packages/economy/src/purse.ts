@@ -1,4 +1,4 @@
-// Her purse (docs/design/economy.md §13): coins that are hers. Rows of the same ledger in a
+// Her purse (docs/archive/design/economy.md §13): coins that are hers. Rows of the same ledger in a
 // wallet of its own, `PURSE`, which is no person's. Where she acts as someone (a screened text,
 // the audit trail) she is the synthetic account `{ platform: "self", id: <profile> }`, which no
 // platform adapter produces. Money gets in by her share of paid gifts and by goals that are

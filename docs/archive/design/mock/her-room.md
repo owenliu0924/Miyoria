@@ -55,7 +55,7 @@
 - **會員登入**:Discord OAuth 的會員 session,`GET /api/member/session`(`packages/api/src/member.ts`)。
 - **關係的資料**:`GET /api/member/me` 給分級、下一級、進度和環(`publicBond`,只給圈數和二十分之一的填充,沒有數字)、信任和熟悉的文字分段、她寫給會員的那句話(`public_feeling`)、最多 30 件她記得的事(文字、種類、日期)。被封鎖的人拿到陌生人的答案。
 - **忘記**:`POST /api/member/forget` 是全部忘記;記憶引擎的 `forget(person, account, keyword)` 支援關鍵字(`packages/memory/memory/src/engine.ts`);Discord 有「不要記住這則訊息」的選單。
-- **私訊情境**:`ContextKind` 有 `dm`,私訊裡的 `<feel>` 已經另外標記、每晚的整體反思不讀(`docs/design/v5-heart.md` §2.12)。`platform: "web"` 已經被檔案連結拿來做審核用的情境(`packages/api/src/files/links.ts`),但沒有人在那裡說話。
+- **私訊情境**:`ContextKind` 有 `dm`,私訊裡的 `<feel>` 已經另外標記、每晚的整體反思不讀(`docs/archive/design/v5-heart.md` §2.12)。`platform: "web"` 已經被檔案連結拿來做審核用的情境(`packages/api/src/files/links.ts`),但沒有人在那裡說話。
 - **`<feel>` 和羈絆變動**:每次變動是 `heart.changed`,帶她引用的理由;這就是 `+` / `−` 旁邊那句話的來源。
 - **她現在在做什麼**:`GET /api/public/status` 的 `singing / playing / live / in_voice / idle / offline`;唱哪首在 `/api/public/songs`。
 - **逐字出現的她的話**:直播頁 `/watch` 已經有她的話邊說邊出現、帶游標;會員的推播流(`packages/api/src/push/`)可以加新 topic。

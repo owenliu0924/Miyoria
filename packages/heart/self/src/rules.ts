@@ -2,7 +2,7 @@
 // come from the dynamics in `emotions.ts`). Cheap triggers with explicit meaning: praise, a
 // song finished or cut off, someone she cares about coming back or being warm with others
 // while ignoring her, being talked over. What an interaction *meant* is hers to
-// say: the `feel` block of her own reply (docs/design/v5-heart.md §2.1), which arrives as an
+// say: the `feel` block of her own reply (docs/archive/design/v5-heart.md §2.1), which arrives as an
 // appraisal (an emotion, a strength, who it is about), never as a level.
 //
 // Every rule appraises against what she cares about: how much she cares about the person (the

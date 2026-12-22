@@ -9,9 +9,9 @@
 //
 // A bond that enters a tier never reached before (`tier_floor` goes up) is told to whoever listens
 // (`onTierEntered`) once the write is committed: the cards plugin gives a milestone card for it
-// (docs/design/v5-play.md §6.1). The migration's rows and a merge are no rise, and tell nothing.
+// (docs/archive/design/v5-play.md §6.1). The migration's rows and a merge are no rise, and tell nothing.
 // Every change written is told the same way (`onChanged`): her room marks the bond moving after her
-// line of the turn it came from (docs/design/her-room.md §2.5).
+// line of the turn it came from (docs/archive/design/her-room.md §2.5).
 //
 // Core's store opens this plugin (`STORE_PLUGINS`); the module `heart` (`module.ts`) owns it.
 

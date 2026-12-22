@@ -1,4 +1,4 @@
-// Free-form gifts on the member page, the public page and the panel (docs/design/economy.md §16),
+// Free-form gifts on the member page, the public page and the panel (docs/archive/design/economy.md §16),
 // over `FreeGiftsKey`:
 //
 // * Member (`gifts`): `GET /api/member/gifts`, `POST /api/member/gifts/quote` `{ name }` with an

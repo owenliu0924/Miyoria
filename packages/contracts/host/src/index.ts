@@ -3,7 +3,7 @@
 // `service.ts` and `host-config.ts` are the two TOML files (`service.toml`, `host.toml`); a
 // descriptor's typo is an error because their objects are strict. `methods.ts` holds the params
 // and results of the JSON-RPC methods between hostd, the CLI and Core; names and codes are
-// constants in `protocol.ts` (docs/design/v5-hostd.md).
+// constants in `protocol.ts` (docs/archive/design/v5-hostd.md).
 
 export * from "./gpu.js";
 export * from "./host-config.js";

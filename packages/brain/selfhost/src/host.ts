@@ -367,7 +367,7 @@ export class SelfHost implements TextRunner {
     };
     this.quota = options.runner?.quota ?? hostQuota(agent, options.quiet ?? null);
     agent.ctx.provide(PersonQuotaKey, this.quota);
-    // Each person's sandbox CPU seconds, kept beside the AI quota (docs/design/v6-sandbox.md §8).
+    // Each person's sandbox CPU seconds, kept beside the AI quota (docs/archive/design/v6-sandbox.md §8).
     agent.ctx.provide(WorkQuotaKey, hostWorkQuota(agent, options.quiet ?? null));
     // The files of recent messages, for `workspace_attach`.
     agent.ctx.provide(MessageFilesKey, this.messageFiles);

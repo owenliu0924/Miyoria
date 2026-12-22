@@ -1,4 +1,4 @@
-// The words of her world (docs/design/v5-profiles.md): the coins' name, the
+// The words of her world (docs/archive/design/v5-profiles.md): the coins' name, the
 // pronoun texts use for her, the persona's name and which landing page the profile has. The Core
 // puts them into the page it serves as `<meta name="miyoria:world">` (JSON) only when one differs
 // from the first character's, so a page without the tag (the default install, the dev server,

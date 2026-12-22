@@ -1,4 +1,4 @@
-// DeliveryLedger (docs/design/v3-architecture.md §8): what really reached someone, as a projection
+// DeliveryLedger (docs/archive/design/v3-architecture.md §8): what really reached someone, as a projection
 // of the log, so a restart loses nothing.
 //
 // A line is an `utterance` event. It ends with exactly one of: a `delivered` event (voice playback

@@ -1,4 +1,4 @@
-// @miyoria/cluster: the cluster module of Core (docs/design/v5-hostd.md §6). The control link
+// @miyoria/cluster: the cluster module of Core (docs/archive/design/v5-hostd.md §6). The control link
 // each host's hostd dials, the hosts that joined (`cluster_hosts`, `cluster_invites`), the
 // registry of service endpoints, and the guarded states hosts ask about.
 

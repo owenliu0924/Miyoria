@@ -36,7 +36,7 @@ import { guildContext, inv } from "./helpers.js";
 const OWNER = "1";
 const MEMBER = "5";
 
-/** Every command the repository registers (68 leaves, docs/design/v3-architecture.md §14.2). */
+/** Every command the repository registers (68 leaves, docs/archive/design/v3-architecture.md §14.2). */
 const INVENTORY = [
   "help",
   "admin autonomy pause",

@@ -1,4 +1,4 @@
-// What she wrote in a `<feel>` block (docs/design/v5-heart.md §2.1), read line by line. The parser
+// What she wrote in a `<feel>` block (docs/archive/design/v5-heart.md §2.1), read line by line. The parser
 // (`ExpressionParser`) has already taken the block out of what people see; this reads its inside:
 //
 //     我: 開心 中

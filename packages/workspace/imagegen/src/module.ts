@@ -25,7 +25,7 @@ import { imageMakeCapability } from "./tool.js";
 const RECHECK_MS = 30_000;
 
 /**
- * Module `imagegen` (docs/design/imagegen.md): pictures made on a ComfyUI server. Provides
+ * Module `imagegen` (docs/archive/design/imagegen.md): pictures made on a ComfyUI server. Provides
  * `ImageGen` (`ImageGenKey`) for the other parts of her; it has no commands and nothing a member
  * can call. Off unless `[modules.imagegen] enabled = true`. Listens to the `sing` module's cues
  * so the GPU goes to her songs first. While ComfyUI answers it offers her `image_make` in the

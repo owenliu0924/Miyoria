@@ -1,5 +1,5 @@
 // The daily quest she thinks of for someone (`QuestPickerKey` of `@miyoria/economy`,
-// docs/design/v5-architecture.md §9.4: "一個她從記憶裡替你想的"). The economy asks once per person
+// docs/archive/design/v5-architecture.md §9.4: "一個她從記憶裡替你想的"). The economy asks once per person
 // and local day, the first time they or she look at today's quests, and keeps what comes back.
 //
 // She is given what the member page already shows them (their bands, her line for them, the

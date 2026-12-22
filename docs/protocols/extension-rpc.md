@@ -320,7 +320,7 @@ storage 和 schedule 不需要額外權限(都在擴充自己的命名空間)。
 
 ## 任務執行器
 
-活動型擴充(例如瀏覽器)實作任務契約(`docs/design/v2-architecture.md` §3.8;形狀是 `@miyoria/contracts/ext` 的 `ExtTaskSpec`、`ExtTaskEvent`、`ExtTaskSteer`、`ExtStructuredState`、`ExtExecutorDecl`,SDK 的型別從它們來):核心開始一個任務 `{id, goal, args, budget_s}`,擴充接受後一定以**剛好一個** `done` 或 `failed{code, detail}` 結束它。核心從不從事件名稱或結果文字猜完成。
+活動型擴充(例如瀏覽器)實作任務契約(`docs/archive/design/v2-architecture.md` §3.8;形狀是 `@miyoria/contracts/ext` 的 `ExtTaskSpec`、`ExtTaskEvent`、`ExtTaskSteer`、`ExtStructuredState`、`ExtExecutorDecl`,SDK 的型別從它們來):核心開始一個任務 `{id, goal, args, budget_s}`,擴充接受後一定以**剛好一個** `done` 或 `failed{code, detail}` 結束它。核心從不從事件名稱或結果文字猜完成。
 
 - **註冊**(Ext → Host):`contributions.executor` 或執行中的 `tasks.register`(request),一個擴充一個:
   ```json
@@ -330,7 +330,7 @@ storage 和 schedule 不需要額外權限(都在擴充自己的命名空間)。
 - **`task.start`**(Host → Ext,request):`{"task":{"id","goal","args","budget_s"}}` → `{}`。只表示**接受了**;結果以事件回報。連接受都不行(spec 不合法)才回錯誤,`error.data.code` 是失敗碼。呼叫端放棄等待(`$/cancelRequest`)時也會取消這個任務。
 - **`task.cancel`**(Host → Ext,request):`{"task":"<id>"}` → `{}`;之後該任務會以 `failed` / `cancelled` 結束。不認得或已結束的 id 忽略。
 - **`task.observe`**(Host → Ext,request):`{}` → `StructuredState` `{"at","state":{…},"task":<執行中的 id 或 null>,"summary"}`(結構化狀態,不是要再解析的文字)。
-- **`task.steer`**(Host → Ext,request,選用):`{"steer":{"id","task","patch":{…},"why","cause"}}` → `{}`。中途改方向、保留進度(`docs/design/v3-architecture.md` §10.6)。和 `task.start` 一樣只表示**受理**;結果以 `steered` 事件回報,patch 在下一個安全點才讀。只有註冊時宣告了 `"steer":true` 的擴充才會收到;SDK 在執行器有 `steer` 方法時自動宣告。受理不了才回錯誤(`error.data.code`)。
+- **`task.steer`**(Host → Ext,request,選用):`{"steer":{"id","task","patch":{…},"why","cause"}}` → `{}`。中途改方向、保留進度(`docs/archive/design/v3-architecture.md` §10.6)。和 `task.start` 一樣只表示**受理**;結果以 `steered` 事件回報,patch 在下一個安全點才讀。只有註冊時宣告了 `"steer":true` 的擴充才會收到;SDK 在執行器有 `steer` 方法時自動宣告。受理不了才回錯誤(`error.data.code`)。
 - **`task.event`**(Ext → Host,notification):`{"event": TaskEvent}`,`TaskEvent` 是 `{"type":"started","task","goal","at"}`、`{"type":"progress","task","progress":0..1|null,"detail","at"}`、`{"type":"done","task","detail","data","at"}`、`{"type":"failed","task","code","detail","at"}`,或 `{"type":"steered","task","steer","outcome":"applied"|"rejected"|"too_late","detail","at"}`(不是結束,任務繼續跑)。宿主檢查後(核心讀事件用 `@miyoria/types` 的 `parseTaskEvent`:`progress` 夾進 0..1、缺的 `detail` 當成空字串、`at` 要是可解析的時間,這些規則 schema 寫不出來,所以 schema 只描述送出的形狀)發佈到匯流排 `<owner>.task.<type>`(例如 `ext.miyoria.browser.task.done`,payload 就是這個事件)。
 
 **Steer 是選用的**:註冊內容的 `steer`(boolean,缺少就是 `false`),SDK 只在執行器有 `steer` 時才送。宿主只在宣告了 `steer` 時才給 `ProxyExecutor` 一個 `steer` 方法;沒宣告的看起來就和沒有 `steer` 的執行器一樣,核心回 `unsupported`(`fallback: cancel_then_start`),主線改走取消再開始,擴充也不會收到 `task.steer`。回應 steer 的 `steered` 事件即使任務已經結束(`too_late`)或宿主不認得它(`rejected`)也會送到匯流排,這是「已結束任務的事件一律丟掉」的唯一例外;沒有人問過的 `steered` 一律丟掉。

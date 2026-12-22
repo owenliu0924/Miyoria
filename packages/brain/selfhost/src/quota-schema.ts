@@ -1,4 +1,4 @@
-// The table of the `quota` plugin: each person's AI quota as it was spent (docs/design/v6-agent.md
+// The table of the `quota` plugin: each person's AI quota as it was spent (docs/archive/design/v6-agent.md
 // 「上限收成三種」), so a restart does not reset it.
 //
 // - `quota_spend`: micro-USD charged to one person in one slot. A `minute` slot (`key`: the epoch

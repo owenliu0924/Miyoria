@@ -1,4 +1,4 @@
-// The coins' name and her pronoun come from the profile (docs/design/v5-profiles.md). This walks
+// The coins' name and her pronoun come from the profile (docs/archive/design/v5-profiles.md). This walks
 // every command the economy, the keepsakes and the `/me` panels register, with another profile's
 // words: each description, argument, reply, card line and panel label it reaches names the
 // configured coins, never 魚幣, and the transfer still carries its small print. With no profile

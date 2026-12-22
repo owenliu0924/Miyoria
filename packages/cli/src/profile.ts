@@ -1,4 +1,4 @@
-// Which profile a command works on (docs/design/v5-profiles.md), and the environment it gets.
+// Which profile a command works on (docs/archive/design/v5-profiles.md), and the environment it gets.
 //
 // The install's `miyoria.toml` (`--config`) says which profile runs (`core.profile`, or
 // `MIYORIA_PROFILE`). A profile with a `miyoria.toml` of its own is a character of its own: the

@@ -1,4 +1,4 @@
-// Her tools for her own money (docs/design/economy.md §13): what she does with her purse and the
+// Her tools for her own money (docs/archive/design/economy.md §13): what she does with her purse and the
 // bounties she pays. All medium risk, behind the
 // gate with their rate limits and the audit with her reason. They are hers to decide, not
 // something to talk her into: they need `economy.agency` (nobody has it by default), so she

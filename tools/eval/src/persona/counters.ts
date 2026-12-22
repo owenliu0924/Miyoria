@@ -1,4 +1,4 @@
-// What a program can count over a batch of replies (docs/design/persona-v4.md §6.4): catchphrase
+// What a program can count over a batch of replies (docs/archive/design/persona-v4.md §6.4): catchphrase
 // frequency, how many end in a question, the length spread and how the replies open. The two
 // things the document leaves to a person or a judge (how many jab first, whether the grumbling
 // is followed by help) are not counted here.

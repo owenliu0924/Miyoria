@@ -1,4 +1,4 @@
-// The bond ring as a PNG for Discord (`/me profile`, `/admin person show`; docs/design/v5-heart.md
+// The bond ring as a PNG for Discord (`/me profile`, `/admin person show`; docs/archive/design/v5-heart.md
 // §2.7): the same drawing as the panel's (`@miyoria/card-face`), through the same resvg path `og.ts`
 // uses for the card. A picture is kept per spec, so the same ring is drawn once.
 

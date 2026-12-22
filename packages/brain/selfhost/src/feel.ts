@@ -1,4 +1,4 @@
-// Her `<feel>` blocks of a run, applied once the run ended (docs/design/v5-heart.md §2.1, §2.9).
+// Her `<feel>` blocks of a run, applied once the run ended (docs/archive/design/v5-heart.md §2.1, §2.9).
 //
 // The runner swallowed the blocks and gave them in `RunResult.feel`. Here they are read
 // (`parseFeel`), each name is matched to one of the people present in the place the way an `@name`

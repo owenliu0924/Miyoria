@@ -1,4 +1,4 @@
-// Server stickers (docs/design/server-emoji.md, "貼圖"): the stickers of each guild she is in,
+// Server stickers (docs/archive/design/server-emoji.md, "貼圖"): the stickers of each guild she is in,
 // what each one means, and how she sends one.
 //
 // - The table comes from the gateway (guild create / ready, then sticker create, update, delete).
@@ -291,7 +291,7 @@ export function renderStickers(
 
 /** Where the meaning of each sticker comes from. */
 export interface StickerMeanings {
-  /** The owner's line for a sticker name in a server (its own lines, docs/design/v5-places.md). */
+  /** The owner's line for a sticker name in a server (its own lines, docs/archive/design/v5-places.md). */
   owner(name: string, guild: string | null): string | undefined;
   /** A line the image model wrote for a sticker id, if any. */
   described(id: string): string | undefined;

@@ -1,4 +1,4 @@
-// What the panel may change of a module's config (docs/design/v5-settings.md §2): a field of a
+// What the panel may change of a module's config (docs/archive/design/v5-settings.md §2): a field of a
 // module's zod schema carries `.meta(setting({...}))`, a `"x-miyoria"` object zod copies into the
 // JSON Schema as it is. `settingFields` reads that JSON Schema back into a flat list of fields, so a
 // built-in module (zod, through `configJsonSchema`) and an extension (its own `config.schema.json`)
@@ -49,7 +49,7 @@ export type SettingApply = "module" | "core";
 /**
  * `cluster`: one value. `space`: may differ per server. `room`: may differ per room (channel,
  * thread, voice room), and a room without its own value takes its Space's. A place's value is a
- * `place_settings` row; `placeConfig` resolves it (docs/design/v5-places.md).
+ * `place_settings` row; `placeConfig` resolves it (docs/archive/design/v5-places.md).
  */
 export type SettingScope = "cluster" | "space" | "room";
 /**
@@ -308,7 +308,7 @@ export function settingFields(jsonSchema: JsonValue | null | undefined): Setting
 export type SettingSource = "default" | "file" | "panel" | "space" | "room";
 
 /**
- * A place a module's settings are read or written for (docs/design/v5-places.md): a Space by
+ * A place a module's settings are read or written for (docs/archive/design/v5-places.md): a Space by
  * identity's id, and optionally one of its rooms by the platform's channel id.
  */
 export interface SettingsPlace {

@@ -1,4 +1,4 @@
-// One update of this host's checkout, asked for by Core (`host.upgrade`, docs/design/v5-hostd.md
+// One update of this host's checkout, asked for by Core (`host.upgrade`, docs/archive/design/v5-hostd.md
 // §14). Core names a commit and nothing else; the sequence is this file's:
 //
 //   check    not opted out (the daemon), a git checkout, on a branch that tracks a remote, no

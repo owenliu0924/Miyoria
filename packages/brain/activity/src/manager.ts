@@ -1,4 +1,4 @@
-// The ActivityManager (docs/design/v2-architecture.md §3.2): three small state machines —
+// The ActivityManager (docs/archive/design/v2-architecture.md §3.2): three small state machines —
 // presence, broadcast, activity — and the only place that changes them.
 //
 // * Every caller only *requests* a transition (`request`, or a capability call the gate allowed,

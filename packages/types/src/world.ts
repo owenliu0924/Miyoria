@@ -1,4 +1,4 @@
-// Perception (docs/design/autonomy.md §3): what platforms report about people (presence, voice
+// Perception (docs/archive/design/autonomy.md §3): what platforms report about people (presence, voice
 // states, members) and the `WorldState` service that turns it into a queryable snapshot.
 //
 // Platform modules publish `Events.PlatformPresence`, `Events.PlatformVoiceState` and

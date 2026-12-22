@@ -1,5 +1,5 @@
 // What people attached to their messages, as selfhost saw it, so `workspace_attach` can put a file
-// where the shell can see it (docs/design/v6-sandbox.md §11.1). The run's own file reading
+// where the shell can see it (docs/archive/design/v6-sandbox.md §11.1). The run's own file reading
 // (`around.ts`) picks what to read as text; this keeps the plain list, images and every type
 // included, for a short while. Nothing is kept past `KEEP_MS` or the 256th message.
 

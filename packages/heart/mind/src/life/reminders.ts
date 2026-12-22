@@ -1,4 +1,4 @@
-// `remind_me` (docs/design/v4-plan.md §8.3 item 1): timers she sets herself ("二十分鐘後看一下烤箱",
+// `remind_me` (docs/archive/design/v4-plan.md §8.3 item 1): timers she sets herself ("二十分鐘後看一下烤箱",
 // "明天九點問 Owen 考試考得怎樣"), or because someone asked her to.
 //
 // Before this, "九點提醒我" needed a goal to wake Plan, another model call and the gate, and often

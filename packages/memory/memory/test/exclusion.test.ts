@@ -1,6 +1,6 @@
 // Messages she was asked not to remember ("不要記住這個", `agent.message.excluded`) and people who
 // asked to be forgotten: the recorder redacts the message's events and "forget me" a person's
-// lines (docs/design/v5-data.md §2.4); memory takes out what was derived from them, and nothing
+// lines (docs/archive/design/v5-data.md §2.4); memory takes out what was derived from them, and nothing
 // that reads the log can get the text back.
 
 import { CommandsModule } from "@miyoria/commands";

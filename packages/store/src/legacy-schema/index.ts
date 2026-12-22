@@ -3,7 +3,7 @@
 //
 // - `relationships`, `relationship_deltas`: the social module's bond with each person and its
 //   changes (`RelationshipStore`). Phase 4 replaces them with `heart_person` and `heart.changed`
-//   events (docs/design/v5-data.md §3.2).
+//   events (docs/archive/design/v5-data.md §3.2).
 // - `member_cards`: the cards the member page issues (`MemberCardStore`). Phase 5's `cards`
 //   plugin replaces them.
 //

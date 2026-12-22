@@ -1,4 +1,4 @@
-// Audit entries (docs/design/v5-data.md §2.7, §8 step 6): who changed what, one event each. There
+// Audit entries (docs/archive/design/v5-data.md §2.7, §8 step 6): who changed what, one event each. There
 // is no bus topic for them, so the type is the design's `audit.<area>.<action>`, made from the
 // entry's action: `module.disable` is `audit.module.disable`, and a command's path
 // (`admin memory wipe`) is `audit.admin.memory.wipe`. The action itself stays in the payload as it

@@ -1,4 +1,4 @@
-// The persona blind test (docs/design/v4-plan.md §6.3, docs/design/persona-v4.md §6): the same
+// The persona blind test (docs/archive/design/v4-plan.md §6.3, docs/archive/design/persona-v4.md §6): the same
 // situations answered under two persona prompts with one model setting, the two answers put under
 // A and B in a random order, a sheet the owner scores without knowing which is which, and the key
 // in a separate file. Everything here is pure except the `complete` function it is handed.

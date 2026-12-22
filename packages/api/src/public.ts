@@ -1,4 +1,4 @@
-// The public side of the panel (docs/design/v3-architecture.md §17.1): what anyone may see, with no
+// The public side of the panel (docs/archive/design/v3-architecture.md §17.1): what anyone may see, with no
 // login, at `/api/public/*`.
 //
 // * `GET /api/public/status`: what she is doing and today's aggregate numbers (on the route table,

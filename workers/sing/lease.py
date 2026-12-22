@@ -1,6 +1,6 @@
 """The song worker as a lease client of hostd's GPU arbiter (``SING_GPU_ARBITER=hostd``).
 
-hostd decides (packages/hostd/src/arbiter, docs/design/v5-gpu.md §12), from the same rules gpu.py
+hostd decides (packages/hostd/src/arbiter, docs/archive/design/v5-gpu.md §12), from the same rules gpu.py
 has, checked against the same recorded table. The worker only asks, at the places of the job loop
 where it used to decide (server.py ``_gpu_stage``):
 

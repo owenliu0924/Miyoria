@@ -1,7 +1,7 @@
 # Miyoria panel: design system
 
 Operate-mode admin UI, dark only, in the direction the owner approved on 2026-11-07
-(`docs/design/v3-architecture.md` §17): a restrained operating tool of see-through dark glass over
+(`docs/archive/design/v3-architecture.md` §17): a restrained operating tool of see-through dark glass over
 a real picture, layered by surface weight. The owner glances at it beside Discord, OBS and a
 terminal on a streaming desk at night. Reference points are the AIRI site and Vercel Geist.
 
@@ -241,7 +241,7 @@ answer is one plain line. Nothing here is invented: a number the Core does not s
   「有 N 項沒存」, 取消 and the one primary button 「儲存並重新啟動 X」, which confirms first when the
   restart will wait for a guard or a field is marked dangerous. Then 變更紀錄: when and who in the
   label column, `label 舊 → 新` per change, 復原這次 / 回到這次之前 behind a confirm.
-- Per server and per channel (docs/design/v5-settings.md §13): when a field may differ per server
+- Per server and per channel (docs/archive/design/v5-settings.md §13): when a field may differ per server
   and there is more than one, or a field may differ per channel, 設定 starts with a `Segmented`
   範圍 (全部伺服器 / the header's server / 一個頻道, the last with the channel picker for that
   server's channels). A server's or a channel's form lists only the fields that may differ there,
@@ -434,15 +434,15 @@ does. Strategy and the direction contract live in `.impeccable/surfaces/src-page
 ## Her room
 
 A logged-in member alone with her at `/her` (`pages/public/room/`, loaded on demand; a Discord-
-logged-in admin too). Design: `docs/design/her-room.md`; the owner approved the mock
-(`docs/design/mock/her-room.html`). Like the landing it is its own world, and some panel rules give
+logged-in admin too). Design: `docs/archive/design/her-room.md`; the owner approved the mock
+(`docs/archive/design/mock/her-room.html`). Like the landing it is its own world, and some panel rules give
 way to the mock's:
 
 - `room.css`, scoped under `.her-room`, every class `hr-*`. The panel's tokens plus the mock's
   `--soft #dedce4` and `--faint #8f8d99`, the capsule's glass `rgba(17,18,26,.74)` with
   `blur(16px) saturate(1.25)`, and a 0.9 overlay behind the relation panel.
 - She fills the stage: her Live2D model (`room/live2d.ts`, the card studio's figure bundle served by
-  the Core, docs/design/her-room.md §7.5), its face by her state, line and mood, drawn over the
+  the Core, docs/archive/design/her-room.md §7.5), its face by her state, line and mood, drawn over the
   recorded loops (`landing/her/*.webm`) and cross-faded in once it is ready. Without it (no build,
   no model, no WebGL, `?room-demo`) the loops stay, chosen by her face, and nothing is said.
 - Her line is 18 px (16 px under 700 px), weight 500: over the panel's 15 px cap, the landing's

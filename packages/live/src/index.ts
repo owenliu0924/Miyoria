@@ -1,4 +1,4 @@
-// The live page's feed and head-pats (module `live`, docs/design/v4-plan.md §9.2).
+// The live page's feed and head-pats (module `live`, docs/archive/design/v4-plan.md §9.2).
 
 export {
   type LiveConfig,

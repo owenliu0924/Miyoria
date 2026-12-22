@@ -1,4 +1,4 @@
-// A member's line in her room (docs/design/her-room.md §3.3): checked, written to the chat log
+// A member's line in her room (docs/archive/design/her-room.md §3.3): checked, written to the chat log
 // first (that resolves identity's room, session and person, so the host's first look at the line
 // already finds `web:dm:<person>`), then published as an ordinary `platform.message.created` whose
 // author is the member's own account. From there everything runs as for a Discord DM: the input

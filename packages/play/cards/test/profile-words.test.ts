@@ -1,4 +1,4 @@
-// A card refused for want of coins names the profile's coins (docs/design/v5-profiles.md).
+// A card refused for want of coins names the profile's coins (docs/archive/design/v5-profiles.md).
 
 import { describe, expect, it } from "vitest";
 import { CARD_TEXTS, refusalText } from "../src/service.js";

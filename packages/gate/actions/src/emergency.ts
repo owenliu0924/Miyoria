@@ -1,4 +1,4 @@
-// The emergency stop (docs/design/v3-architecture.md §16). One button: she shuts up and the stream
+// The emergency stop (docs/archive/design/v3-architecture.md §16). One button: she shuts up and the stream
 // ends. In this order:
 //
 // 1. `pause`: the flag every output path reads. From here on the gate lets only commands and the

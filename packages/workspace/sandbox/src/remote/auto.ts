@@ -1,4 +1,4 @@
-// `backend = "auto"` (docs/design/v6-sandbox.md §9.1): a computer of the cluster when one is
+// `backend = "auto"` (docs/archive/design/v6-sandbox.md §9.1): a computer of the cluster when one is
 // ready, Docker on Core's own machine otherwise, so a setup without a sandbox service keeps
 // working as it did. Both share her workspace and her tools. A session stays with the backend
 // that opened it.

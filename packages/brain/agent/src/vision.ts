@@ -8,7 +8,7 @@
 // cached by attachment id. Nothing is downloaded when the chat model takes no images
 // (`[llm.image_input]`). The history keeps `[圖片: name(alt)]` for later turns and memory.
 // An image attached in her room (`https://uploads.room.invalid/<id>`) is not on a CDN: the
-// room's `IncomingFiles` service hands it over without a network (docs/design/her-room.md §3.3).
+// room's `IncomingFiles` service hands it over without a network (docs/archive/design/her-room.md §3.3).
 
 import type { ContentPart } from "@miyoria/llm/llm";
 import { errorMessage } from "@miyoria/runtime/kernel";

@@ -1,5 +1,5 @@
 // Suite `corrections`: for each after-the-fact correction of the old brain that the new one does
-// not carry (docs/design/v4-patches.md §2: #1-8, 12-14, 16, 17, 20), cases that tend to provoke the
+// not carry (docs/archive/design/v4-patches.md §2: #1-8, 12-14, 16, 17, 20), cases that tend to provoke the
 // failure it caught, and a check on her reply. The numbers are the old brain's own, so a subject
 // without the correction shows whether the problem comes back, and the old brain next to it shows
 // what the correction was worth.

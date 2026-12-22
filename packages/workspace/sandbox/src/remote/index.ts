@@ -1,4 +1,4 @@
-// The sandbox on the computers of the cluster (docs/design/v6-sandbox.md §9): the client of the
+// The sandbox on the computers of the cluster (docs/archive/design/v6-sandbox.md §9): the client of the
 // `sandbox` service, `Sandbox` over it, the folder that travels with a job, and what Core
 // remembers of its jobs.
 

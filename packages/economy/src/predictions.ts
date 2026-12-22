@@ -1,4 +1,4 @@
-// Predictions (docs/design/v4-plan.md §9.1 and §10, v5-play.md §4.2): people stake coins on how
+// Predictions (docs/archive/design/v4-plan.md §9.1 and §10, v5-play.md §4.2): people stake coins on how
 // something of hers turns out, and the ones who were right share what everybody staked, less a cut
 // that is burned.
 //

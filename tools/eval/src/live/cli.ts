@@ -35,7 +35,7 @@ import type { SuiteRegistry } from "./suite.js";
 const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 const DEFAULT_PROFILE = "profiles/deepseek-chan";
 const DEFAULT_OUT = "data/eval/live";
-/** The owner's cap for one eval run (docs/design/v5-brain.md, Q4). */
+/** The owner's cap for one eval run (docs/archive/design/v5-brain.md, Q4). */
 const DEFAULT_MAX_USD = 0.5;
 
 const USAGE =

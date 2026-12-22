@@ -1,4 +1,4 @@
-// The owner's rules as the panel shows them (docs/design/v3-architecture.md §9): labels, how a rule
+// The owner's rules as the panel shows them (docs/archive/design/v3-architecture.md §9): labels, how a rule
 // ends, and which rule stopped what. The log keeps no rule id on what a rule stopped, only the
 // reason the service wrote (`<權限>定的規則:<內容>`), so a stop is matched to a rule by that text.
 

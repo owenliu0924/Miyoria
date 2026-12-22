@@ -1,11 +1,11 @@
-// The affect service (`AffectStateKey`): her feelings with one writer (docs/design/v2-architecture.md
+// The affect service (`AffectStateKey`): her feelings with one writer (docs/archive/design/v2-architecture.md
 // §3.1, §3.6).
 //
 // * Emotions have two inputs only: rule events (`applyEvent`, the table in `events.ts`) and
 //   appraisals (`appraise`: the LLM says what happened meant, as an event with a strength; the
 //   program turns it into a number). Nobody writes an absolute level.
 // * Mood is not stored: `snapshot().mood` is derived from drives + emotions + the hour.
-// * How she feels about each person is the heart's (`heart_person`, docs/design/v5-heart.md §2.10):
+// * How she feels about each person is the heart's (`heart_person`, docs/archive/design/v5-heart.md §2.10):
 //   the people she cares about and how much she misses them are read from it for the biases.
 // * The weighted behaviour biases her feelings imply are part of the snapshot.
 // * This is where her mood is served from (`MoodSignalsKey`, `mood.changed`).

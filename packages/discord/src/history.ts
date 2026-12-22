@@ -118,7 +118,7 @@ export class DiscordHistory implements PlatformHistory {
     try {
       found = manager.cache.get(ref.id) ?? (await manager.fetch(ref.id));
     } catch (error) {
-      // Why a reply came without the line it answers (docs/design/backlog.md): say it.
+      // Why a reply came without the line it answers (docs/archive/design/backlog.md): say it.
       log.warn(
         { channel: ref.context.channel, message: ref.id, error: errorMessage(error) },
         "cannot fetch the replied-to message",

@@ -1,4 +1,4 @@
-// Installing one service (docs/design/v5-hostd.md §9): the Python environment with `uv sync
+// Installing one service (docs/archive/design/v5-hostd.md §9): the Python environment with `uv sync
 // --frozen`, then a check of `install.system`, a download of `install.files`, a look at
 // `install.manual` and at the models. Nothing here installs a system program, and nothing here
 // touches a folder outside the state folder, except the catalog's own files it reads.

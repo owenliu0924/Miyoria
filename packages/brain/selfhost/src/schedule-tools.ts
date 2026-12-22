@@ -1,5 +1,5 @@
 // `schedule(when, note, where?)` and its two helpers, `schedule_list` and `schedule_cancel`: she
-// sets her own later wake-up (docs/design/v5-architecture.md §7.3). Only the new runner offers
+// sets her own later wake-up (docs/archive/design/v5-architecture.md §7.3). Only the new runner offers
 // them (`next`); `schedule` is always offered (core), the other two are found with `find_tools`.
 
 import { WORK_DELEGATE } from "@miyoria/gate/actions";
@@ -30,7 +30,7 @@ export interface ScheduleToolDeps {
   describe(place: ContextKey): Promise<string | null>;
   /**
    * The Space of a place (identity's id; `null`: none). `schedule_list` in one server shows only
-   * that server's schedules and those of no server (docs/design/v5-places.md). Unset: all.
+   * that server's schedules and those of no server (docs/archive/design/v5-places.md). Unset: all.
    */
   spaceOf?(place: ContextKey | null): string | null;
 }

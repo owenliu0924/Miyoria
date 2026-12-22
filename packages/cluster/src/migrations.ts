@@ -1,4 +1,4 @@
-// The `cluster` plugin's migrations (docs/design/v5-data.md §3.2).
+// The `cluster` plugin's migrations (docs/archive/design/v5-data.md §3.2).
 //
 // Generated from the Drizzle tables in `schema.ts` with drizzle-kit (the store's
 // `scripts/schema-sql.ts`, plus `STRICT`) and never edited after they are released: the runner

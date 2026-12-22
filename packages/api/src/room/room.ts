@@ -1,4 +1,4 @@
-// What a running `api` module keeps of her room (docs/design/her-room.md §6 "記憶體裡"): the hubs,
+// What a running `api` module keeps of her room (docs/archive/design/her-room.md §6 "記憶體裡"): the hubs,
 // the uploads, the voice cache and the counters. All of it is memory only and may be lost.
 
 import type { RoomBackdrop } from "./backdrop.js";

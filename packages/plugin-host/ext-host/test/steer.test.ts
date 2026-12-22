@@ -1,4 +1,4 @@
-// Steer across the real RPC layer (docs/design/v3-architecture.md §10.6): `ProxyExecutor` over a
+// Steer across the real RPC layer (docs/archive/design/v3-architecture.md §10.6): `ProxyExecutor` over a
 // `Peer`, a fake extension on the SDK runtime on the other side. The extension's executor says
 // `applied`, `rejected` or `too_late`; one without `steer` must look like an executor with none.
 

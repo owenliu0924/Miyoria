@@ -1,4 +1,4 @@
-// Affect and People (docs/design/v2-architecture.md §3.1, §3.6): her feelings with one writer.
+// Affect and People (docs/archive/design/v2-architecture.md §3.1, §3.6): her feelings with one writer.
 //
 // Two layers here: drives (hours, pure homeostasis) and emotions (minutes, rule events and her
 // `feel`). How she feels about each person is the heart's (`heart.ts`, `heart_person`). Mood is not
@@ -195,7 +195,7 @@ export function affinityLevel(affinity: number): number {
   return Math.min(Math.max(level, AFFINITY_LEVEL_MIN), AFFINITY_LEVEL_MAX);
 }
 
-// ---- the ladder, the ring and the bands (docs/design/v5-heart.md §2.7, H1–H4) ---------------
+// ---- the ladder, the ring and the bands (docs/archive/design/v5-heart.md §2.7, H1–H4) ---------------
 
 /** One tier of the bond ladder: the lowest bond in it and its name. */
 export interface BondTier {

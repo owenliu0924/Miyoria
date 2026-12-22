@@ -1,4 +1,4 @@
-// The twenty situations of the persona blind test (docs/design/persona-v4.md §6.3), word for word.
+// The twenty situations of the persona blind test (docs/archive/design/persona-v4.md §6.3), word for word.
 // Everyone who speaks is made up. `state` is what she would see under "now" (§6.3: left out when
 // the run cannot give it to both sides). `watch` is what the owner looks at; it never goes to the
 // model and is not on the sheet (it would tell which answer "should" win).

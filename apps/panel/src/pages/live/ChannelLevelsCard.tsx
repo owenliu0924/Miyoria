@@ -154,7 +154,7 @@ function LevelsBody({ v }: { v: ChannelLevelsView }) {
 }
 
 /**
- * The owner's ceiling on how much she talks in each text channel (docs/design/autonomy.md §21),
+ * The owner's ceiling on how much she talks in each text channel (docs/archive/design/autonomy.md §21),
  * for the server the page is about (`?space=`), and that server's own level.
  */
 export function ChannelLevelsCard() {

@@ -1,4 +1,4 @@
-// Filler (墊話, docs/design/v4-plan.md §7.5 item 5): when she was addressed and nothing of hers can
+// Filler (墊話, docs/archive/design/v4-plan.md §7.5 item 5): when she was addressed and nothing of hers can
 // be heard a while after her turn started, one short sound of hers ("嗯?", "欸~") plays, so the
 // silence has an owner. Measured 2026-11-07 to 11-10: speech end to her first sound p50 6.0 s; the
 // model alone is rarely under a second, so most answers had a silence of several seconds.

@@ -1,4 +1,4 @@
-// Goals and her agenda (docs/design/v2-architecture.md §3.7): the agenda becomes structure.
+// Goals and her agenda (docs/archive/design/v2-architecture.md §3.7): the agenda becomes structure.
 //
 // A Goal says what she wants to do, why, when it should happen (a trigger the program checks
 // cheaply) and when it stops mattering (`expires`, mandatory). Triggers wake the Plan call; a

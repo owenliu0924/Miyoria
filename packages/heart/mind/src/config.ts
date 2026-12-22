@@ -40,7 +40,7 @@ export const MindConfigSchema = z.object({
   /** Her day starts at this local hour (her life log's day; her initiative's morning). */
   daily_hour: z.number().int().min(0).max(23).default(6),
 
-  // ---- her own life (docs/design/v4-plan.md §8)
+  // ---- her own life (docs/archive/design/v4-plan.md §8)
   /** Days of her life log kept (`mind:life:<day>`). */
   life_keep_days: z.number().int().min(1).max(60).default(7),
   /** `remind_me`: open timers at most. */

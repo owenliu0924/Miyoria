@@ -1,5 +1,5 @@
 // The `identity` plugin: persons, handles, choices, links, merges, link codes and the resolver
-// from a `ContextKey` (docs/design/v5-data.md §4), and the old store interfaces over it.
+// from a `ContextKey` (docs/archive/design/v5-data.md §4), and the old store interfaces over it.
 
 import { openTestDb, type TestDb } from "@miyoria/store/testing";
 import type { AccountRef, ContextKey, PersonId } from "@miyoria/types";

@@ -1,4 +1,4 @@
-// Presence, voice state and member mapping (docs/design/autonomy.md §3). Like mapping.ts, the
+// Presence, voice state and member mapping (docs/archive/design/autonomy.md §3). Like mapping.ts, the
 // inputs are structural subsets of the discord.js classes so tests use plain objects.
 //
 // The bridge publishes the results as `platform.presence` / `platform.voice_state` /

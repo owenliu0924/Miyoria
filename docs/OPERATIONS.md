@@ -2,7 +2,7 @@
 
 這份文件講「怎麼把 Miyoria 跑起來並維持運作」:選部署型態、第一次設定、服務的安裝與啟動(hostd)、多台電腦、Discord 設定、升級、備份、日誌、安全與疑難排解。第一次從零架一套,先看 [SETUP.md](SETUP.md)。架構背景見 [ARCHITECTURE.md](ARCHITECTURE.md) §1、§16。
 
-> 狀態:V5 階段 0 到 5 已合併,線上在跑(Discord 文字、語音、Go Live、唱歌、VTube Studio、OBS、DeepSeek 經 OpenCode),各階段和還沒做的事見 [design/v5-architecture.md](design/v5-architecture.md) §15 與 [design/backlog.md](design/backlog.md);Minecraft 暫停,見 [design/minecraft-findings.md](design/minecraft-findings.md)。[ROADMAP.md](ROADMAP.md) 的舊 phase 清單是歷史。
+> 狀態:V5 階段 0 到 5 已合併,線上在跑(Discord 文字、語音、Go Live、唱歌、VTube Studio、OBS、DeepSeek 經 OpenCode),各階段和還沒做的事見 [archive/design/v5-architecture.md](archive/design/v5-architecture.md) §15 與 [archive/design/backlog.md](archive/design/backlog.md);Minecraft 暫停,見 [archive/design/minecraft-findings.md](archive/design/minecraft-findings.md)。[ROADMAP.md](archive/ROADMAP.md) 的舊 phase 清單是歷史。
 >
 > 指令寫法:下面的 `miyoria <指令>` 在 repository 裡是 `pnpm dev <指令>`(在 repo 根目錄)。`miyoria` 套件還沒有發佈到 npm(見 [SETUP.md](SETUP.md)),發佈之後才能用 `pnpm dlx miyoria <指令>`(npm 是 `npx miyoria <指令>`)。
 >
@@ -82,7 +82,7 @@ Core(+ 資料庫)在 server(Docker),直播機跑 worker、voice node、Stage。D
 
 - Core 要呼叫直播機上的 ASR / TTS,所以 server 必須連得到那兩個埠。**不要把 8003 / 8002 開到公網**,走 Tailscale / WireGuard。
 - **Core 不在 Docker 時**(原生 Core 在 server),用 [§4 多台電腦](#多台電腦):直播機 `host join`,Core 那台核准;即時語音(ASR、TTS)要直連,所以直播機的 `host.toml` 要寫 `[network] bind` 和 `advertise` 成 tailnet 位址。不用在 Core 的設定檔寫任何 worker 位址。
-- **Core 在 Docker 時**,目前只能用舊的接法:`deploy/` 的 compose 沒有發布 cluster link 的 `7880`,直播機的 hostd 連不進去;而 hostd 啟動的 worker 會檢查 token(每次啟動都換,靜態登記寫不出來),所以 Docker 的 Core 只能配**手動跑**的 worker(沒有檢查 token):`ASR_URL=http://<直播機 tailnet IP>:8001`(手動跑的 ASR 預設埠是 `8001`)、`TTS_URL=http://<直播機 tailnet IP>:8002`,worker 啟動時用 `HOST=<tailnet IP>`(或只綁 tailnet 網卡)。`deploy/` 這一輪沒有跟著改,見 [backlog](design/backlog.md)。
+- **Core 在 Docker 時**,目前只能用舊的接法:`deploy/` 的 compose 沒有發布 cluster link 的 `7880`,直播機的 hostd 連不進去;而 hostd 啟動的 worker 會檢查 token(每次啟動都換,靜態登記寫不出來),所以 Docker 的 Core 只能配**手動跑**的 worker(沒有檢查 token):`ASR_URL=http://<直播機 tailnet IP>:8001`(手動跑的 ASR 預設埠是 `8001`)、`TTS_URL=http://<直播機 tailnet IP>:8002`,worker 啟動時用 `HOST=<tailnet IP>`(或只綁 tailnet 網卡)。`deploy/` 這一輪沒有跟著改,見 [backlog](archive/design/backlog.md)。
 - 想少做網路設定,用 **B'**(下一節):語音推論也放 server。
 - voice link 跨網路要走加密,見 [§9](#9-安全檢查表)。
 
@@ -158,7 +158,7 @@ pnpm dev chat                          # 在終端機跟她聊天,不需要 Disc
 
 ## 4. 啟動各個節點
 
-每台電腦跑一個 **hostd**(管家):常駐的小程式,照這台的 `host.toml` 和每個服務的 `service.toml` 啟動服務、看它們健不健康、死了就退避重啟、把日誌寫成檔案。`miyoria up`、`down`、`restart`、`status`、`logs` 都只是對它說話。設計見 [design/v5-hostd.md](design/v5-hostd.md)。
+每台電腦跑一個 **hostd**(管家):常駐的小程式,照這台的 `host.toml` 和每個服務的 `service.toml` 啟動服務、看它們健不健康、死了就退避重啟、把日誌寫成檔案。`miyoria up`、`down`、`restart`、`status`、`logs` 都只是對它說話。設計見 [archive/design/v5-hostd.md](archive/design/v5-hostd.md)。
 
 兩份描述檔各管一件事:
 
@@ -210,7 +210,7 @@ Hugging Face 上的大模型(ASR、TTS)`add` 不下載:第一次啟動時服務�
 | `mediamtx` | `workers/mediamtx/mediamtx.exe` | 見下面 [MediaMTX](#mediamtx) |
 | `voice-node` | `apps/voice-node/.env` | `SELF_TOKEN`,見下面 [Voice node](#voice-node) |
 
-`miyoria add voice-node` 目前只能在有 repository 的資料夾裡做(語音節點還沒有跟著套件發行,見 [backlog](design/backlog.md))。
+`miyoria add voice-node` 目前只能在有 repository 的資料夾裡做(語音節點還沒有跟著套件發行,見 [backlog](archive/design/backlog.md))。
 
 ### 每天的指令
 
@@ -328,7 +328,7 @@ advertise = "100.64.0.7"       # Core 怎麼連到這台;沒寫就沒有人能�
 
 並且只對 Core 那台放行(Tailscale ACL 或防火牆);hostd 啟動的 worker 會檢查 token(見下面),但 token 不是加密。翻唱、生圖、歌詞不需要這個設定。
 
-**Core 怎麼挑服務。**每個服務在 `routing.toml`(放在 `service.toml` 旁邊)宣告它怎麼分派,詳細見 [v5-hostd.md](design/v5-hostd.md) §15:
+**Core 怎麼挑服務。**每個服務在 `routing.toml`(放在 `service.toml` 旁邊)宣告它怎麼分派,詳細見 [v5-hostd.md](archive/design/v5-hostd.md) §15:
 
 | 類別 | 服務 | Core 怎麼挑 |
 |---|---|---|
@@ -421,7 +421,7 @@ docker compose -f deploy/docker-compose.yml logs -f core
 docker compose -f deploy/docker-compose.yml down       # 停止(資料 volume 保留)
 ```
 
-(Docker 的 Core 由 compose 管,不是 hostd 的服務;`deploy/` 的檔案這一輪沒有跟著改,見 [backlog](design/backlog.md)。)
+(Docker 的 Core 由 compose 管,不是 hostd 的服務;`deploy/` 的檔案這一輪沒有跟著改,見 [backlog](archive/design/backlog.md)。)
 
 Core 起來之後,用 CLI 操作(CLI 讀 `miyoria.toml` 的 `[modules.api]` 連 `127.0.0.1:7878`;Core 在 server 時,先 `ssh -L 7878:127.0.0.1:7878 <server>` 或走 Tailscale):
 
@@ -450,7 +450,7 @@ miyoria up
 WORKER_ASR_URL=http://127.0.0.1:8001 WORKER_TTS_URL=http://127.0.0.1:8002 python -m pytest tests/test_contract.py
 ```
 
-**翻唱要和 ASR、TTS 在同一台**:`sing` 做歌時要請 TTS 和 ASR 讓出顯卡。hostd 啟動 `sing` 時會把這台電腦上 TTS 和 ASR 的位址放進 `SING_OFFLOAD_URLS`(`sing` 在它們之後啟動)。**顯卡的仲裁目前還是翻唱 worker 自己做**:hostd 那一份已經寫在這個分支上,但預設關著、還沒做完,不要用,進度見 [design/v5-gpu.md](design/v5-gpu.md)。
+**翻唱要和 ASR、TTS 在同一台**:`sing` 做歌時要請 TTS 和 ASR 讓出顯卡。hostd 啟動 `sing` 時會把這台電腦上 TTS 和 ASR 的位址放進 `SING_OFFLOAD_URLS`(`sing` 在它們之後啟動)。**顯卡的仲裁目前還是翻唱 worker 自己做**:hostd 那一份已經寫在這個分支上,但預設關著、還沒做完,不要用,進度見 [archive/design/v5-gpu.md](archive/design/v5-gpu.md)。
 
 做歌時的 GPU 分配由 song worker 依當下狀態決定,不用設大小。`GET :8005/health` 的 `gpu` 欄位看得到決定和原因,學到的數字存在歌曲快取的 `_gpu-profile.json`,換卡會重來。要固定做法時在 `host.toml` 的 `[services.sing] env` 設 `SING_GPU_POLICY`:
 
@@ -495,7 +495,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 **連結預覽**:Discord、Slack、X 這類爬蟲不跑 JavaScript,所以 Core 送出 `index.html` 時按路由改寫 `<!-- meta:start -->` 到 `<!-- meta:end -->` 之間的標籤(標題、描述、`og:*`、Twitter card,`packages/api/src/meta.ts`)。`/card/<編號>` 的標籤帶那張卡的名字、稱呼、編號和框(都是卡片頁本來就顯示的),`og:image` 指到 `/og/card/<編號>.png?v=<卡片資料的雜湊>`:只有那張卡本身,1000×1397(卡的原比例,四角透明),和面板同一份繪圖(`packages/card-face`)用 resvg 畫出來,不需要瀏覽器。站台預設圖 `/og/default.png`(1200×630)是毛玻璃:靠左貼齊邊緣一片玻璃放名字和一句話,她站在右邊、壓過玻璃的邊。玻璃後面的光是她自己的立繪放大模糊做的,不用面板的背景圖(那是遊戲美術,只放在 owner 自己的螢幕上,不放進誰都能抓的預覽圖);沒有立繪就用暮色漸層(resvg 沒有 backdrop-filter,模糊是事先用 sharp 做好的)。圖按編號加資料版本留在記憶體(最近 64 張),卡的資料變了(換框、作廢)網址的 `v` 就變,上游快取不會吃到舊圖。編號不存在、格式不對、已作廢或讀不到時給站台預設標籤和 `/og/default.png`,不含任何人的資料。網址的 origin 取 `X-Forwarded-Host` / `X-Forwarded-Proto`,沒有就用 `Host`(隧道要把原本的 Host 傳進來)。畫圖只用專案帶的字型(`packages/card-face/fonts` 的 Noto Sans TC,SIL OFL 1.1),不用系統字型,哪台電腦畫出來都一樣;羈絆環的圖也是。每日卡的立繪是現場算的那張(見下面的「每日卡」),算不出來或是舊卡時讀 `panel_dir` 裡的 `card-<pose>.local.webp`,都沒有就畫不含立繪的卡。
 
-**每日卡**(`[modules.cards]`,`packages/play/cards`,設計見 [design/v5-play.md](design/v5-play.md) §2、§10.2.3):會員頁的「抽一張新卡」和 `/me card` 發的是每日卡,一張 `price`(預設 30)魚幣,第一張也要錢,一天最多 `daily_cap`(5)張,部件照公開機率抽(`GET /api/public/cards/odds`,`/me card action:機率`),表情跟著關係。卡上的立繪用她的 Live2D 模型照抽到的部件、表情和種子現場算(設計見 [design/cards.md](design/cards.md) §6),算不出來就用 10 張固定圖裡最接近表情的那張;目前只有連結預覽的圖用到現場算的立繪,會員頁和 `/me card` 還是固定圖。舊的會員卡原樣留著;舊的抽收藏已經拿掉,大家已經有的收藏在模組啟動時複製到 `cards_legacy`,圖鑑裡是「舊收藏」。帳本的新原因是 `card_daily` 和 `card_refund`。改機率就是改 `rarity_weights`,設定的修訂紀錄就是改機率的紀錄。`POST /api/member/card` 的 `Idempotency-Key` 存在卡上(`cards_card.issue_key`),扣款用的卡號在扣款前先記下(`cards_pending`):同一個 key 重送,中間重啟過也一樣,回的是第一次那張卡、不會再扣錢;Core 剛好停在扣款和寫卡之間時,用同一個 key 重送會拿到那張卡(沒有重送的話,那筆錢目前不會自己退)。
+**每日卡**(`[modules.cards]`,`packages/play/cards`,設計見 [archive/design/v5-play.md](archive/design/v5-play.md) §2、§10.2.3):會員頁的「抽一張新卡」和 `/me card` 發的是每日卡,一張 `price`(預設 30)魚幣,第一張也要錢,一天最多 `daily_cap`(5)張,部件照公開機率抽(`GET /api/public/cards/odds`,`/me card action:機率`),表情跟著關係。卡上的立繪用她的 Live2D 模型照抽到的部件、表情和種子現場算(設計見 [archive/design/cards.md](archive/design/cards.md) §6),算不出來就用 10 張固定圖裡最接近表情的那張;目前只有連結預覽的圖用到現場算的立繪,會員頁和 `/me card` 還是固定圖。舊的會員卡原樣留著;舊的抽收藏已經拿掉,大家已經有的收藏在模組啟動時複製到 `cards_legacy`,圖鑑裡是「舊收藏」。帳本的新原因是 `card_daily` 和 `card_refund`。改機率就是改 `rarity_weights`,設定的修訂紀錄就是改機率的紀錄。`POST /api/member/card` 的 `Idempotency-Key` 存在卡上(`cards_card.issue_key`),扣款用的卡號在扣款前先記下(`cards_pending`):同一個 key 重送,中間重啟過也一樣,回的是第一次那張卡、不會再扣錢;Core 剛好停在扣款和寫卡之間時,用同一個 key 重送會拿到那張卡(沒有重送的話,那筆錢目前不會自己退)。
 
 **不用錢的卡**(不必設定):羈絆第一次升到某個分級(朋友、好朋友 …… 永恆羈絆,共 15 級;小階 I/II/III 不算)時,`cards` 模組給一張里程碑卡,一級一張、掉下去再升回來不會再給;字是 api 模組照每日卡的寫法請她寫的(知心以上會用那一級錨點的共同記憶),api 沒開時卡上只有名字。從舊紀錄搬過來的人(heart 的搬移留下 `legacy.migrated_at`,或 `miyoria db import-links` 帶過來的 `persons.legacy`)第一次打開自己的卡(會員頁的卡片、卡片列表、圖鑑,或 `/me card`)時拿到一張紀念卡,印著第一次見面的日子、以前的分級和舊卡張數(知道的話),不私訊、她也不會被通知。兩種都不算進每天的張數、不動保底;`cards` 模組沒在跑的時候升的級不會補發。
 
@@ -509,7 +509,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 缺任何一樣(沒設模型、沒建置、少了 `vendor/`、開不了瀏覽器),Core 照常啟動,日誌寫一行 `card portraits: Live2D rendering unavailable` 說原因,卡用固定立繪。連續失敗三次會暫停十分鐘(一行 `paused`)。第一張約 3 秒(開瀏覽器、載入模型),之後一張約 0.5 秒;同一張卡只算一次,圖依「抽到什麼」的雜湊存在 `portrait_cache`(一張約 1 MB;啟動時和每算好一張後,總量超過 `portrait_cache_max_mb` 就刪最久沒用的,讀一次算用一次;刪掉的圖下次要用時照卡的快照重算出一樣的)。要看全部部件和表情長怎樣:`pnpm --filter @miyoria/card-studio sheet`,圖在 `.tmp-test/cards-sheet/`。
 
-**每週的市集**(`[modules.market]`,`packages/play/market`,設計見 [design/v5-play.md](design/v5-play.md) §4.5、§11.4):點歌優先券、每週拍賣、每週樂透,做完就開,數字都是設定。魚幣都走經濟的帳本(要 `economy` 模組在跑),帳本的新原因是 `song_priority` / `song_priority_refund`、`lottery_ticket` / `lottery_refund` / `lottery_prize`、`auction_hold` / `auction_release` / `auction_won`;經濟健康表把優先券、彩券和得標算成回收,減掉退回和樂透獎金,押著的出價不算。她自己的帳號不能出價、買券或中獎。
+**每週的市集**(`[modules.market]`,`packages/play/market`,設計見 [archive/design/v5-play.md](archive/design/v5-play.md) §4.5、§11.4):點歌優先券、每週拍賣、每週樂透,做完就開,數字都是設定。魚幣都走經濟的帳本(要 `economy` 模組在跑),帳本的新原因是 `song_priority` / `song_priority_refund`、`lottery_ticket` / `lottery_refund` / `lottery_prize`、`auction_hold` / `auction_release` / `auction_won`;經濟健康表把優先券、彩券和得標算成回收,減掉退回和樂透獎金,押著的出價不算。她自己的帳號不能出價、買券或中獎。
 
 - **點歌優先券**:`/queue song request priority:true`,或會員頁點歌時帶 `priority`(`POST /api/member/songs`)。一張 `song_priority`(40),一個人一天 `song_priority_per_day`(2,0 = 不賣)。這首排到沒用券的歌前面,用券的照先後;歌單卡片標「優先券」。歌沒排進去、沒做成、失敗或在唱之前被取消,券退回;唱了(或唱到一半被跳過)不退。她的提示詞不提券。
 - **每週拍賣**:要設 `auction_channel`(頻道 id),沒設就不辦。每週六 20:00 在那個頻道貼一則拍品,開 24 小時,起標 50、每次至少加 5,最後 5 分鐘有人出價就延長 5 分鐘,最多延到原本結束後 30 分鐘(`auction_extend_mins`、`auction_extend_max_mins`)。大家按「出價」填金額(或 `/me auction bid:`),出價會押住錢,被超過馬上退回;結束時得標的錢燒掉、押著的還回去,沒人出價就什麼都不發生。拍什麼:`auction_lots` 裡的種類,預設只有 `["frame"]`(只此一件的卡框);owner 指定的(不在 `auction_lots` 裡的會被拒),否則她挑(一次小的模型呼叫,`auction_purpose`;只有一種就不呼叫),沒有模型就輪流。「只此一件的卡框」得標就是他的(卡框 `one-<拍品 id>`,只有他能選);「這一週她怎麼叫你」預設不拍(誰都能用 `/me call` 免費改稱呼),要拍就把 `"call_name"` 加進 `auction_lots`:等得標的人按「取名」給一個稱呼(或 `/me auction name:`),過稱呼的形狀檢查和審查、她不是很討厭他,就是她這 7 天對他的稱呼,之後換回原本的(他自己中途改過就不動);72 小時內沒給或按「不要了」就全額退回、不燒。拍賣中改 `auction = false` 或拿掉頻道:正在拍的取消、押著的全退。
@@ -520,7 +520,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 - **重啟**:所有狀態在資料庫(`market_lots`、`market_bids`、`market_lottery_weeks`、`market_lottery_tickets`),時間從存的時間算;每 30 秒看一次該開的、該結束的、該開獎的,停在一半的(押了錢沒記下的出價、扣了錢沒記下的彩券、還沒燒或還沒付的、她收下了但還沒套上的稱呼)下一輪補完;那一週已經開過才找到的彩券直接退回。點歌優先券的退款沒成功(經濟沒在跑)時,唱歌模組每 30 秒再試一次,日誌 `cannot refund a song priority ticket`。日誌:`market: a lot opened`、`market: a pass failed; the next one tries again`、`market: no Discord to post in`。
 - **拿掉功能**:先把 `auction`、`lottery` 設成 `false` 讓它退完;整個外掛要刪的時候,`packages/play/market/src/migrations.ts` 的 `retireMarketSql` 就是要加的那個 migration(押著的出價和還沒開獎那週的彩券退回,再刪表)。
 
-**直播彈幕**(`[modules.economy] danmaku_*`,設計見 [design/v5-play.md](design/v5-play.md) §11.6):她開台時,會員花魚幣發一則短句,從直播畫面右邊飄到左邊。預設開著,一則 5 魚幣、最多 30 字、每個人每 20 秒一則、一天最多 50 則,畫面上最多 12 則,其他的在 overlay 上排隊(最多 20 則、最多等 30 秒)。
+**直播彈幕**(`[modules.economy] danmaku_*`,設計見 [archive/design/v5-play.md](archive/design/v5-play.md) §11.6):她開台時,會員花魚幣發一則短句,從直播畫面右邊飄到左邊。預設開著,一則 5 魚幣、最多 30 字、每個人每 20 秒一則、一天最多 50 則,畫面上最多 12 則,其他的在 overlay 上排隊(最多 20 則、最多等 30 秒)。
 
 - **要什麼**:`economy` 和 `stage.link` 在跑、她在直播(ActivityManager 的 broadcast 是 `live`;沒有 ActivityManager 時看 OBS 有沒有在推流),直播機的 Stage 是這個版本(hello 帶 `danmaku`),OBS 裡的 overlay 頁開著而且沒有用 `?show=` 拿掉 `danmaku`。只要彈幕一層的頁:`…/overlay/?show=danmaku`。直播機舊、沒有 overlay 頁、或 Stage 沒連上時,送出的彈幕會馬上退回。
 - **在哪發**:`/me danmaku text:`、`/me i` 錢包頁的「發彈幕」(表單),會員頁「現場」的小表單(`GET`/`POST /api/member/danmaku`,帶 `Idempotency-Key`)。沒開台、在冷卻、到上限、魚幣不夠、有連結或提及、被審查擋下,一律不扣錢,原因寫在回覆或表單下面。
@@ -546,7 +546,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 側欄底部的圓點是 Core 與事件串流的狀態(滑過看版本與位址)。唯讀帳號(沒有 `admin.panel.write`)看得到所有東西,但修改類的控制項會停用。
 
-**模組設定**(設計見 [design/v5-settings.md](design/v5-settings.md)):面板的 `/system/<id>` 能改一部分模組設定(目前是市集、卡片、經濟的三個價格和直播彈幕、派對遊戲、唱歌、直播頁,見設計的「做了什麼」)。
+**模組設定**(設計見 [archive/design/v5-settings.md](archive/design/v5-settings.md)):面板的 `/system/<id>` 能改一部分模組設定(目前是市集、卡片、經濟的三個價格和直播彈幕、派對遊戲、唱歌、直播頁,見設計的「做了什麼」)。
 
 - **存在哪**:面板改的值存在資料庫的設定修訂(`config_revisions`,和模組開關同一份),**蓋在 `miyoria.toml` 上**,一個鍵一個鍵;檔案不會被改。每次儲存是新的一版,記誰(`panel:discord:<id>`、`panel:token`、`cli`)和何時,事件紀錄有 `config.revised`;頁面下方的變更紀錄能把某一次的變更復原。
 - **儲存就套用**:一個按鈕「儲存並重新啟動 X」:Core 檢查值(錯的值在欄位下面用中文說哪裡錯)、寫一版,再只重新啟動 X 和依賴它的模組,幾秒鐘。她在唱歌或直播時,重啟會打斷她的模組(sing、voice、voice.link、stage.link 和會連帶重啟它們的)先存起來,唱完 / 直播結束才重啟,卡片上寫「已存,她唱完後重新啟動套用」;按鈕會先問。
@@ -693,7 +693,7 @@ Docker:資料在 `core-data` volume 的 `/data/miyoria.db`。停掉 core 再把 
 
 ### 從 V4 切換到新的資料庫(`miyoria db`)
 
-V5 從一個新的資料庫檔開始,從不打開也不改 V4 的檔案(Core 遇到 V4 的檔案會拒絕啟動,訊息裡會列出下面的指令)。只帶過去「誰是誰」:人和他們的 id、帳號、她對每個人的稱呼(handle)、隱私和語音同意的選擇、紀念卡要用的資料(第一次見到的時間、舊的羈絆分級名稱、舊卡張數)。羈絆、記憶、魚幣、卡片、聊天紀錄都不帶。設計見 [design/v5-data.md](design/v5-data.md) §4.3、§7。
+V5 從一個新的資料庫檔開始,從不打開也不改 V4 的檔案(Core 遇到 V4 的檔案會拒絕啟動,訊息裡會列出下面的指令)。只帶過去「誰是誰」:人和他們的 id、帳號、她對每個人的稱呼(handle)、隱私和語音同意的選擇、紀念卡要用的資料(第一次見到的時間、舊的羈絆分級名稱、舊卡張數)。羈絆、記憶、魚幣、卡片、聊天紀錄都不帶。設計見 [archive/design/v5-data.md](archive/design/v5-data.md) §4.3、§7。
 
 | 指令 | 做什麼 |
 |---|---|
@@ -803,7 +803,7 @@ Voice node 的層級用它的 `LOG_LEVEL`(`error|warn|info|debug`);`debug` 會�
 
 ### 她什麼動作都不做,日誌寫 `cannot read the rules`
 
-規則(docs/design/v3-architecture.md §9)讀不到時,除了停止類動作,她的動作全部擋下,面板 `GET /api/directives` 的 `healthy` 會是 `false`。這是刻意的:規則讀不到,就當作規則擋住了。資料庫恢復後,下一次讀取(最多 `[modules.directive] refresh_secs` 秒)就會自己恢復。關掉 `directive` 模組沒有用,它只管工具和指令,規則本身一直生效。
+規則(docs/archive/design/v3-architecture.md §9)讀不到時,除了停止類動作,她的動作全部擋下,面板 `GET /api/directives` 的 `healthy` 會是 `false`。這是刻意的:規則讀不到,就當作規則擋住了。資料庫恢復後,下一次讀取(最多 `[modules.directive] refresh_secs` 秒)就會自己恢復。關掉 `directive` 模組沒有用,它只管工具和指令,規則本身一直生效。
 
 ### 她完全不回話,面板寫「已緊急停止」
 

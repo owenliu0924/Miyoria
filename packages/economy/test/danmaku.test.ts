@@ -1,4 +1,4 @@
-// Danmaku (docs/design/v5-play.md §11.6) against a real ledger: the text rules, every refusal
+// Danmaku (docs/archive/design/v5-play.md §11.6) against a real ledger: the text rules, every refusal
 // before the charge costs nothing, one charge per key and one line published, the stage's answer
 // keeps or gives back the price once, what a restart leaves in the middle is settled, her note,
 // and the stream ending clears the overlay.

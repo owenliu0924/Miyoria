@@ -1,4 +1,4 @@
-// Her home and the other places (phase 6, docs/design/v5-places.md §9): a run at her home sees
+// Her home and the other places (phase 6, docs/archive/design/v5-places.md §9): a run at her home sees
 // one merged line per other Space that has something waiting (its name and a count by kind,
 // never the words), at most four and the rest as "and N more"; `look(place)` reads one of them as
 // far as memory's place rule allows from the run's place; a run inside a Space sees nothing of

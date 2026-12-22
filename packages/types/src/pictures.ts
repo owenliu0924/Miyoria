@@ -1,4 +1,4 @@
-// Picture messages (docs/design/v5-play.md §9, §11.5): what she sends in Discord as a computed
+// Picture messages (docs/archive/design/v5-play.md §9, §11.5): what she sends in Discord as a computed
 // picture instead of a block of text. A template is a typed function from data to an SVG
 // (`@miyoria/card-face/pictures`); the api module draws it to a PNG with the bundled fonts, keeps it
 // in the artifact store and hands it back with a one-line summary for the alt text. Any module
@@ -139,7 +139,7 @@ export interface OddsPictureData {
 }
 
 /**
- * The week's lottery (docs/design/v5-play.md §11.4), filled by the market (`@miyoria/play/market`).
+ * The week's lottery (docs/archive/design/v5-play.md §11.4), filled by the market (`@miyoria/play/market`).
  * Times are ISO 8601; they are drawn in `utc_offset_minutes`.
  */
 export interface LotteryPictureData {
@@ -165,7 +165,7 @@ export interface LotteryPictureData {
   winners: { name: string; prize: number }[];
 }
 
-/** One auction (docs/design/v5-play.md §11.4), filled by the market (`@miyoria/play/market`). */
+/** One auction (docs/archive/design/v5-play.md §11.4), filled by the market (`@miyoria/play/market`). */
 export interface AuctionPictureData {
   state: "upcoming" | "open" | "closed" | "cancelled";
   /** What is sold: 「這一週她怎麼叫你」, 「只此一件的卡框」. */
@@ -190,7 +190,7 @@ export interface AuctionPictureData {
 }
 
 /**
- * A gift she kept (docs/design/economy.md §16), for its giver to show: what it was, her line and
+ * A gift she kept (docs/archive/design/economy.md §16), for its giver to show: what it was, her line and
  * the day. No price and no bond: only what the member page shows them.
  */
 export interface GiftPictureData {

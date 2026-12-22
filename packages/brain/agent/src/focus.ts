@@ -1,4 +1,4 @@
-// Turn ownership (docs/design/v2-architecture.md §3.9): every turn knows whom it answers.
+// Turn ownership (docs/archive/design/v2-architecture.md §3.9): every turn knows whom it answers.
 //
 // `callKind` says how a line relates to her (it calls her, replies to her, is about her said to
 // someone else, or only reacts); `oneCaller` gives several people calling her at once a run each.

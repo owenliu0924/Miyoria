@@ -1,4 +1,4 @@
-// What the room says of her and of the room itself (docs/design/her-room.md §3.6, §4): one `Watch`
+// What the room says of her and of the room itself (docs/archive/design/her-room.md §3.6, §4): one `Watch`
 // per account, which `GET /api/member/room` and the stream's `state` both go through, so the two
 // never say different things.
 //

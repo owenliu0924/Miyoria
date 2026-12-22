@@ -1,4 +1,4 @@
-// `[modules.cards]` (docs/design/v5-play.md §2, §6.2, §8): the price of a daily card, how many a
+// `[modules.cards]` (docs/archive/design/v5-play.md §2, §6.2, §8): the price of a daily card, how many a
 // person may buy a day, the pity and the rarity weights, and the cards she drops in a channel (off
 // by default). Every field has a default. The weights are the public odds (`odds.ts` prints them):
 // changing them is a config change, and a config revision is the record cards.md §2.3 asks for.

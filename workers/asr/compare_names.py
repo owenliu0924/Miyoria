@@ -1,4 +1,4 @@
-"""Which ASR hears her name? The comparison §13.5 of docs/design/v3-architecture.md asks for.
+"""Which ASR hears her name? The comparison §13.5 of docs/archive/design/v3-architecture.md asks for.
 
 ASR leaves the GPU only if the CPU model still hears "Miyo": on 11-02 SenseVoice did not, and being
 called by name is the first rule of who gets her attention. This runs the same real clips through

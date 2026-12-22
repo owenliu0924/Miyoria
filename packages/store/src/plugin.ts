@@ -1,4 +1,4 @@
-// Tables a package outside the store owns (docs/design/v5-data.md §3): the plugin declares its
+// Tables a package outside the store owns (docs/archive/design/v5-data.md §3): the plugin declares its
 // `PluginSchema` and the code that reads and writes those tables, and the store attaches both to
 // its one connection.
 //

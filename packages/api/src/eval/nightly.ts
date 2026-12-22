@@ -1,4 +1,4 @@
-// Module `eval`: runs the live evaluation once a day (docs/design/v5-brain.md, B1).
+// Module `eval`: runs the live evaluation once a day (docs/archive/design/v5-brain.md, B1).
 //
 // ```toml
 // [modules.eval]

@@ -1,5 +1,5 @@
 // @miyoria/contracts/events: the event envelope, defineEvent and the registry of event types
-// (docs/design/v5-data.md §2.2, docs/design/v5-contracts.md §2.8), and the payload schemas of the
+// (docs/archive/design/v5-data.md §2.2, docs/archive/design/v5-contracts.md §2.8), and the payload schemas of the
 // event types defined so far (chat lines, turn records, audit entries, artifacts and shares, and
 // the bus topics: `BUS_EVENTS`, checked in tests by `bus-check.ts`). Nothing here does I/O, so a
 // browser bundle can use it.

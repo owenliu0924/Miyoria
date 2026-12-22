@@ -1,4 +1,4 @@
-// Head-pats from the page (docs/design/v4-plan.md §9.2 step 2).
+// Head-pats from the page (docs/archive/design/v4-plan.md §9.2 step 2).
 //
 // A pat is counted against two limits (per person, everyone together) and joins the batch that
 // is open; a batch closes `coalesce_secs` after its first pat and becomes one Observation: "Owen

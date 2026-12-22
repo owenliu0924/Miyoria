@@ -1,5 +1,5 @@
 // `say`'s places by name (`places.ts`): a DM by `私訊:名字`, never the member's room on the site
-// (docs/design/her-room.md §2.5).
+// (docs/archive/design/her-room.md §2.5).
 
 import type { TranscriptEntry, TranscriptStore } from "@miyoria/memory/transcript";
 import { type ContextKey, contextKeyString, roomContext } from "@miyoria/types";
