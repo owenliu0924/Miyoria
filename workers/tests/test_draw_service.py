@@ -23,7 +23,11 @@ import json, sys, time, pathlib
 c = {}; exec(open(sys.argv[1], encoding="utf-8").read(), c)
 items = json.load(open(c["PROMPTS_FILE"], encoding="utf-8"))
 if items[0]["prompt"] == "break": sys.exit("out of memory")
-if items[0]["prompt"] == "hang": time.sleep(60)
+if items[0]["prompt"] == "hang":
+    # Like the real runner, which starts another Python for the work.
+    import subprocess
+    child = "import sys, time, pathlib; time.sleep(4); pathlib.Path(sys.argv[1]).write_text('still here')"
+    subprocess.run([sys.executable, "-c", child, str(pathlib.Path(sys.argv[1]).with_name("child.txt"))])
 out = pathlib.Path(c["OUT"]); out.mkdir()
 for i, item in enumerate(items): (out / f"{i}_{item['seed']}.png").write_bytes(b"png" + str(item["seed"]).encode())
 """
@@ -79,13 +83,16 @@ def test_a_failed_job_says_why_and_the_next_one_runs(service):
     assert ended(service, good)["state"] == "done"
 
 
-def test_a_running_job_can_be_cancelled(service):
+def test_a_running_job_can_be_cancelled(service, tmp_path):
     hung = json.loads(service("POST", "/jobs", {"prompt": "hang"})[1])["id"]
     after = json.loads(service("POST", "/jobs", {"prompt": "fine"})[1])["id"]
     time.sleep(0.5)
     assert service("DELETE", f"/jobs/{hung}")[0] == 200
     assert ended(service, after)["state"] == "done"
     assert json.loads(service("GET", f"/jobs/{hung}")[1])["state"] == "cancelled"
+    # What the runner started is gone too.
+    time.sleep(4)
+    assert list(tmp_path.rglob("child.txt")) == []
 
 
 @pytest.mark.parametrize(
