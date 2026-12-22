@@ -155,8 +155,39 @@ describe("panel keys", () => {
     await ask();
     expect(api.sent).toEqual(["key-config-one", "key-config-one"]);
     expect(rows(keys).map((k) => k.id)).toEqual(["config:1"]);
-    expect(() => keys.remove("p", "config:1")).toThrow("設定檔裡的金鑰只能在設定檔改");
+    expect(() => keys.remove("p", "config:1")).toThrow("設定檔裡的金鑰只能在設定檔刪除");
     expect(() => keys.setDisabled("p", "panel:nope", true)).toThrow("沒有這把金鑰");
+  });
+
+  it("turns a key of the config file off and on, whatever its place there after a restart", async () => {
+    const state = new MemoryState();
+    const { api, keys, ask } = rig(["key-config-one", "key-config-two"], { state });
+    expect(keys.setDisabled("p", "config:1", true)).toMatchObject({
+      source: "config",
+      state: "disabled",
+      position: null,
+    });
+    await ask();
+    await ask();
+    expect(api.sent).toEqual(["key-config-two", "key-config-two"]);
+    expect(rows(keys).map((k) => [k.id, k.position])).toEqual([
+      ["config:1", null],
+      ["config:2", 1],
+    ]);
+    expect(() => keys.add("p", "key-config-one", null, "x")).toThrow("停用中");
+    // Kept as a hash only.
+    expect(JSON.stringify([...state.rows])).not.toContain("key-config-one");
+
+    const again = rig(["key-config-two", "key-config-one", "key-config-new"], { state });
+    expect(rows(again.keys).map((k) => k.state)).toEqual(["ok", "disabled", "ok"]);
+    await again.ask();
+    await again.ask();
+    expect(again.api.sent).toEqual(["key-config-two", "key-config-new"]);
+    expect(again.keys.setDisabled("p", "config:2", false)).toMatchObject({
+      state: "ok",
+      position: 2,
+    });
+    expect(() => again.keys.setDisabled("p", "config:9", true)).toThrow("沒有這把金鑰");
   });
 
   it("keeps the breaker state of the keys that stay", async () => {
