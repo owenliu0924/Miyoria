@@ -97,6 +97,8 @@ export const VOICE_TOOLS: ReadonlySet<string> = new Set([
   "check_coins",
   // Someone says 「送你…」 in voice: the card goes to the room's text chat (economy gift-chat.ts).
   "gift_quote",
+  // A gift someone paid for waits for her answer in voice too.
+  "answer_gift",
   "set_call_name",
   "remind_me",
   "say",

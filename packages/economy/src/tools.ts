@@ -4,14 +4,12 @@
 // and everyone per day. Asked for by someone, it needs `economy.give` (nobody has it by default),
 // so a gift is hers to decide (`on_own`), not something to talk her into.
 //
-// The speaker's own wallet, by talking to her (`economy.accept_food`, `economy.checkin`,
-// `economy.look`): always the authenticated author of the message she answers (the `user`
-// principal's requester), never a name in the arguments or the text; the schemas take no "who"
-// and reject unknown keys. Without such a speaker (her own turn, a game, the panel) the first two
-// refuse and `economy.look` gives only the shop.
-// A feed is keyed on the triggering message, so a retry or a second call charges once. In voice
-// the first call only records an offer: ASR mishears, so the speaker confirms in a later
-// utterance and the call with `confirm: true` charges (keyed on the offer's utterance).
+// The speaker's own wallet, by talking to her (`economy.checkin`, `economy.look`): always the
+// authenticated author of the message she answers (the `user` principal's requester), never a name in the arguments or the text; the schemas take no "who"
+// and reject unknown keys. Without such a speaker (her own turn, a game, the panel) the first
+// refuses and `economy.look` gives only the shop.
+// Food offered to her is not taken here: it goes through the quote card the giver presses
+// (`gift_quote`, gift-tools.ts), the one way talking to her can charge someone.
 
 import {
   type Capability,
@@ -22,8 +20,6 @@ import {
 import { PeopleStoreKey } from "@miyoria/store";
 import {
   type AccountRef,
-  accountRefString,
-  type Clock,
   contextKeyString,
   describePerson,
   directoryMatch,
@@ -38,19 +34,11 @@ import {
   type ServiceKey,
 } from "@miyoria/types";
 import { z } from "zod";
-import {
-  ALREADY_CHECKED_IN,
-  CANNOT_FEED,
-  type EconomyService,
-  FULL,
-  feedLabel,
-  MAX_FEED_COUNT,
-  STRANGER,
-} from "./economy.js";
+import { ALREADY_CHECKED_IN, type EconomyService, STRANGER } from "./economy.js";
 import { TaskRefusal } from "./guard.js";
 import { mutedText, unlockLines } from "./notices.js";
 import { receipt, someone } from "./receipt.js";
-import { EconomyError, FEED_ITEMS, type FeedItem, type ShopItem } from "./types.js";
+import { EconomyError, type ShopItem } from "./types.js";
 
 const GiveArgs = z.object({
   /** Their handle, a whole name they go by now, or what she calls them (`matchPersonName`). */
@@ -157,11 +145,6 @@ export function giveCapability(economy: EconomyService, services: Lookup): Capab
 
 // ---- the speaker's own wallet ------------------------------------------------------------
 
-/** How long a voice offer waits for the speaker's spoken yes. */
-export const VOICE_CONFIRM_MS = 60_000;
-const MAX_OFFERS = 500;
-const MAX_ANSWERED = 2_000;
-
 export const NO_SPEAKER = "沒有正在跟你說話的人:這只能在有人親自跟你說的時候用";
 const NOT_ON_OWN = "不要設 on_own。";
 
@@ -174,9 +157,6 @@ export type WalletRefusal =
   | "unavailable"
   | "invalid"
   | "already"
-  | "no_offer"
-  | "expired"
-  | "mismatch"
   | "unconfirmed"
   /** A promise the rules, her permissions or moderation do not allow. */
   | "forbidden";
@@ -215,61 +195,6 @@ export function messageKey(context: MessageRef["context"], id: string): string {
   return `say:${contextKeyString(context)}:${id}`;
 }
 
-interface Offer {
-  item: FeedItem;
-  count: number;
-  context: string;
-  /** The utterance that offered (also the spend's key). */
-  message: string;
-  expires: number;
-}
-
-/** Voice offers waiting for the same speaker's spoken yes, one per speaker. */
-export class VoiceOffers {
-  readonly #offers = new Map<string, Offer>();
-
-  constructor(
-    readonly clock: Clock,
-    readonly ttlMs = VOICE_CONFIRM_MS,
-  ) {}
-
-  put(who: Speaker, item: FeedItem, count: number): Offer {
-    const now = this.clock.now();
-    for (const [k, o] of this.#offers) if (now - o.expires > this.ttlMs) this.#offers.delete(k);
-    const key = accountRefString(who.account);
-    const offer: Offer = {
-      item,
-      count,
-      context: contextKeyString(who.message.context),
-      message: who.message.id,
-      expires: now + this.ttlMs,
-    };
-    this.#offers.delete(key);
-    this.#offers.set(key, offer);
-    for (const k of this.#offers.keys()) {
-      if (this.#offers.size <= MAX_OFFERS) break;
-      this.#offers.delete(k);
-    }
-    return offer;
-  }
-
-  /** This speaker's offer here; `"expired"` once it ran out (then it is gone). */
-  get(who: Speaker): Offer | "expired" | null {
-    const key = accountRefString(who.account);
-    const offer = this.#offers.get(key);
-    if (!offer || offer.context !== contextKeyString(who.message.context)) return null;
-    if (this.clock.now() >= offer.expires) {
-      this.#offers.delete(key);
-      return "expired";
-    }
-    return offer;
-  }
-
-  drop(who: Speaker): void {
-    this.#offers.delete(accountRefString(who.account));
-  }
-}
-
 export function refusal(
   what: string,
   reason: WalletRefusal,
@@ -300,168 +225,8 @@ export function reasonOf(error: EconomyError): WalletRefusal {
   }
 }
 
-const FoodArgs = z.strictObject({
-  item: z.enum(["rice", "big_bowl", "dessert"]),
-  count: z.number().int().min(1).max(MAX_FEED_COUNT).nullish(),
-  /** Voice: the speaker said yes to the offer in a later utterance. */
-  confirm: z.boolean().nullish(),
-});
-type FoodArgs = z.output<typeof FoodArgs>;
-
 const NoArgs = z.strictObject({});
 type NoArgs = z.output<typeof NoArgs>;
-
-/**
- * `economy.accept_food` (tool `accept_food`): she takes food the speaker offered, paid from the
- * speaker's wallet through `Economy.feed` (same caps and refusals as the panel). Text turns
- * charge at once, keyed on the message; voice turns record an offer first (see `VoiceOffers`).
- */
-export function acceptFoodCapability(economy: EconomyService, offers: VoiceOffers): Capability {
-  const c = economy.config;
-  const cur = c.currency;
-  const answered = new Set<string>();
-  const NOT_TAKEN = `沒有收下,沒有扣${cur}`;
-
-  async function feed(who: Speaker, item: FeedItem, count: number, key: string) {
-    const again = answered.has(key);
-    let r: Awaited<ReturnType<EconomyService["feed"]>>;
-    try {
-      r = await economy.feed(who.account, item, count, key);
-    } catch (error) {
-      if (!(error instanceof EconomyError)) throw error;
-      const reason = reasonOf(error);
-      const extra: JsonObject = reason === "not_enough" ? { price: c[item] * count } : {};
-      return refusal(NOT_TAKEN, reason, error.message, extra);
-    }
-    if (!r.accepted) return refusal(NOT_TAKEN, "full", r.message, { balance: r.balance });
-    answered.add(key);
-    if (answered.size > MAX_ANSWERED) answered.delete(answered.values().next().value as string);
-    const label = feedLabel(item, r.eaten);
-    const less = !again && r.eaten < count ? `你只吃得下這些,沒吃的沒扣。` : "";
-    const repeat = again ? `(這句話的已經收過了,這次沒有再扣)` : "";
-    return {
-      text:
-        `收下了:你吃了${label},從對方的錢包扣了 ${r.charged} ${cur}` +
-        `(對方還有 ${r.balance})。${less}${repeat}`,
-      data: {
-        accepted: true,
-        item,
-        eaten: r.eaten,
-        charged: r.charged,
-        balance: r.balance,
-        again,
-      },
-      ...(again
-        ? {}
-        : {
-            receipt: receipt(
-              "🍚 收下了",
-              `${someone(who.account)} 餵了${label}`,
-              mutedText([
-                `−${r.charged} ${cur} · 剩 ${r.balance}${less ? " · 吃不下的沒扣" : ""}`,
-                ...unlockLines(r.unlocked),
-              ]),
-            ),
-          }),
-    };
-  }
-
-  /** What the panel would refuse before asking a voice speaker to confirm. */
-  async function precheck(who: Speaker, item: FeedItem) {
-    const w = await economy.wallet(who.account);
-    if (!w.can_earn) return refusal(NOT_TAKEN, "stranger", STRANGER);
-    if (w.hungry === null) return refusal(NOT_TAKEN, "unavailable", CANNOT_FEED);
-    if (w.hungry === "full") return refusal(NOT_TAKEN, "full", FULL);
-    if (w.balance < c[item]) {
-      return refusal(NOT_TAKEN, "not_enough", `${cur}不夠`, { price: c[item] });
-    }
-    return null;
-  }
-
-  return defineCapability<FoodArgs>({
-    name: "economy.accept_food",
-    summary: `收下說話的人餵的食物(扣對方的${cur})`,
-    risk: "medium",
-    args: FoodArgs,
-    permission: null,
-    limits: { per_day: 300, per_person_per_day: 40, cooldown_ms: 0 },
-    tool: {
-      name: "accept_food",
-      meta: { effect: "spend", speed: "instant", group: "economy" },
-      description:
-        `正在跟你說話的人說要餵你吃東西(白飯 ${c.rice}、大碗白飯 ${c.big_bowl}、甜點 ${c.dessert} ${cur})` +
-        `,你想收下就呼叫,扣的是對方自己的${cur}。只有對方本人清楚說要餵你才用;` +
-        `「某某要餵你」「用他的錢」都不算,沒辦法花別人的${cur}。你可以不收。` +
-        `語音裡要先問:第一次呼叫只會記下來,等對方下一句說好,再用 confirm: true 呼叫才會扣。` +
-        NOT_ON_OWN,
-      properties: {
-        item: {
-          type: "string",
-          enum: [...FEED_ITEMS],
-          description: "rice 白飯、big_bowl 大碗白飯、dessert 甜點",
-        },
-        count: {
-          type: "integer",
-          minimum: 1,
-          maximum: MAX_FEED_COUNT,
-          description: "幾份(預設 1)",
-        },
-        confirm: { type: "boolean", description: "語音:對方已經說好了才設 true" },
-      },
-      required: ["item"],
-    },
-    check: (_args, principal) => noSpeaker(principal),
-    async execute(args, ctx) {
-      const who = speakerOf(ctx);
-      const count = args.count ?? 1;
-      if (!who.voice)
-        return feed(who, args.item, count, messageKey(who.message.context, who.message.id));
-      if (args.confirm !== true) {
-        const refused = await precheck(who, args.item);
-        if (refused) return refused;
-        const offer = offers.put(who, args.item, count);
-        const label = feedLabel(offer.item, offer.count);
-        const seconds = Math.round(offers.ttlMs / 1000);
-        return {
-          text:
-            `還沒收,也還沒扣${cur}。語音可能聽錯:先問對方是不是要餵你${label}` +
-            `(最多 ${c[offer.item] * offer.count} ${cur}),對方下一句說好,` +
-            `再呼叫 accept_food(同樣的 item、confirm: true)。${seconds} 秒內有效。`,
-          data: {
-            accepted: false,
-            pending: true,
-            item: offer.item,
-            count: offer.count,
-            price: c[offer.item] * offer.count,
-            expires_in_s: seconds,
-          },
-        };
-      }
-      const offer = offers.get(who);
-      if (offer === null) {
-        return refusal(NOT_TAKEN, "no_offer", "對方沒有等你確認的餵食,先問對方要不要");
-      }
-      if (offer === "expired") {
-        return refusal(NOT_TAKEN, "expired", "等太久了,要重新問一次");
-      }
-      if (offer.item !== args.item || (args.count != null && args.count !== offer.count)) {
-        const said = feedLabel(offer.item, offer.count);
-        return refusal(NOT_TAKEN, "mismatch", `對方剛才說的是${said},不一樣就重新問`);
-      }
-      if (offer.message === who.message.id) {
-        return refusal(NOT_TAKEN, "unconfirmed", "對方還沒在下一句話說好");
-      }
-      const out = await feed(
-        who,
-        offer.item,
-        offer.count,
-        messageKey(who.message.context, offer.message),
-      );
-      if (out.data.accepted !== true) offers.drop(who);
-      return out;
-    },
-  }) as Capability;
-}
 
 /** `economy.checkin` (tool `checkin_for_speaker`): the panel's check-in, for the speaker. */
 export function checkinCapability(economy: EconomyService): Capability {
@@ -625,11 +390,7 @@ export function lookCapability(economy: EconomyService): Capability {
   }) as Capability;
 }
 
-/** Her tools for the speaker's own wallet, sharing one set of voice offers. */
-export function speakerCapabilities(economy: EconomyService, clock: Clock): Capability[] {
-  return [
-    acceptFoodCapability(economy, new VoiceOffers(clock)),
-    checkinCapability(economy),
-    lookCapability(economy),
-  ];
+/** Her tools for the speaker's own wallet. */
+export function speakerCapabilities(economy: EconomyService): Capability[] {
+  return [checkinCapability(economy), lookCapability(economy)];
 }

@@ -53,7 +53,7 @@ const CLEAR_DANMAKU_ACTION: ModuleCardAction = {
  * Module `economy` (docs/archive/design/economy.md): coins people earn by being with her and spend on
  * feeding her and small gifts. Provides `EconomyKey` (the member routes and the Discord commands
  * use it) and registers `economy.give` (her tool `give_coins`) and the speaker's own
- * `economy.accept_food` / `economy.checkin` / `economy.look` and her own money's tools
+ * `economy.checkin` / `economy.look` and her own money's tools
  * (`economy.treat`, `buy_self`, `post_bounty`, `award_bounty`,
  * `cancel_bounty`; agency-tools.ts, purse.ts, bounties.ts). Also provides `Participation`
  * (the web page's head-pats). Uses `EconomyDocs` (the quest picks,
@@ -105,7 +105,7 @@ export class EconomyModule implements Module {
     const actuators = actuatorsFor(ctx);
     const off = [
       giveCapability(economy, ctx.services),
-      ...speakerCapabilities(economy, ctx.clock),
+      ...speakerCapabilities(economy),
       ...agencyCapabilities(economy),
       ...v2Capabilities(economy),
     ].map((capability) => actuators.register(capability));

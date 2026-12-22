@@ -24,7 +24,7 @@ const SCREEN_MAX = 60;
 
 export const STRANGER_LINE = "她還不認識你,先和她說說話吧";
 
-const HUNGRY: Record<string, string> = { full: "吃飽了", ok: "還好", hungry: "有點餓", starving: "很餓" };
+const HUNGRY: Record<string, string> = { ok: "還好", hungry: "有點餓", starving: "很餓" };
 const FEED_LABEL: Record<string, string> = { rice: "一碗白飯", big_bowl: "鋼盆", dessert: "甜點" };
 const FRAME_LABEL: Record<string, string> = { sakura: "櫻花", abyss: "深海", gold: "金框" };
 
@@ -118,7 +118,7 @@ function WalletBody({ w }: { w: WalletView }) {
         </p>
         <span className="shrink-0 text-xs text-muted-foreground">今天 +{fmtInt(w.today_earned)}</span>
       </div>
-      {w.hungry && <p className="text-[13px] text-muted-foreground">她現在:{HUNGRY[w.hungry] ?? w.hungry}</p>}
+      {w.hungry && <p className="text-[13px] text-muted-foreground">{w.hungry === "full" ? "今天餵她的份用完了,明天再餵" : `她現在:${HUNGRY[w.hungry] ?? w.hungry}`}</p>}
       <div className="grid gap-1.5">
         <Button variant="secondary" disabled={w.checked_in_today} busy={checkin.isPending} onClick={() => checkin.mutate(withFortune && slipOpen)}>
           {w.checked_in_today ? "今天已簽到" : `簽到${checkinLine ? ` +${fmtInt(checkinLine.amount)}` : ""}`}

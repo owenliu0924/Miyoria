@@ -156,7 +156,7 @@ async function confirm(services: ServiceLookup, inv: Invocation, id: string) {
   const gifts = desk(services);
   if (!gifts) return ComponentResult.update(notice("warn", UNAVAILABLE));
   try {
-    const done = await gifts.confirm(inv.invoker, id);
+    const done = await gifts.confirm(inv.invoker, id, inv.context);
     const g = done.gift;
     const head =
       g.status === "confirmed"

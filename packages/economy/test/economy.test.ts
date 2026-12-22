@@ -71,6 +71,8 @@ interface Rig {
   stage: { ok: boolean; calls: JsonValue[] };
   singing: { now: boolean };
   observed: { summary: string; source: string }[];
+  /** Of each one observed: whether it asks for the mic, and where. */
+  asked: { silent: boolean; context: unknown }[];
   people: Map<string, PersonId>;
   songs: {
     no: number;
@@ -132,8 +134,10 @@ async function rig(config: Record<string, JsonValue> = {}): Promise<Rig> {
     }),
   } as never);
   const observed: Rig["observed"] = [];
+  const asked: Rig["asked"] = [];
   services.provide(k, EventLogKey, {
-    observe: (o: { summary: string; source: string }) => {
+    observe: (o: Rig["observed"][number] & Rig["asked"][number]) => {
+      asked.push({ silent: o.silent, context: o.context });
       observed.push({ summary: o.summary, source: o.source });
       return {} as never;
     },
@@ -199,6 +203,7 @@ async function rig(config: Record<string, JsonValue> = {}): Promise<Rig> {
     stage,
     singing,
     observed,
+    asked,
     people,
     songs,
   };
@@ -415,7 +420,7 @@ describe("feeding her", () => {
       { name: "Alice", item: "rice", count: 2, label: "2 碗白飯" },
       { name: "Alice", item: "dessert", count: 1, label: "一份甜點" },
     ]);
-    expect(r.observed.map((o) => o.summary)).toContain("Alice送了你一碗白飯");
+    expect(r.observed.map((o) => o.summary)).toContain("Alice剛餵了你一碗白飯,你吃掉了");
     // A new day starts again at full strength.
     r.clock.at = T0 + DAY;
     await r.economy.feed(ALICE, "rice", 1, "k4");
@@ -841,7 +846,8 @@ describe("the module", () => {
     try {
       const economy = s.require(EconomyKey);
       expect(registry.get("economy.give")?.tool?.name).toBe("give_coins");
-      expect(registry.get("economy.accept_food")?.tool?.name).toBe("accept_food");
+      // Food goes through the quote card only (`gift_quote`): two ways to pay could charge twice.
+      expect(registry.get("economy.accept_food")).toBeUndefined();
       expect(registry.get("economy.checkin")?.tool?.name).toBe("checkin_for_speaker");
       expect(registry.get("economy.look")?.tool?.name).toBe("check_coins");
       expect(registry.get("economy.wallet")).toBeUndefined();

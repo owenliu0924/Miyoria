@@ -28,6 +28,7 @@
 import { errorMessage } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
+  type ContextKey,
   type EventPayload,
   Events,
   type JsonValue,
@@ -601,11 +602,15 @@ export class GiftDesk {
   }
 
   /**
-   * 確認: charges the quoted price once and tells her. A second press (or a retry) answers what
+   * 確認: charges the quoted price once and asks her for an answer (`here`: where it was pressed). A second press (or a retry) answers what
    * the first did and charges nothing. `EconomyError`: 402 short, 403 not theirs or a stranger,
    * 409 cancelled, expired or refused before, 429 a day's limit, 503 no tables.
    */
-  async confirm(account: AccountRef, id: string): Promise<GiftConfirmed> {
+  async confirm(
+    account: AccountRef,
+    id: string,
+    here: ContextKey | null = null,
+  ): Promise<GiftConfirmed> {
     const who = await this.e.member(account);
     if (!who) throw new EconomyError(403, STRANGER);
     const tables = this.#tables();
@@ -666,7 +671,7 @@ export class GiftDesk {
     if (done.charged) {
       const gift = tables.get(id);
       if (gift !== null) {
-        this.#tellHer(who, gift, tables);
+        this.#tellHer(who, gift, tables, here);
         this.e.record(who, "economy.gift.confirm", {
           gift: id,
           item: gift.item,
@@ -691,7 +696,7 @@ export class GiftDesk {
   }
 
   /** What she reads: who wants to give her what, escaped, with what they gave her before. */
-  #tellHer(who: Member, gift: GiftRecord, tables: GiftTables): void {
+  #tellHer(who: Member, gift: GiftRecord, tables: GiftTables, here: ContextKey | null): void {
     const cur = this.e.config.currency;
     const minutes = Math.max(1, Math.round(this.#c.answer_s / 60));
     const kind = gift.kind ?? "small_object";
@@ -710,7 +715,8 @@ export class GiftDesk {
       `收不收由你決定,照你現在的心情和你對他的感覺:用 answer_gift 回答,一句你自己的話。` +
         `${minutes} 分鐘內沒回答就當你收下了。`,
     ];
-    this.e.tell(who, "economy.gift", `gift:${gift.id}`, parts.join(""));
+    const key = `gift:${gift.id}`;
+    this.e.tell(who, "economy.gift", key, parts.join(""), undefined, undefined, true, here);
   }
 
   // ---- her answer -----------------------------------------------------------------------

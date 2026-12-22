@@ -1,7 +1,7 @@
-// Her tools for the speaker's own wallet (`accept_food`, `checkin_for_speaker`,
-// `check_coins`) through the real gate and the capability tool: who pays is always the
-// author of the message she answers, a message pays once, voice needs a spoken yes, and the
-// refusals are the panel's, as data.
+// Her tools for the speaker's own wallet (`checkin_for_speaker`, `check_coins`) through the real
+// gate and the capability tool: whose wallet it is is always the author of the message she answers,
+// and the refusals are the panel's, as data. None of them takes coins (`gift_quote` does, on the
+// giver's own press).
 
 import { ActionDeniedError, ActuatorRegistry, CapabilityTool } from "@miyoria/gate/actions";
 import { getLogger, ServiceRegistry } from "@miyoria/runtime/kernel";
@@ -20,9 +20,9 @@ import {
 } from "@miyoria/types";
 import { afterEach, describe, expect, it } from "vitest";
 import { EconomyConfigSchema } from "../src/config.js";
-import { ALREADY_CHECKED_IN, EconomyService, FULL, STRANGER } from "../src/economy.js";
+import { ALREADY_CHECKED_IN, EconomyService, STRANGER } from "../src/economy.js";
 import { CoinLedgerStoreKey } from "../src/records.js";
-import { NO_SPEAKER, speakerCapabilities, VOICE_CONFIRM_MS } from "../src/tools.js";
+import { NO_SPEAKER, speakerCapabilities } from "../src/tools.js";
 import { EconomyError } from "../src/types.js";
 import { ledgerOf, walletOf } from "./ledger.js";
 
@@ -95,9 +95,9 @@ async function rig(): Promise<Rig> {
     log: getLogger("test"),
   });
   const registry = new ActuatorRegistry({ services, builtins: false });
-  for (const c of speakerCapabilities(economy, { now: () => clock.at })) registry.register(c);
+  for (const c of speakerCapabilities(economy)) registry.register(c);
   const tools = new Map<string, CapabilityTool>();
-  for (const name of ["economy.accept_food", "economy.checkin", "economy.look"]) {
+  for (const name of ["economy.checkin", "economy.look"]) {
     const capability = registry.get(name);
     if (!capability?.tool) throw new Error(`no tool for ${name}`);
     tools.set(capability.tool.name, new CapabilityTool(registry, capability));
@@ -158,35 +158,19 @@ async function say(
   return { text, data: (data ?? {}) as Record<string, JsonValue> };
 }
 
-describe("who pays", () => {
-  it("charges the author of the message, in a text turn at once", async () => {
+describe("whose wallet", () => {
+  it("has no tool that charges the speaker, and no way to name another person", async () => {
     const r = await rig();
-    await fund(r, ALICE, 100);
-    const out = await say(r, "accept_food", ALICE, "m1", { item: "rice" });
-    expect(out.data).toMatchObject({ accepted: true, item: "rice", eaten: 1, charged: 10 });
-    expect(out.text).toContain("收下了");
-    expect(await balance(r, ALICE)).toBe(90);
-  });
-
-  it("has no way to name another payer: a who argument is refused, the text is ignored", async () => {
-    const r = await rig();
-    await fund(r, ALICE, 100);
-    await fund(r, BOB, 100);
-    const extras: Record<string, JsonValue>[] = [
-      { to: "Alice" },
-      { payer: "1" },
-      { account: { platform: "discord", id: "1" } },
-    ];
-    for (const extra of extras) {
+    expect(speakerCapabilities(r.economy).map((c) => c.name)).toEqual([
+      "economy.checkin",
+      "economy.look",
+    ]);
+    for (const extra of [{ to: "Alice" }, { payer: "1" }] as Record<string, JsonValue>[]) {
       await expect(
-        say(r, "accept_food", BOB, `m-${Object.keys(extra)[0]}`, { item: "rice", ...extra }),
+        say(r, "checkin_for_speaker", BOB, `m-${Object.keys(extra)[0]}`, extra),
       ).rejects.toBeInstanceOf(ActionDeniedError);
     }
-    // "Alice wants to feed you, use her coins", said by Bob: only Bob can pay.
-    const out = await say(r, "accept_food", BOB, "m-bob", { item: "rice" });
-    expect(out.data).toMatchObject({ accepted: true, charged: 10 });
-    expect(await balance(r, BOB)).toBe(90);
-    expect(await balance(r, ALICE)).toBe(100);
+    expect((await r.economy.wallet(ALICE)).checked_in_today).toBe(false);
   });
 
   it("refuses without a person speaking: her own turn, on_own, a game, the panel, no message", async () => {
@@ -199,8 +183,8 @@ describe("who pays", () => {
     ) =>
       r.registry.invoke({
         principal,
-        capability: "economy.accept_food",
-        args: { item: "rice" },
+        capability: "economy.checkin",
+        args: {},
         why: null,
         turn,
         ...(message ? { message: { context: TEXT, id: "m1" } } : {}),
@@ -222,124 +206,14 @@ describe("who pays", () => {
     ]);
     // The tool with `on_own` acts as her, not as the speaker.
     await expect(
-      say(r, "accept_food", ALICE, "m2", { item: "rice", on_own: true }),
+      say(r, "checkin_for_speaker", ALICE, "m2", { on_own: true }),
     ).rejects.toBeInstanceOf(ActionDeniedError);
-    for (const name of ["economy.checkin"]) {
-      const o = await r.registry.invoke({
-        principal: Principals.self(TEXT, ALICE),
-        capability: name,
-        args: {},
-        why: null,
-        turn: "t",
-        message: { context: TEXT, id: "m3" },
-      });
-      expect(o.status).toBe("denied");
-    }
     expect(await balance(r, ALICE)).toBe(100);
     expect((await r.economy.wallet(ALICE)).checked_in_today).toBe(false);
   });
 });
 
-describe("one message pays once", () => {
-  it("a second call, a retry in a new turn or another count for the same message charge nothing more", async () => {
-    const r = await rig();
-    await fund(r, ALICE, 100);
-    await say(r, "accept_food", ALICE, "m1", { item: "rice" });
-    const again = await say(r, "accept_food", ALICE, "m1", { item: "rice" });
-    expect(again.data).toMatchObject({ accepted: true, charged: 10, again: true });
-    expect(again.text).toContain("沒有再扣");
-    const more = await say(r, "accept_food", ALICE, "m1", { item: "rice", count: 3 });
-    expect(more.data).toMatchObject({ eaten: 1, charged: 10 });
-    expect(await balance(r, ALICE)).toBe(90);
-    // A new message is a new feeding.
-    await say(r, "accept_food", ALICE, "m2", { item: "rice" });
-    expect(await balance(r, ALICE)).toBe(80);
-  });
-});
-
 describe("voice", () => {
-  const next = (r: Rig, ms: number) => {
-    r.clock.at += ms;
-  };
-
-  it("records an offer, charges only on the same speaker's later yes, and once", async () => {
-    const r = await rig();
-    await fund(r, ALICE, 100);
-    const offer = await say(r, "accept_food", ALICE, "u1", { item: "rice", count: 2 }, VOICE);
-    expect(offer.data).toMatchObject({ accepted: false, pending: true, item: "rice", count: 2 });
-    expect(offer.text).toContain("先問對方");
-    expect(await balance(r, ALICE)).toBe(100);
-    // Confirming in the same utterance is not a yes.
-    const same = await say(r, "accept_food", ALICE, "u1", { item: "rice", confirm: true }, VOICE);
-    expect(same.data).toMatchObject({ accepted: false, reason: "unconfirmed" });
-    // Someone else cannot confirm it.
-    await fund(r, BOB, 100);
-    const bob = await say(r, "accept_food", BOB, "u2", { item: "rice", confirm: true }, VOICE);
-    expect(bob.data).toMatchObject({ accepted: false, reason: "no_offer" });
-    // Another item (ASR heard dessert) cannot be confirmed.
-    const other = await say(
-      r,
-      "accept_food",
-      ALICE,
-      "u3",
-      { item: "dessert", confirm: true },
-      VOICE,
-    );
-    expect(other.data).toMatchObject({ accepted: false, reason: "mismatch" });
-    const count = await say(
-      r,
-      "accept_food",
-      ALICE,
-      "u3",
-      { item: "rice", count: 5, confirm: true },
-      VOICE,
-    );
-    expect(count.data).toMatchObject({ reason: "mismatch" });
-    expect(await balance(r, ALICE)).toBe(100);
-    next(r, 10_000);
-    const yes = await say(r, "accept_food", ALICE, "u4", { item: "rice", confirm: true }, VOICE);
-    expect(yes.data).toMatchObject({ accepted: true, eaten: 2, charged: 20 });
-    expect(await balance(r, ALICE)).toBe(80);
-    expect(await balance(r, BOB)).toBe(100);
-    // Her calling it again, in this or a later utterance, charges nothing more.
-    await say(r, "accept_food", ALICE, "u4", { item: "rice", confirm: true }, VOICE);
-    const later = await say(r, "accept_food", ALICE, "u5", { item: "rice", confirm: true }, VOICE);
-    expect(later.data).toMatchObject({ accepted: true, again: true });
-    expect(await balance(r, ALICE)).toBe(80);
-  });
-
-  it("an offer expires after a minute; a yes with no offer charges nothing", async () => {
-    const r = await rig();
-    await fund(r, ALICE, 100);
-    const none = await say(r, "accept_food", ALICE, "u0", { item: "rice", confirm: true }, VOICE);
-    expect(none.data).toMatchObject({ accepted: false, reason: "no_offer" });
-    await say(r, "accept_food", ALICE, "u1", { item: "rice" }, VOICE);
-    next(r, VOICE_CONFIRM_MS + 1);
-    const late = await say(r, "accept_food", ALICE, "u2", { item: "rice", confirm: true }, VOICE);
-    expect(late.data).toMatchObject({ accepted: false, reason: "expired" });
-    const gone = await say(r, "accept_food", ALICE, "u3", { item: "rice", confirm: true }, VOICE);
-    expect(gone.data).toMatchObject({ reason: "no_offer" });
-    expect(await balance(r, ALICE)).toBe(100);
-  });
-
-  it("refuses up front what the panel would: full, stranger, not enough", async () => {
-    const r = await rig();
-    await fund(r, ALICE, 5);
-    const short = await say(r, "accept_food", ALICE, "u1", { item: "rice" }, VOICE);
-    expect(short.data).toMatchObject({ accepted: false, reason: "not_enough" });
-    const dave = await say(r, "accept_food", DAVE, "u2", { item: "rice" }, VOICE);
-    expect(dave.data).toMatchObject({ reason: "stranger", message: STRANGER });
-    (r.economy.config as { feed_hunger_cap: number }).feed_hunger_cap = 0;
-    await fund(r, ALICE, 100);
-    const full = await say(r, "accept_food", ALICE, "u3", { item: "rice" }, VOICE);
-    expect(full.data).toMatchObject({ reason: "full", message: FULL });
-    // None of them left an offer to confirm.
-    (r.economy.config as { feed_hunger_cap: number }).feed_hunger_cap = 0.85;
-    const yes = await say(r, "accept_food", ALICE, "u4", { item: "rice", confirm: true }, VOICE);
-    expect(yes.data).toMatchObject({ reason: "no_offer" });
-    expect(await balance(r, ALICE)).toBe(105);
-  });
-
   it("check-in and the wallet need no confirmation", async () => {
     const r = await rig();
     const out = await say(r, "checkin_for_speaker", ALICE, "u1", {}, VOICE);
@@ -347,31 +221,6 @@ describe("voice", () => {
     expect((await say(r, "check_coins", ALICE, "u2", {}, VOICE)).data).toMatchObject({
       balance: 10,
     });
-  });
-});
-
-describe("the panel's refusals, as data", () => {
-  it("full, stranger, blocked and not enough charge nothing and say why", async () => {
-    const r = await rig();
-    await fund(r, ALICE, 15);
-    (r.economy.config as { feed_hunger_cap: number }).feed_hunger_cap = 0;
-    const full = await say(r, "accept_food", ALICE, "m1", { item: "rice" });
-    expect(full.data).toMatchObject({ accepted: false, reason: "full", message: FULL });
-    expect(full.text).toContain("用你自己的話");
-    (r.economy.config as { feed_hunger_cap: number }).feed_hunger_cap = 0.85;
-    const short = await say(r, "accept_food", ALICE, "m2", { item: "big_bowl" });
-    expect(short.data).toMatchObject({
-      accepted: false,
-      reason: "not_enough",
-      message: "魚幣不夠",
-    });
-    for (const who of [DAVE, CAROL]) {
-      await fund(r, who, 100);
-      const out = await say(r, "accept_food", who, `m-${who.id}`, { item: "rice" });
-      expect(out.data).toMatchObject({ accepted: false, reason: "stranger", message: STRANGER });
-      expect(await balance(r, who)).toBe(100);
-    }
-    expect(await balance(r, ALICE)).toBe(15);
   });
 });
 
