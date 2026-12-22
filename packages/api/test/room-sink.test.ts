@@ -130,5 +130,7 @@ describe("her steps as the page says them", () => {
     expect(labels).toEqual(["查資料", "看網頁", "畫圖", "用電腦做事", "請助手幫忙", "想事情"]);
     // The page puts 在 before the label: a label of its own starting with 在 would read 「她在在…」.
     for (const label of labels) expect(label.startsWith("在")).toBe(false);
+    // A picture she wants to offer is not told before her words are out.
+    expect(stepLabel("draw_this_moment")).toBe("想事情");
   });
 });

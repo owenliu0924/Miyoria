@@ -15,6 +15,7 @@ import { metricsRoutes } from "./metrics.js";
 import * as oauth from "./oauth.js";
 import { ogRoutes, rewriteHtml } from "./og.js";
 import { servePanel, staticAccess } from "./panel.js";
+import { pictureRoutes } from "./picture-routes.js";
 import { tooMany } from "./public.js";
 import { roomRoutes } from "./room/routes.js";
 import { ALL_GROUPS, groupOf, type Route, type RouteGroup } from "./route.js";
@@ -173,6 +174,7 @@ export function routes(state: ApiState, options: AppOptions = {}): Route[] {
     ...ogRoutes(state),
     ...landingRoutes(state),
     ...memberRoutes(state),
+    ...pictureRoutes(state),
     ...roomRoutes(state),
     ...dataRoutes(state),
     ...liveRoutes(state),

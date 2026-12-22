@@ -27,6 +27,7 @@ import type { ApiState } from "../state.js";
 import type { Watch } from "../watch.js";
 import type { RoomHub } from "./channel.js";
 import { roomBytes } from "./config.js";
+import { roomMoment } from "./moment.js";
 import type { Room } from "./room.js";
 import { CALM, MOOD_WORDS, ROOM_TEXT } from "./texts.js";
 import { voiceState } from "./voice.js";
@@ -142,6 +143,10 @@ export function roomStateOf(state: ApiState, room: Room, who: RoomWho): RoomStat
     // The model's files only for someone the room is open to (a stranger sees no figure).
     figure: who.open && !who.blocked ? (room.figure?.state() ?? null) : null,
     backdrop: who.open && !who.blocked ? (room.backdrop?.state() ?? null) : null,
+    moment:
+      who.open && !who.blocked
+        ? roomMoment(state, who.member.account, who.member.person?.id ?? null)
+        : null,
   };
 }
 

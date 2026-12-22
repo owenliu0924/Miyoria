@@ -67,6 +67,9 @@ function useItems(): Item[] {
   if (waiting.hosts.length > 0) {
     items.push({ key: "hosts", tone: "brand", title: `${waiting.hosts.length} 台電腦等你允許`, detail: waiting.hosts.join("、"), to: { to: "/machines" } });
   }
+  if (waiting.pictures.length > 0) {
+    items.push({ key: "pictures", tone: "brand", title: `${waiting.pictures.length} 張圖等你看`, detail: waiting.pictures.join("、"), to: { to: "/pictures" } });
+  }
   const budget = cost.data ? budgetItem(cost.data) : null;
   if (budget) items.push(budget);
   for (const m of modules.data ?? []) {

@@ -494,13 +494,19 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 管理面板是靜態檔,由 Core 提供(`[modules.api] panel_dir`,`MIYORIA_PANEL_DIR` 可覆寫):npm 套件與 Docker 映像檔都已內含;從原始碼跑時先 `pnpm --filter @miyoria/panel build`(或 `pnpm build:web`,輸出 `apps/panel/dist`,Core 預設就讀這裡)。開發時 `pnpm --filter @miyoria/panel dev`(Vite,`http://localhost:5178`,`/api` 轉給 `MIYORIA_CORE_URL`,預設 `http://127.0.0.1:7878`)。
 
-**連結預覽**:Discord、Slack、X 這類爬蟲不跑 JavaScript,所以 Core 送出 `index.html` 時按路由改寫 `<!-- meta:start -->` 到 `<!-- meta:end -->` 之間的標籤(標題、描述、`og:*`、Twitter card,`packages/api/src/meta.ts`)。`/card/<編號>` 的標籤帶那張卡的名字、稱呼、編號和框(都是卡片頁本來就顯示的),`og:image` 指到 `/og/card/<編號>.png?v=<卡片資料的雜湊>`:只有那張卡本身,1000×1397(卡的原比例,四角透明),和面板同一份繪圖(`packages/card-face`)用 resvg 畫出來,不需要瀏覽器。站台預設圖 `/og/default.png`(1200×630)是毛玻璃:靠左貼齊邊緣一片玻璃放名字和一句話,她站在右邊、壓過玻璃的邊。玻璃後面的光是她自己的立繪放大模糊做的,不用面板的背景圖(那是遊戲美術,只放在 owner 自己的螢幕上,不放進誰都能抓的預覽圖);沒有立繪就用暮色漸層(resvg 沒有 backdrop-filter,模糊是事先用 sharp 做好的)。圖按編號加資料版本留在記憶體(最近 64 張),卡的資料變了(換框、作廢)網址的 `v` 就變,上游快取不會吃到舊圖。編號不存在、格式不對、已作廢或讀不到時給站台預設標籤和 `/og/default.png`,不含任何人的資料。網址的 origin 取 `X-Forwarded-Host` / `X-Forwarded-Proto`,沒有就用 `Host`(隧道要把原本的 Host 傳進來)。畫圖只用專案帶的字型(`packages/card-face/fonts` 的 Noto Sans TC,SIL OFL 1.1),不用系統字型,哪台電腦畫出來都一樣;羈絆環的圖也是。每日卡的立繪是現場算的那張(見下面的「每日卡」),算不出來或是舊卡時讀 `panel_dir` 裡的 `card-<pose>.local.webp`,都沒有就畫不含立繪的卡。
+**連結預覽**:Discord、Slack、X 這類爬蟲不跑 JavaScript,所以 Core 送出 `index.html` 時按路由改寫 `<!-- meta:start -->` 到 `<!-- meta:end -->` 之間的標籤(標題、描述、`og:*`、Twitter card,`packages/api/src/meta.ts`)。`/card/<編號>` 的標籤帶那張卡的名字、稱呼、編號和框(都是卡片頁本來就顯示的),`og:image` 指到 `/og/card/<編號>.png?v=<卡片資料的雜湊>`:只有那張卡本身,1000×1397(卡的原比例,四角透明),和面板同一份繪圖(`packages/card-face`)用 resvg 畫出來,不需要瀏覽器。站台預設圖 `/og/default.png`(1200×630)是毛玻璃:靠左貼齊邊緣一片玻璃放名字和一句話,她站在右邊、壓過玻璃的邊。玻璃後面的光是她自己的立繪放大模糊做的,不用面板的背景圖(那是遊戲美術,只放在 owner 自己的螢幕上,不放進誰都能抓的預覽圖);沒有立繪就用暮色漸層(resvg 沒有 backdrop-filter,模糊是事先用 sharp 做好的)。圖按編號加資料版本留在記憶體(最近 64 張),卡的資料變了(換框、作廢)網址的 `v` 就變,上游快取不會吃到舊圖。編號不存在、格式不對、已作廢或讀不到時給站台預設標籤和 `/og/default.png`,不含任何人的資料。網址的 origin 取 `X-Forwarded-Host` / `X-Forwarded-Proto`,沒有就用 `Host`(隧道要把原本的 Host 傳進來)。畫圖只用專案帶的字型(`packages/card-face/fonts` 的 Noto Sans TC,SIL OFL 1.1),不用系統字型,哪台電腦畫出來都一樣;羈絆環的圖也是。關係卡的立繪是現場算的那張(見下面的「卡的立繪」),算不出來或是舊卡時讀 `panel_dir` 裡的 `card-<pose>.local.webp`,都沒有就畫不含立繪的卡。
 
-**每日卡**(`[modules.cards]`,`packages/play/cards`,設計見 [archive/design/v5-play.md](archive/design/v5-play.md) §2、§10.2.3):會員頁的「抽一張新卡」和 `/me card` 發的是每日卡,一張 `price`(預設 30)魚幣,第一張也要錢,一天最多 `daily_cap`(5)張,部件照公開機率抽(`GET /api/public/cards/odds`,`/me card action:機率`),表情跟著關係。卡上的立繪用她的 Live2D 模型照抽到的部件、表情和種子現場算(設計見 [archive/design/cards.md](archive/design/cards.md) §6),算不出來就用 10 張固定圖裡最接近表情的那張;目前只有連結預覽的圖用到現場算的立繪,會員頁和 `/me card` 還是固定圖。舊的會員卡原樣留著;舊的抽收藏已經拿掉,大家已經有的收藏在模組啟動時複製到 `cards_legacy`,圖鑑裡是「舊收藏」。帳本的新原因是 `card_daily` 和 `card_refund`。改機率就是改 `rarity_weights`,設定的修訂紀錄就是改機率的紀錄。`POST /api/member/card` 的 `Idempotency-Key` 存在卡上(`cards_card.issue_key`),扣款用的卡號在扣款前先記下(`cards_pending`):同一個 key 重送,中間重啟過也一樣,回的是第一次那張卡、不會再扣錢;Core 剛好停在扣款和寫卡之間時,用同一個 key 重送會拿到那張卡(沒有重送的話,那筆錢目前不會自己退)。
+**圖卡**(`[modules.cards]`,`packages/play/cards`):會員頁和 `/me card` 抽的是她的圖,一次 `draw_price`(15)魚幣,一人一天最多 `draw_daily_cap`(5)次。星等照 `star_weights`(三星 75、四星 20、五星 5),`guarantee4`(10)抽內一定有四星以上、`guarantee5`(30)抽內一定有五星;沒有核准的四星圖時那份機率併到三星,沒有核准的三星圖時不開放抽,也不扣錢。真正在用的機率在 `GET /api/public/pictures/odds`。同一張三星圖有四張以上時,可以拿三張換一張自己還沒有的三星圖。
 
-**不用錢的卡**(不必設定):羈絆第一次升到某個分級(朋友、好朋友 …… 永恆羈絆,共 15 級;小階 I/II/III 不算)時,`cards` 模組給一張里程碑卡,一級一張、掉下去再升回來不會再給;字是 api 模組照每日卡的寫法請她寫的(知心以上會用那一級錨點的共同記憶),api 沒開時卡上只有名字。從舊紀錄搬過來的人(heart 的搬移留下 `legacy.migrated_at`,或 `miyoria db import-links` 帶過來的 `persons.legacy`)第一次打開自己的卡(會員頁的卡片、卡片列表、圖鑑,或 `/me card`)時拿到一張紀念卡,印著第一次見面的日子、以前的分級和舊卡張數(知道的話),不私訊、她也不會被通知。兩種都不算進每天的張數、不動保底;`cards` 模組沒在跑的時候升的級不會補發。
+- **放圖**:把 `<名字>.png`(或 jpg、webp)和 `<名字>.json` 放進 `pictures_dir`(預設 `data/cards/pictures`)底下的 `inbox/`,json 是 `{ "stars": 3, "title": "午睡", "kind": "daily", "happened_at": "2026-12-01", "face_x": 0.5, "face_y": 0.35 }`(`kind` 是 `daily`、`trip` 或 `moment`,後三個可以不寫)。模組啟動時或 `POST /api/pictures/import` 會收進來,狀態是 `review`,核准(`PATCH /api/pictures/<id>`)之後才抽得到;四星要有日期才能核准。不合格的留在 `inbox/`,原因在回應和日誌裡,不會刪。
+- **五星**:抽到時還沒有圖,她想好之後由畫圖的服務(`draw_url`,預設 `http://127.0.0.1:8786`)畫,一次一張,先抽到的先畫,圖存在 `pictures_dir/own/`。失敗時五分鐘後再試,每次加倍、最多隔六小時,重啟也不會丟。
+- **她自己畫的**:每天 `own_drawings_per_day`(1)張,在她的一天裡隨機的時間,沒有人在等圖時才畫。畫她自己做的事(三星)或伺服器裡發生的事(四星),和 `inbox/` 收進來的一樣先等核准;`own_drawings_review = false` 就直接放進去。失敗一天最多試三次。
+- **畫下這一刻**:聊天時只有她會提,沒有指令也沒有按鈕可以叫她畫。價格 `moment_price`(60),`moment_minutes`(10)分鐘內要決定,同一個人隔 `moment_person_days`(7)天,所有人加起來一天最多 `moment_per_day`(2)次(0 = 關掉),每人每天擲一次 `moment_chance`(0.3)。付了錢會排在五星前面畫,不算進每天的抽數和保底;試了六次都畫不出來就退錢。
+- **帳本**的原因是 `card_picture`、`card_moment` 和 `card_refund`。同一個 `key` 重送拿到的是同一張,不會再扣錢;Core 剛好停在扣款和寫卡之間時,啟動後會自己退錢。
 
-**頻道裡的掉落**(`[modules.cards] drops`,預設關,v5-play §6.2):打開後只在 `drop_channels` 列的頻道(頻道 id)。十分鐘內三個人以上共二十句以上(她自己和機器人的不算)就算熱鬧,一段時間擲一次 `drop_chance`(0.25);一個頻道一天最多 `drops_per_channel_day`(2)次、兩次至少隔 `drop_gap_mins`(120)分鐘;決定要掉後隨機等 30 到 180 秒才出現,十分鐘沒人撿就飄走。卡是一則中性的通知加一個「撿起來」按鈕(`/me card` 的路由,沒有新指令)。第一個按的人拿到一張免費的卡,帶一個只有掉落才有的部件,只有他看得到卡、通知改成「誰撿走了」;一人一天一張,同一個頻道上一張是你撿的就撿不到下一張;她不認識或不說的人撿不了。次數和時間記在 `cards_drop`,重啟不會重算;日誌有 `cards: dropped a card`。資料庫 migration 2 到 4(`issue_key`、`cards_drop`、`cards_pending`)啟動時自己跑,不用做什麼。
+**關係卡**:以前的每日卡、里程碑卡和紀念卡。每日卡不再賣了,已經有的照樣看得到、驗得到、分享得出去。
+
+**不用錢的卡**(不必設定):羈絆第一次升到某個分級(朋友、好朋友 …… 永恆羈絆,共 15 級;小階 I/II/III 不算)時,`cards` 模組給一張里程碑卡,一級一張、掉下去再升回來不會再給;字是 api 模組請她寫的(知心以上會用那一級錨點的共同記憶),api 沒開時卡上只有名字。從舊紀錄搬過來的人(heart 的搬移留下 `legacy.migrated_at`,或 `miyoria db import-links` 帶過來的 `persons.legacy`)第一次打開自己的卡(會員頁的卡片、卡片列表、圖鑑,或 `/me card`)時拿到一張紀念卡,印著第一次見面的日子、以前的分級和舊卡張數(知道的話),不私訊、她也不會被通知。兩種都不算進每天的抽數;`cards` 模組沒在跑的時候升的級不會補發。
 
 **卡的立繪(Live2D 算圖)**:在跑 Core 的那台電腦上算,模型不出機器。要準備的:
 
@@ -573,6 +579,24 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 4. `miyoria stage obs-setup` 會多建一個「遊戲」場景(遊戲畫面連聲音一起擷取)。
 
 打的時候遊戲會蓋住整個螢幕;沒圖打 `close_after_s` 秒後她會把視窗關掉,下一張再自動打開。測試模式沒開時,她會說 osu! 的程式沒開。
+
+### 她畫圖(抽卡和聊天時的 CG)
+
+選用,要一張 NVIDIA 顯示卡:畫的時候約用 4 GB 顯示記憶體和 26 GB 系統記憶體(不夠的會用分頁檔,磁碟要留空間),一張約兩三分鐘。沒有畫圖中的工作時不佔顯示卡。沒開這個服務,抽卡只抽得到已經畫好的圖。
+
+1. 裝好 KohakuMossTrainer 和它的 `.venv`,準備好 MOSS-Image 的模型,LoRA 可有可無。
+2. `host.toml` 加上服務:
+
+   ```toml
+   [services.draw]
+   python = "C:/路徑/.venv"
+   env = { DRAW_TRAINER = "C:/路徑/KohakuMossTrainer", DRAW_WEIGHTS = "C:/路徑/models", DRAW_MODEL = "模型檔名", DRAW_LORA = "C:/路徑/lora.safetensors" }
+   ```
+
+3. `miyoria up draw`。位址不是 `http://127.0.0.1:8786` 時改 `[modules.cards] draw_url`。
+4. 自己準備的圖放進 `[modules.cards] pictures_dir`,在面板的「圖片」頁匯入;每張看過、按了可以,才會進卡池。她平常自己畫的也先等你看(`own_drawings_review`)。
+
+價格、機率、保底、每天幾張和聊天時多久出現一次,都在 `[modules.cards]`。
 
 ### 上網查資料
 

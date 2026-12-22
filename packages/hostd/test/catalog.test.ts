@@ -249,6 +249,7 @@ describe("the descriptors of this repository", () => {
       asr: "session",
       comfyui: "job",
       core: "single",
+      draw: "single",
       lyrics: "job",
       mediamtx: "single",
       obs: "single",
@@ -267,7 +268,7 @@ describe("the descriptors of this repository", () => {
     expect(catalog.services.get("tts")?.descriptor.routing?.variant?.files.length).toBe(2);
   });
 
-  it("all load, and they are the twelve of the design, the sandbox and osu", () => {
+  it("all load, and they are the twelve of the design, the sandbox, osu and draw", () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
     const catalog = loadCatalog(root);
     expect(catalog.problems).toEqual([]);
@@ -276,6 +277,7 @@ describe("the descriptors of this repository", () => {
         "asr",
         "comfyui",
         "core",
+        "draw",
         "lyrics",
         "mediamtx",
         "obs",

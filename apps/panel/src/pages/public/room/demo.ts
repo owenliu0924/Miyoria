@@ -8,7 +8,9 @@
 // few pages, her words about them, uploads that take a moment, and a stream that answers what is
 // said. The scenes: `?room-demo` (she is here and finishes the mock's scene on load), `=singing`,
 // `=paused`, `=offline`, `=novoice` (her voice off, with the Core's reason), `=closed`,
-// `=stranger`, `=empty` (no backlog).
+// `=stranger`, `=empty` (no backlog), `=moment` (she wants to draw this moment; the press pays and the
+// picture comes a while after), `=drawing`, `=picture` (it is ready). The picture itself comes from
+// whatever `MIYORIA_CORE_URL` points the dev server at.
 //
 // What she does with a line: two steps of a reply (with a face); a line with 記得 moves the bond up
 // with her quote, one with 鬧 down; 查 first runs a tool (`step`); files get her look at them; 洗版
@@ -21,6 +23,7 @@ import type {
   RoomEntry,
   RoomEvent,
   RoomFile,
+  RoomMoment,
   RoomRelation,
   RoomSendRequest,
   RoomSendResult,
@@ -29,7 +32,7 @@ import type {
 } from "@miyoria/contracts/api";
 import { type RoomApi, setRoomApiFactory } from "./room-api";
 
-const SCENES = ["here", "singing", "paused", "offline", "novoice", "closed", "stranger", "empty"] as const;
+const SCENES = ["here", "singing", "paused", "offline", "novoice", "closed", "stranger", "empty", "moment", "drawing", "picture"] as const;
 type Scene = (typeof SCENES)[number];
 
 const MB = 1024 * 1024;
@@ -39,6 +42,9 @@ function sceneOf(search: string): Scene {
   const q = new URLSearchParams(search).get("room-demo") ?? "";
   return (SCENES as readonly string[]).includes(q) ? (q as Scene) : "here";
 }
+
+const MOMENT: RoomMoment = { id: "demo", state: "offered", price: 60, until: new Date(Date.now() + 10 * 60_000).toISOString(), picture: null };
+const MOMENT_PICTURE = { title: "一人一半的蛋糕", image: "/api/member/pictures/demo/image", face_x: 0.5, face_y: 0.35 };
 
 function stateFor(scene: Scene): RoomState {
   const base: RoomState = {
@@ -63,6 +69,12 @@ function stateFor(scene: Scene): RoomState {
       return { ...base, voice: { available: false, reason: "她的聲音現在沒有開" } };
     case "closed":
       return { ...base, open: false, closed: "她的房間現在沒有對你開放" };
+    case "moment":
+      return { ...base, moment: MOMENT };
+    case "drawing":
+      return { ...base, moment: { ...MOMENT, state: "drawing" } };
+    case "picture":
+      return { ...base, moment: { ...MOMENT, state: "ready", picture: MOMENT_PICTURE } };
     default:
       return base;
   }
@@ -82,6 +94,12 @@ const OLD_TALK: Array<[who: "you" | "her", text: string]> = [
 ];
 
 function history(scene: Scene): RoomEntry[] {
+  if (scene === "moment" || scene === "drawing" || scene === "picture") {
+    return [
+      { type: "line", id: ulid(), at: minutesAgo(1), who: "you", text: "蛋糕說好一人一半的吧", files: [] },
+      { type: "line", id: ulid(), at: minutesAgo(0), who: "her", text: "……好啦,草莓那半給你。只有今天喔。", files: [] },
+    ];
+  }
   if (scene === "empty" || scene === "stranger" || scene === "closed") return [];
   const out: RoomEntry[] = [];
   // Older evenings, so the backlog has pages.
@@ -310,6 +328,16 @@ class DemoRoom implements RoomApi {
     const i = this.#entries.findIndex((e) => e.id === id);
     if (i >= 0) this.#entries.splice(i, 1);
     return { excluded: i >= 0 };
+  }
+
+  async buyMoment(): Promise<void> {
+    await wait(300);
+    const tell = (moment: RoomMoment) => {
+      this.#state = { ...this.#state, moment };
+      this.#emit({ kind: "state", state: this.#state });
+    };
+    tell({ ...MOMENT, state: "drawing" });
+    setTimeout(() => tell({ ...MOMENT, state: "ready", picture: MOMENT_PICTURE }), 8_000);
   }
 
   async voice(_line: string, signal?: AbortSignal): Promise<Blob> {

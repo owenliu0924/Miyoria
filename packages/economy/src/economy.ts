@@ -157,14 +157,12 @@ const EARN_LABEL: Readonly<Record<EarnReason, string>> = {
 
 /** The `[modules.economy]` key of each paid thing's daily limit. */
 const PER_DAY = {
-  card_foil: "card_foils_per_day",
   screen_message: "screen_messages_per_day",
   fortune: "fortunes_per_day",
 } as const satisfies Record<PaidItem, keyof EconomyConfig>;
 
 /** How a paid thing reads in the shop and the ledger, and its shop kind. */
 export const PAID_NAME: Readonly<Record<PaidItem, { label: string; kind: ShopItem["kind"] }>> = {
-  card_foil: { label: "閃卡加工", kind: "card" },
   screen_message: { label: "直播醒目留言", kind: "stream" },
   fortune: { label: "今日籤詩", kind: "fortune" },
 };
@@ -181,6 +179,8 @@ const RETIRED_LABEL: Readonly<Record<string, string>> = {
   goal_pledge: "投給她的目標",
   song_ticket: "點歌加點券",
   dedication: "歌曲獻詞",
+  [CARD_REASONS.daily]: "每日卡",
+  card_foil: "閃卡加工",
   card_reroll: "重抽卡片",
   card_pose: "指定立繪",
   draw: "抽收藏",
@@ -799,7 +799,6 @@ export class EconomyService implements Economy {
         return "她請你的";
       case "bounty":
         return "領到她的懸賞";
-      case "card_foil":
       case "screen_message":
       case "fortune":
         return PAID_NAME[r.reason].label;
@@ -815,10 +814,12 @@ export class EconomyService implements Economy {
         return "直播彈幕";
       case DANMAKU_REFUND_REASON:
         return "彈幕沒顯示,退回";
-      case CARD_REASONS.daily:
-        return "每日卡";
+      case CARD_REASONS.picture:
+        return "抽卡";
+      case CARD_REASONS.moment:
+        return "畫下這一刻";
       case CARD_REASONS.refund:
-        return "每日卡退回";
+        return "抽卡退回";
       case "admin_adjust":
         return r.ref ? `管理員調整:${r.ref}` : "管理員調整";
       case MARKET_REASONS.auctionWon:

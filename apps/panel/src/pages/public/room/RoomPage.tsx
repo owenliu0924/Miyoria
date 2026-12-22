@@ -25,6 +25,7 @@ import { type CueSeen, type HerFigure, nextCue, poseFor } from "./figure";
 import { faceFor } from "./live2d";
 import { SwipeTracker, WheelUp } from "./gestures";
 import { type HerContent, HerAnnouncer, HerLine, useReveal } from "./HerLine";
+import { MomentBar, MomentSheet, momentOnStage, useMoment } from "./Moment";
 import { Relation } from "./Relation";
 import { type RoomApi, roomApiFor } from "./room-api";
 import { hasMore, isAnswering, lastHerLine, shownLine } from "./room-store";
@@ -203,6 +204,14 @@ export function Room({ api, member, home, figure, tab }: RoomProps) {
   const reaction = you?.id ? model.reactions[you.id] : undefined;
   const youFiles = you ? you.files.map((f) => f.name).join("、") : "";
   const youText = !you ? "" : you.text === "" ? `你:附加了 ${youFiles}` : `你:${you.text}${youFiles ? ` · ${youFiles}` : ""}`;
+
+  // ---- a picture of this moment -----------------------------------------------------------------
+  const moment = useMoment(
+    open ? (state?.moment ?? null) : null,
+    (id) => api.buyMoment(id),
+    (text) => dispatch({ type: "notice", notice: { text, tone: "error" } }),
+  );
+  const drawn = momentOnStage(moment.shown);
 
   // ---- the capsule ----------------------------------------------------------------------------
   const [text, setText] = useState("");
@@ -537,7 +546,7 @@ export function Room({ api, member, home, figure, tab }: RoomProps) {
   const figureManifest = open ? (state?.figure?.manifest ?? null) : null;
 
   return (
-    <div ref={root} className="her-room">
+    <div ref={root} className="her-room" data-moment={drawn ? "" : undefined}>
       <Top member={member} home={home} />
       <main ref={stage} className="hr-stage" tabIndex={-1}>
         <h1 className="hr-sr">和她在一起</h1>
@@ -554,6 +563,7 @@ export function Room({ api, member, home, figure, tab }: RoomProps) {
           level={voiceLevel}
           make={figure}
         />
+        {drawn && <MomentSheet moment={drawn} done={moment.done} onDone={moment.finish} />}
         {open && <StatusLine state={state} step={turn?.step ?? null} link={model.link} watchHref={LIVE_PAGE} />}
         {open && (
           <div inert={overlay}>
@@ -605,6 +615,22 @@ export function Room({ api, member, home, figure, tab }: RoomProps) {
             onDownload={download}
           />
           <HerAnnouncer text={announced} />
+          {/* After her words, never over them: once her reply is all said. */}
+          {moment.shown && (drawn || (reveal.done && !more && !answering)) && (
+            <MomentBar
+              moment={moment.shown}
+              done={moment.done}
+              paying={moment.paying}
+              onBuy={() => {
+                void moment.buy();
+                focusCapsule(input.current, stage.current);
+              }}
+              onClose={() => {
+                moment.close();
+                focusCapsule(input.current, stage.current);
+              }}
+            />
+          )}
           {open && (
             <>
               <Attachments items={attached} onRemove={removeAttached} />

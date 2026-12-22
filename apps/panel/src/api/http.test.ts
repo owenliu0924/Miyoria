@@ -84,16 +84,15 @@ describe("ApiClient", () => {
     expect(JSON.parse(String(init?.body))).toEqual({ body: "hi", edited_by: "panel" });
   });
 
-  it("calls a member route by cookie alone, with its Idempotency-Key and a JSON body", async () => {
+  it("calls a member route by cookie alone, with a JSON body", async () => {
     const fetch = mockFetch(() => ({ body: { serial: "MYR-AAAA-BBBB-CCCC" } }));
     const api = createApi(new ApiClient({ baseUrl: "", token: "t" }));
-    await api.rpc.member.issueCard({ headers: { "idempotency-key": "k-1" }, body: {} });
+    await api.rpc.pictures.draw({ body: { key: "key-0001" } });
     await api.rpc.public.card({ params: { serial: "MYR AAAA/1" } });
-    const [reroll, check] = fetch.mock.calls;
-    expect(String(reroll?.[0])).toBe("/api/member/card");
-    expect(headersOf(reroll?.[1]).Authorization).toBeUndefined();
-    expect(headersOf(reroll?.[1])["Idempotency-Key"]).toBe("k-1");
-    expect(JSON.parse(String(reroll?.[1]?.body))).toEqual({});
+    const [drawn, check] = fetch.mock.calls;
+    expect(String(drawn?.[0])).toBe("/api/member/pictures/draw");
+    expect(headersOf(drawn?.[1]).Authorization).toBeUndefined();
+    expect(JSON.parse(String(drawn?.[1]?.body))).toEqual({ key: "key-0001" });
     expect(String(check?.[0])).toBe("/api/public/card/MYR%20AAAA%2F1");
     expect(headersOf(check?.[1]).Authorization).toBeUndefined();
   });

@@ -1,4 +1,4 @@
-import type { RoomBacklog, RoomEvent, RoomRelation, RoomSendResult, RoomState, RoomUpload } from "@miyoria/contracts/api";
+import type { RoomBacklog, RoomEvent, RoomMoment, RoomRelation, RoomSendResult, RoomState, RoomUpload } from "@miyoria/contracts/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -55,6 +55,7 @@ function fake(opts: { state?: RoomState; backlog?: RoomBacklog | ((older: string
     ),
     forgetMemory: vi.fn(async () => ({ forgotten: true })),
     excludeLine: vi.fn(async () => ({ excluded: true })),
+    buyMoment: vi.fn(async () => undefined),
     voice: vi.fn(async () => new Blob()),
     file: vi.fn(async () => ({ blob: new Blob(), name: "a.txt" })),
     follow: vi.fn(
@@ -465,5 +466,84 @@ describe("her words about them", () => {
     await userEvent.click(within(again).getByRole("button", { name: "問她這件事" }));
     await waitFor(() => expect(say).toHaveValue("還記得「你陪我練〈晴天〉」嗎?"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("a picture of this moment", () => {
+  const until = () => new Date(Date.now() + 60_000).toISOString();
+  const offer = (patch: Partial<RoomMoment> = {}): RoomMoment => ({ id: "m1", state: "offered", price: 60, until: until(), picture: null, ...patch });
+  const picture = { title: "一人一半的蛋糕", image: "/api/member/pictures/p1/image", face_x: 0.5, face_y: 0.3 };
+  const said: RoomBacklog = { entries: [{ type: "line", id: "a", at, who: "her", text: "草莓那半給你", files: [] }], older: null };
+  afterEach(() => localStorage.clear());
+
+  it("is offered under her words, and pressing it pays once and makes the stage the paper", async () => {
+    const f = fake({ state: roomState({ moment: offer() }), backlog: said });
+    show(f);
+    const go = await screen.findByRole("button", { name: "畫下這一刻 · 60 魚幣" });
+    fireEvent.click(go);
+    expect(f.api.buyMoment).toHaveBeenCalledExactlyOnceWith("m1");
+    expect(screen.getByText("她正在畫,要幾分鐘")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /畫下這一刻/ })).toBeNull();
+    f.emit({ kind: "state", state: roomState({ moment: offer({ state: "drawing" }) }) });
+    expect(screen.getByRole("img", { name: "她正在畫的圖" })).toBeInTheDocument();
+    // Without a canvas (jsdom) the finished picture simply comes.
+    f.emit({ kind: "state", state: roomState({ moment: offer({ state: "ready", picture }) }) });
+    expect(await screen.findByRole("img", { name: "她畫的圖:一人一半的蛋糕" })).toHaveAttribute("src", picture.image);
+    expect(screen.getByRole("link", { name: "下載" })).toHaveAttribute("href", `${picture.image}?download=1`);
+    fireEvent.click(screen.getByRole("button", { name: "收起來" }));
+    expect(screen.queryByRole("img", { name: /她畫的圖/ })).toBeNull();
+  });
+
+  it("waits while she is answering", async () => {
+    const f = fake({ backlog: said });
+    show(f);
+    await screen.findByRole("textbox", { name: "跟她說的話" });
+    f.emit({ kind: "thinking", turn: "t1" });
+    f.emit({ kind: "state", state: roomState({ moment: offer() }) });
+    expect(screen.queryByRole("button", { name: /畫下這一刻/ })).toBeNull();
+    f.emit(herLine("b", "好啦"));
+    f.emit({ kind: "done", turn: "t1" });
+    expect(await screen.findByRole("button", { name: /畫下這一刻/ })).toBeInTheDocument();
+  });
+
+  it("goes away for good with 不用, also after a reload, and by itself when its time is up", async () => {
+    const f = fake({ state: roomState({ moment: offer() }), backlog: said });
+    const { unmount } = show(f);
+    fireEvent.click(await screen.findByRole("button", { name: "不用" }));
+    expect(screen.queryByRole("button", { name: /畫下這一刻/ })).toBeNull();
+    unmount();
+    show(fake({ state: roomState({ moment: offer() }), backlog: said }));
+    await screen.findByText("草莓那半給你");
+    expect(screen.queryByRole("button", { name: /畫下這一刻/ })).toBeNull();
+    const late = fake({ state: roomState({ moment: offer({ id: "m2", until: new Date(Date.now() - 1).toISOString() }) }), backlog: said });
+    show(late);
+    await waitFor(() => expect(late.api.backlog).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("button", { name: /畫下這一刻/ })).toBeNull());
+  });
+
+  it("says why a press did not pay, and can be pressed again", async () => {
+    const f = fake({ state: roomState({ moment: offer() }), backlog: said });
+    vi.mocked(f.api.buyMoment).mockRejectedValueOnce(new ApiError("http", 402, "/x", "魚幣不夠"));
+    show(f);
+    fireEvent.click(await screen.findByRole("button", { name: /畫下這一刻/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("魚幣不夠");
+    expect(screen.getByRole("button", { name: /畫下這一刻/ })).toBeInTheDocument();
+  });
+
+  it("finds a drawing going on again, and says when it could not be drawn", async () => {
+    const f = fake({ state: roomState({ moment: offer({ state: "drawing" }) }), backlog: said });
+    show(f);
+    expect(await screen.findByRole("img", { name: "她正在畫的圖" })).toBeInTheDocument();
+    f.emit({ kind: "state", state: roomState({ moment: offer({ state: "refunded" }) }) });
+    expect(screen.queryByRole("img", { name: "她正在畫的圖" })).toBeNull();
+    expect(screen.getByText("這張沒畫成,魚幣退給你了")).toBeInTheDocument();
+  });
+
+  it("never brings a phone's keyboard up", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const f = fake({ state: roomState({ moment: offer() }), backlog: said });
+    show(f);
+    fireEvent.click(await screen.findByRole("button", { name: "不用" }));
+    expect(screen.getByRole("textbox", { name: "跟她說的話" })).not.toHaveFocus();
   });
 });

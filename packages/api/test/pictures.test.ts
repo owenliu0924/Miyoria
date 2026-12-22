@@ -79,7 +79,7 @@ describe("picture renderer", () => {
         },
       }),
     });
-    const file = await renderer.draw("odds", PICTURE_SAMPLES.odds);
+    const file = await renderer.draw("dex", PICTURE_SAMPLES.dex);
     expect(file.artifact_id).toBeNull();
   }, 30_000);
 

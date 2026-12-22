@@ -85,6 +85,7 @@ import { authRpc } from "./oauth.js";
 import { opsRpc } from "./ops.js";
 import { peopleRpc } from "./people.js";
 import { personWalletRpc } from "./people-wallet.js";
+import { picturesAdminRpc, picturesRpc } from "./picture-routes.js";
 import { memberSpacesRpc, placesSpacesRpc } from "./places-routes.js";
 import { planRpc } from "./plan.js";
 import { walletPlayRpc } from "./play-routes.js";
@@ -130,6 +131,8 @@ export const router = os.router({
   member: { ...memberRpc, ...livePatRpc, ...memberSpacesRpc },
   cards: cardsRpc,
   cardsAdmin: cardsAdminRpc,
+  pictures: picturesRpc,
+  picturesAdmin: picturesAdminRpc,
   wallet: { ...walletRpc, ...walletPlayRpc },
   agency: agencyRpc,
   fortune: fortuneRpc,
@@ -184,6 +187,7 @@ const PUBLIC_SIDE = new Set([
   "push",
   "member",
   "cards",
+  "pictures",
   "wallet",
   "agency",
   "fortune",

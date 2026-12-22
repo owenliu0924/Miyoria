@@ -189,10 +189,11 @@ function waitingOn(to: NavPath, w: Waiting): { n: number; title: string } {
   if (to === "/inner") return { n: w.actions, title: `${w.actions} 件動作等你允許` };
   if (to === "/reports") return { n: w.reports.length, title: `${w.reports.length} 份回報等你允許` };
   if (to === "/machines") return { n: w.hosts.length, title: `${w.hosts.length} 台電腦等你允許` };
+  if (to === "/pictures") return { n: w.pictures.length, title: `${w.pictures.length} 張圖等你看` };
   return { n: 0, title: "" };
 }
 
-/** State worth seeing from anywhere: live on 直播, and what waits on 內心, 回報 and 電腦. */
+/** State worth seeing from anywhere: live on 直播, and what waits on 內心, 回報, 電腦 and 圖片. */
 function NavHint({ to, waiting }: { to: NavPath; waiting: Waiting }) {
   const stage = useStage();
   const world = useWorld();

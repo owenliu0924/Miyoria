@@ -28,9 +28,10 @@ const BLOCKS = [
   "你和她說的話",
   "她這兩週",
   "一起的回憶",
-  "她給你的卡",
+  "抽卡",
+  "收藏",
   "卡框",
-  "卡冊",
+  "她發給你的卡",
   "現場",
   "直播醒目留言",
   "送她禮物",
@@ -205,7 +206,7 @@ describe("each tab's address", () => {
     expect(tab("卡片")).toHaveAttribute("href", "/me/cards");
     await userEvent.click(tab("卡片"));
     await waitFor(() => expect(history.location.pathname).toBe("/me/cards"));
-    expect(await screen.findByRole("region", { name: "卡冊" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
     history.back();
     await waitFor(() => expect(tab("今天")).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("region", { name: "她眼中的你" })).toBeInTheDocument();
@@ -287,7 +288,7 @@ describe("page transitions", () => {
     const { history } = renderAt("/me");
     await screen.findByRole("region", { name: "她眼中的你" });
     await userEvent.click(tab("卡片"));
-    expect(await screen.findByRole("region", { name: "卡冊" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
     expect(start).toHaveBeenCalledOnce();
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ types: ["page"] }));
 
@@ -320,8 +321,8 @@ describe("what loads", () => {
   it("asks only for the open tab's data, and switching back draws from what it has", async () => {
     core();
     renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
-    await waitFor(() => expect(memberPaths()).toContain("/api/member/card"));
+    await screen.findByRole("region", { name: "她發給你的卡" });
+    await waitFor(() => expect(memberPaths()).toContain("/api/member/pictures"));
     for (const other of [
       "/api/member/me",
       "/api/member/quests",
@@ -343,14 +344,14 @@ describe("what loads", () => {
     const before = memberPaths().filter((p) => p === "/api/member/cards").length;
     await userEvent.click(tab("卡片"));
     // Drawn at once from the cache: no wait, and not asked again.
-    expect(screen.getByRole("region", { name: "她給你的卡" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "她發給你的卡" })).toBeInTheDocument();
     expect(memberPaths().filter((p) => p === "/api/member/cards").length).toBe(before);
   });
 
   it("follows on the push stream only the header's status and the open tab's topics", async () => {
     core();
     renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
+    await screen.findByRole("region", { name: "她發給你的卡" });
     await waitFor(() => expect(streamTopics().length).toBeGreaterThan(0));
     expect(streamTopics().at(-1)).toBe("status");
 
@@ -359,7 +360,7 @@ describe("what loads", () => {
     await waitFor(() => expect(streamTopics().at(-1)?.split(",")).toEqual(expect.arrayContaining(["status", "songs", "danmaku"])));
 
     await userEvent.click(tab("卡片"));
-    await screen.findByRole("region", { name: "卡冊" });
+    await screen.findByRole("region", { name: "她發給你的卡" });
     await waitFor(() => expect(streamTopics().at(-1)).toBe("status"));
   });
 });
@@ -389,7 +390,7 @@ describe("the header", () => {
   it("leads to the coins, her live page and her room, and the logo home", async () => {
     core();
     const { history } = renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
+    await screen.findByRole("region", { name: "她發給你的卡" });
     // The demo is live: the link says so, not only the dot.
     expect(await link("看直播,直播中")).toHaveAttribute("href", "/watch");
     expect(await link("她的房間")).toHaveAttribute("href", "/her");
@@ -447,8 +448,8 @@ describe("the server choice", () => {
   it("is not on a tab with nothing per server", async () => {
     core();
     renderAt("/me/cards");
-    await screen.findByRole("region", { name: "卡冊" });
-    await waitFor(() => expect(memberPaths()).toContain("/api/member/card"));
+    await screen.findByRole("region", { name: "她發給你的卡" });
+    await waitFor(() => expect(memberPaths()).toContain("/api/member/pictures"));
     expect(screen.queryByRole("radiogroup", { name: "伺服器" })).toBeNull();
   });
 

@@ -35,6 +35,8 @@ export interface RoomApi {
   upload(file: File, signal?: AbortSignal, onProgress?: (sent: number) => void): Promise<RoomUpload>;
   forgetMemory(id: string): Promise<{ forgotten: boolean }>;
   excludeLine(id: string): Promise<{ excluded: boolean }>;
+  /** Pays for the picture of a moment she offered; the stream's `state` tells the rest. */
+  buyMoment(id: string): Promise<void>;
   /** `GET roomVoicePath(line)` with the CSRF header; a WAV. */
   voice(line: string, signal?: AbortSignal): Promise<Blob>;
   /** `GET roomFilePath(line, n)`; saved by the page as a download. */
@@ -108,6 +110,9 @@ export function createRoomApi(api: Api, client: ApiClient): RoomApi {
     send: (request) => api.rpc.room.send({ body: request }),
     forgetMemory: (id) => api.rpc.room.forgetMemory({ params: { id }, body: { confirm: true } }),
     excludeLine: (id) => api.rpc.room.excludeLine({ params: { id }, body: { confirm: true } }),
+    buyMoment: async (id) => {
+      await api.rpc.pictures.buyMoment({ params: { id } });
+    },
     upload: (file, signal, onProgress) =>
       new Promise<RoomUpload>((resolve, reject) => {
         // `XMLHttpRequest`, not `fetch`: only it says how much of the body went up.

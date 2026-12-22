@@ -53,7 +53,7 @@ export {
   UserResolverKey,
 } from "./direct.js";
 export { HELP_NODE, registerHelp } from "./help.js";
-export { CARD_DROP_ROUTE, CARD_NODE, registerKeepsakes } from "./keepsakes.js";
+export { CARD_NODE, registerKeepsakes } from "./keepsakes.js";
 export {
   MAX_MENUS_PER_TARGET,
   MENU_ROOT,
@@ -79,6 +79,7 @@ export {
   moduleList,
   registerBuiltins,
 } from "./module.js";
+export { MOMENT_ROUTES, type MomentButtons, MomentButtonsKey } from "./moments.js";
 export { CommandMount } from "./mount.js";
 export {
   type BuiltinRole,

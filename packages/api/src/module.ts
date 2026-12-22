@@ -26,7 +26,8 @@ import { createAdaptorServer, type ServerType } from "@hono/node-server";
 import { GiftPricerKey, QuestPickerKey } from "@miyoria/economy";
 import { BondRingImagesKey } from "@miyoria/heart/person";
 import { tokenize } from "@miyoria/memory/memory";
-import { CardFacesKey } from "@miyoria/play/cards";
+import { CardFacesKey, PictureArtistKey } from "@miyoria/play/cards";
+import { startMoments } from "@miyoria/play/moments";
 import {
   defineManifest,
   errorMessage,
@@ -39,6 +40,7 @@ import {
   ArtifactStoreKey,
   FileLinksKey,
   FilePagesKey,
+  PeopleStoreKey,
   SettingsStoreKey,
 } from "@miyoria/store";
 import {
@@ -65,6 +67,7 @@ import { KeepsakeService } from "./keepsakes.js";
 import { MONITOR_TOPICS, Monitor } from "./monitor.js";
 import { DiscordOAuthConfigSchema, OAuth, recheckMs, sessionTtlMs } from "./oauth.js";
 import { PANEL_DIR_ENV, pickDir } from "./panel.js";
+import { PictureArtistService } from "./picture-artist.js";
 import { memberPicture } from "./picture-data.js";
 import { backgroundPath, PictureRenderer, PictureService } from "./pictures.js";
 import { PublicConfigSchema, PublicSide, STATS_EVERY_MS } from "./public.js";
@@ -368,6 +371,9 @@ export class ApiModule implements Module {
     ctx.provide(KeepsakesKey, new KeepsakeService(state));
     // Her words on a milestone card, which the cards module issues with no page open.
     ctx.provide(CardFacesKey, new CardFaceService(state));
+    // What she draws: on a five-star card, of her own day, and of a moment with somebody.
+    const artist = new PictureArtistService(state);
+    ctx.provide(PictureArtistKey, artist);
     // The daily quest she thinks of for each person, from what the member page shows them.
     ctx.provide(QuestPickerKey, new QuestPickService(state));
     // The tier of a gift a member named in words (one small model call per new name).
@@ -406,6 +412,17 @@ export class ApiModule implements Module {
       startRoom(ctx, state, room);
       ctx.log.info("her room is open on the member site");
     }
+
+    // A picture of this moment, which she offers somebody now and then, in a DM or in her room.
+    startMoments(ctx, {
+      gallery: () => (files.site === null ? null : `${files.site}/me/cards`),
+      person: async (account) =>
+        (await ctx.services.get(PeopleStoreKey)?.personByAccount(account))?.id ?? null,
+      think: (asked) => artist.ideaOfMoment(asked),
+      roomChanged: () => {
+        if (state.room) state.room.stale = true;
+      },
+    });
 
     const split = config.public_bind.trim() !== "";
     const servers: ServerType[] = [];

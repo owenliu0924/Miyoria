@@ -16,6 +16,7 @@ import {
   type Tool,
   ToolRegistryKey,
 } from "@miyoria/llm/tools";
+import { momentCapability } from "@miyoria/play/moments";
 import { Config } from "@miyoria/runtime/kernel";
 import { stageCapabilities } from "@miyoria/stage";
 import { openStore } from "@miyoria/store";
@@ -85,6 +86,7 @@ beforeAll(async () => {
     workspaceSaveScriptCapability(workspace),
     workspaceRunCapability(workspace),
     diaryCapability(stub, () => []),
+    momentCapability(stub),
   ];
   for (const capability of extra) {
     if (actuators.get(capability.name) === undefined) actuators.register(capability as never);

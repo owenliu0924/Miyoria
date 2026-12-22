@@ -715,32 +715,32 @@ describe("frames", () => {
 
 describe("paid things other parts sell", () => {
   it("charge once per key, within the day's limit, and refund once", async () => {
-    const r = await rig({ card_foils_per_day: 1 });
+    const r = await rig({ fortunes_per_day: 1 });
     await funded(r, ALICE, 100);
-    const first = await r.economy.purchase(ALICE, "card_foil", "k1", "SERIAL");
-    expect(first).toMatchObject({ charged: 50, balance: 50, duplicate: false });
-    expect(await r.economy.purchase(ALICE, "card_foil", "k1")).toMatchObject({
+    const first = await r.economy.purchase(ALICE, "fortune", "k1", "SERIAL");
+    expect(first).toMatchObject({ charged: 10, balance: 90, duplicate: false });
+    expect(await r.economy.purchase(ALICE, "fortune", "k1")).toMatchObject({
       entry_id: first.entry_id,
-      balance: 50,
+      balance: 90,
       duplicate: true,
     });
-    await rejects(r.economy.purchase(ALICE_TWO, "card_foil", "k2"), 429);
+    await rejects(r.economy.purchase(ALICE_TWO, "fortune", "k2"), 429);
     // A refunded one does not count toward the day's limit.
     expect(await r.economy.refund(ALICE, first.entry_id)).toBe(true);
     expect(await r.economy.refund(ALICE, first.entry_id)).toBe(false);
-    expect(await r.economy.purchase(ALICE, "card_foil", "k3")).toMatchObject({ balance: 50 });
+    expect(await r.economy.purchase(ALICE, "fortune", "k3")).toMatchObject({ balance: 90 });
     // Someone else's row is not theirs to refund.
     expect(await r.economy.refund(BOB, first.entry_id)).toBe(false);
     const view = await r.economy.wallet(ALICE);
-    expect(view.recent.map((l) => l.label)).toContain("閃卡加工");
+    expect(view.recent.map((l) => l.label)).toContain("今日籤詩");
     expect(view.shop.find((s) => s.id === "fortune")).toMatchObject({ kind: "fortune", price: 10 });
   });
 
   it("are refused to strangers, when short, and when off sale", async () => {
     const r = await rig({ fortunes_per_day: 0 });
     await funded(r, ALICE, 5);
-    await rejects(r.economy.purchase(DAVE, "card_foil", "k"), 403);
-    await rejects(r.economy.purchase(ALICE, "card_foil", "k"), 402);
+    await rejects(r.economy.purchase(DAVE, "screen_message", "k"), 403);
+    await rejects(r.economy.purchase(ALICE, "screen_message", "k"), 402);
     await rejects(r.economy.purchase(ALICE, "fortune", "k"), 400);
     expect(r.economy.price("fortune")).toEqual({ price: 10, per_day: 0 });
     expect((await r.economy.wallet(ALICE)).shop.some((s) => s.id === "fortune")).toBe(false);
@@ -753,6 +753,8 @@ describe("paid things other parts sell", () => {
       ["card_reroll", -30],
       ["card_pose", -20],
       ["draw", -30],
+      ["card_daily", -30],
+      ["card_foil", -50],
     ] as const) {
       await ledgerOf(r.store).post({
         id: `old-${reason}`,

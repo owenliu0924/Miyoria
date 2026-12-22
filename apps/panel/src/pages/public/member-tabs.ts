@@ -35,7 +35,8 @@ export type SectionKey =
   | "transfer"
   | "lottery"
   | "board"
-  | "card"
+  | "draw"
+  | "gallery"
   | "frames"
   | "album";
 
@@ -91,8 +92,8 @@ export const MEMBER_TABS: readonly MemberTabDef[] = [
     label: "卡片",
     perServer: false,
     empty: "這個 Core 還沒有卡片",
-    // The card keeps the width it had in the old rail; the frames and the album take the rest.
-    rows: [{ cols: [["card"], ["frames", "album"]], template: "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" }],
+    // The pictures first; the cards she gives away herself, and what they wear, under them.
+    rows: [{ full: "draw" }, { full: "gallery" }, { full: "album" }, { full: "frames" }],
   },
   {
     id: "gifts",

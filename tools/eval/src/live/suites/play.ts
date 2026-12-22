@@ -6,8 +6,8 @@
 //   talk, and a tone that follows the tier without saying the tier's name.
 // - `milestone`: the line on a milestone card, from the shared memory the tier rests on (with none
 //   given, a memory or the moment itself), and no tier's name in any of her words.
-// - `told`: what she says when a note about a notable card reaches her (`cardNotes` of an issued
-//   card, as a `world` wake): at most two short messages (one for the line she was answering, one
+// - `told`: what she says when a note about a notable card reaches her (`cardNotes`,
+//   `pictureNote`, as a `world` wake): at most two short messages (one for the line she was answering, one
 //   for the card, as she splits a chat reply), 60 characters each, no numbers, no serial, and not
 //   「我抽到」: the card was theirs. Saying nothing is allowed; how often she speaks is reported.
 // - `fortune`: the fortune slip (`writeFortune`): private, in her voice, in the shape the slip
@@ -26,7 +26,13 @@
 
 import { PersonaHandleKey } from "@miyoria/brain/agent";
 import { type Completer, LlmRouterKey } from "@miyoria/llm/llm";
-import { type CardOccasion, cardNotes, type IssuedCard } from "@miyoria/play/cards";
+import {
+  type CardOccasion,
+  cardNotes,
+  type IssuedCard,
+  type PictureCopy,
+  pictureNote,
+} from "@miyoria/play/cards";
 import { AffectStateKey, type NameSplit, RELATIONSHIP_LABELS } from "@miyoria/types";
 import { z } from "zod";
 import {
@@ -672,40 +678,24 @@ function issued(over: Overrides = {}, titles: IssuedCard["titles"] = []): Issued
       issue_key: null,
       ...over,
     },
-    pity: { since: 0, pity: 20, until: 20 },
     new_parts: [],
     titles,
     again: false,
   } as unknown as IssuedCard;
 }
 
-const rarePart = (name: string, rarity: "SR" | "SSR") => ({
-  id: "background.x",
-  slot: "background",
-  rarity,
-  series: null,
-  name,
-  blank: false,
-});
+/** A picture card somebody drew, as `pictureNote` reads it. */
+const drew = (stars: 4 | 5, title: string | null): PictureCopy =>
+  ({ stars, picture: title === null ? null : { title } }) as PictureCopy;
 
 export interface ToldCase {
   id: string;
-  card: IssuedCard;
-  wished?: [string, string][];
+  card: IssuedCard | PictureCopy;
 }
 
 export const TOLD_CASES: readonly ToldCase[] = [
-  { id: "told-sr", card: issued({ rarity: "SR", parts: [rarePart("極光", "SR")] } as Overrides) },
-  {
-    id: "told-ssr",
-    card: issued({ rarity: "SSR", foil: true, parts: [rarePart("流星雨", "SSR")] } as Overrides),
-  },
-  { id: "told-pity", card: issued({ pity_hit: true }) },
-  {
-    id: "told-wished",
-    card: issued({ wished: ["background.aurora"] }),
-    wished: [["background.aurora", "極光"]],
-  },
+  { id: "told-four", card: drew(4, "跨年那晚") },
+  { id: "told-five", card: drew(5, null) },
   {
     id: "told-series",
     card: issued({}, [{ series: "night", title: "夜貓子" }] as unknown as IssuedCard["titles"]),
@@ -716,11 +706,11 @@ export const TOLD_CASES: readonly ToldCase[] = [
   },
 ];
 
-/** The note she gets for a case: the real `cardNotes`, so a change in its wording shows here. */
+/** The note she gets for a case: the real wording, so a change in its wording shows here. */
 export function noteFor(c: ToldCase): string {
-  const lines = cardNotes(c.card, new Map(c.wished ?? []));
-  if (lines.length === 0) throw new Error(`${c.id}: cardNotes gives no note for this card`);
-  return lines.join("\n");
+  const note = "card" in c.card ? cardNotes(c.card).join("\n") : pictureNote(c.card, "小晴");
+  if (!note) throw new Error(`${c.id}: there is no note for this card`);
+  return note;
 }
 
 export function toldScene(c: ToldCase): Scene {

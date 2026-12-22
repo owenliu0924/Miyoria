@@ -147,19 +147,17 @@ describe("the milestone line", () => {
 });
 
 describe("what she says of a notable card", () => {
-  it("builds every case's note from the real `cardNotes`", () => {
+  it("builds every case's note from the real wording", () => {
     for (const c of TOLD_CASES) {
       const note = noteFor(c);
       expect(note.length, c.id).toBeGreaterThan(5);
       const scene = toldScene(c);
       expect(scene).toMatchObject({ address: "none", world: note });
     }
-    expect(noteFor(TOLD_CASES[0] as (typeof TOLD_CASES)[number])).toContain("SR");
+    expect(noteFor(TOLD_CASES[0] as (typeof TOLD_CASES)[number])).toContain("跨年那晚");
     expect(TOLD_CASES.map((c) => c.id)).toEqual([
-      "told-sr",
-      "told-ssr",
-      "told-pity",
-      "told-wished",
+      "told-four",
+      "told-five",
       "told-series",
       "told-milestone",
     ]);
@@ -529,6 +527,6 @@ describe("subject self and a note from a module", () => {
     ).toContain("no line");
     const reply = await self.respond(scene);
     expect(reply.lines).toEqual(["哇,這張好漂亮"]);
-    expect(JSON.stringify(provider.requests)).toContain("極光");
+    expect(JSON.stringify(provider.requests)).toContain("跨年那晚");
   });
 });

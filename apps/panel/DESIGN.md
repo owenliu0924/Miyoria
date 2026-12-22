@@ -473,6 +473,10 @@ way to the mock's:
 - Motion: her line types in at 2 characters / 55 ms, the cue bobs, the heart beats or dims, pulse,
   a 0.32 s cross-fade between poses. All off under `prefers-reduced-motion`: the line shows whole,
   posters only, no fades.
+- A picture of this moment (`room/Moment.tsx`): her offer is one pink button and 不用 under her words,
+  once her reply is all said; never a dialog. Paid, she leaves the stage and a 5:7 sheet of paper
+  lies there, a little askew, drawn on by hand (`pictures/HandDrawing.tsx`); done, it lies straight
+  with its title, 下載 and 收起來 under her words. The capsule stays usable all along.
 - Phone: her face stays clear of the dock; the swipe up / down opens and closes the backlog.
 - Dev server only: `/her?room-demo` runs the page on a fake Core (`room/demo.ts`).
 

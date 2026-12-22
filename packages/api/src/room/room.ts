@@ -35,6 +35,8 @@ export class Room {
   figure: RoomFigure | null = null;
   /** The picture behind her (`backdrop.ts`); `null`: the page draws its own backdrop. */
   backdrop: RoomBackdrop | null = null;
+  /** Something the state says changed that the bus does not tell; the state loop looks again. */
+  stale = false;
   /** Lines synthesized at once: one per account, two in all. */
   readonly speaking = new Slots(1, 2);
 

@@ -11,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtInt } from "@/lib/format";
 import { SITE_NAME } from "@/lib/site-name";
 import { cn } from "@/lib/utils";
-import { CardSection } from "./CardSection";
 import { CardsArea } from "./cards/CardsArea";
 import { Transfer } from "./Extras";
 import { GiftsCard, GiftsReceived } from "./Gifts";
@@ -41,6 +40,8 @@ import {
   colSections,
   type SectionKey,
 } from "./member-tabs";
+import { DrawSection } from "./pictures/DrawSection";
+import { Gallery } from "./pictures/Gallery";
 import { QuestsCard } from "./Play";
 import { STATE, stateLabel, usePublicSongs, usePublicStatus } from "./status";
 import {
@@ -243,9 +244,10 @@ export const SECTIONS: Record<SectionKey, { label: string; render: (member: Memb
   transfer: { label: "轉給朋友", render: () => <Transfer /> },
   lottery: { label: "樂透", render: () => <Market /> },
   board: { label: "贊助排行榜", render: () => <BoardSection /> },
-  card: { label: "她給你的卡", render: () => <CardSection /> },
+  draw: { label: "抽卡", render: () => <DrawSection /> },
+  gallery: { label: "收藏", render: () => <Gallery /> },
   frames: { label: "卡框", render: () => <FramesSection /> },
-  album: { label: "卡冊", render: () => <CardsArea /> },
+  album: { label: "她發給你的卡", render: () => <CardsArea /> },
 };
 
 function Section({ id, member }: { id: SectionKey; member: MemberSession }) {
