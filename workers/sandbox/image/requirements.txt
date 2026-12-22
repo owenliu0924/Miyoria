@@ -1,4 +1,4 @@
-# Python packages every sandbox job has (docs/design/v6-sandbox.md §6.1). Top-level pins; compile
+# Python packages every sandbox job has (docs/archive/design/v6-sandbox.md §6.1). Top-level pins; compile
 # the full set with `uv pip compile` (python 3.12, linux) when one of them is changed.
 beautifulsoup4==4.13.4
 httpx==0.28.1

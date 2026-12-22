@@ -1,4 +1,4 @@
-// Her picture and what a touch on it lands on (docs/design/v4-plan.md §9.2 items 2 and 4).
+// Her picture and what a touch on it lands on (docs/archive/design/v4-plan.md §9.2 items 2 and 4).
 //
 // `classify` turns a spot on the video frame into a part of her from the configured rects.
 // `VideoWatch` asks MediaMTX whether OBS is publishing and says so only when that changes: the

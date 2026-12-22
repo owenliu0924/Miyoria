@@ -1,4 +1,4 @@
-// Where Core's node links are, as Core tells this host (`cluster.links`, docs/design/v5-hostd.md
+// Where Core's node links are, as Core tells this host (`cluster.links`, docs/archive/design/v5-hostd.md
 // §6.4): the values of the `{link:...}` placeholders a node's `run.env` uses. Core sends the port,
 // path and token of `voice.link` (to a host approved for `voice-room`) and `stage.link` (for
 // `renderer`), and the whole address only when its config has a public one; otherwise the address

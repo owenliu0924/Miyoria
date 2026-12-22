@@ -1,4 +1,4 @@
-// Her voice for one line outside a voice channel (her room, docs/design/her-room.md §3.8): the
+// Her voice for one line outside a voice channel (her room, docs/archive/design/her-room.md §3.8): the
 // line is reviewed, translated and synthesized the way the voice channel's producer does it
 // (`Speaker`, sink.ts), at priority `ahead` so what she says in a voice channel goes first on a
 // shared worker, and handed back whole as 16-bit PCM.
@@ -87,7 +87,7 @@ export class HerVoiceService implements HerVoice {
     const state = this.available();
     // A line tried while failing may find the worker back; off and lent cannot be heard at all.
     if (!state.ok && state.why !== "failing") throw new HerVoiceUnavailable(state.why);
-    // Emoji and server emoji shortcodes cannot be said (docs/design/server-emoji.md).
+    // Emoji and server emoji shortcodes cannot be said (docs/archive/design/server-emoji.md).
     const text = stripEmoji(stripTags(rawText));
     if (text === "") throw new SpeechError("nothing to say");
     const { profile, language, translator, session } = this.#d;

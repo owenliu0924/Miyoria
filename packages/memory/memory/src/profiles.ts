@@ -51,7 +51,7 @@ const MINUTE_MS = 60_000;
 export interface ProfileSources {
   config: () => ProfilesConfig;
   /**
-   * Her numbers and words for each person (`HeartKey`, docs/design/v5-heart.md §2.9): the tier,
+   * Her numbers and words for each person (`HeartKey`, docs/archive/design/v5-heart.md §2.9): the tier,
    * the level, the slow values and her words. Unset or `null`: none of them.
    */
   heart?: () => HeartPeople | null;

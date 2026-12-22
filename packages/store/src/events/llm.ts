@@ -1,4 +1,4 @@
-// LLM calls on the event log (docs/design/v5-data.md §2.6, §8 step 7): one `llm.call` event per
+// LLM calls on the event log (docs/archive/design/v5-data.md §2.6, §8 step 7): one `llm.call` event per
 // routed call, metadata and cost only (the prompt and the response stay in the call log's JSONL
 // files). The facts module writes them from the bus, buffered like every write from the bus to
 // the log; this reads them back as cost and usage totals per model since a time, which is what

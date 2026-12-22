@@ -1,4 +1,4 @@
-// What the main line's prompt reads from modules it does not depend on (docs/design/v4-plan.md
+// What the main line's prompt reads from modules it does not depend on (docs/archive/design/v4-plan.md
 // §4.1): the index of her skills and whether a party game is running where she talks. Each module
 // provides its key next to its own service, so the agent never imports the package.
 

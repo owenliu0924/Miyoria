@@ -1,4 +1,4 @@
-// Applying her `<feel>` blocks after a run (docs/design/v5-heart.md §2.9): names matched to the
+// Applying her `<feel>` blocks after a run (docs/archive/design/v5-heart.md §2.9): names matched to the
 // people present like an `@name`, blocked people and her own accounts never moved, the turn's caps,
 // her emotion through the engine's appraisal entry.
 

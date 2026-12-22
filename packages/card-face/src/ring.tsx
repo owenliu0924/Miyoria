@@ -3,7 +3,7 @@
 // The bond ring: the lap being filled as an inner ring, ten segments round it (one lit segment,
 // one finished lap), a heart in the middle. One drawing for the admin page, the public page, the
 // list rows and the PNG Discord shows. It needs only the lap and the fraction, never the raw bond.
-// Geometry follows docs/design/mock/heart-ring.html.
+// Geometry follows docs/archive/design/mock/heart-ring.html.
 
 import { ringOf } from "@miyoria/types/bond";
 import type { CSSProperties, ReactElement } from "react";

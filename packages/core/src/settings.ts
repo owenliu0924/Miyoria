@@ -53,7 +53,7 @@ export class ProfileLoadError extends Error {
 
 /**
  * Loads the active profile (`core.profiles_dir` / `core.profile`) with who she is in it
- * (`[character]`, docs/design/v5-profiles.md). A `[character]` that does not fit its schema stops
+ * (`[character]`, docs/archive/design/v5-profiles.md). A `[character]` that does not fit its schema stops
  * the load: she would otherwise start under another name.
  */
 export async function loadProfile(config: Config, baseDir = process.cwd()): Promise<Profile> {

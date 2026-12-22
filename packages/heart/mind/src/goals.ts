@@ -1,4 +1,4 @@
-// Her goals (docs/design/v2-architecture.md §3.7): the structured agenda, `GoalAgendaKey`.
+// Her goals (docs/archive/design/v2-architecture.md §3.7): the structured agenda, `GoalAgendaKey`.
 //
 // One settings row per goal (`mind:goal:<id>`) of the active profile, a copy in memory. Every
 // text she wrote (what / why / steps / why it was dropped) goes through `repairHandleText`

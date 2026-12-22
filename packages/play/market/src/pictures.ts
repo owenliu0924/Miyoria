@@ -1,4 +1,4 @@
-// The market's picture messages (docs/design/v5-play.md §11.5): the auction and the lottery as the
+// The market's picture messages (docs/archive/design/v5-play.md §11.5): the auction and the lottery as the
 // `auction` / `lottery` templates of `PicturesKey`, over the same views the cards are written from.
 // A picture goes above a notice's text, with its one-line summary as the alt text; the text card
 // stays as it is under it, and is all there is when the renderer is absent, slow or answers `null`.

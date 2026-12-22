@@ -1,4 +1,4 @@
-// Steer for the set list (docs/design/v3-architecture.md §10.6): changing a song that has not
+// Steer for the set list (docs/archive/design/v3-architecture.md §10.6): changing a song that has not
 // started, without starting over. A song is the task: `song:<no>`, open from the request until it
 // starts (a song that is playing or over is "too late": changes happen between songs, never in
 // the middle of one).

@@ -1,4 +1,4 @@
-// How well she takes part, per local day (docs/design/v4-plan.md §13): `GET /api/turns/metrics?days=N`.
+// How well she takes part, per local day (docs/archive/design/v4-plan.md §13): `GET /api/turns/metrics?days=N`.
 // Read-only. It joins the two logs the turn engine keeps: every turn has an outcome row
 // (`agent.turn.outcome`; a turn the gate refused ends in `silence`) and a decision trace whose
 // reasons say which gate stopped it. A trace without an outcome row (older data, or a write that
@@ -7,7 +7,7 @@
 // `intent:` / `initiative:` her own. Whatever is none of these was ambient.
 // The aggregation is a pure function over records; the route only fetches and clamps.
 //
-// The after-the-fact corrections of her output (docs/design/v4-patches.md) come from the same
+// The after-the-fact corrections of her output (docs/archive/design/v4-patches.md) come from the same
 // outcome rows: a turn that reached the model says which of them fired and how often
 // (`CountedOutcome.corrections`), so each one is counted beside the turns it was measured over.
 

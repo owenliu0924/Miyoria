@@ -1,4 +1,4 @@
-// The wallet her cards are paid through (`CardWalletKey`, docs/design/v5-play.md §2): a daily card
+// The wallet her cards are paid through (`CardWalletKey`, docs/archive/design/v5-play.md §2): a daily card
 // is one `card_daily` row of the ledger, keyed by the card's serial so a retry is the same charge,
 // and its foil finish one `card_foil` row bought like any paid extra (`Economy.purchase`: its price,
 // its day's limit), keyed by the same serial. A card that could not be written is given back once,

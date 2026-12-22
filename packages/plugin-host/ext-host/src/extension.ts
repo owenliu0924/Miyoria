@@ -763,7 +763,7 @@ class Session implements RpcHandler {
   }
 
   /**
-   * An extension's tool as a gated capability `ext.<id>.<wire>` (docs/design/v6-agent-split.md
+   * An extension's tool as a gated capability `ext.<id>.<wire>` (docs/archive/design/v6-agent-split.md
    * §3.6): the risk it declared unless the owner set one, its node (default `tools.ext.<id>`, a
    * work node: a member she knows well enough may use it), its limits and audit. A tool that
    * does not say otherwise counts against the work limits (`[modules.actions.work]`), not the

@@ -1,5 +1,5 @@
 // What the room says to a member, in zh-TW: fixed words, never a verdict's reason or an error's text
-// (docs/design/her-room.md §3.10).
+// (docs/archive/design/her-room.md §3.10).
 
 export const ROOM_TEXT = {
   closed: "她的房間現在沒有對你開放",

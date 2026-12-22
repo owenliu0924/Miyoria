@@ -1,4 +1,4 @@
-// One person as the heart holds them (docs/design/v5-heart.md §2.2): the shape of a
+// One person as the heart holds them (docs/archive/design/v5-heart.md §2.2): the shape of a
 // `heart_person` row. Nine numbers, her words about them, the tier anchors, when she last saw
 // them, and what the migration carried over that has no new home.
 

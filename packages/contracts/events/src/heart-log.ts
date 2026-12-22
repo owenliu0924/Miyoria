@@ -1,4 +1,4 @@
-// The heart's record on the event log (docs/design/v5-heart.md §2.2, §2.3; v5-data.md §2.7):
+// The heart's record on the event log (docs/archive/design/v5-heart.md §2.2, §2.3; v5-data.md §2.7):
 // her numbers for each person are one `heart_person` row, and every change of one of them is one
 // `heart.changed` event, appended in the transaction that writes the row. There is no delta
 // table: a person's history and the day's budget (the daily caps) are read from these events.

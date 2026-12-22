@@ -1,4 +1,4 @@
-// A reply of hers that went out without its `<feel>` block (docs/design/v5-heart.md §2.1): one
+// A reply of hers that went out without its `<feel>` block (docs/archive/design/v5-heart.md §2.1): one
 // small call after the run, asking for the block alone.
 //
 // Her earlier replies come back in the transcript without their blocks (the blocks are the

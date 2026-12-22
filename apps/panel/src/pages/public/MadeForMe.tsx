@@ -1,4 +1,4 @@
-// 她做給我的 on the member page (docs/design/v5-architecture.md §11.2): what she made for this person,
+// 她做給我的 on the member page (docs/archive/design/v5-architecture.md §11.2): what she made for this person,
 // newest first, with who its link opens for, a download, 留著 (it stops expiring) and 刪除. Changing
 // who may open it makes a new link and stops the old ones; the new link shows once, to copy. A
 // choice wider than where the thing was made is not offered (something made in a DM is never for a

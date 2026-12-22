@@ -1,4 +1,4 @@
-"""The song worker's GPU decisions, recorded for hostd's arbiter (docs/design/v5-gpu.md, step H7).
+"""The song worker's GPU decisions, recorded for hostd's arbiter (docs/archive/design/v5-gpu.md, step H7).
 
 Two checked-in files hold what the Python code does today:
 
@@ -643,7 +643,7 @@ def build_table() -> tuple[dict[str, Any], list[dict[str, Any]]]:
     counts = Counter(c["fn"] for c in t.cases)
     header = {
         "about": "Decisions of the song worker's GPU code (workers/sing/gpu.py, server.py), recorded by "
-                 "workers/tests/test_gpu_table.py; see docs/design/v5-gpu.md. A case's input is `bases[fn]` "
+                 "workers/tests/test_gpu_table.py; see docs/archive/design/v5-gpu.md. A case's input is `bases[fn]` "
                  "with `in` laid over it (a missing base: `in` is the whole input). A `limits` object is a "
                  "change of `limits_default`.",
         "functions": {fn: {"about": about, "cases": counts[fn]} for fn, about in FUNCTIONS.items()},
@@ -1428,7 +1428,7 @@ def build_scenarios() -> list[dict[str, Any]]:
 
 def scenarios_text(scenarios: list[dict[str, Any]]) -> str:
     about = ("Scenarios of the song worker's GPU mechanism over time, recorded by workers/tests/test_gpu_table.py "
-             "(see docs/design/v5-gpu.md). Times are simulated seconds from the job's start. `setup` is what the "
+             "(see docs/archive/design/v5-gpu.md). Times are simulated seconds from the job's start. `setup` is what the "
              "simulation was given (speech workers: [MB, offload s, reload s]; people: [t, in_voice, listeners, "
              "live]; the speech workers and Core are models, not their code). `events` are, in order: a "
              "change of what is observed (stage, exclusive, window, running, yield_pauses, each speech worker's "
@@ -1459,7 +1459,7 @@ def compare(path: Path, text: str) -> None:
     raise AssertionError(
         f"{path.name} no longer matches the code at line {i + 1}:\n"
         f"  recorded: {a[i] if i < len(a) else '<end>'}\n  now:      {b[i] if i < len(b) else '<end>'}\n"
-        "A change of behaviour must be agreed for hostd too (docs/design/v5-gpu.md); then UPDATE_GPU_TABLE=1.")
+        "A change of behaviour must be agreed for hostd too (docs/archive/design/v5-gpu.md); then UPDATE_GPU_TABLE=1.")
 
 
 def test_the_decision_table_is_what_the_code_decides():

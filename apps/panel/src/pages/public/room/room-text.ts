@@ -1,4 +1,4 @@
-// The room's words and small decisions (docs/design/her-room.md §4, §7.3). No DOM.
+// The room's words and small decisions (docs/archive/design/her-room.md §4, §7.3). No DOM.
 
 import { isApiError } from "@/api/http";
 import type { RoomDoing, RoomState } from "@miyoria/contracts/api";

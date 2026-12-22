@@ -42,7 +42,7 @@
 
 兩個 PR 都不要照原樣合併：#5 挑出「丟東西」和兩個反射修正留下，#6 只留配方和中文名。兩個都是 11-08 從舊的 main 開的，現在落後 402 個 commit，而且要做的事和之後的 V4 §11.2 修正有重疊。
 
-**現況（main）**：模組 + Baritone 的任務契約、`obtain` 規劃器、反射層、夜晚避難、死後撿回、做法暫停、有進展才算完成，都已經在（`docs/design/minecraft-findings.md` §6）。缺的是：長期志向、關於「為什麼做這個」的記憶、玩家模型和請求佇列、蓋房子的全流程，以及導演每次都重新問 LLM 造成的空檔。遊戲裡還沒實跑過新版。
+**現況（main）**：模組 + Baritone 的任務契約、`obtain` 規劃器、反射層、夜晚避難、死後撿回、做法暫停、有進展才算完成，都已經在（`docs/archive/design/minecraft-findings.md` §6）。缺的是：長期志向、關於「為什麼做這個」的記憶、玩家模型和請求佇列、蓋房子的全流程，以及導演每次都重新問 LLM 造成的空檔。遊戲裡還沒實跑過新版。
 
 | PR | 內容 | 驗證結果 | 建議 |
 | --- | --- | --- | --- |
@@ -148,4 +148,4 @@ P1 和 P2 是最重要的兩階：做完就能解決「一直停下來」和「�
 - [Voyager（arXiv 2305.16291）](https://arxiv.org/abs/2305.16291)
 - [Project Sid（arXiv 2411.00114）](https://arxiv.org/abs/2411.00114)
 - [Neuro Game SDK API](https://raw.githubusercontent.com/VedalAI/neuro-game-sdk/main/API/README.md)、[Neuro 玩 Minecraft 的推測文章](https://thetoolstrunk.com/how-does-neuro-sama-play-minecraft/)
-- [PR #5](https://github.com/owenliu0924/Miyoria/pull/5)、[PR #6](https://github.com/owenliu0924/Miyoria/pull/6)、repo 內 `docs/design/minecraft-findings.md`、`extensions/minecraft/README.md`
+- [PR #5](https://github.com/owenliu0924/Miyoria/pull/5)、[PR #6](https://github.com/owenliu0924/Miyoria/pull/6)、repo 內 `docs/archive/design/minecraft-findings.md`、`extensions/minecraft/README.md`

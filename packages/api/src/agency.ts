@@ -1,4 +1,4 @@
-// Her bounties on the member page (docs/design/economy.md §13), through the `economy`
+// Her bounties on the member page (docs/archive/design/economy.md §13), through the `economy`
 // module: the session's person, and nobody else's.
 //
 // * `GET /api/member/bounties` (`?space=`): the bounties she has open in a server they are in (their

@@ -11,7 +11,7 @@ export interface VoiceKeyView {
 /**
  * The one long capsule: a quiet + for pictures and files, the words, 紀錄 (desktop), her voice and
  * send. Enter sends; Enter in an empty capsule steps her reply on. No microphone in this version
- * (docs/design/her-room.md §1).
+ * (docs/archive/design/her-room.md §1).
  */
 export function Capsule({
   text,

@@ -1,4 +1,4 @@
-// The nightly copy of the database (docs/design/v5-data.md §2.5): `VACUUM INTO` a file of the day
+// The nightly copy of the database (docs/archive/design/v5-data.md §2.5): `VACUUM INTO` a file of the day
 // in a backup folder, the newest few kept, and `PRAGMA incremental_vacuum` after it when the
 // database is in incremental auto-vacuum mode (the first core migration sets it; an older file in
 // another mode is left in it, since changing the mode takes a full `VACUUM`).

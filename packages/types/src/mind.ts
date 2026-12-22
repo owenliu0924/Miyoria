@@ -1,4 +1,4 @@
-// Her mind (docs/design/autonomy.md §5, docs/design/v5-heart.md §2.6): the `mind` module provides
+// Her mind (docs/archive/design/autonomy.md §5, docs/archive/design/v5-heart.md §2.6): the `mind` module provides
 // `MindKey`, her thought journal. Since phase 4 step 5 it records her `feel` applications and her
 // reflections in a line each (`note`); older entries (Plan's thoughts and intents) keep their
 // shape. Nothing here thinks on its own any more.

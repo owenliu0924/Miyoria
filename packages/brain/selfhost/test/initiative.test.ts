@@ -482,7 +482,7 @@ describe("longing", () => {
     expect(stopped).toMatchObject({ verdict: "rejected", reason: "consent" });
   });
 
-  // Her room (docs/design/her-room.md §5): the member's own account in a `web` DM. It is never
+  // Her room (docs/archive/design/her-room.md §5): the member's own account in a `web` DM. It is never
   // where she goes to say she misses them.
   const ROOM = roomContext(owen);
 
@@ -560,7 +560,7 @@ describe("longing", () => {
     }
   });
 
-  /** The heart (docs/design/v5-heart.md H5): the one she cares about most, and their longing. */
+  /** The heart (docs/archive/design/v5-heart.md H5): the one she cares about most, and their longing. */
   function withHeart(most: { person: PersonId; cares: number } | null, longing: number) {
     const heart: Pick<HeartPeople, "mostCared" | "view"> = {
       mostCared: () => most,

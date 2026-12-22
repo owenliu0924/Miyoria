@@ -1,4 +1,4 @@
-// What she can find and connect beyond the line she is answering (docs/design/v4-plan.md §5):
+// What she can find and connect beyond the line she is answering (docs/archive/design/v4-plan.md §5):
 // "just now" across every place, what is going on in the other places she is in, what she last
 // talked about with a person (her questions to them, and whether they answered), the person
 // profile in one place, and her notebook. All of it is read from what is already kept (the

@@ -8,7 +8,7 @@
 Miyoria
 =======
 
-**An autonomous AI VTuber for Discord. She chats, joins voice, sings song requests and goes live, and she decides what to do herself, inside the guardrails you set.**
+**An AI VTuber who lives in a group of friends' Discord. She chats, joins voice, sings song requests, goes live, and remembers everyone.**
 
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-339933.svg?style=flat-square&logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/Core-TypeScript-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)
@@ -142,19 +142,20 @@ extensions/       Example extensions
 tools/            Developer tools that Core does not load: the incident eval set, the replay harness, the card renderer
 profiles/         Characters: persona, voice, avatar mapping (the first one is DeepSeek-chan)
 deploy/           Dockerfile and Compose files for Core and the speech workers
-docs/             Architecture, design notes, protocols, decisions and the roadmap
+docs/             Current state, backlog, architecture, operations, protocols; earlier designs are in docs/archive
 ```
 
 ## Guides
 
+- [Now](docs/NOW.md) (Traditional Chinese): what she is, which parts exist and what state they are in. Start here.
 - [Architecture](docs/ARCHITECTURE.md): node topology, the kernel and module model, the brain, memory, social, queue, extensions, voice, stage.
-- [Autonomy design](docs/design/autonomy.md): the mind loop, the action gate, guardrails, and the record of each phase as it shipped.
 - [Operations](docs/OPERATIONS.md): deployment layouts, ports, Docker, upgrades, backups, logs, and a security checklist.
 - [Speech workers](workers/README.md): ASR, TTS and singing on a GPU, and the fake workers for running without one.
 - [Voice node](apps/voice-node/README.md): the self-account voice client and Go Live.
 - [Stage link](docs/protocols/stage-link.md): VTube Studio, OBS scenes, the overlay, lip sync and song videos.
 - [Decisions](docs/DECISIONS.md): why things are the way they are.
-- [V5 plan](docs/design/v5-architecture.md) and [backlog](docs/design/backlog.md): what is built, what is next, and what is open or waiting for a decision. The [Roadmap](docs/ROADMAP.md) is the history of the earlier phases.
+- [Backlog](docs/BACKLOG.md) (Traditional Chinese): what is broken and what comes next.
+- [Archive](docs/archive/README.md): earlier designs and what was learned from the parts that were removed.
 
 ## Building from source
 
@@ -173,7 +174,7 @@ pnpm --filter miyoria build   # the npm package (esbuild) in packages/cli/dist/
 
 ## Status
 
-Phases 0 to 5 of the [V5 plan](docs/design/v5-architecture.md) are merged and run live (the contracts and data layer, the per-machine supervisor hostd, the new brain, the heart, and the play features such as daily cards, the economy sinks and party games; online karaoke ran for a while and was removed, see [docs/archive/karaoke.md](docs/archive/karaoke.md), and so was the deep-sea exchange, see [docs/design/exchange.md](docs/design/exchange.md)). Since November 2026 she has run live on a real Discord server: voice chat, Go Live, VTube Studio, OBS and singing. What is open, deferred or waiting for a decision is listed in [docs/design/backlog.md](docs/design/backlog.md); what is next (phases 6 and 7) is in [docs/design/v5-architecture.md](docs/design/v5-architecture.md) and [docs/design/v5-play.md](docs/design/v5-play.md). Playing video games (Minecraft, Neuro SDK games, osu!) was removed; what it learned is kept in [docs/archive/games.md](docs/archive/games.md). The older [roadmap](docs/ROADMAP.md) is kept as history. The rewrite from the original Rust prototype is complete; the prototype is still in the git history.
+Since November 2026 she has run on a real Discord server: text and voice chat, Go Live, VTube Studio, OBS and singing. In December the project was cut back to that core. Online karaoke, watching friends' streams, the Threads extension, the exchange game and playing video games were removed; what was learned is in [docs/archive](docs/archive/README.md). The December changes have not run live yet. [docs/NOW.md](docs/NOW.md) has the current state and [docs/BACKLOG.md](docs/BACKLOG.md) what comes next.
 
 ## License
 

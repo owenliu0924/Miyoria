@@ -1,4 +1,4 @@
-// The `memory` plugin's migrations (docs/design/v5-data.md §3.2): the V4 store's memory tables,
+// The `memory` plugin's migrations (docs/archive/design/v5-data.md §3.2): the V4 store's memory tables,
 // moved as they were (without `profile_id`).
 //
 // Migration 1 is two parts, never edited after release (the runner refuses a database whose

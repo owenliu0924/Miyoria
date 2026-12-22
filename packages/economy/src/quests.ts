@@ -1,4 +1,4 @@
-// Three small quests a day (docs/design/v5-architecture.md §9.4, v5-play.md §11.1): one with her
+// Three small quests a day (docs/archive/design/v5-architecture.md §9.4, v5-play.md §11.1): one with her
 // (talk to her about something new), one with other people (a game, or a song heard to its end
 // together), and one she thought of for them from what she remembers of them. Each pays
 // `quest_reward`, all three add `quest_bonus`, and `quest_cap` is the day's most.

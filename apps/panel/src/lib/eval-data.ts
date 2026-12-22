@@ -1,4 +1,4 @@
-// What the north-star measures (docs/design/v3-architecture.md §18.1) are computed from: the
+// What the north-star measures (docs/archive/design/v3-architecture.md §18.1) are computed from: the
 // EventLog and the delivery ledger, read over `/api/facts/*`. Nothing here is estimated; a source
 // that could not be read back to the start of the window says from where it can be trusted.
 

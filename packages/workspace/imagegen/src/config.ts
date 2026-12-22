@@ -1,4 +1,4 @@
-// `[modules.imagegen]` (docs/design/imagegen.md §4).
+// `[modules.imagegen]` (docs/archive/design/imagegen.md §4).
 
 import { z } from "zod";
 

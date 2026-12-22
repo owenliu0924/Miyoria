@@ -1,4 +1,4 @@
-// @miyoria/gate/moderation: content safety (docs/design/v3-architecture.md §16).
+// @miyoria/gate/moderation: content safety (docs/archive/design/v3-architecture.md §16).
 
 export {
   type InputConfig,

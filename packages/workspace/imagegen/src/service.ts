@@ -1,5 +1,5 @@
 // The image generation service (`ImageGen`): checks and resolves requests, keeps the job queue,
-// and runs one job at a time on ComfyUI (docs/design/imagegen.md).
+// and runs one job at a time on ComfyUI (docs/archive/design/imagegen.md).
 //
 // * Order: `interactive` jobs first, then `batch`, oldest first within each. Batch jobs only run
 //   inside `batch_hours`; nothing runs while she sings or a song is prepared (when

@@ -1,4 +1,4 @@
-// The dynamics of her emotions that make them behave (docs/design/v2-architecture.md §3.6):
+// The dynamics of her emotions that make them behave (docs/archive/design/v2-architecture.md §3.6):
 //
 // * habituation: the same cause again within two hours is worth `0.5ⁿ` (n = how many times it
 //   already counted), so the tenth song does not make her as proud as the first;

@@ -1,4 +1,4 @@
-// Prompt compiler contracts (docs/design/v2-architecture.md §3.5): one place builds the prompt,
+// Prompt compiler contracts (docs/archive/design/v2-architecture.md §3.5): one place builds the prompt,
 // one renderer per concept, and the trust boundary drawn the right way:
 //
 //   [system] persona core · hard rules · output format        fixed (prefix cache)

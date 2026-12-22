@@ -1,4 +1,4 @@
-// The wallet (docs/design/economy.md): earning, spending, and what a gift does to her.
+// The wallet (docs/archive/design/economy.md): earning, spending, and what a gift does to her.
 //
 // * The ledger is the store's (`CoinLedgerStore`): rows are appended in one transaction with
 //   their checks, the balance is a sum, a refund is a row. Caps are sums of today's rows.
@@ -186,7 +186,7 @@ const RETIRED_LABEL: Readonly<Record<string, string>> = {
   draw: "抽收藏",
 };
 
-/** What the weekly market's rows say (docs/design/v5-play.md §11.4). */
+/** What the weekly market's rows say (docs/archive/design/v5-play.md §11.4). */
 const MARKET_LABEL: Readonly<Record<string, string>> = {
   [MARKET_REASONS.songPriority]: "點歌優先券",
   [MARKET_REASONS.songPriorityRefund]: "點歌優先券退回",
@@ -369,9 +369,9 @@ export class EconomyService implements Economy {
   /** Her own coins (purse.ts) and her bounties (bounties.ts). */
   readonly purse: Purse;
   readonly bountyDesk: BountyBoard;
-  /** Danmaku on the stream overlay (danmaku.ts, docs/design/v5-play.md §11.6). */
+  /** Danmaku on the stream overlay (danmaku.ts, docs/archive/design/v5-play.md §11.6). */
   readonly danmakuDesk: DanmakuDesk;
-  /** Economy 2.0 (docs/design/v4-plan.md §10): play, quests, predictions, her room, ... */
+  /** Economy 2.0 (docs/archive/design/v4-plan.md §10): play, quests, predictions, her room, ... */
   readonly v2: V2;
   /** Used when no store provides `EconomyDocsKey` (what is kept there is gone on restart). */
   #fallbackDocs: MemoryDocs | null = null;

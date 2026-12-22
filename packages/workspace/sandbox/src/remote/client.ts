@@ -1,4 +1,4 @@
-// `SandboxClient` over the cluster (docs/design/v6-sandbox.md §9.2, v5-hostd.md §15): which
+// `SandboxClient` over the cluster (docs/archive/design/v6-sandbox.md §9.2, v5-hostd.md §15): which
 // computer takes a job, the one event long-poll per computer, the leases.
 //
 // - Choosing: the registry's `candidates("sandbox")` (scored; what takes no new work is not in

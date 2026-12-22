@@ -1,4 +1,4 @@
-// A fake `ApiState` for her room's unit tests (docs/design/her-room.md §7.2): only what the room's
+// A fake `ApiState` for her room's unit tests (docs/archive/design/her-room.md §7.2): only what the room's
 // code reads of it, the services in a map, a clock the test moves, and what was published and
 // logged, in order.
 

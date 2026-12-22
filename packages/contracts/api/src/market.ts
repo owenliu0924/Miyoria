@@ -1,4 +1,4 @@
-// The weekly market (docs/design/v5-play.md §11.4): the auction and the lottery as a member sees
+// The weekly market (docs/archive/design/v5-play.md §11.4): the auction and the lottery as a member sees
 // them (the lot now, the top bid and its bidder's name, their own bid and bids; the week's lottery,
 // the pot so far and their own tickets) and what they do there (bid, name a won name lot or give it
 // up, buy tickets), and the owner's side: set or skip the coming week's lot, settle now, history.

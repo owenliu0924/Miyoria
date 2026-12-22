@@ -1,4 +1,4 @@
-// The screen for what she may promise (docs/design/economy.md §12): bounties call it before she puts a
+// The screen for what she may promise (docs/archive/design/economy.md §12): bounties call it before she puts a
 // task up. Text the moderation, an owner rule, a forbidden or gated capability or
 // a missing permission stops is refused, so a snack never buys what is hers to decide.
 

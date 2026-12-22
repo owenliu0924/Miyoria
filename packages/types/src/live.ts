@@ -1,4 +1,4 @@
-// The live page (docs/design/v4-plan.md §9.2): her, in a browser, as it happens.
+// The live page (docs/archive/design/v4-plan.md §9.2): her, in a browser, as it happens.
 //
 // The `live` module folds the bus into a small public picture of her (where she is, what she is
 // doing, her face, the line she is saying) and pushes every change to whoever watches. A member

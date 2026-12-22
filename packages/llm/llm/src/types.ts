@@ -137,7 +137,7 @@ export interface ChatRequest {
    */
   requires_images?: boolean;
   /**
-   * How deeply a reasoning model thinks (`[llm.reasoning]`, docs/design/v2-architecture.md
+   * How deeply a reasoning model thinks (`[llm.reasoning]`, docs/archive/design/v2-architecture.md
    * §3.10). The router fills it (and `thinking` from it); set it to force a level. Providers
    * with an effort parameter send it, the others only switch thinking on / off and cap the
    * length with `max_tokens`.

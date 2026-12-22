@@ -1,5 +1,5 @@
 // `miyoria update`: pull, install, and rebuild what changed (SDK, extension `dist`, panel,
-// overlay). Rebuilds are decided by file times, so an unchanged tree does nothing. Then the services (docs/design/v5-hostd.md §9): every enabled Python service whose install record
+// overlay). Rebuilds are decided by file times, so an unchanged tree does nothing. Then the services (docs/archive/design/v5-hostd.md §9): every enabled Python service whose install record
 // differs from the lock, the extras or the descriptor is synced again, and every running service
 // that was synced or whose folder changed in the pull is restarted, one at a time through the
 // guard. A guarded service that is busy is reported and left running. Last, the model files of

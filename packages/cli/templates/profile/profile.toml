@@ -1,5 +1,5 @@
 # {{name}} 的人格(`miyoria profile new` 建立)。這個資料夾就是她的 profile:人格、聲音、模型,
-# 加上她自己的 miyoria.toml、.env 和 data/(docs/design/v5-profiles.md)。
+# 加上她自己的 miyoria.toml、.env 和 data/(docs/archive/design/v5-profiles.md)。
 id = "{{id}}"
 display_name = "{{name}}"
 nicknames = []      # 被叫到這些名字也算「直接叫她」;她的本名和簡稱寫在 miyoria.toml 的 [character]

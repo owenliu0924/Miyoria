@@ -1,4 +1,4 @@
-// Which Space a route is about (docs/design/v5-places.md §6): the `?space=` of `SpaceQuery`, checked
+// Which Space a route is about (docs/archive/design/v5-places.md §6): the `?space=` of `SpaceQuery`, checked
 // against identity's `Places`, or the route's default. Every per-Space route goes through one of
 // these two, so the answers to an unknown Space or a stranger are the same everywhere.
 //

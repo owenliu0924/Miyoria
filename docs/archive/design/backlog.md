@@ -8,7 +8,7 @@
 |---|---|---|
 | 第二個平台(Telegram、QQ)和直播聊天室輸入 | owner 2026-11-14:暫緩,先把 Discord 做完善 | [v5-architecture.md](v5-architecture.md) §6 |
 | 生圖卡池開放([image-cards.md](image-cards.md):主題池、底片庫、覺醒、分解、SSR「和你」)和你畫我猜 | 生圖經 ComfyUI 的 API;模型等十二月的新模型再選。設計已寫完,和模型無關的部分階段 5 先做、旗標關著 | [v5-play.md](v5-play.md) §3 |
-| Minecraft 幾乎不能玩(任務迴圈、技能庫、狀態快照、食物動作、生存反射) | **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md));原本:調查做一半暫停,原因還沒對照程式碼確認 | [minecraft-findings.md](minecraft-findings.md) |
+| Minecraft 幾乎不能玩(任務迴圈、技能庫、狀態快照、食物動作、生存反射) | **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md));原本:調查做一半暫停,原因還沒對照程式碼確認 | [minecraft-findings.md](minecraft-findings.md) |
 | 自我修復、自我改進(失敗後換方法、改動要過評測才留下、在沙箱寫修正開 PR) | owner 說先不做;沙箱要先有 Docker | 本文件 §4 |
 | 大家線上唱 K(她當主持人的 KTV 房) | owner 2026-11-15 提的想法,還沒決定做不做。**做到的時候先問 owner 細節,不要照下面的草稿自己做**(owner 2026-11-16);以下只是當時的初步看法。不把舊的 `karaoke` 專案(SUMI,單人桌面練歌室,Tauri)整個搬進來;要拿的是三塊:參考音符的擷取(ROSVOT,加進唱歌 worker)、瀏覽器端的即時音高和評分、歌詞和音高導引的畫面。下載、分離伴奏、歌詞對時、點歌佇列、派對遊戲的框架這邊已經有。難的是延遲:伴奏要在唱的人自己的瀏覽器播、在本機評分,別人聽到的要是混好的一軌。最早放在階段 5(玩)或階段 7(活動契約),要先有階段 6 的公開站拆分。版權要先想清楚(把伴奏和歌詞送到每個人的瀏覽器) | 這一列 |
 | 直播上用魚幣付費的彈幕 | owner 2026-11-18 要做,排在卡拉 OK 之後;**已經做完上線**([v5-play.md](v5-play.md) §11.6)。他看過的其他直播互動(花魚幣指定表情或摸摸、帶你名字的螢幕特效、花魚幣投票)**現在不做**,以後要做先問 owner | 這一列 |
@@ -21,7 +21,7 @@
 | 用「裝技能」取代「每樣新能力都要一個套件」:技能是組合一小組通用但有圍欄的基本能力的指示,像 agent 的技能那樣。要評估的提案:在沙箱跑程式(不能連外)、只能連允許清單的 HTTP、每個技能自己的小儲存、排程、在頻道貼套版的卡片或訊息、把 HTML 樣板畫成圖;錢、即時音訊和直播、GPU 工作仍然是套件。護欄是誰可以觸發技能、技能碰得到什麼(她在 Discord 對任何人說話,所以不給通用 shell)。owner 點名的第一個用途:每天一次,她找當天最值得看的 AI 新聞,自己做成一張圖卡貼到群組;要的是排程、網路搜尋和抓網頁、她自己挑和寫、從樣板畫出來的卡片(字多,用樣板畫,不用生圖)、貼到設定好的頻道。之後也收通用的開放格式技能(一個資料夾,裡面有 `SKILL.md`:開頭的 name / description、指示,可以附腳本和參考檔),讓別的 agent 用的技能裝得進來:讀格式很簡單;能不能跑要看上面那組有圍欄的基本能力,因為這種技能預設有 shell、Python 和檔案,在這裡只能是沙箱;第三方技能是不可信的指示加不可信的程式碼,所以裝之前要審過,跑的時候沒有任何密鑰、除了允許清單之外不能連外,絕不給錢、管理(禁言等)或 admin 的工具;用到之前只載入 description。成員可以把現成的技能(一個連結,加一句為什麼想要)投到許願清單;admin 在面板逐一審(看它的 `SKILL.md`、腳本和它會碰到什麼,然後核准、附理由拒絕,或先放著),只有核准的才會裝。投稿只是連結和文字,admin 打開之前什麼都不抓、不跑;每個人有上限防洗版;結果會告訴投稿的人;其他人可以幫一個願望加票,清單就看得出大家想要什麼;核准之後裝是另一個 admin 動作 | owner 2026-11-19 提的想法,還沒決定;考慮放在之後的階段(不是階段 5),放哪個階段由 owner 決定。**動手前**先讀現有的 `skills` 和 `sandbox` 模組已經做了什麼、還缺什麼;還沒有設計,也不要先做 | 這一列 |
 | 她的房間(`/her`)第一版沒做的 | 2026-11-28 第一版上線時 `enabled = false`,開要 owner 說。延後:**麥克風輸入**(語音輸入做了才放鍵,不放死的按鈕);逐 token 串流(要改 runner 的 `StepText`);「睡著了」和留話(系統沒有這個狀態);房間和 Discord 私訊接續(§9 問題 1);記憶的「在哪裡說的」(頻道名是新的對外資訊)。**知識筆記按情境分**:房間的對話筆記(`memory/learning` 的 `knowledge.ts`、`conversation.ts`)以情境為鍵,和 Discord 私訊各一份,這是 §2.4 的設計,要合併得另外做。**房間裡沒有禮物卡**:`economy/src/gift-chat.ts` 要付錢的人和 sink 同平台(Discord 付款人、`web` sink),所以房間裡送禮照常、不出卡 | [her-room.md](her-room.md) §1、§2.4、§7.4、§10 |
 | 看朋友的直播(`watch` 模組:`watch_start` / `watch_stop` / `watch_look`、`/voice watch`、`/me privacy watch`、語音節點收別人的 Go Live) | owner 2026-12-12 決定拿掉(沒人用),程式全部刪了;語音連線的 `watch` capability 和 `0x04` / `0x05` 訊框不要再拿來用。資料庫沒動:舊的 `voice.watch` 事件、來源是 `watch` 的 arbiter 事件、隱私紀錄裡的 `watch` 欄位、角色權限覆寫裡的 `watch.start` / `watch.stop` 都留著,沒有程式再讀。設計文件裡寫的是當時的樣子 | 這一列 |
-| 線上唱 K(會員頁一個人唱、房間、評分、編輯器、直播的唱 K 場景、唱歌 worker 的準備和讀音高) | owner 2026-12-12 決定拿掉,程式刪了;做了什麼、學到什麼、怎麼拿回來見 [archive/karaoke.md](../archive/karaoke.md)。留下的:`karaoke` 的 store plugin(舊資料表的 migration、資料頁、匯出、「忘記我」和合併)、`karaoke.scored` 事件的定義、帳本 `karaoke_*` 原因的名字;資料庫沒動。所以本文件裡關於卡拉 OK 的項目(「卡拉 OK 等模型的」、第 17、18 題、「卡拉 OK 第二次實測留下的」、「階段 6 的卡拉 OK 房和 home 留下的」前兩條)都不用做了;第 35 題和授權那兩條講的是翻唱也用的主唱分離模型,還算數 | 這一列 |
+| 線上唱 K(會員頁一個人唱、房間、評分、編輯器、直播的唱 K 場景、唱歌 worker 的準備和讀音高) | owner 2026-12-12 決定拿掉,程式刪了;做了什麼、學到什麼、怎麼拿回來見 [archive/karaoke.md](../karaoke.md)。留下的:`karaoke` 的 store plugin(舊資料表的 migration、資料頁、匯出、「忘記我」和合併)、`karaoke.scored` 事件的定義、帳本 `karaoke_*` 原因的名字;資料庫沒動。所以本文件裡關於卡拉 OK 的項目(「卡拉 OK 等模型的」、第 17、18 題、「卡拉 OK 第二次實測留下的」、「階段 6 的卡拉 OK 房和 home 留下的」前兩條)都不用做了;第 35 題和授權那兩條講的是翻唱也用的主唱分離模型,還算數 | 這一列 |
 | 深海交易所(用魚幣模擬買賣台股、美股和這裡獨家的股票,槓桿、富人榜、會員頁和 `/me market`) | owner 2026-12-12 決定拿掉,程式刪了;設計留在 [exchange.md](exchange.md)。`exchange` store plugin 的 migration 5(`close`)把每個人還在交易所裡的錢照成本退回(還開著的部位的本金和那部分的買進手續費、還沒成交的買單、還沒發出去的款項;帳本一行 `exchange_refund`),已經實現的賺賠不動,資料表和資料都沒刪。留下的:`exchange` 的 store plugin(舊資料表的 migration、資料頁、匯出和合併)、帳本 `exchange_*` 原因的名字;`[modules.exchange]` 和 `[character] exchange_name` 列在 `removed-config.ts` | 這一列 |
 
 ### 唱歌轉換還沒做的
@@ -42,7 +42,7 @@
 >
 > 2026-11-21 清理:被 hostd 取代的項目拿掉了(對過程式:服務死了 hostd 會退避重啟,`packages/hostd/src/service.ts`;有 `down`、`restart`,`packages/cli/src/cli.ts`;worker 每條路由都驗 token,`workers/service_auth.py`;登記處收每台核准的電腦的服務,推論機不限一台,`packages/cluster/src/registry.ts`;`start`、`install` 指令和靠行程清單的 voice node 偵測都已經沒有;`miyoria add` 用 uv,`packages/cli/src/commands/services.ts`)。角色名稱和 `[stack]` 舊寫法併進下面「V5 階段 2 合併之後」的「刪除只為了搬遷留著的東西」。剩下仍成立的是下面幾項。
 
-- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **Minecraft 擴充在 Core 那台開遊戲**:擴充(`extensions/minecraft`)用 Prism Launcher 開遊戲(`extensions/minecraft/adapter/src/launcher.ts`),開的是 Core 所在的電腦,不是直播機。要改成由直播機上的節點開遊戲。(Minecraft 暫停到階段 7。)
+- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md)) **Minecraft 擴充在 Core 那台開遊戲**:擴充(`extensions/minecraft`)用 Prism Launcher 開遊戲(`extensions/minecraft/adapter/src/launcher.ts`),開的是 Core 所在的電腦,不是直播機。要改成由直播機上的節點開遊戲。(Minecraft 暫停到階段 7。)
 - **`add` 不管 Docker**:Docker Desktop(檔案沙箱)要自己裝,`doctor` 只在沙箱啟用時檢查。(JDK 和 Minecraft mod 的部分 2026-12-12 跟著遊戲拿掉了,`miyoria update` 也不再建置、安裝 mod jar。)
 - **新手要自己放 TTS 的聲音參考音**:預設角色 `deepseek-chan` 的聲音檔 `workers/voices/deepseek-chan/ref.wav`(加 `ref.txt`)不在 repo 裡,tts 沒有它就不能用;sing 的 `reference` 預設也指到這個檔。要不要附一個授權乾淨的範例聲音、或讓 `init` 問聲音名稱:見「等 owner 決定」第 28 題。
 - **只在單元測試驗證過的**:
@@ -84,7 +84,7 @@
    - B:只放一句短的。
    - C:不放。
    - 建議 A:當初只放短的是因為上限,這個理由已經不在了。
-3. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **要不要重做「有人說不要玩就替她寫規則」的保險**:2026-11-10 加的那層在階段 3 跟著舊回合刪掉了,現在只靠她自己呼叫 `directive_add`,事故評測 `mc-owner-rule-never-written` 還是已知失敗(見「已知但還沒修」)。
+3. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md)) **要不要重做「有人說不要玩就替她寫規則」的保險**:2026-11-10 加的那層在階段 3 跟著舊回合刪掉了,現在只靠她自己呼叫 `directive_add`,事故評測 `mc-owner-rule-never-written` 還是已知失敗(見「已知但還沒修」)。
    - A:在新跑者上重做(回合結束前替她補寫 deny,和以前一樣只認得幾個遊戲名)。
    - B:不重做,改提示詞和評測。
    - C:等階段 7 做 Minecraft 時一起看。
@@ -261,16 +261,16 @@
     - A:等十二月的模型出來時一起定。
     - B:現在先定 ComfyUI 跑在這台。
     - 建議 A:三件事互相綁著,模型沒定前定了也可能要改。
-38. **水族箱**([v5-play.md](v5-play.md) §4.6;示意圖在 `docs/design/mock/aquarium.html`):
+38. **水族箱**([v5-play.md](v5-play.md) §4.6;示意圖在 `docs/archive/design/mock/aquarium.html`):
     - A:看過可以,照示意圖做。
     - B:要改(告訴我哪裡)。
     - C:不做。
     - 建議 A:設計照 §4.6 寫的,示意圖是照它畫的;看了有不對的再選 B。
-39. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **Minecraft 的志向清單、誰算主人、AltoClef**(Minecraft 暫停到階段 7):
+39. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md)) **Minecraft 的志向清單、誰算主人、AltoClef**(Minecraft 暫停到階段 7):
     - A:階段 7 再定。
     - B:現在定。
     - 建議 A:暫停中,定了也用不到。
-40. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **kcy3f0 的三個 Minecraft PR(#44、#45、#46)和草稿 PR #30(自主遊玩的 P0、P1)**:`v5` 合進 `main` 後會因為資料夾搬動衝突,要請對方 rebase;#30 動的是同一塊,到時先讀完再決定順序。
+40. **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md)) **kcy3f0 的三個 Minecraft PR(#44、#45、#46)和草稿 PR #30(自主遊玩的 P0、P1)**:`v5` 合進 `main` 後會因為資料夾搬動衝突,要請對方 rebase;#30 動的是同一塊,到時先讀完再決定順序。
     - A:現在請對方照新的結構 rebase。
     - B:維持等到階段 7(全部做完之後再看)。
     - 建議 B:owner 原本就說全部做完之後再看,Minecraft 也暫停到階段 7。
@@ -337,7 +337,7 @@
 - **推理外洩的根因沒找到**:外洩的文字是模型直接寫在回覆欄位裡的。剩三種可能,現有紀錄分不出來;下次發生時該查什麼寫在 [v4-patches.md](v4-patches.md) §5。 2026-11-14 補:在現在的端點上,關掉思考的五個請求都乾淨(沒有推理欄位、推理 token 是 0),所以「該關的時候其實還開著」這個可能性變小;沒有重現外洩。
 - **事後修正還在**:18 處只收窄 2 處,4 處有開關。等上線後面板上的觸發次數接近零再關。
 - **本機向量檢索**:記憶紀錄和筆記本(每一行,2026-11-16,見 [v5-brain.md](v5-brain.md)「筆記的 embedding」)都接上了,背景補向量也做了;程式預設關,開的步驟在範例設定檔的「長期記憶」那段。線上 2026-11-17 起開著、跑 Harrier(見下面「V5 階段 3 合併之後」);門檻還沒用真實對話調過(見「embedding 上線後要調的」)。
-- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **Minecraft**:打獵要動物剛好在準星上,Java 模組的 `nearby_entities` 要加座標才能直接瞄準(模組沒改);導演在工作車道上的行為沒進過遊戲。
+- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md)) **Minecraft**:打獵要動物剛好在準星上,Java 模組的 `nearby_entities` 要加座標才能直接瞄準(模組沒改);導演在工作車道上的行為沒進過遊戲。
 - **沙箱網路白名單**:代理和設定做了,沒在真的 Docker 上跑過(`MIYORIA_LIVE_WORKSPACE_TESTS=1`)。
 - **面板的活動表是 API 裡的一份複本**(有測試防它走樣),`packages/heart/mind` 還沒有可讀的服務。
 - **網頁現場的角色是另外畫的**,不是她的樣子;她的 Live2D 能不能放上網頁要先確認授權。要決定的見「等 owner 決定」第 36 題。
@@ -347,7 +347,7 @@
 **等階段 1 做完再做(owner 決定)**
 
 - **landing 頁的細節打磨**,不是重新設計:owner 覺得現在的樣子不錯,但有些地方的細節可以更好。動手前先把整頁看過一遍,列出要改的細節給 owner 挑。要決定的見「等 owner 決定」第 14 題。
-- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../archive/games.md)) **kcy3f0 的三個 Minecraft PR(#44、#45、#46)**:全部做完之後再看怎麼處理。`v5` 合進 `main` 之後它們會因為資料夾搬動而衝突,要請對方 rebase。草稿 PR #30(自主遊玩的 P0、P1)到階段 7 重新套到新的結構上再接著做;它和那三個 PR 動的是同一塊,到時候先讀完再決定順序。要決定的見「等 owner 決定」第 40 題。
+- **2026-12-12 拿掉了**(她玩遊戲整塊移除,經驗見 [archive/games.md](../games.md)) **kcy3f0 的三個 Minecraft PR(#44、#45、#46)**:全部做完之後再看怎麼處理。`v5` 合進 `main` 之後它們會因為資料夾搬動而衝突,要請對方 rebase。草稿 PR #30(自主遊玩的 P0、P1)到階段 7 重新套到新的結構上再接著做;它和那三個 PR 動的是同一塊,到時候先讀完再決定順序。要決定的見「等 owner 決定」第 40 題。
 
 **上線前要做的**(階段 1 在 2026-11-15 合併並上線了;下面三項沒有紀錄顯示逐項做過)
 

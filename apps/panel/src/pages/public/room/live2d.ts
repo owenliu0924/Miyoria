@@ -1,4 +1,4 @@
-// Her Live2D figure on the stage (docs/design/her-room.md §7.3, "Live2D"): when the Core says it can
+// Her Live2D figure on the stage (docs/archive/design/her-room.md §7.3, "Live2D"): when the Core says it can
 // (`state.figure`), the page loads her figure's bundle from the Core after its first paint and
 // draws her into a canvas, which fades in over the backdrop. Until then the stage shows the room
 // without her. The bundle is not part of this app (Live2D's framework is not in git): it is fetched

@@ -1,4 +1,4 @@
-// `[modules.arbiter]`: the one rule set for "may she speak / act now" (docs/design/
+// `[modules.arbiter]`: the one rule set for "may she speak / act now" (docs/archive/design/
 // v2-architecture.md §3.3). It replaces `[modules.initiative]` (its caps, quiet hours and
 // triggers), mind's second quiet hours and the gate's `chat.start` counters. Every limit here is
 // written to her ledger, so she plans with it in view.
@@ -10,7 +10,7 @@ const count = () => z.number().int().nonnegative();
 const hour = () => z.number().int().min(0).max(23);
 
 /**
- * `[modules.arbiter.floor]` (docs/design/v3-architecture.md §7.2):
+ * `[modules.arbiter.floor]` (docs/archive/design/v3-architecture.md §7.2):
  *
  * ```toml
  * [modules.arbiter.floor.budget]

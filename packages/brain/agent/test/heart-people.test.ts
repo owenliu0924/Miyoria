@@ -1,4 +1,4 @@
-// What the prompt says of the people here once the heart has rows for them (docs/design/
+// What the prompt says of the people here once the heart has rows for them (docs/archive/design/
 // v5-heart.md §2.5, §2.9): block 4's person tag with the tier, the level and the slow values as
 // words; block 7's lines with the values that move by the day; `<style_note>`'s sentences from
 // her feelings. No number but the level.

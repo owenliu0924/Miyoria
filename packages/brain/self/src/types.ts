@@ -146,7 +146,7 @@ export interface PromptInput {
 }
 
 /**
- * Where the blocks around the transcript come from (docs/design/v5-brain.md 「提示詞版面」). Each
+ * Where the blocks around the transcript come from (docs/archive/design/v5-brain.md 「提示詞版面」). Each
  * gives its text, or `null` for nothing. `place` and `recalled` are data: what they return is
  * already framed (`dataBlock` of `@miyoria/types`, names through `safeName`).
  */
@@ -266,7 +266,7 @@ export interface Outlet {
 // ---- events ------------------------------------------------------------------------------------
 
 /**
- * The screens kept from today's turn (docs/design/v4-patches.md §2: 9, 11/18, 15, 19), and
+ * The screens kept from today's turn (docs/archive/design/v4-patches.md §2: 9, 11/18, 15, 19), and
  * `feel_cut`: a line that read like a feel block without its tags (v5-heart.md §2.9).
  */
 export type ScreenKind =

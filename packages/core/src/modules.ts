@@ -179,7 +179,7 @@ async function coreModules({
       complete: clusterComplete,
       links: () => links,
       checkout: coreCheckout(),
-      // The install's machines, whichever profile runs (docs/design/v5-profiles.md §7).
+      // The install's machines, whichever profile runs (docs/archive/design/v5-profiles.md §7).
       ...(machines === undefined ? {} : { machines }),
     }),
     SpeechModule.withDefaultFactories(config.get("speech", SpeechConfigSchema), { endpoints }),

@@ -8,7 +8,7 @@
 // Panel sessions: `@miyoria/api` still keeps them through `SettingsStore` under
 // `panel_session:<sha256>`. `AuthSessions` is that key family over `auth_sessions`, routed by the
 // store (`StorePlugin.settings`), so the family is never written to `plugin_state`. Step 14 of
-// docs/design/v5-data.md §8 moves the API onto `AuthSessions` and drops the route.
+// docs/archive/design/v5-data.md §8 moves the API onto `AuthSessions` and drops the route.
 
 import {
   type AuthScope,

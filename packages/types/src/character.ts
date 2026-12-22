@@ -1,4 +1,4 @@
-// Who she is in this profile (docs/design/v5-profiles.md): her name, the short names people call
+// Who she is in this profile (docs/archive/design/v5-profiles.md): her name, the short names people call
 // her, the pronoun texts use for her, and the themed words of her world. `[character]` in the
 // profile's `miyoria.toml`; every field defaults to what the first character, Miyoria, has always
 // used, so an install without the section reads exactly as before.
@@ -35,7 +35,7 @@ export const DEFAULT_CHARACTER: Character = Object.freeze({
 
 /**
  * The coins' name when the profile names none: the default of `[modules.economy] currency`, the one
- * place the name is configured (docs/design/v5-profiles.md).
+ * place the name is configured (docs/archive/design/v5-profiles.md).
  */
 export const DEFAULT_CURRENCY = "魚幣";
 

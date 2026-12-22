@@ -1,4 +1,4 @@
-// Her cards (她發給你的卡) on the API: the daily card (docs/design/v5-play.md §2) issued through the
+// Her cards (她發給你的卡) on the API: the daily card (docs/archive/design/v5-play.md §2) issued through the
 // cards plugin (`CardsKey`), and the member cards of before it, kept exactly as they were (owner
 // decision: 舊卡保持原樣).
 //
@@ -392,7 +392,7 @@ const DROP_STATUS: Readonly<Record<DropRefusal, number>> = {
 };
 
 /**
- * Picks up the card she dropped as `drop` in a channel (docs/design/v5-play.md §6.2) for the
+ * Picks up the card she dropped as `drop` in a channel (docs/archive/design/v5-play.md §6.2) for the
  * holder: free, written like a daily card of `view` (her words through `write`, asked only once
  * the drop is theirs). Someone she does not know, or will not say anything about, cannot pick one
  * up, and is answered like a stranger.

@@ -1,4 +1,4 @@
-// What she did today and lately (docs/design/v4-plan.md §6.2 「今天的她」, §8.1, §8.2): her life log.
+// What she did today and lately (docs/archive/design/v4-plan.md §6.2 「今天的她」, §8.1, §8.2): her life log.
 //
 // Only what really ran is written, so the summary never claims something she did not do
 // (v3 §10.1: "做好了" needs a result): her own capability calls the gate allowed (a search, a

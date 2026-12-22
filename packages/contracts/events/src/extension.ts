@@ -1,4 +1,4 @@
-// The open namespace of the bus (docs/design/v5-contracts.md §3, K12a): whatever an extension
+// The open namespace of the bus (docs/archive/design/v5-contracts.md §3, K12a): whatever an extension
 // publishes on its own topics, `ext.<id>.…`. It is a family (`ext.**`): the topic is built from
 // parts, and the extension host publishes it with the payload the extension sent, parsed as JSON.
 // `ext.<id>.task.*` are task events and belong to `**.task.*` (`task.ts`). (The other one, a game

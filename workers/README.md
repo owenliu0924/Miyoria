@@ -529,7 +529,7 @@ curl -sS -X POST http://127.0.0.1:8001/asr -F "audio=@out.wav" -F "language=zh"
 
 ## 9. 唱歌:歌曲 worker(`sing/`)
 
-點歌 → 她用自己的聲音翻唱(像 Neuro-sama)。Core 的 `sing` 模組送工作過來,做好的歌由 Core 串流到語音頻道(見 [design/autonomy.md](../docs/design/autonomy.md) §22)。
+點歌 → 她用自己的聲音翻唱(像 Neuro-sama)。Core 的 `sing` 模組送工作過來,做好的歌由 Core 串流到語音頻道(見 [design/autonomy.md](../docs/archive/design/autonomy.md) §22)。
 
 **流程**(一次一首;模型每個階段載入、用完就釋放 VRAM,所以平常不佔 GPU):
 

@@ -4,7 +4,7 @@
 // lines would reach the chat as a message (2026-11-09: 23 messages in one turn).
 //
 // This is the net at the send boundary, not the fix of the cause (the model and its thinking
-// switch, docs/design/backlog.md): lines that talk about the reply itself are recognised, and
+// switch, docs/archive/design/backlog.md): lines that talk about the reply itself are recognised, and
 // once a response has done so, the rest of it is dropped.
 //
 // Dropping a response is costly (she says nothing, or the fixed line of someone left waiting

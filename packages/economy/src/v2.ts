@@ -1,4 +1,4 @@
-// Economy 2.0 (docs/design/v4-plan.md §10) as one object the service owns: every desk below shares
+// Economy 2.0 (docs/archive/design/v4-plan.md §10) as one object the service owns: every desk below shares
 // the service's ledger, its turns and its caps. Nothing here changes a balance without a ledger row.
 
 import { errorMessage } from "@miyoria/runtime/kernel";

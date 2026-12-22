@@ -1,7 +1,7 @@
 import type { Principal } from "./actuator.js";
 import { serviceKey } from "./service-key.js";
 
-// Each person's sandbox CPU seconds (docs/design/v6-sandbox.md §8). `hostWorkQuota` in selfhost
+// Each person's sandbox CPU seconds (docs/archive/design/v6-sandbox.md §8). `hostWorkQuota` in selfhost
 // implements it; the sandbox's gate and client only know this interface.
 
 /** The one who pays: a person's key (their id, or `platform:id` for someone she does not know). */

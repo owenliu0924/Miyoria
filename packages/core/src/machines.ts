@@ -1,4 +1,4 @@
-// The machines Core works with, whichever profile runs (docs/design/v5-profiles.md §7).
+// The machines Core works with, whichever profile runs (docs/archive/design/v5-profiles.md §7).
 //
 // The hosts that joined, their keys' hashes, invites, estimates and the owner's routing controls
 // are the `cluster_*` tables of the install's database. A profile on the install's config runs on

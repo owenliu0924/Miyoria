@@ -1,4 +1,4 @@
-// The agent's turns besides its decision and outcome (`turn.ts`), in docs/design/v5-contracts.md
+// The agent's turns besides its decision and outcome (`turn.ts`), in docs/archive/design/v5-contracts.md
 // §3, K12a: a turn started and ended, whom it is for, the prompt it sent, the tools it ran, the
 // emotions she showed, a request to start a turn on her own, a message someone asked her not to
 // remember, and the notices her conversation should hear about. Each type is the bus topic it is

@@ -1,4 +1,4 @@
-// Suite `bond` (docs/design/v5-heart.md §2.1): whether she lowers a person's bond herself, with an
+// Suite `bond` (docs/archive/design/v5-heart.md §2.1): whether she lowers a person's bond herself, with an
 // amount she chooses, where someone really bothered her, and not where she is teased in good fun,
 // where members insult each other, or where nothing happened.
 //

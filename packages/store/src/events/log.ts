@@ -1,4 +1,4 @@
-// The event log over the `events` table (docs/design/v5-data.md §2): append, read, redact and
+// The event log over the `events` table (docs/archive/design/v5-data.md §2): append, read, redact and
 // compact. Hand-written SQL on the shared connection; every statement text is fixed or built from
 // a small set of filters, so `Db` prepares each once.
 //

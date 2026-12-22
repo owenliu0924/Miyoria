@@ -1,4 +1,4 @@
-// Core's own checkout and the hosts' update state on the link (docs/design/v5-hostd.md §14). Git
+// Core's own checkout and the hosts' update state on the link (docs/archive/design/v5-hostd.md §14). Git
 // is a pretend `GitExec`: nothing runs against a repository.
 
 import { afterEach, describe, expect, it } from "vitest";

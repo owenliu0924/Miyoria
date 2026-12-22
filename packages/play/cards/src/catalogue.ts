@@ -1,4 +1,4 @@
-// The parts a card is drawn from (docs/design/cards.md §3–§5, docs/design/v5-play.md §2): the
+// The parts a card is drawn from (docs/archive/design/cards.md §3–§5, docs/archive/design/v5-play.md §2): the
 // slots, the rarities, the series and their titles, and the catalogue the `cards_parts` table is
 // seeded with (`migrations.ts`, migration 1 and the later catalogue changes; a test keeps the two
 // together).

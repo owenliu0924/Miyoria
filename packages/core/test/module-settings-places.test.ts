@@ -1,4 +1,4 @@
-// A module's own values per Space and per room through Core's settings layer (docs/design/
+// A module's own values per Space and per room through Core's settings layer (docs/archive/design/
 // v5-places.md, v5-settings.md §13): read with where each comes from, written to `place_settings`
 // without a restart, refused where a field cannot differ, and listed in the place's history.
 

@@ -6,7 +6,7 @@
 // may send: a `null` where a field is optional, no value where a field was added after v1. What the
 // receiver makes of those (trim, `null` to missing) is its code, after `parse`.
 //
-// Within version 1 changes are additive only (docs/design/v5-contracts.md §2.7). A receiver checks
+// Within version 1 changes are additive only (docs/archive/design/v5-contracts.md §2.7). A receiver checks
 // `type` against the union's tags before `parse` and ignores a type it does not know.
 
 import { z } from "zod";

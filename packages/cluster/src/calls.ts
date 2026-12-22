@@ -1,4 +1,4 @@
-// What a service of a host may ask Core for through its hostd (docs/design/v5-hostd.md §5, H8):
+// What a service of a host may ask Core for through its hostd (docs/archive/design/v5-hostd.md §5, H8):
 // `cluster.llm`, a completion through Core's LLM, `cluster.fetch`, one small HTTP request to a
 // capability's endpoint, and `cluster.resolve`, a capability's endpoints with their tokens to call
 // itself. The LLM key never leaves Core and every completion is counted and logged like Core's own.

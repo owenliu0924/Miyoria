@@ -1,5 +1,5 @@
 // Core migration 6 and the code over it: where each reader of the event log has got to
-// (docs/design/v5-data.md §2.3: `seq` is the total order and the paging cursor).
+// (docs/archive/design/v5-data.md §2.3: `seq` is the total order and the paging cursor).
 //
 // A projection (a table or a cache built from events) names itself (`consumer`) and, when it keeps
 // one position per place or person, a `key`. Its position is the `seq` of the last event it has

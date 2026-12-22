@@ -1,4 +1,4 @@
-// The fixture format: one real incident as a JSON file (docs/design/v3-architecture.md §18.2).
+// The fixture format: one real incident as a JSON file (docs/archive/design/v3-architecture.md §18.2).
 //
 // `trace` is what happened. `checks` are the rules she broke. `harness` says which part of the
 // code is asked the same question today (see `subjects/`); `trace` alone has no code to run and

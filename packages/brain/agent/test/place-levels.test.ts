@@ -1,4 +1,4 @@
-// The levels per place (docs/design/v5-places.md): a room's own value, its channel's (a thread),
+// The levels per place (docs/archive/design/v5-places.md): a room's own value, its channel's (a thread),
 // its Space's, then `[modules.agent]` and the profile; a server joined later starts quiet; the old
 // `channel_mode:` / `activeness:` keys move into `place_settings` once.
 

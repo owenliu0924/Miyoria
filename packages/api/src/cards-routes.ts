@@ -2,7 +2,7 @@
 // card with what only its owner sees, the dex (with the old collectibles as the closed series
 // 舊收藏), whether each of their titles is shown to others, the pity, the wishlist, the whole
 // catalogue, the public odds, and one person's cards for the owner
-// (docs/design/v5-play.md §2, §6.3). Someone she has never met has none of these yet; their own
+// (docs/archive/design/v5-play.md §2, §6.3). Someone she has never met has none of these yet; their own
 // cards stay theirs to see whatever she thinks of them now. Listing their cards or their dex is
 // "opening their cards": someone who came over from the old records gets their keepsake then (P5).
 

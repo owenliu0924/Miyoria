@@ -1,4 +1,4 @@
-// The Arbiter (docs/design/v2-architecture.md §3.3): the one place that decides whether she
+// The Arbiter (docs/archive/design/v2-architecture.md §3.3): the one place that decides whether she
 // speaks or acts now. Every wish arrives as an `Impulse`; the Arbiter only
 //
 // * applies the floors: autonomy pause, LLM budget, consent, the owner's channel level, quiet

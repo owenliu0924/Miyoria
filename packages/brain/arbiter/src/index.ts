@@ -1,5 +1,5 @@
 // @miyoria/brain/arbiter: module `arbiter`, the one place that decides "now or not" for everything
-// that wants her to speak or act, and her ledger (docs/design/v2-architecture.md §3.3).
+// that wants her to speak or act, and her ledger (docs/archive/design/v2-architecture.md §3.3).
 
 export {
   ArbiterCore,

@@ -1,4 +1,4 @@
-// Her expression on a card (docs/design/cards.md §2.2, owner decision P3 in v5-play.md §10.2): the
+// Her expression on a card (docs/archive/design/cards.md §2.2, owner decision P3 in v5-play.md §10.2): the
 // relationship decides it, never the rarity or a payment. Each tier has a group of expressions and
 // the draw picks one of the group; the special ones (落淚, 圈圈眼, 黑臉 and the like) belong to
 // relationships, not to rare cards. 黑臉 only ever shows for someone she dislikes (a negative bond:

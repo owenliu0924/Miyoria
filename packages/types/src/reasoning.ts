@@ -1,4 +1,4 @@
-// Reasoning levels (docs/design/v2-architecture.md §3.10): the model stays the same, what
+// Reasoning levels (docs/archive/design/v2-architecture.md §3.10): the model stays the same, what
 // differs per purpose is whether it reasons and how deeply
 // (`[llm.reasoning]`: `purpose = "off" | "low" | "medium" | "high"`).
 //

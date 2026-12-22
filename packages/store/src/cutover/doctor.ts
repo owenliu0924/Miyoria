@@ -1,5 +1,5 @@
 // `miyoria db doctor`: what a database file is, read-only, for the person doing the cut-over
-// (docs/design/v5-data.md §7) before and after each step. It opens the file through
+// (docs/archive/design/v5-data.md §7) before and after each step. It opens the file through
 // `openReadOnly`, so it never changes it, whichever layout it has.
 //
 // It says which layout the file has (V4, V5, an empty or blank file, something else, not a
@@ -51,7 +51,7 @@ export interface DatabaseCounts {
   newest_event: Timestamp | null;
 }
 
-/** One Space (server) of a V5 file, for `db doctor` (docs/design/v5-places.md). */
+/** One Space (server) of a V5 file, for `db doctor` (docs/archive/design/v5-places.md). */
 export interface SpaceReport {
   platform: string;
   external_id: string;

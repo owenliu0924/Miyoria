@@ -1,4 +1,4 @@
-# [routing] of the sing worker (docs/design/v5-hostd.md §15). Kept beside service.toml rather than in
+# [routing] of the sing worker (docs/archive/design/v5-hostd.md §15). Kept beside service.toml rather than in
 # it: an older hostd rejects an unknown table in service.toml and would disable the worker.
 #
 # job: every cover is a unit of its own; Core sends each to the host that would have it back

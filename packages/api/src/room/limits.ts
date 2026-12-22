@@ -1,4 +1,4 @@
-// The room's own counters (docs/design/her-room.md §5): transport limits per account, in fixed
+// The room's own counters (docs/archive/design/her-room.md §5): transport limits per account, in fixed
 // windows. Each keeps a bounded number of keys; a key whose window is over starts again.
 
 const MAX_KEYS = 10_000;

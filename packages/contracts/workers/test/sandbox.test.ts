@@ -1,4 +1,4 @@
-// The sandbox service's bodies (docs/design/v6-sandbox.md §3.3): an example of each parses and
+// The sandbox service's bodies (docs/archive/design/v6-sandbox.md §3.3): an example of each parses and
 // survives a round trip, and the leniency an older peer relies on.
 
 import { describe, expect, it } from "vitest";

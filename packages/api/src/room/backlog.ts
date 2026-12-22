@@ -1,4 +1,4 @@
-// The room's record (docs/design/her-room.md §3.5): the chat lines of `web:dm:<person>`, a page at a
+// The room's record (docs/archive/design/her-room.md §3.5): the chat lines of `web:dm:<person>`, a page at a
 // time, oldest first, and her bond's marks after the turn that moved it. A mark is a direction and
 // her quote (screened: nobody else named, passed by moderation; else no quote), never a number, and
 // a proposal the caps took whole (`delta = 0`) is not a mark: the bond did not move.

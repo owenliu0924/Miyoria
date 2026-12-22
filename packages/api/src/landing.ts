@@ -1,4 +1,4 @@
-// The profile's front page and its words for the panel (docs/design/v5-profiles.md §8).
+// The profile's front page and its words for the panel (docs/archive/design/v5-profiles.md §8).
 //
 // * `GET /api/public/landing`: which front page this profile has, and its content when it is its
 //   own (`{"kind": "builtin"}`, `{"kind": "plain", name, line}`, `{"kind": "own", name, line,

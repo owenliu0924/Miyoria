@@ -1,4 +1,4 @@
-// Where the artifact store keeps bytes (docs/design/v5-data.md §5, v5-architecture §11.2 "id 不是
+// Where the artifact store keeps bytes (docs/archive/design/v5-data.md §5, v5-architecture §11.2 "id 不是
 // 路徑"), and the cleaning of download names.
 //
 //   <root>/blobs/<aa>/<bb>/<sha256>   one file per distinct content, named by its lowercase hex hash

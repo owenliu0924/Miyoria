@@ -1,4 +1,4 @@
-// The cards and fortune slips she gives people (docs/design/v4-plan.md §9.3), as a port.
+// The cards and fortune slips she gives people (docs/archive/design/v4-plan.md §9.3), as a port.
 //
 // The logic (what she writes, the day limit, the price, the refund when she cannot write) lives in
 // the api module because the member page was first; this lets a command in Discord do the same

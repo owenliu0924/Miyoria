@@ -1,4 +1,4 @@
-// The scene rule (docs/design/v2-architecture.md §3.2): `scene = f(presence, broadcast, activity,
+// The scene rule (docs/archive/design/v2-architecture.md §3.2): `scene = f(presence, broadcast, activity,
 // her override)`. The stage owns the mapping from situations to OBS scenes (scene roles, the
 // starting / ending windows); it provides the rule so the ActivityManager can put the scene it
 // picks into `ActivitySnapshot.scene`, and the stage's scene director switches OBS to the same

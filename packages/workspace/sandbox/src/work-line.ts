@@ -1,4 +1,4 @@
-// The one sentence for someone who has used up their sandbox time (docs/design/v6-sandbox.md
+// The one sentence for someone who has used up their sandbox time (docs/archive/design/v6-sandbox.md
 // §8.3): fixed, no model call, said once per stretch (`WorkQuota.claimNotice`). The wait is
 // rounded the way the AI quota's line is (`roughWait` and `capMinutes` of the agent module); the
 // few lines of that are repeated here because the sandbox does not depend on it.

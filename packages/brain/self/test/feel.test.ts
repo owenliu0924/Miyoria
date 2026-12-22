@@ -1,4 +1,4 @@
-// Her `<feel>` block in the runner (docs/design/v5-heart.md §2.1, §2.9): read line by line, never
+// Her `<feel>` block in the runner (docs/archive/design/v5-heart.md §2.1, §2.9): read line by line, never
 // shown or said in text or voice, kept for the host, a reply of only a block is silent.
 
 import { toMessages } from "@miyoria/memory/transcript";

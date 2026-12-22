@@ -1,5 +1,5 @@
 // The `sandbox` plugin's migrations: the jobs Core has open on the computers of the cluster
-// (docs/design/v6-sandbox.md §9.3). Generated from the Drizzle definition in the store's
+// (docs/archive/design/v6-sandbox.md §9.3). Generated from the Drizzle definition in the store's
 // `scripts/schema-sql.ts` (plus `STRICT`) and never edited after they are released: the runner
 // refuses a database whose recorded checksum differs. Later changes only add tables or columns.
 

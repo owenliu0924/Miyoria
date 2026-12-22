@@ -27,7 +27,7 @@ export function whenAndWhere(ctx: ContextKey, now: Date, utcOffsetMinutes: numbe
   const time =
     `${local.getUTCFullYear()}-${pad2(local.getUTCMonth() + 1)}-${pad2(local.getUTCDate())} ` +
     `${pad2(local.getUTCHours())}:${pad2(local.getUTCMinutes())}(星期${weekday})`;
-  // Her room (docs/design/her-room.md §2.4): a DM on the site, not a platform's.
+  // Her room (docs/archive/design/her-room.md §2.4): a DM on the site, not a platform's.
   if (isRoomContext(ctx)) return `- 時間:${time}\n- 地點:網站上她的房間(私訊)`;
   const place =
     ctx.kind === "dm"

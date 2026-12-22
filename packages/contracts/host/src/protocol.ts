@@ -1,6 +1,6 @@
 // What the host protocol carries that is not a message shape: the version, method and
 // notification names, close codes, error codes and the built-in capability names
-// (docs/design/v5-hostd.md §5).
+// (docs/archive/design/v5-hostd.md §5).
 
 /** The version a host sends in `hello`. Core closes with `BAD_HELLO` on any other. */
 export const HOST_PROTOCOL_VERSION = 1;

@@ -1,4 +1,4 @@
-// The local API (docs/design/v5-hostd.md §5): `127.0.0.1` on a port the OS picks.
+// The local API (docs/archive/design/v5-hostd.md §5): `127.0.0.1` on a port the OS picks.
 //
 //   POST /rpc            one JSON-RPC 2.0 request, one response; with the header
 //                        `x-miyoria-stream: lines` the answer is NDJSON: `{"line":"..."}` objects as

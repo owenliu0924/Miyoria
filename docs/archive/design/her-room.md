@@ -129,7 +129,7 @@
 這份檔案就是 B 和 F 之間的介面,B 第一個提交照這裡寫(§7.1)。
 
 ```ts
-// Her room (docs/design/her-room.md): one logged-in member alone with her. A DM on the `web`
+// Her room (docs/archive/design/her-room.md): one logged-in member alone with her. A DM on the `web`
 // platform: the session's account is the author, and nothing here takes anyone else's id. Her bond
 // stays words and the ring (`MemberBondSchema`); a change in it is a direction and her quote, never
 // a number.
@@ -527,7 +527,7 @@ oRPC 的 `eventIterator`(和 `push.member` 同樣的殼:`HEAD` 不開訂閱、`n
 
 ```toml
 # 她的房間(/her):登入的會員一個人和她說話,和他的 Discord 私訊是同一種地方(同一套記憶範圍、
-# 額度、羈絆)。要 [modules.api.public] enabled。預設關;下面是預設值(docs/design/her-room.md)。
+# 額度、羈絆)。要 [modules.api.public] enabled。預設關;下面是預設值(docs/archive/design/her-room.md)。
 # [modules.api.room]
 # enabled = false
 # messages_per_minute = 12         # 每個人每分鐘最多幾句
@@ -712,7 +712,7 @@ F 的細節(示意圖沒寫死、這裡定下來的):
 - 核心(`packages/core`):房間在 API 模組裡,不用新的模組或服務登記;要看的是 `packages/core/test/config-schema.test.ts` 一類的設定結構快照有沒有要更新,和 `PlatformSinksKey` 在 API 模組啟動前就有(它是 boot 時 kernel 提供的)。
 - 兩份範例 toml(§6)。
 - 會員站的入口:`PublicSite.tsx` 的頁首加「她的房間」連到 `/her`(房間沒開時不顯示:先問 `GET /api/member/room`,404 或 `open: false` 就不放)。
-- `apps/panel/DESIGN.md` 的 Public site 加這一頁和 18 px 的例外;`docs/design/backlog.md` 記下延後的:麥克風、會員瀏覽器的 Live2D、逐 token 串流、睡著、房間和私訊接續、記憶的「在哪裡說的」。
+- `apps/panel/DESIGN.md` 的 Public site 加這一頁和 18 px 的例外;`docs/archive/design/backlog.md` 記下延後的:麥克風、會員瀏覽器的 Live2D、逐 token 串流、睡著、房間和私訊接續、記憶的「在哪裡說的」。
 - `.claude/launch.json` 加 §8 的 `panel-room-dev`。
 - 驗證(§8),上線前在線上的 toml 打開 `enabled` 要 owner 說可以。
 

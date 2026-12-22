@@ -1,4 +1,4 @@
-// The tables of the `identity` plugin (docs/design/v5-data.md §4.1), as Drizzle definitions.
+// The tables of the `identity` plugin (docs/archive/design/v5-data.md §4.1), as Drizzle definitions.
 //
 // They are the source of truth for the columns: `migrations.ts` holds the SQL drizzle-kit
 // generates from them (plus `STRICT`, which Drizzle cannot declare), and

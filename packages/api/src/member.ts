@@ -1,4 +1,4 @@
-// The member view (docs/design/v3-architecture.md §17.1): 她眼中的你. A person logged in with
+// The member view (docs/archive/design/v3-architecture.md §17.1): 她眼中的你. A person logged in with
 // Discord sees what she has of them, and nothing of anyone else.
 //
 // The routes but the export are on the route table (`memberRpc`); `GET /api/member/export` is a file

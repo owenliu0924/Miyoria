@@ -1,4 +1,4 @@
-// The `economy` plugin's migrations (docs/design/v5-data.md §3.2).
+// The `economy` plugin's migrations (docs/archive/design/v5-data.md §3.2).
 //
 // Generated from the Drizzle tables in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // economy` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner
@@ -136,7 +136,7 @@ CREATE INDEX \`economy_ledger_reason_idx\` ON \`economy_ledger\` (\`reason\`,\`t
 `;
 
 /**
- * Gives back what a removed feature still held (phase 5, docs/design/v5-play.md §10): one
+ * Gives back what a removed feature still held (phase 5, docs/archive/design/v5-play.md §10): one
  * `refund_removed` row per held ledger row (`held` selects their ids), shaped like a refund (the
  * original row as `ref`, key `refund:<id>`), and its `economy.posted` event. A row that was
  * refunded already is skipped, so it is safe to run on any database. The new ids are the
@@ -220,7 +220,7 @@ const RETIRE_SONG_EXTRAS = refundHeld(
 );
 
 /**
- * Phase 6, many servers (docs/design/v5-places.md): a bounty, a prediction and its bets belong to
+ * Phase 6, many servers (docs/archive/design/v5-places.md): a bounty, a prediction and its bets belong to
  * the Space they were opened in. What was there before belongs to the primary Space (identity v2
  * chose it; a database without one keeps `null`, which means open to everyone she knows). Her
  * room and the retired kinds belong to no Space. Columns only: no row moves or goes.

@@ -1,4 +1,4 @@
-// A read-only look at the party games for the admin panel (docs/design/v4-plan.md §9.1).
+// A read-only look at the party games for the admin panel (docs/archive/design/v4-plan.md §9.1).
 //
 // The `party` module provides it, so the panel can tell "the module is off" (no service) from
 // "no games right now" (an empty snapshot) instead of guessing from the event log. It shows who

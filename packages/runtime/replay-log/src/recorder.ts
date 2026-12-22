@@ -1,5 +1,5 @@
 // Module `replay`: an opt-in recorder of what she perceives, for the replay harness (tools/replay)
-// (docs/design/v2-architecture.md §4, "從階段 1 開始建回放測試").
+// (docs/archive/design/v2-architecture.md §4, "從階段 1 開始建回放測試").
 //
 // ```toml
 // [modules.replay]

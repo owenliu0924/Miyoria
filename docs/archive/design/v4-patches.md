@@ -143,7 +143,7 @@ backlog 記的:2026-11-09 15:29,`reasoning` off 的一回合把思考當回覆�
 - `turn.ts:648`(`Speech#say`,另一個工作包的範圍):語音逐句的推理過濾沒有計數也沒有開關。建議:`Speech` 收一個 `(text) => boolean` 判斷,由 `Turn` 傳入,在 `leak_screen` 關掉時不擋,擋下時 `tally.count("leak_dropped")`。
 - `mainline/prompt.ts:200`(`resultData`):結果回合的 keep_note 提醒沒有計數。
 - `tools.ts:67`(`keep_note` 的說明)還寫「只有這一回合看得到,下一回合就沒了」;主線上應該跟固定規則一樣寫「之後只剩幾行摘要」。
-- `docs/design/backlog.md` 推理外洩那一條可以連到本文件 §5。
+- `docs/archive/design/backlog.md` 推理外洩那一條可以連到本文件 §5。
 - `apps/panel/DESIGN.md` 的「評測」一行可以補上「事後修正」區塊(一個表、一個每日 `TimeChart` 和每天的表)。
 
 ## 7. 事故題

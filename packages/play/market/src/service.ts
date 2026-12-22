@@ -1,4 +1,4 @@
-// The weekly market (docs/design/v5-play.md §4.5, §11.4): the song priority ticket, the weekly
+// The weekly market (docs/archive/design/v5-play.md §4.5, §11.4): the song priority ticket, the weekly
 // auction and the weekly lottery, over the market's tables (`store.ts`) and the economy's wallet
 // (`MarketWalletKey`, looked up at each use).
 //

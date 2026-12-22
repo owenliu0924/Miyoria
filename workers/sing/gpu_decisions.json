@@ -1,5 +1,5 @@
 {"header": {
- "about": "Decisions of the song worker's GPU code (workers/sing/gpu.py, server.py), recorded by workers/tests/test_gpu_table.py; see docs/design/v5-gpu.md. A case's input is `bases[fn]` with `in` laid over it (a missing base: `in` is the whole input). A `limits` object is a change of `limits_default`.",
+ "about": "Decisions of the song worker's GPU code (workers/sing/gpu.py, server.py), recorded by workers/tests/test_gpu_table.py; see docs/archive/design/v5-gpu.md. A case's input is `bases[fn]` with `in` laid over it (a missing base: `in` is the whole input). A `limits` object is a change of `limits_default`.",
  "bases": {
   "decide": {
    "cpu_fallback": false,

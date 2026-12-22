@@ -1,4 +1,4 @@
-// What each part and expression of a card looks like on her Live2D model (docs/design/cards.md
+// What each part and expression of a card looks like on her Live2D model (docs/archive/design/cards.md
 // §3–§6): the table the live portrait is drawn from (`portrait-spec.ts`). A test keeps it whole:
 // every part of the catalogue and every expression has a row, and no row names something that is
 // gone.

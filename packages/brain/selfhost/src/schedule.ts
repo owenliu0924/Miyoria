@@ -1,4 +1,4 @@
-// Her schedules on the new runner (docs/design/v5-architecture.md §7.3 「排程」): a time she sets
+// Her schedules on the new runner (docs/archive/design/v5-architecture.md §7.3 「排程」): a time she sets
 // for herself to wake up later, once or every day, kept in the `initiative` plugin's table so a
 // restart loses nothing. When one comes due, the initiative (`initiative.ts`) makes it an inbox
 // item and an opportunity to wake her in its place.

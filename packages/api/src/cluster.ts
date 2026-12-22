@@ -1,4 +1,4 @@
-// The cluster routes (docs/design/v5-hostd.md §6, §7): the machines that joined, join codes, what
+// The cluster routes (docs/archive/design/v5-hostd.md §6, §7): the machines that joined, join codes, what
 // a host runs, and where each capability can be used now. They read the `cluster` module through
 // `ClusterKey`; while it is not running every route answers 503.
 //

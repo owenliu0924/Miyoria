@@ -1,4 +1,4 @@
-// How a JSON-RPC peer moves whole messages (docs/design/v5-hostd.md §5): `RpcPeer` deals in
+// How a JSON-RPC peer moves whole messages (docs/archive/design/v5-hostd.md §5): `RpcPeer` deals in
 // messages and leaves bytes to a transport. Two are here: LSP's `Content-Length` frames over a
 // readable and a writable stream (extensions over stdio), and one JSON text frame per message
 // over a WebSocket (the control link between hostd and Core). The WebSocket is taken by its

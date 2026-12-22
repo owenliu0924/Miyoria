@@ -407,7 +407,7 @@ export function usePersona() {
   return useQuery(q.persona.list.queryOptions());
 }
 
-/** Which profile the Core runs (docs/design/v5-profiles.md): it changes only with a restart. */
+/** Which profile the Core runs (docs/archive/design/v5-profiles.md): it changes only with a restart. */
 export function useRunningProfile() {
   const { q } = useApi();
   return useQuery({ ...q.persona.profile.queryOptions(), staleTime: 5 * 60_000 });

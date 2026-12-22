@@ -1,4 +1,4 @@
-// The control link to Core (docs/design/v5-hostd.md §6.1): the daemon's client, and the
+// The control link to Core (docs/archive/design/v5-hostd.md §6.1): the daemon's client, and the
 // reconnect helpers it is built on, which know nothing about hostd. The daemon's API seam is
 // re-exported so a client of this entry needs nothing else of the daemon.
 

@@ -1,4 +1,4 @@
-// What people attach in her room (docs/design/her-room.md §3.3): the bytes stay in memory, never on
+// What people attach in her room (docs/archive/design/her-room.md §3.3): the bytes stay in memory, never on
 // disk, and are never served back to anyone (the page shows its own blob). A file has an
 // `https://uploads.room.invalid/<id>` URL on the line it is sent with; the downloaders (the image
 // loader, the file reader, `workspace_attach`) hand that URL to this service (`IncomingFilesKey`)

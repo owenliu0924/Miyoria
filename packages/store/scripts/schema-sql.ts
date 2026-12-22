@@ -1,4 +1,4 @@
-// The SQL of a plugin's Drizzle tables, for its `PluginSchema` migrations (docs/design/v5-data.md
+// The SQL of a plugin's Drizzle tables, for its `PluginSchema` migrations (docs/archive/design/v5-data.md
 // §3.1). drizzle-kit writes the DDL; this adds `STRICT` to every table, which Drizzle cannot
 // declare. Tests use the same functions to prove the checked-in migrations and the Drizzle tables
 // agree.
@@ -59,7 +59,7 @@ import * as identityTables from "../src/identity/schema.js";
 import { coreSchema, migrate, type PluginSchema, sqlNames } from "../src/migrate.js";
 
 /**
- * The `sandbox` plugin's table (`@miyoria/workspace/sandbox`, docs/design/v6-sandbox.md §9.3),
+ * The `sandbox` plugin's table (`@miyoria/workspace/sandbox`, docs/archive/design/v6-sandbox.md §9.3),
  * declared here: the workspace package reads and writes it with plain SQL and does not depend on
  * drizzle-orm, so its Drizzle definition lives with the tooling that checks the migration.
  */

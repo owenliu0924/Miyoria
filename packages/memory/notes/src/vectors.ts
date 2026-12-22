@@ -1,4 +1,4 @@
-// Embeddings of her documents' lines (docs/design/v5-brain.md, "embedding 和筆記"): the embedder of
+// Embeddings of her documents' lines (docs/archive/design/v5-brain.md, "embedding 和筆記"): the embedder of
 // `[memory.embedding]` (`memory/src/embed.ts`, the one the memory records use), one vector per line
 // in `notes_vectors`, and a search that reads meaning when it can and words when it cannot.
 //

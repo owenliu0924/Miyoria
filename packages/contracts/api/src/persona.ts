@@ -43,7 +43,7 @@ export const PersonaOverrideSchema = z
 export type PersonaOverride = z.output<typeof PersonaOverrideSchema>;
 
 /**
- * `GET /api/profile`: which profile this Core runs (docs/design/v5-profiles.md), for the panel's
+ * `GET /api/profile`: which profile this Core runs (docs/archive/design/v5-profiles.md), for the panel's
  * one-line indicator. Switching is stopping the Core and starting it on another; no route does it.
  */
 export const RunningProfileSchema = z

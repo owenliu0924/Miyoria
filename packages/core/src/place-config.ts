@@ -1,4 +1,4 @@
-// Core's `PlaceConfig` (docs/design/v5-places.md §3): a module's section resolved for one place, from
+// Core's `PlaceConfig` (docs/archive/design/v5-places.md §3): a module's section resolved for one place, from
 // the `place_settings` rows of its fields that may differ per Space or Room. Modules reach it
 // through the kernel's `placeConfig(ctx, Schema)`, which reads the fields' meta and calls `open`.
 //

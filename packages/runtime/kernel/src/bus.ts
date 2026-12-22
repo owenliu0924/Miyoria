@@ -148,7 +148,7 @@ export class Subscription implements AsyncIterableIterator<Envelope> {
 }
 
 // The publish hook: tests only. The repository's test setup (`vitest.bus-check.ts`) installs one
-// that checks every published payload against its schema (K12a in docs/design/v5-contracts.md).
+// that checks every published payload against its schema (K12a in docs/archive/design/v5-contracts.md).
 // It is honoured only when the process is a Vitest run (`VITEST` set when this module loads);
 // anywhere else `setBusPublishHook` throws and `publishEnvelope` skips it on a constant. Its state
 // sits on a global symbol so that every copy of this module in a process sees the same hook.

@@ -1,4 +1,4 @@
-// The emergency stop (docs/design/v3-architecture.md §16): one button makes her shut up and end the
+// The emergency stop (docs/archive/design/v3-architecture.md §16): one button makes her shut up and end the
 // stream. The panel, `POST /api/mind/pause`, `/admin autonomy pause` and the
 // `/miyo` button all run the same steps, and each answers how its steps went: a failing step does
 // not stop the ones after it, and whoever pressed the button sees which ones did not work.

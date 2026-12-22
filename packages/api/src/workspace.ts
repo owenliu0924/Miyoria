@@ -1,4 +1,4 @@
-// Her workspace and her skills (docs/design/v4-plan.md §8.3 items 2 and 3), read-only:
+// Her workspace and her skills (docs/archive/design/v4-plan.md §8.3 items 2 and 3), read-only:
 //
 // * `GET /api/workspace`: the files in her persistent workspace with their sizes, what is used
 //   against the quotas.

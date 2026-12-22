@@ -1,4 +1,4 @@
-// The three memory layers of V3 (docs/design/v3-architecture.md §11) as the main line sees them.
+// The three memory layers of V3 (docs/archive/design/v3-architecture.md §11) as the main line sees them.
 //
 // * Pinned: persona, rules, open commitments and one line per person present. Always in the
 //   prompt, capped, never found by retrieval. `PinnedMemory.pinned` is the reader.

@@ -1,4 +1,4 @@
-// The dex (圖鑑, docs/design/cards.md §7.2, v5-play.md §2): what a person has collected is parts,
+// The dex (圖鑑, docs/archive/design/cards.md §7.2, v5-play.md §2): what a person has collected is parts,
 // not cards. A series is complete when they have every part of it a bought card can give (enabled,
 // not blank, not drop-only); completing it earns its title, once, kept even if the series later
 // grows. One page per person, theirs alone by default, never ranked against anyone.

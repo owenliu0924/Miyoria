@@ -35,7 +35,7 @@ export const OWN_NAMES: readonly string[] = Object.freeze(characterNames(DEFAULT
 /**
  * The line that tells her so; `persona` is the persona's display name. A fact about her names,
  * not a frame: 「那是你演的樣子」 told the model, first thing, that the persona was a role it played,
- * the very distance that reads as 「很 AI」 (docs/design/persona-v4.md §7). With Miyoria's names it
+ * the very distance that reads as 「很 AI」 (docs/archive/design/persona-v4.md §7). With Miyoria's names it
  * is word for word the line she always had.
  */
 export function ownIdentity(persona: string, character: Character = DEFAULT_CHARACTER): string {

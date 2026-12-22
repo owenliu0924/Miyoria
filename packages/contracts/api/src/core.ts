@@ -14,7 +14,7 @@ export const ModuleStateKindSchema = z
 export type ModuleStateKind = z.output<typeof ModuleStateKindSchema>;
 
 /**
- * What a module tells the system page about itself (docs/design/v5-settings.md §3): at most four
+ * What a module tells the system page about itself (docs/archive/design/v5-settings.md §3): at most four
  * facts, the next scheduled thing, its last error, at most two quick actions.
  */
 export const ModuleCardSchema = z
@@ -175,7 +175,7 @@ export const QuotaLimitsSchema = z
 export type QuotaLimits = z.output<typeof QuotaLimitsSchema>;
 
 /**
- * The sandbox CPU a person used, in seconds (docs/design/v6-sandbox.md §8): the last hour and her
+ * The sandbox CPU a person used, in seconds (docs/archive/design/v6-sandbox.md §8): the last hour and her
  * day, and the limits (`0`: none). `capped` is the limit they are at now.
  */
 export const QuotaWorkSchema = z

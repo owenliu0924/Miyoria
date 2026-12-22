@@ -1,4 +1,4 @@
-// The GPU arbiter of one machine (docs/design/v5-gpu.md §12): the leases of `gpu.acquire`,
+// The GPU arbiter of one machine (docs/archive/design/v5-gpu.md §12): the leases of `gpu.acquire`,
 // `gpu.renew`, `gpu.release`, `gpu.busy` and `gpu.state`, the windows in which the speech services
 // are offline, their own leases (renewed every `lease_s / 3`), the busy cache, Core's context, and
 // what happens when a holder goes away. The decisions are `rules.ts` and `job.ts`; this file is the

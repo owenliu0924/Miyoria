@@ -1,5 +1,5 @@
-// The import of `miyoria.toml` into the config plugin (docs/design/v5-data.md §6, §7 step 5;
-// docs/design/v5-settings.md §13): `miyoria config import` runs it by hand, after a backup. Nothing
+// The import of `miyoria.toml` into the config plugin (docs/archive/design/v5-data.md §6, §7 step 5;
+// docs/archive/design/v5-settings.md §13): `miyoria config import` runs it by hand, after a backup. Nothing
 // calls it at boot: until then (and after, for `[core]`) Core reads the TOML file at start.
 //
 // - The file becomes the next config revision (`created_by = 'import'`), as written: env references

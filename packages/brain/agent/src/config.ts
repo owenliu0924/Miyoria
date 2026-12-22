@@ -5,7 +5,7 @@ import { type ContextKey, contextKeyString as contextDisplay } from "@miyoria/ty
 import { z } from "zod";
 
 /**
- * How much she may talk in a channel: the owner's guardrail (docs/design/autonomy.md §21).
+ * How much she may talk in a channel: the owner's guardrail (docs/archive/design/autonomy.md §21).
  * `quiet` / `normal` / `lively` are ceilings: she still decides with her own talkativeness, but
  * never above the level's limits (`levels.ts`). In voice contexts the three behave alike (the
  * voice numbers apply).
@@ -109,7 +109,7 @@ const MODE_WORDS: Record<ChannelMode, string> = {
 const ACTIVENESS_WORDS: Record<Activeness, string> = { low: "低", medium: "普通", high: "高" };
 
 /**
- * The place keys of the levels (`place_settings`, plugin `agent`; docs/design/v5-places.md): set
+ * The place keys of the levels (`place_settings`, plugin `agent`; docs/archive/design/v5-places.md): set
  * per Room or per Space by `/channel mode`, `/channel activeness`, `/voice mode` and the panel. A
  * room without its own value takes its channel's (a thread), then its Space's.
  */
@@ -308,7 +308,7 @@ export const FilesConfigSchema = z.object({
 export type FilesConfig = z.output<typeof FilesConfigSchema>;
 
 /**
- * `[modules.agent.prompt]`: the prompt compiler (docs/design/v2-architecture.md §3.5). Every
+ * `[modules.agent.prompt]`: the prompt compiler (docs/archive/design/v2-architecture.md §3.5). Every
  * data section has its own budget (characters of its body); over it a section is cut to whole
  * lines (or characters), and when the contributed sections together exceed
  * `mainline.data_chars` the room is shared fairly instead of the last ones dropping.
@@ -344,9 +344,9 @@ export type PromptConfig = z.output<typeof PromptConfigSchema>;
 
 /**
  * `[modules.agent.mainline]`: the character budgets of the runner's prompt
- * (docs/design/v3-architecture.md §10). The prompt has no token cap (2026-11-08: 4000 left her
+ * (docs/archive/design/v3-architecture.md §10). The prompt has no token cap (2026-11-08: 4000 left her
  * with no conversation); each part keeps its own character budget, the ones of
- * docs/design/v4-plan.md §4.1: the history sits in the cached prefix, so a long one costs little
+ * docs/archive/design/v4-plan.md §4.1: the history sits in the cached prefix, so a long one costs little
  * once the layout keeps that prefix the same from turn to turn.
  */
 export const MainLineConfigSchema = z.object({
@@ -401,7 +401,7 @@ export const MainLineConfigSchema = z.object({
 export type MainLineConfig = z.output<typeof MainLineConfigSchema>;
 
 /**
- * `[modules.agent.work]`: the work lane (docs/design/v4-plan.md §4.3), cut down to tasks an owner
+ * `[modules.agent.work]`: the work lane (docs/archive/design/v4-plan.md §4.3), cut down to tasks an owner
  * drives step by step (`WorkLane.open`). Her own long tasks are the sub-agents' (`delegate`).
  */
 export const WorkConfigSchema = z.object({
@@ -483,7 +483,7 @@ export const DelegateKindsSchema = z.object({
 });
 export type DelegateKindsConfig = z.output<typeof DelegateKindsSchema>;
 
-/** `[modules.agent.delegate]`: the sub-agents of the runner (docs/design/v5-brain.md, v6-agent.md). */
+/** `[modules.agent.delegate]`: the sub-agents of the runner (docs/archive/design/v5-brain.md, v6-agent.md). */
 export const DelegateConfigSchema = z.object({
   enabled: z.boolean().default(true),
   /** Jobs running at once; more wait in the queue. */
@@ -511,7 +511,7 @@ export const DelegateConfigSchema = z.object({
 export type DelegateConfig = z.output<typeof DelegateConfigSchema>;
 
 /**
- * `[modules.agent.quota]`: each person's AI quota (docs/design/v6-agent.md 「上限收成三種」), the
+ * `[modules.agent.quota]`: each person's AI quota (docs/archive/design/v6-agent.md 「上限收成三種」), the
  * model cost she spends for one person: the runs that answer them, text or voice, and the helper
  * jobs they asked for. Her own initiative is charged to nobody. The owner is never capped. At a
  * limit she answers with one fixed line, once per stretch, and makes no model call.
@@ -532,7 +532,7 @@ export type QuotaConfig = z.output<typeof QuotaConfigSchema>;
 
 /**
  * `[modules.agent.corrections]`: the six checks of her output the runner keeps (numbered as in
- * docs/design/v4-patches.md and docs/design/v5-brain.md Q8), and the repair of a missing feel
+ * docs/archive/design/v4-patches.md and docs/archive/design/v5-brain.md Q8), and the repair of a missing feel
  * block. Every one is on by default; a switch
  * is for debugging, and turning one off removes only that check, never an outer wall (owner
  * rules, the action gate, the delivery ledger, output moderation, the Floor's limits).

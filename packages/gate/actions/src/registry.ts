@@ -3,7 +3,7 @@
 // decision (audit log + `gate.decision`) and then executes, directly or as an `actuate` action
 // in the scheduler when it comes from a turn.
 //
-// Before the gate, the rules (`DirectivesKey`, docs/design/v3-architecture.md §9): a `deny` stops
+// Before the gate, the rules (`DirectivesKey`, docs/archive/design/v3-architecture.md §9): a `deny` stops
 // the request whoever asks, a `require_approval` sends what the gate allowed to the owners, and
 // rules that cannot be read deny. A rule added while a run waits in a lane or in the
 // ActivityManager still stops it: the check runs again right before it starts.

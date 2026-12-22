@@ -1,4 +1,4 @@
-// The price of a gift a member named (`GiftPricerKey` of `@miyoria/economy`, docs/design/economy.md
+// The price of a gift a member named (`GiftPricerKey` of `@miyoria/economy`, docs/archive/design/economy.md
 // §16): one small model call that estimates what a plain, mainstream one of the named thing costs
 // in the real world, in whole New Taiwan dollars, with its kind, or refuses it. The economy turns
 // the estimate into coins at its one fixed rate (`[modules.economy] twd_per_coin`) and checks it;

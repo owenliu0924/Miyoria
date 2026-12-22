@@ -1,4 +1,4 @@
-// The sponsor board on the public side (docs/design/economy.md §13): `GET /api/public/board`.
+// The sponsor board on the public side (docs/archive/design/economy.md §13): `GET /api/public/board`.
 //
 // Only people who chose to be on it, by what they spent on her lately, as a display name and a
 // number: no account id, no balance, nothing that says who is behind a name beyond the name they

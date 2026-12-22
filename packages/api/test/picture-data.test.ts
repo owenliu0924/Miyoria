@@ -1,5 +1,5 @@
 // A member's own pictures are put together from what their member page shows them
-// (docs/design/v5-play.md §11.5): words and the ring's coarse place for the profile, never a number
+// (docs/archive/design/v5-play.md §11.5): words and the ring's coarse place for the profile, never a number
 // of the bond; their own coins of this week; nothing for someone she does not know or blocked.
 
 import { layoutPicture } from "@miyoria/card-face/pictures";

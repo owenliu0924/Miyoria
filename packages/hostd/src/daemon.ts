@@ -1,4 +1,4 @@
-// The daemon: one per workspace folder (docs/design/v5-hostd.md §4). It loads `host.toml` and the
+// The daemon: one per workspace folder (docs/archive/design/v5-hostd.md §4). It loads `host.toml` and the
 // catalog, supervises the services, serves the local API, writes `run/hostd.json`, and is the
 // `HostApi` the control link talks to. `miyoria hostd`, `miyoria up` (detached) and
 // `miyoria up --foreground` all run this class; tests run it in-process.

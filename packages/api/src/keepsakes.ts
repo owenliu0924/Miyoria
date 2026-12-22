@@ -1,4 +1,4 @@
-// `KeepsakesKey`: cards and fortune slips for a command in Discord (docs/design/v4-plan.md §9.3).
+// `KeepsakesKey`: cards and fortune slips for a command in Discord (docs/archive/design/v4-plan.md §9.3).
 //
 // The same functions the member routes call, with the same checks (a stranger or a blocked person
 // is answered as before, the day limit, the price, the refund), only the caller is an account and

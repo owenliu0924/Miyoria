@@ -1,4 +1,4 @@
-// Browsing (docs/design/v4-plan.md §8.1 逛網路): no longer the closed Threads extension, but her own
+// Browsing (docs/archive/design/v4-plan.md §8.1 逛網路): no longer the closed Threads extension, but her own
 // web reading. It shows while she searches or reads on her own and ends a while after her last
 // page, so the public page and the stage can tell what she is doing.
 

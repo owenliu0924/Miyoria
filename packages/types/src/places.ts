@@ -1,9 +1,9 @@
 // Places: the servers she is in, their rooms and their members, and settings that differ per place.
 //
-// Two layers live here (docs/design/v5-places.md):
+// Two layers live here (docs/archive/design/v5-places.md):
 //
 // * `PlaceDirectory` (`PlaceDirectoryKey`): what a connected platform sees right now, for pickers
-//   (docs/design/v5-settings.md §2.5). A platform module provides it (Discord, from its guild
+//   (docs/archive/design/v5-settings.md §2.5). A platform module provides it (Discord, from its guild
 //   cache); the panel's channel picker reads it through `GET /api/places/rooms`. Its ids are the
 //   platform's own (a guild id, a channel id).
 // * `Places` (`PlacesKey`) and `PlaceConfig` (`PlaceConfigKey`, through the kernel's
@@ -206,7 +206,7 @@ export interface PlaceConfigChange {
 }
 
 /**
- * A module's config section resolved for a place (docs/design/v5-places.md §3). Get one with the
+ * A module's config section resolved for a place (docs/archive/design/v5-places.md §3). Get one with the
  * kernel's `placeConfig(ctx, Schema)` in `start`; read it where the value is used, never once at
  * start, because a place setting takes effect at once, without a restart.
  *

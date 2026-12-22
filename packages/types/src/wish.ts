@@ -1,4 +1,4 @@
-// One wish of hers, wherever it is kept (docs/design/v4-plan.md §2.4, §7.6, §8.2).
+// One wish of hers, wherever it is kept (docs/archive/design/v4-plan.md §2.4, §7.6, §8.2).
 //
 // 2026-11-10: she asked one person the same thing ten times in 100 minutes. One wish ("ask S how
 // X went") lived in three stores at once: a proposal on the board, a commitment of the main line

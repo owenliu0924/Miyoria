@@ -1,4 +1,4 @@
-// Who becomes a member of a server without writing there (docs/design/v5-places.md §1): whoever
+// Who becomes a member of a server without writing there (docs/archive/design/v5-places.md §1): whoever
 // uses a command, a control or a modal there, or is seen in one of its voice channels. Against a
 // fake discord.js client (an EventEmitter) and identity's real `Places` on an in-memory store.
 

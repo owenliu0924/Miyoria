@@ -1,4 +1,4 @@
-// What she was told and how the turn ended, read-only (docs/design/v2-architecture.md §3.5):
+// What she was told and how the turn ended, read-only (docs/archive/design/v2-architecture.md §3.5):
 // `GET /api/prompts?context=&limit=` (the saved, compressed prompts of recent turns without
 // their text, newest first), `GET /api/prompts/{turn}` (one in full: blocks with what the
 // budget did to each, and the messages as sent) and `GET

@@ -1,4 +1,4 @@
-// The draw of a card (docs/design/cards.md §4, docs/design/v5-play.md §2): pure functions over the
+// The draw of a card (docs/archive/design/cards.md §4, docs/archive/design/v5-play.md §2): pure functions over the
 // catalogue, with the random source passed in so a seeded run is a test.
 //
 // 1. The rarity, by the public weights (N 70 / R 22 / SR 7 / SSR 1 by default). A rarity no part

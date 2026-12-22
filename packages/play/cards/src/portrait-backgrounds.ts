@@ -1,4 +1,4 @@
-// The backgrounds of a daily card (docs/design/cards.md §5): drawn by program, not game art. Her
+// The backgrounds of a daily card (docs/archive/design/cards.md §5): drawn by program, not game art. Her
 // colours, light spots, stars, water and the night sky, each an SVG made from the card's seed, so
 // the same card always gets the same sky and two cards with the same background still differ a
 // little. The renderer draws the SVG behind her (`tools/card-studio`); the owner's own pictures can

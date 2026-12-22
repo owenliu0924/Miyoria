@@ -1,4 +1,4 @@
-// `miyoria db import-links`: who people are, carried over from the V4 database (docs/design/
+// `miyoria db import-links`: who people are, carried over from the V4 database (docs/archive/design/
 // v5-data.md §4.3, decisions D3 and D4). Everything else stays behind: bonds, memories, coins,
 // cards, messages, events, settings blobs.
 //

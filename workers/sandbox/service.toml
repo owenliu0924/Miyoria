@@ -1,4 +1,4 @@
-# 程式沙箱:在這台的 Docker 裡替她跑程式、shell、瀏覽器和插件(docs/design/v6-sandbox.md)。
+# 程式沙箱:在這台的 Docker 裡替她跑程式、shell、瀏覽器和插件(docs/archive/design/v6-sandbox.md)。
 name = "sandbox"
 kind = "worker"
 provides = ["sandbox"]

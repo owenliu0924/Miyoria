@@ -1,5 +1,5 @@
 // Test setup of every Node package (`vitest.shared.ts`): the bus check (K12a in
-// docs/design/v5-contracts.md). Every envelope published on any `EventBus` during a test file is
+// docs/archive/design/v5-contracts.md). Every envelope published on any `EventBus` during a test file is
 // checked against the registry of bus topics (`busEventRegistry` in @miyoria/contracts/events):
 // its topic must be registered and its payload must fit that topic's schema.
 //

@@ -112,7 +112,7 @@ export const KAOMOJI_LINE = "- 這回合想用顏文字的話從這幾個挑:";
 /** How far her feelings must lean before `<style_note>` says so. */
 const MOOD_LEAN = 0.25;
 
-/** `<style_note>`'s sentences from her feelings now (docs/design/v5-heart.md §2.5). */
+/** `<style_note>`'s sentences from her feelings now (docs/archive/design/v5-heart.md §2.5). */
 export const MOOD_STYLE = {
   longer: "- 你現在話比較多,想多講幾句也可以。",
   shorter: "- 你現在不太想多說,聊天回短一點就好(做事和交代結果照常)。",

@@ -1,4 +1,4 @@
-// Coins (docs/design/economy.md): the `economy` module and the shapes the panel, the overlay and
+// Coins (docs/archive/design/economy.md): the `economy` module and the shapes the panel, the overlay and
 // the Discord commands share.
 
 export { BOARD_REASONS, MAX_BOARD } from "./board.js";

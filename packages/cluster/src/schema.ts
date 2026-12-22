@@ -1,4 +1,4 @@
-// The tables of the `cluster` plugin (docs/design/v5-hostd.md §6.2), as Drizzle definitions:
+// The tables of the `cluster` plugin (docs/archive/design/v5-hostd.md §6.2), as Drizzle definitions:
 // `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added.
 //
 // - `cluster_hosts`: the machines that joined. A host proves who it is with a key Core gave it

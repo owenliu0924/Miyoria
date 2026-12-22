@@ -85,7 +85,7 @@ export type ScreenCallName = (call: string) => Promise<string | null>;
 export type RingImages = () => BondRingImages | undefined;
 
 /**
- * Where the picture messages come from (docs/design/v5-play.md §11.5): the personal card in place
+ * Where the picture messages come from (docs/archive/design/v5-play.md §11.5): the personal card in place
  * of the bare ring, the week's review. Asked each time; without it the ring and the text stay.
  */
 export type PictureSource = () => Pictures | undefined;
@@ -472,7 +472,7 @@ async function memberPicture(
 }
 
 /**
- * `/me profile week:true`: their week as a picture (docs/design/v5-play.md §11.5), from what their
+ * `/me profile week:true`: their week as a picture (docs/archive/design/v5-play.md §11.5), from what their
  * member page shows them; its one-line summary is the text, and all of it when it cannot be drawn
  * or `picture:false` asked for words only.
  */

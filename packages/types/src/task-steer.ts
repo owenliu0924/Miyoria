@@ -1,4 +1,4 @@
-// The one way to change a running task's goal without losing its progress (docs/design/v3-
+// The one way to change a running task's goal without losing its progress (docs/archive/design/v3-
 // architecture.md §10.6). The ActivityManager implements it and the `activity` module provides it;
 // only the main line calls it (rule 1: chat and the panel produce Observations, never a steer).
 //

@@ -1,4 +1,4 @@
-// @miyoria/eval: an evaluation set built from real incidents (docs/design/v3-architecture.md
+// @miyoria/eval: an evaluation set built from real incidents (docs/archive/design/v3-architecture.md
 // §18.2). Fixtures are JSON, checks are rules a program can decide, and the runner reports a
 // pass^k scorecard with the known-broken fixtures marked as expected failures.
 

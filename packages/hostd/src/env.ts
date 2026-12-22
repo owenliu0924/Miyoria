@@ -1,4 +1,4 @@
-// The environment a service starts with (docs/design/v5-hostd.md §4): the base allowlist and the
+// The environment a service starts with (docs/archive/design/v5-hostd.md §4): the base allowlist and the
 // descriptor's `pass_env` from the daemon's own environment, then the descriptor's `env`, then
 // `host.toml`'s, then what hostd adds. Nothing else of the daemon's environment is passed on.
 

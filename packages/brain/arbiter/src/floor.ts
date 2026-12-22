@@ -1,4 +1,4 @@
-// The Floor (docs/design/v3-architecture.md §7): whether she may take the mic now. No model is
+// The Floor (docs/archive/design/v3-architecture.md §7): whether she may take the mic now. No model is
 // involved. What it knows comes from the EventLog, so a restart rebuilds it:
 //
 // * her budget counts lines that really reached someone (`delivered`), and nothing else: running

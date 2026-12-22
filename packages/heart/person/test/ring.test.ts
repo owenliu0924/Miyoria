@@ -1,4 +1,4 @@
-// The ring on `/me profile` and `/admin person show` (docs/design/v5-heart.md §2.7, §2.11): a PNG
+// The ring on `/me profile` and `/admin person show` (docs/archive/design/v5-heart.md §2.7, §2.11): a PNG
 // file block when a renderer is running, the text version without one, and `bondPlace`, the exact
 // place of a bond on the ladder and the ring.
 

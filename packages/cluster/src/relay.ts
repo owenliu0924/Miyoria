@@ -1,4 +1,4 @@
-// The relay over the control link, Core's side (docs/design/v5-hostd.md §7.1): `request` for an
+// The relay over the control link, Core's side (docs/archive/design/v5-hostd.md §7.1): `request` for an
 // endpoint with `via: "link"` sends the HTTP request through the host's link and gives back a
 // standard `Response` whose body streams in as the host sends it.
 //

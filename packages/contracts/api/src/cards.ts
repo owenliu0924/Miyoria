@@ -1,7 +1,7 @@
 // Her cards beyond the one route that issues them (`member.issueCard`): a person's own cards, one
 // card with what only its owner sees, the dex (the parts they collected, series and titles, and the
 // old collectibles as the closed series 舊收藏), the pity counter, the wishlist, and the public odds
-// table every card is drawn by (docs/design/v5-play.md §2, §6.3). The admin side reads one
+// table every card is drawn by (docs/archive/design/v5-play.md §2, §6.3). The admin side reads one
 // person's cards, dex, pity and wishlist. Nothing here ranks anybody against anybody.
 
 import { z } from "zod";

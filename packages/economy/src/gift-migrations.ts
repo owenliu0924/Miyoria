@@ -1,4 +1,4 @@
-// The `gifts` plugin's migrations (docs/design/economy.md §16).
+// The `gifts` plugin's migrations (docs/archive/design/economy.md §16).
 //
 // Generated from the Drizzle tables in `gift-schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // gifts` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner refuses a

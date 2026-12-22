@@ -53,7 +53,7 @@ export const LiveVideoConfigSchema = z.object({
 export type LiveVideoConfig = z.output<typeof LiveVideoConfigSchema>;
 
 /**
- * `[modules.live]`: the live page's feed and its head-pats (docs/design/v4-plan.md §9.2).
+ * `[modules.live]`: the live page's feed and its head-pats (docs/archive/design/v4-plan.md §9.2).
  *
  * The feed itself changes nothing about her: it only shows what already happened, so it runs by
  * default and shows her place, activity and face. Her words appear only from channels listed in

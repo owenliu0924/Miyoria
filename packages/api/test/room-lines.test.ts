@@ -1,4 +1,4 @@
-// What a member may do with the lines and memories of their own room (docs/design/her-room.md §3.7):
+// What a member may do with the lines and memories of their own room (docs/archive/design/her-room.md §3.7):
 // "do not remember this" only for a line of theirs that the room gave them and the chat log still
 // has; forget one memory only when it is among what they may see now.
 

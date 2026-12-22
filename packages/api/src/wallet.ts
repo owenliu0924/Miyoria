@@ -1,4 +1,4 @@
-// Coins on the member page (docs/design/economy.md): the `economy` module's wallet of the
+// Coins on the member page (docs/archive/design/economy.md): the `economy` module's wallet of the
 // session's person, and nobody else's.
 //
 // * `GET /api/member/wallet`: balance, what they can still earn today, the shop, their frames.

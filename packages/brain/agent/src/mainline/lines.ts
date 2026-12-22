@@ -1,4 +1,4 @@
-// The main line owns its lines (docs/design/v3-architecture.md §8): it opens one in the
+// The main line owns its lines (docs/archive/design/v3-architecture.md §8): it opens one in the
 // DeliveryLedger when a sentence or a message goes to the scheduler and closes it with what really
 // happened. Voice ends with the playback (`finished`: heard; `interrupted`, `failed`), or with the
 // scheduler when it never got that far; text ends when the platform answered.

@@ -1,4 +1,4 @@
-// The code gates every opportunity to wake her passes before she is woken (docs/design/
+// The code gates every opportunity to wake her passes before she is woken (docs/archive/design/
 // v5-architecture.md §7.6): plain rules over counts and times, no dice, no score of what she
 // wants, no second model call. What passes wakes her; whether she says anything is hers.
 //

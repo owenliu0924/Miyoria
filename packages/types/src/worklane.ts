@@ -1,4 +1,4 @@
-// The work lane (docs/design/v4-plan.md §4.3): the second of the two lanes. The main line must stay
+// The work lane (docs/archive/design/v4-plan.md §4.3): the second of the two lanes. The main line must stay
 // short and answer people; anything that takes many steps (a question across three sources, a
 // small program in her workspace) runs here instead, as a task with its own
 // transcript, its own tools and its own budget, off the Floor.

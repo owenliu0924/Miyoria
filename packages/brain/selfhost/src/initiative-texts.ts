@@ -27,7 +27,7 @@ export const INBOX_LABELS: Readonly<Record<InboxKind, string>> = {
 /** The mark of an item that belongs to no place (her home). */
 export const INBOX_HOME = "(不屬於哪個地方)";
 
-// ---- block 6 at home: the other places, merged (docs/design/v5-places.md §9) --------------------
+// ---- block 6 at home: the other places, merged (docs/archive/design/v5-places.md §9) --------------------
 
 /** Title of the merged lines of the other places, in a run at her home. */
 export const ELSEWHERE_TITLE = "別的地方在等你的事(只有件數,不是內容)";

@@ -67,7 +67,7 @@
 這幾步之後,外面看得到的差別:
 
 - 事件串流的每一筆是 `{id, at, type, v, parent, turn, session, …, source, data}`,不再是 `{id, ts, source, causation, correlation, event: {type, data}}`;每筆前面多一行 `event: message`。`miyoria tail` 每行顯示「時間、型別、data」。
-- 擴充:要用 `@miyoria/sdk` 0.2.0 重新 build;自己的事件一定要放在 `ext.<擴充 id>.` 底下,隨便取的 topic 會被拒絕;處理函式拿到的是新信封。詳細在 [extension-rpc.md](../protocols/extension-rpc.md)。
+- 擴充:要用 `@miyoria/sdk` 0.2.0 重新 build;自己的事件一定要放在 `ext.<擴充 id>.` 底下,隨便取的 topic 會被拒絕;處理函式拿到的是新信封。詳細在 [extension-rpc.md](../../protocols/extension-rpc.md)。
 - 重播紀錄:一行一個信封;舊格式的檔案讀到會報錯,不轉換。
 - 沒有對真的行程驗證過的:neuro、osu、threads、minecraft 四個擴充沒有實際啟動對著 host 跑;面板的串流只用測試驗過,沒有開瀏覽器接真的 Core。
 
@@ -532,7 +532,7 @@ union's tags before `parse`. Phase 2 adds the contract version and `requires` ra
 
 ### 2.8 Events
 
-What `contracts/events` supplies for the data layer (`docs/design/v5-data.md` §2.2):
+What `contracts/events` supplies for the data layer (`docs/archive/design/v5-data.md` §2.2):
 - `EventEnvelopeSchema`: `id, at, type, v, source, parent, turn, session, space_id, room_id,
   person_id, account_id, scope, tier, key, data`. A draft form without `source`, `seq` and `tier`
   is what remote producers send, because Core stamps those.

@@ -1,5 +1,5 @@
 // A small local stand-in for the chat model, for trying her room on this machine without a paid
-// model (docs/design/her-room.md §8). OpenAI-compatible `POST /v1/chat/completions` (streamed or
+// model (docs/archive/design/her-room.md §8). OpenAI-compatible `POST /v1/chat/completions` (streamed or
 // not), answering by a script:
 //
 // * her memory's summarizer: an episode and one fact about the member (for the relation panel);

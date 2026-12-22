@@ -1,4 +1,4 @@
-// Each person's sandbox CPU seconds (docs/design/v6-sandbox.md §8): the same machinery as the AI
+// Each person's sandbox CPU seconds (docs/archive/design/v6-sandbox.md §8): the same machinery as the AI
 // quota (`PersonQuota`, the `quota_spend` table) in a second instance whose unit is CPU seconds
 // instead of USD. Its rows are keyed `~cpu:<person>`; `~` never starts a person id or an account,
 // so they cannot meet the AI quota's rows, and `QuotaStore.dayTotals` leaves them out of the AI

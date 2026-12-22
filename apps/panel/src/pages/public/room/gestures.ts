@@ -1,4 +1,4 @@
-// The backlog's gestures (docs/design/her-room.md §7.3, the mock): a swipe up from the capsule opens
+// The backlog's gestures (docs/archive/design/her-room.md §7.3, the mock): a swipe up from the capsule opens
 // it, a swipe down on its head closes it, wheel up over the stage opens it. Pointer events, so a
 // finger and a mouse drag both work. The decisions are here, without the DOM, so they are tested;
 // every gesture also has a key and a button (PageUp, Escape, 紀錄, 關閉).

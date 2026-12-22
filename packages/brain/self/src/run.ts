@@ -1,4 +1,4 @@
-// One run of the turn runner (docs/design/v5-brain.md 「設計的結論」): the prompt laid out for the
+// One run of the turn runner (docs/archive/design/v5-brain.md 「設計的結論」): the prompt laid out for the
 // prefix cache (`prompt.ts`), then model steps until one calls no tool or a limit is reached.
 //
 // A step streams: her text is cut into lines, passed through the kept screens (`screens.ts`), and

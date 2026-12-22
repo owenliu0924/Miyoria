@@ -3,7 +3,7 @@
 //
 // The totals are a running sum in memory, so the budget check never waits on the database and is
 // right between two writes of the event log. What they sum is also written, one `llm.call` event
-// per call (docs/design/v5-data.md §2.6), and at start the totals of the current day and month
+// per call (docs/archive/design/v5-data.md §2.6), and at start the totals of the current day and month
 // are rebuilt from those events (`restore`).
 
 import { getLogger } from "@miyoria/runtime/kernel";

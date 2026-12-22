@@ -1,4 +1,4 @@
-// The coin ledger's record on the event log (docs/design/v5-data.md §3.3, decision D8): the
+// The coin ledger's record on the event log (docs/archive/design/v5-data.md §3.3, decision D8): the
 // ledger stays the economy plugin's table with its own constraints, and every row it posts is also
 // one `economy.posted` event, appended in the same transaction, so her inbox and the audit view
 // see money move without reading the economy's tables.

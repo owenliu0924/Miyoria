@@ -1,4 +1,4 @@
-// How a service may be routed across hosts (docs/design/v5-hostd.md §15): the `[routing]` table
+// How a service may be routed across hosts (docs/archive/design/v5-hostd.md §15): the `[routing]` table
 // of a service descriptor, and what a host reports of it for each service (its readiness, its
 // variant, its load). Every reported field is optional, so an older daemon simply sends none and
 // Core keeps routing that service the way it did before (first healthy endpoint in order).

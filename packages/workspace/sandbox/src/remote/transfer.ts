@@ -1,4 +1,4 @@
-// The person's folder travelling with a job (docs/design/v6-sandbox.md §4): in as a tar when the
+// The person's folder travelling with a job (docs/archive/design/v6-sandbox.md §4): in as a tar when the
 // job opens, the changes on Core's side in before each exec, and what the program changed back
 // out after it.
 //

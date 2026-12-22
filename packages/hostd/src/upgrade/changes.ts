@@ -1,5 +1,5 @@
 // What a set of changed files means for the services of a host: which ones run changed code, and
-// what an update cannot do by itself (docs/design/v5-hostd.md §9, §14). `miyoria update` uses
+// what an update cannot do by itself (docs/archive/design/v5-hostd.md §9, §14). `miyoria update` uses
 // `servicesChangedBy` too.
 
 import { relative } from "node:path";

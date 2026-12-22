@@ -1,4 +1,4 @@
-// The table of what each emotion does (docs/design/v3-architecture.md §12). That every row really
+// The table of what each emotion does (docs/archive/design/v3-architecture.md §12). That every row really
 // reaches something is packages/core/test/emotions.test.ts; here, that the table itself holds.
 
 import { describe, expect, it } from "vitest";

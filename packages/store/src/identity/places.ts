@@ -1,4 +1,4 @@
-// `Places` over identity's tables (docs/design/v5-places.md): the Spaces she is in, the primary
+// `Places` over identity's tables (docs/archive/design/v5-places.md): the Spaces she is in, the primary
 // one, where a context is, who is a member where. Core provides it as `PlacesKey`; the share
 // policy's membership rule (`artifacts/membership.ts`) is `isMember` here.
 

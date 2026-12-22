@@ -1,4 +1,4 @@
-// Her room's record on the chat log (docs/design/her-room.md §3.5, §6): a session's text messages a
+// Her room's record on the chat log (docs/archive/design/her-room.md §3.5, §6): a session's text messages a
 // page at a time, newest first, without the redacted ones; "forget me" empties the room, her side
 // of it included.
 

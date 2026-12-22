@@ -1,5 +1,5 @@
 // `/api/people*`: the one admin source for who she knows and how she feels about them, read from
-// the heart's rows (`heart_person`; docs/design/v5-heart.md §2.11). A row of the list carries the
+// the heart's rows (`heart_person`; docs/archive/design/v5-heart.md §2.11). A row of the list carries the
 // bond, its ring, the eight values and how much she cares; the person page adds her words, the
 // tier and its anchors, the newest changes, today's caps and the evidence. Everyone in the people
 // store is listed; someone without a row yet is every number at where a newcomer starts

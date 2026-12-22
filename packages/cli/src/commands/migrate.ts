@@ -1,6 +1,6 @@
 // `miyoria host migrate`: writes `host.toml` from the `[machine]` and `[stack]` sections of
 // miyoria.toml, so this machine keeps its Python environments, ports and worker environment
-// variables under hostd (docs/design/v5-hostd.md §3). Deleted with the two sections (H12).
+// variables under hostd (docs/archive/design/v5-hostd.md §3). Deleted with the two sections (H12).
 
 import { existsSync, writeFileSync } from "node:fs";
 import { hostname as osHostname } from "node:os";
@@ -70,7 +70,7 @@ export function hostTomlFrom(
   const review: string[] = [];
   const lines: string[] = [
     "# This machine's services for hostd, written by `miyoria host migrate` from [machine] and [stack].",
-    "# docs/design/v5-hostd.md §3",
+    "# docs/archive/design/v5-hostd.md §3",
     "",
     `name = ${q(name)}`,
     "",

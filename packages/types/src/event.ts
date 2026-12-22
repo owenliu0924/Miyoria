@@ -19,7 +19,7 @@ export type DecisionTrace = DecisionTraceData;
 
 // ---- the envelope ---------------------------------------------------------------------------
 //
-// The bus carries one envelope (K12b in docs/design/v5-contracts.md): the contract's event draft
+// The bus carries one envelope (K12b in docs/archive/design/v5-contracts.md): the contract's event draft
 // (`EventDraft` in @miyoria/contracts/events) with every key present, plus the `source` the bus
 // stamps. `type` is the dotted topic and `data` the payload, for every event.
 

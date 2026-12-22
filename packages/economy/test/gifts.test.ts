@@ -1,4 +1,4 @@
-// Free-form gifts (docs/design/economy.md §16): a member names anything, the system prices it from
+// Free-form gifts (docs/archive/design/economy.md §16): a member names anything, the system prices it from
 // a real-world estimate in NT$, the member confirms, she decides. A real ledger and gift tables (SQLite in memory), a fake
 // pricer and an injected clock; nothing here reaches a model or Discord.
 

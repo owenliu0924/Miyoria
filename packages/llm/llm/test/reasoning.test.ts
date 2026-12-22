@@ -1,4 +1,4 @@
-// `[llm.reasoning]` levels (docs/design/v2-architecture.md §3.10): per reasoning purpose,
+// `[llm.reasoning]` levels (docs/archive/design/v2-architecture.md §3.10): per reasoning purpose,
 // falling back to the defaults, and how a level reaches
 // the wire (an effort parameter, or on / off plus a `max_tokens` cap).
 

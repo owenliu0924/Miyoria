@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# The image every sandbox job runs in (docs/design/v6-sandbox.md §6), and the one its egress proxy
+# The image every sandbox job runs in (docs/archive/design/v6-sandbox.md §6), and the one its egress proxy
 # runs in (it needs node). Built on the machine that runs the sandbox service:
 # `miyoria sandbox build`. Pin the three bases by digest when this is changed
 # (`docker buildx imagetools inspect <image>`), and the Python packages in requirements.txt.

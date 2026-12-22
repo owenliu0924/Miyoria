@@ -11,7 +11,7 @@
 //   connects to the address it checked, so a DNS answer cannot change in between).
 //
 // Two ways to run it. `allowlist` (the local backend's, today's default): only the listed hosts on
-// ports 80 and 443. `open` (a sandbox service job, docs/design/v6-sandbox.md §5): any public host,
+// ports 80 and 443. `open` (a sandbox service job, docs/archive/design/v6-sandbox.md §5): any public host,
 // except the mail ports, with a cap on connections and on bytes per job.
 //
 // Everything here is argument building and the proxy's source; starting it is `DockerSandbox` or

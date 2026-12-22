@@ -16,7 +16,7 @@ export type CardOccasion =
       tier: string;
       /**
        * The shared memory the tier rests on, as she quoted it when she anchored it (from 知心 up,
-       * docs/design/v5-heart.md H4); `null` below that, or for a tier the migration grandfathered.
+       * docs/archive/design/v5-heart.md H4); `null` below that, or for a tier the migration grandfathered.
        */
       scene: string | null;
     }

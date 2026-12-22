@@ -1,4 +1,4 @@
-// Danmaku (docs/design/v5-play.md §11.6): a member pays a few coins for one short line that
+// Danmaku (docs/archive/design/v5-play.md §11.6): a member pays a few coins for one short line that
 // crosses the stream overlay while she is live.
 //
 // * The money follows the market wallet's "charge recorded, settled later": before the charge a

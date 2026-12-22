@@ -1,4 +1,4 @@
-// V3 memory discipline (docs/design/v3-architecture.md §11): the pinned layer and its cap,
+// V3 memory discipline (docs/archive/design/v3-architecture.md §11): the pinned layer and its cap,
 // provenance, evidence, present-tense refusal, decay on read, retrieval, and what `forget`
 // removes and leaves.
 

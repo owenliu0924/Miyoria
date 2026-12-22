@@ -1,4 +1,4 @@
-// `miyoria add | remove <service>`: what this machine runs (docs/design/v5-hostd.md §9, §10).
+// `miyoria add | remove <service>`: what this machine runs (docs/archive/design/v5-hostd.md §9, §10).
 // `add` writes `[services.<name>]` into host.toml and installs the service (its uv environment, the
 // files and the checks of `[install]`); `remove` stops it, deletes the environment hostd manages
 // and takes the table out. The work runs inside a running hostd, which then plans the service

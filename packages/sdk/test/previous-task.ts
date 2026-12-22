@@ -55,7 +55,7 @@ export function isTaskFailureCode(value: unknown): value is TaskFailureCode {
 export type SteerOutcome = "applied" | "rejected" | "too_late";
 
 /**
- * A change of direction for a running task, keeping its progress (docs/design/v3-architecture.md
+ * A change of direction for a running task, keeping its progress (docs/archive/design/v3-architecture.md
  * §10.6; same shape as `TaskSteer` of `@miyoria/types`).
  */
 export interface TaskSteer {

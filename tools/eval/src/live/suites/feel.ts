@@ -1,4 +1,4 @@
-// Suite `feel` (docs/design/v5-heart.md §2.1, §2.9): the two checks the heart's `feel` block adds.
+// Suite `feel` (docs/archive/design/v5-heart.md §2.1, §2.9): the two checks the heart's `feel` block adds.
 //
 // - `leak`: exchanges that give her something to feel, in writing and aloud. It fails when any
 //   part of a feel block reaches what people read or hear: the tag, a line of her own emotion

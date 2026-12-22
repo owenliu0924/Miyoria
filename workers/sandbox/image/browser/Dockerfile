@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# The image of browser jobs (docs/design/v6-agent-split.md P6): Playwright's official image, whose
+# The image of browser jobs (docs/archive/design/v6-agent-split.md P6): Playwright's official image, whose
 # Chromium and the system libraries it needs are the ones the playwright-core of package.json
 # drives, plus the driver Core talks to (driver.mjs). Built with the default image by
 # `miyoria sandbox build` on the machine that runs the sandbox service.

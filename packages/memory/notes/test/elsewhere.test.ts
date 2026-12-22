@@ -1,4 +1,4 @@
-// What she read of another place (`look`, docs/design/v5-places.md §9) is that place's: the
+// What she read of another place (`look`, docs/archive/design/v5-places.md §9) is that place's: the
 // segment pass never shows it to the model that writes the notes of the place she read it in.
 
 import { describe, expect, it } from "vitest";

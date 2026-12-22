@@ -1,4 +1,4 @@
-// The sandbox service's HTTP side (docs/design/v6-sandbox.md §3): `node:http`, a dozen routes,
+// The sandbox service's HTTP side (docs/archive/design/v6-sandbox.md §3): `node:http`, a dozen routes,
 // JSON or raw bytes. Every request needs the token; every body has a length and a ceiling;
 // every refusal is `{ error: { code, message, ... } }` with the status of `SANDBOX_ERROR_STATUS`.
 

@@ -1,4 +1,4 @@
-// Arbiter (docs/design/v2-architecture.md §3.3): the one place that decides "now or not" for
+// Arbiter (docs/archive/design/v2-architecture.md §3.3): the one place that decides "now or not" for
 // everything that wants her to speak or act, and the Ledger that tells her what she did and
 // which limits apply (so she plans with the rules in view instead of hitting them blind).
 //
@@ -9,7 +9,7 @@
 // `ArbiterDecision` (`Events.ArbiterDecided`).
 //
 // Until the Arbiter lands, sources keep publishing `agent.initiative` as today; the Arbiter
-// takes those over source by source (docs/design/v2-architecture.md §3.3).
+// takes those over source by source (docs/archive/design/v2-architecture.md §3.3).
 
 import type { ArbiterDecisionData, ImpulseData, LedgerEntryData } from "@miyoria/contracts/events";
 import type { Handle } from "./handle.js";

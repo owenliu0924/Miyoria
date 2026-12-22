@@ -1,4 +1,4 @@
-// Her character core (docs/design/v2-architecture.md §3.4): the 3–5 sentences of who she is
+// Her character core (docs/archive/design/v2-architecture.md §3.4): the 3–5 sentences of who she is
 // that the short Deliberate prompts (Appraise, Plan, Reflect) put in their system message
 // instead of the whole chat persona (speaking style, `<silence/>` / `<emo>` rules, examples).
 // Pure: taken from the persona text the profile has (`PersonaHandle.corePrompt()`).

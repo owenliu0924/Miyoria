@@ -1,4 +1,4 @@
-// The raw record of conversation (docs/design/v5-data.md §2.3, §2.7): every chat line, people's
+// The raw record of conversation (docs/archive/design/v5-data.md §2.3, §2.7): every chat line, people's
 // text and voice and hers too (her echoed messages, her spoken sentences), written to the event
 // log as one chat event each through the store's `ChatLogStore`.
 //

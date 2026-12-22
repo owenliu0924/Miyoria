@@ -25,7 +25,7 @@ export const HostServiceConfigSchema = z
 export type HostServiceConfig = z.output<typeof HostServiceConfigSchema>;
 
 /**
- * `[sandbox]` of `host.toml` (docs/design/v6-sandbox.md §12.1): what this machine's owner lets the
+ * `[sandbox]` of `host.toml` (docs/archive/design/v6-sandbox.md §12.1): what this machine's owner lets the
  * sandbox service do. Core cannot change it, and the service reads it again every 60 seconds. An
  * older hostd rejects the table: update the machine first. Every key may be left out.
  */

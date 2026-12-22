@@ -68,7 +68,7 @@ type Checked = Sandbox & {
  * Module `sandbox`: provides `SandboxKey` (the code sandbox and the profile's tools workspace)
  * and, with the settings store, `ProposedToolsKey`. Opt-in (`enabled = true`).
  *
- * `[modules.sandbox] backend` picks where runs go (docs/design/v6-sandbox.md §9.1): `local` is
+ * `[modules.sandbox] backend` picks where runs go (docs/archive/design/v6-sandbox.md §9.1): `local` is
  * Docker on this machine, as before; `cluster` the `sandbox` service of the computers of the
  * cluster (it also provides `SandboxClientKey`, for the browser and the extensions); `auto`
  * (the default) the cluster while a computer is ready, else this machine's Docker.

@@ -209,7 +209,7 @@ function Stopped({ data }: { data: TurnMetrics }) {
   );
 }
 
-// ---- what the code changed of her output after the model wrote it (docs/design/v4-patches.md) --
+// ---- what the code changed of her output after the model wrote it (docs/archive/design/v4-patches.md) --
 
 /** The kinds `GET /api/turns/metrics` counts, in its order (`CORRECTION_KINDS` of the types). */
 export const CORRECTION_LABEL = {

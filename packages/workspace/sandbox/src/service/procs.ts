@@ -1,4 +1,4 @@
-// Background programs of browser and plugin jobs (docs/design/v6-sandbox.md §3.7): a
+// Background programs of browser and plugin jobs (docs/archive/design/v6-sandbox.md §3.7): a
 // `docker exec -i` whose stdin, stdout and stderr are a byte channel. Writes carry the offset
 // Core counted, so a resent write is never written twice; output goes out as `proc_out` events,
 // and the last 4 MiB of each stream stay to be fetched again when Core missed some.

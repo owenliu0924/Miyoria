@@ -1,4 +1,4 @@
-// One definition of 在意 (docs/design/v5-heart.md H5, §2.9, §2.10): how much she cares is the
+// One definition of 在意 (docs/archive/design/v5-heart.md H5, §2.9, §2.10): how much she cares is the
 // heart's (from `CARES_THRESHOLD` on), and the old crush's behaviours hang on the one she cares
 // about most. There is no other source any more.
 

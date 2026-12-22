@@ -1,6 +1,6 @@
 // The heart's events on the event log: how a change and a piece of evidence are written, a
 // person's history (newest first, paged) and the day's ledger for the caps. There is no delta
-// table (docs/design/v5-heart.md §2.2): both reads are queries of `heart.changed`.
+// table (docs/archive/design/v5-heart.md §2.2): both reads are queries of `heart.changed`.
 //
 // Writing a change goes with writing the `heart_person` row, in one transaction
 // (`EventStore.appendNow` inside `Db.tx`), as the coin ledger does with `economy.posted`; this

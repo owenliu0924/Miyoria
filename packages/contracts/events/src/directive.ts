@@ -1,4 +1,4 @@
-// The owner's rules (docs/design/v5-contracts.md §3, K12a): a rule was added, removed or refused,
+// The owner's rules (docs/archive/design/v5-contracts.md §3, K12a): a rule was added, removed or refused,
 // or a proposal was dropped by the rules: `directive.changed`, whose payload is the bus event's
 // data (the `body` of a `directive` log line).
 //

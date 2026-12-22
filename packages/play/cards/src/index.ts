@@ -1,4 +1,4 @@
-// @miyoria/play/cards: her cards for each person (docs/design/v5-play.md §2, §6.3, §10; cards.md).
+// @miyoria/play/cards: her cards for each person (docs/archive/design/v5-play.md §2, §6.3, §10; cards.md).
 //
 // - `catalogue.ts`: the slots, rarities, series and the catalogue `cards_parts` is seeded with.
 // - `draw.ts`: the draw as pure functions with the random source passed in: the rarity by the

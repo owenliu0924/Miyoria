@@ -157,7 +157,7 @@ export class Shared {
     this.selfIds = new Set(selfIds);
   }
 
-  /** The gate's rules for a room of `guild` (docs/design/v5-places.md). */
+  /** The gate's rules for a room of `guild` (docs/archive/design/v5-places.md). */
   ambient(guild: string, ids: ChannelIds): Ambient {
     try {
       return ambientFor(this.config, this.places, guild, ids);
@@ -507,7 +507,7 @@ export class GatewayBridge {
     }
     const emojiConfig = this.shared.config.emoji;
     const stickerConfig = this.shared.config.stickers;
-    // On or off per server (docs/design/v5-places.md).
+    // On or off per server (docs/archive/design/v5-places.md).
     const emoji = perGuild(this.shared, (c) => c.emoji);
     const stickers = perGuild(this.shared, (c) => c.stickers);
     const sink = new DiscordSink(

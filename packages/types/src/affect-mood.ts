@@ -1,4 +1,4 @@
-// Pure helpers of the affect layer that more than one package needs (docs/design/v2-architecture.md
+// Pure helpers of the affect layer that more than one package needs (docs/archive/design/v2-architecture.md
 // §3.6): the time-of-day energy curve, the mood derived from drives + emotions + that curve,
 // and the one renderer of mood for prompts.
 //

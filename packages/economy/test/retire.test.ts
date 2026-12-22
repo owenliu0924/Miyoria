@@ -1,4 +1,4 @@
-// The migrations that retired features (phase 5, docs/design/v5-play.md §10): what a removed feature
+// The migrations that retired features (phase 5, docs/archive/design/v5-play.md §10): what a removed feature
 // still held goes back to its owner as a ledger row that says so, then its tables are dropped.
 // The database is brought to version 1, filled the way the old code left it, and migrated.
 

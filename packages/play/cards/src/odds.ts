@@ -1,4 +1,4 @@
-// The public odds table (docs/design/cards.md §2.3, §4): what the member page prints. It is
+// The public odds table (docs/archive/design/cards.md §2.3, §4): what the member page prints. It is
 // computed from the catalogue and the weights with the draw's own helpers (`draw.ts`), so it
 // cannot say anything the draw does not do. The same for everyone: the wishlist and the
 // relationship change nothing in it (the expression is not drawn by these odds).

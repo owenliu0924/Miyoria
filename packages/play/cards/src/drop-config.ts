@@ -1,4 +1,4 @@
-// The part of `[modules.cards]` about the cards she drops in a channel (docs/design/v5-play.md
+// The part of `[modules.cards]` about the cards she drops in a channel (docs/archive/design/v5-play.md
 // §6.2), spread into `CardsConfigSchema` (`config.ts`). Off by default, and on only in the channels
 // listed. The design's draft numbers are the defaults where it gives one (three people, twenty
 // lines, ten minutes; one a day per person; two or three a day per channel, here two); the rest are

@@ -1,4 +1,4 @@
-// Each person's AI quota (docs/design/v6-agent.md 「上限收成三種」): the model cost she spent for
+// Each person's AI quota (docs/archive/design/v6-agent.md 「上限收成三種」): the model cost she spent for
 // one person in a rolling hour and in her local day, against `[modules.agent.quota]`. A run that
 // answers someone and a helper job someone asked for are charged to that person (`Payer`); her
 // own initiative is charged to nobody and only the router's daily budget bounds it. The owner is

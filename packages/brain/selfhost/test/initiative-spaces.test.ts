@@ -1,4 +1,4 @@
-// Her inbox across servers (phase 6, docs/design/v5-places.md): `initiative` v2 gives every row
+// Her inbox across servers (phase 6, docs/archive/design/v5-places.md): `initiative` v2 gives every row
 // the Space it came from, a run sees only its own Space's items and items of none, and a voice
 // event of one server never reaches a run in another one.
 

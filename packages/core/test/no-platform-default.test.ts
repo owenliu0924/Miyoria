@@ -1,4 +1,4 @@
-// No `"discord"` default in domain code (docs/design/v5-architecture.md §6): a platform comes from
+// No `"discord"` default in domain code (docs/archive/design/v5-architecture.md §6): a platform comes from
 // the context, the requester or the account, never from a fallback. The Discord module itself
 // (`packages/discord`) is the platform and is not looked at; the generated `dist` neither.
 //

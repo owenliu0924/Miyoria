@@ -1,4 +1,4 @@
-// One decision on what she starts herself (docs/design/v4-plan.md §7.6). Five limiters used to
+// One decision on what she starts herself (docs/archive/design/v4-plan.md §7.6). Five limiters used to
 // overlap: the Arbiter's gaps between her starts, the Floor's wait after lines nobody answered,
 // the channel level's start gap, mind's `SelfStarts` and `unanswered.ts`. Under the Floor each of
 // their waits is one input of `FloorCore.check`, and the latest of them is the one answer, with

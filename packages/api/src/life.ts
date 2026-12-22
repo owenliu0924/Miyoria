@@ -1,4 +1,4 @@
-// Her own life (docs/design/v4-plan.md §8), read-only except for cancelling a timer:
+// Her own life (docs/archive/design/v4-plan.md §8), read-only except for cancelling a timer:
 //
 // * `GET /api/life/today`: what she did today and in the last days (the life log) and what the
 //   prompt says of it.

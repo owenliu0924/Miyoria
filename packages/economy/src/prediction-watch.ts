@@ -1,4 +1,4 @@
-// What predictions that settle by themselves are bound to and settled on (docs/design/v5-play.md
+// What predictions that settle by themselves are bound to and settled on (docs/archive/design/v5-play.md
 // §4.2: "由遊戲和直播的事件自動結算"). Only what the system itself saw, never anything a member
 // typed:
 //

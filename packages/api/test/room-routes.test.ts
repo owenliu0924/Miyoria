@@ -1,4 +1,4 @@
-// Her room's routes through the shell (docs/design/her-room.md §3.1, §3.3, §3.4): the stream starts
+// Her room's routes through the shell (docs/archive/design/her-room.md §3.1, §3.3, §3.4): the stream starts
 // with `hello`, a good `Last-Event-ID` gets what it missed and a stale one `reset`, a person has
 // `streams_per_account` tabs; an upload is refused as soon as it passes its cap while it is read,
 // an image's cap is the image's, and `uploads_per_hour` holds.

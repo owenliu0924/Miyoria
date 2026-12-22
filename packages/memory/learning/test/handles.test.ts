@@ -1,4 +1,4 @@
-// Stable handles in what she writes down (docs/design/v2-architecture.md §1.6): the fold's
+// Stable handles in what she writes down (docs/archive/design/v2-architecture.md §1.6): the fold's
 // prompt and its notes use people's names, never `u1`; text with a code is rewritten or
 // refused; and a style lesson is not a talkativeness knob.
 

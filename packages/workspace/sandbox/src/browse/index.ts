@@ -1,4 +1,4 @@
-// A real browser for her, in a job on a computer of the cluster (docs/design/v6-agent-split.md P6).
+// A real browser for her, in a job on a computer of the cluster (docs/archive/design/v6-agent-split.md P6).
 
 export {
   BROWSE_ACT,

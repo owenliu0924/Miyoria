@@ -1,4 +1,4 @@
-// The weekly market's record on the event log (docs/design/v5-play.md §11.4): an auction lot that
+// The weekly market's record on the event log (docs/archive/design/v5-play.md §11.4): an auction lot that
 // closed (who won it and for how much, or that nobody bid) is one `market.lot_closed`, and a
 // lottery week that was drawn (the pot, the prize, what was burned and who won, or that too few
 // bought and everyone was refunded) is one `market.lottery_drawn`, each appended in the

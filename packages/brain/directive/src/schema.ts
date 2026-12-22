@@ -1,4 +1,4 @@
-// The table of the `directive` plugin (docs/design/v5-data.md §3.2), as a Drizzle definition:
+// The table of the `directive` plugin (docs/archive/design/v5-data.md §3.2), as a Drizzle definition:
 // `migrations.ts` holds the SQL drizzle-kit generates from it, `STRICT` added, and the store's
 // drift test (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together.
 //

@@ -1,4 +1,4 @@
-// The kinds of sub-agent (docs/design/v5-brain.md 「子代理」, v5-architecture.md §7.3, §14,
+// The kinds of sub-agent (docs/archive/design/v5-brain.md 「子代理」, v5-architecture.md §7.3, §14,
 // v6-agent.md 第一批), each a row of one typed table: who it is (its system text), the tools it
 // starts with, what its tools may do to the world, and its default limits and budget (the config
 // `[modules.agent.delegate.kinds.<kind>]` replaces them, but for the fixed calls per step and the

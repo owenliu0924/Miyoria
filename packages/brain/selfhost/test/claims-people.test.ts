@@ -1,4 +1,4 @@
-// Whom an `@name` of hers may tag (docs/design/v5-heart.md §2.7, §2.9): who spoke in the place and
+// Whom an `@name` of hers may tag (docs/archive/design/v5-heart.md §2.7, §2.9): who spoke in the place and
 // whoever she answers, and now the members of the voice channel there and the people this run's
 // prompt names. Blocked people and her own accounts never.
 

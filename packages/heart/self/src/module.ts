@@ -141,7 +141,7 @@ interface Running {
 }
 
 /**
- * Module `self`, her Affect module (docs/design/v3-architecture.md §12): her emotions, drives,
+ * Module `self`, her Affect module (docs/archive/design/v3-architecture.md §12): her emotions, drives,
  * boredom, the mood derived from them, self-set policy and agenda. Provides `AffectStateKey`,
  * `SelfStateKey` and `MoodSignalsKey`. Persists to `heart_self` (the store's `heart` plugin) only
  * when something changed; reads `WorldStateKey` (live / who is in her voice channel),

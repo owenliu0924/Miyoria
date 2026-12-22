@@ -1,6 +1,6 @@
 // Time together in her voice channel and the songs people heard her sing, read off the bus
 // (`voice.joined`, `voice.participants`, `voice.left`, `sing.cue`) as the economy's earnings read
-// them. Each becomes evidence for her nightly reflection on the person (docs/design/v5-heart.md
+// them. Each becomes evidence for her nightly reflection on the person (docs/archive/design/v5-heart.md
 // §2.3): one `voice_together` per person and stay in her voice channel (from when both were there
 // to when either left, in whole minutes), and one `heard_song` per person who was there when a
 // song started and still was when she sang it to the end.

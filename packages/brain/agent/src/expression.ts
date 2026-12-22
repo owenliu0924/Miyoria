@@ -13,7 +13,7 @@
 //
 // It is not part of her text (subtitles, chat log and history keep the written line).
 //
-// One block: `<feel>…</feel>`, what she felt in the exchange (docs/design/v5-heart.md §2.1), meant
+// One block: `<feel>…</feel>`, what she felt in the exchange (docs/archive/design/v5-heart.md §2.1), meant
 // for the heart and never for people. It is swallowed whole, whatever shape it comes in: split
 // over chunks, in the middle of a reply, never closed (the rest of the reply is the block), with
 // attributes, self-closing, or a stray closing tag; its inside comes out as one `feel` segment.

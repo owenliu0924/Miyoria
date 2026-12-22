@@ -1,4 +1,4 @@
-// LLM calls (docs/design/v5-data.md §2.6, §8 step 7): one `llm.call` event per routed call, with
+// LLM calls (docs/archive/design/v5-data.md §2.6, §8 step 7): one `llm.call` event per routed call, with
 // what it was for, which model answered, its tokens, cost, duration and outcome. There is no bus
 // topic for a finished call today, so the type is the design's name.
 //

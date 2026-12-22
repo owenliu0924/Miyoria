@@ -1,4 +1,4 @@
-// The live page's routes (docs/design/v4-plan.md §9.2). The `live` module decides what of her is
+// The live page's routes (docs/archive/design/v4-plan.md §9.2). The `live` module decides what of her is
 // public and counts the pats; this file only carries them.
 //
 // * `GET /api/public/live`: Server-Sent Events, for anyone. `event:` is the `LiveEvent`'s `type`

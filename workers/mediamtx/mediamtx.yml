@@ -1,4 +1,4 @@
-# MediaMTX: the hub between OBS and everyone who watches (docs/design/v4-plan.md §9.2 item 4).
+# MediaMTX: the hub between OBS and everyone who watches (docs/archive/design/v4-plan.md §9.2 item 4).
 #
 #   OBS --RTMP--> 127.0.0.1:1935/live/miyoria --+--> voice node (Go Live pulls it over RTMP)
 #                                               +--> LL-HLS on 127.0.0.1:8888 --> Core

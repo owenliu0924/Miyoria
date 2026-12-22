@@ -1,4 +1,4 @@
-// The stage and the live page (docs/design/v5-contracts.md §3, K12a): what the Stage node reports
+// The stage and the live page (docs/archive/design/v5-contracts.md §3, K12a): what the Stage node reports
 // about VTube Studio and OBS, its errors and saved highlights, and a touch on her picture. Each
 // type is the bus topic it is published on, and its payload is that event's data.
 //

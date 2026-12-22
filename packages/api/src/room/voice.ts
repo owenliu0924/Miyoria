@@ -1,4 +1,4 @@
-// Her voice in the room (docs/design/her-room.md §3.8): one WAV per line of hers, synthesized whole
+// Her voice in the room (docs/archive/design/her-room.md §3.8): one WAV per line of hers, synthesized whole
 // by the voice module's `HerVoiceKey` and kept a while, so two tabs asking for the same line make
 // it once. Who may have it: the account whose room the line was said in, within 30 minutes.
 

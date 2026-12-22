@@ -1,4 +1,4 @@
-// The multi-step tool task set (docs/design/v4-plan.md §13, "多步工具任務成功率: 建題庫後訂"):
+// The multi-step tool task set (docs/archive/design/v4-plan.md §13, "多步工具任務成功率: 建題庫後訂"):
 // thirteen tasks, each with the tools it offers, a made-up world, what counts as success, and a
 // reference solution (the control: the criteria must pass on it). The sites, people and numbers
 // are invented. The set measures nothing until an agent has run it; no score is claimed here.

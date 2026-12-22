@@ -1,5 +1,5 @@
 // Which server a member block of the economy is about, and for a board which of its two forms
-// (docs/design/v5-places.md §2): one server's members (`這個伺服器`, the default for someone who is
+// (docs/archive/design/v5-places.md §2): one server's members (`這個伺服器`, the default for someone who is
 // a member somewhere) or everyone (`全部`, as on the public site). The coins and prices behind
 // either list are the same global ones; only who is listed differs.
 //

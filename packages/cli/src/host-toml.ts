@@ -1,5 +1,5 @@
 // The `host.toml` that `miyoria init` writes: this machine's name and the services it runs
-// (docs/design/v5-hostd.md §3). Planned in memory so the init summary can show it and nothing is
+// (docs/archive/design/v5-hostd.md §3). Planned in memory so the init summary can show it and nothing is
 // written before the answer is confirmed. An existing file is edited in place (comments stay) and
 // never loses what it has.
 
@@ -29,7 +29,7 @@ const HEADER =
 
 /**
  * At the end of a new file: that the owner of the Core this machine joins may update it from the
- * panel, and how to turn that off (docs/design/v5-hostd.md §14). On unless the two lines are
+ * panel, and how to turn that off (docs/archive/design/v5-hostd.md §14). On unless the two lines are
  * uncommented.
  */
 const UPDATE_HINT = [
@@ -44,7 +44,7 @@ const UPDATE_HINT = [
 
 /**
  * At the end of a file that runs the sandbox: what its owner decides about the jobs it takes
- * (docs/design/v6-sandbox.md §12.1). Every key commented: the defaults take no member's work.
+ * (docs/archive/design/v6-sandbox.md §12.1). Every key commented: the defaults take no member's work.
  */
 export const SANDBOX_HINT = [
   "",

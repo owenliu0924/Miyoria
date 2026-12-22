@@ -1,4 +1,4 @@
-// What her room's page knows (docs/design/her-room.md §7.3): the room's state, the backlog, her
+// What her room's page knows (docs/archive/design/her-room.md §7.3): the room's state, the backlog, her
 // current turn (its lines are the steps of her reply, one on the stage at a time), the member's own
 // last line, sends still on their way (two tabs: `client_id` tells this tab's own apart), her bond
 // changes and the stream's link. A pure reducer over the room's events and the page's own actions;

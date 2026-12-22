@@ -1,4 +1,4 @@
-// The room's routes (docs/design/her-room.md §3): `roomRpc` on the route table (state, stream,
+// The room's routes (docs/archive/design/her-room.md §3): `roomRpc` on the route table (state, stream,
 // send, backlog, relation, forget one memory, leave a line out) and the member routes that are
 // not JSON (an upload's raw bytes, her voice as a WAV, her file as a download, her Live2D
 // figure). Every one of them takes the session's account as the only "who", and ids only of

@@ -1,4 +1,4 @@
-// Keeping a client link up (docs/design/v5-hostd.md §6.1): backoff from 1 s doubling to 30 s
+// Keeping a client link up (docs/archive/design/v5-hostd.md §6.1): backoff from 1 s doubling to 30 s
 // with jitter, a watchdog for a server gone silent, and the close-code policy that says when a
 // link must not be dialled again. Nothing here knows about hostd: the voice node and the stage
 // node can move their own links onto it (listed for H12).

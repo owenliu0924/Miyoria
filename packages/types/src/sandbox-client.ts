@@ -3,7 +3,7 @@ import { serviceKey } from "./service-key.js";
 import type { WorkPayer } from "./work-quota.js";
 
 // What the rest of the system sees of the computers that run sandbox jobs
-// (docs/design/v6-sandbox.md, docs/design/v6-agent-split.md §3.3). `RemoteSandbox` and
+// (docs/archive/design/v6-sandbox.md, docs/archive/design/v6-agent-split.md §3.3). `RemoteSandbox` and
 // `HttpSandboxClient` in `@miyoria/workspace/sandbox` implement it; the browser and the extension
 // launcher are written against it.
 

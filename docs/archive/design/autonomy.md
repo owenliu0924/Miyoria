@@ -1,6 +1,6 @@
 # 自主層設計(草案)
 
-> 狀態:**已確認方向**(2026-11-02),第 12 節的決定已定案。**階段 A–G 已完成**(實作紀錄與偏差見第 13–19 節,實測修正見第 20 節,頻道聊天等級見第 21 節,唱歌見第 22 節,七情六欲見第 23 節);下一步是實測與人設重寫。這份文件描述把 DeepSeek-chan 從「被叫才醒來的聊天機器人」改成「有自己內心、自己決定做事的角色」的架構改動。終極目標是 Neuro-sama 等級的自主 AI VTuber。現有架構見 [ARCHITECTURE.md](../ARCHITECTURE.md)。
+> 狀態:**已確認方向**(2026-11-02),第 12 節的決定已定案。**階段 A–G 已完成**(實作紀錄與偏差見第 13–19 節,實測修正見第 20 節,頻道聊天等級見第 21 節,唱歌見第 22 節,七情六欲見第 23 節);下一步是實測與人設重寫。這份文件描述把 DeepSeek-chan 從「被叫才醒來的聊天機器人」改成「有自己內心、自己決定做事的角色」的架構改動。終極目標是 Neuro-sama 等級的自主 AI VTuber。現有架構見 [ARCHITECTURE.md](../../ARCHITECTURE.md)。
 >
 > 2026-11-21 補註:V5 階段 1 把套件搬進 `packages/<領域>/`,階段 3 換掉了舊的回合和 attention(見 [v5-brain.md](v5-brain.md))。文中搬過的檔案已改成現在的位置,刪掉的註明刪掉;其餘內容是當時的紀錄,沒有照現在的程式改寫。
 
@@ -204,7 +204,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 - 預設不能連外,只開白名單;CPU、記憶體、執行時間上限。
 - 她寫的工具要你核准才註冊成工具;核准後仍在沙箱裡跑。
 
-**實作狀態(2026-11-02):F 已完成**(核心見下,接上閘門與工具見第 15 節),在 `@miyoria/workspace/sandbox`(模組 `sandbox`,opt-in,預設關閉)。完整的旗標、威脅模型與剩餘風險見 [`packages/workspace/sandbox/README.md`](../../packages/workspace/sandbox/README.md)。
+**實作狀態(2026-11-02):F 已完成**(核心見下,接上閘門與工具見第 15 節),在 `@miyoria/workspace/sandbox`(模組 `sandbox`,opt-in,預設關閉)。完整的旗標、威脅模型與剩餘風險見 [`packages/workspace/sandbox/README.md`](../../../packages/workspace/sandbox/README.md)。
 
 - `SandboxKey`:`run({ language: "python" | "node", code, files, stdin, timeout_ms, network })`,每次一個新容器(`--rm`、`--network none`、`--read-only` + tmpfs `/tmp`、只有 `/work` 可寫、非 root、`--cap-drop ALL`、`no-new-privileges`、`--pids-limit` / `--memory` / `--cpus` / `ulimit`、牆鐘逾時以容器名稱 `docker kill`、輸出上限、並行上限、啟動時依 label 清掉殘留容器);Docker 沒開時模組 degraded,不會 crash。
 - 工具工作區:每個 profile 一個持久資料夾放她的腳本,執行時可唯讀掛到 `/tools`。
@@ -261,7 +261,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 13. 階段 A 實作紀錄(2026-11-02)
 
-完成的內容(細節見 [ARCHITECTURE.md](../ARCHITECTURE.md) §4.4、§8.1、§11.3、§14.1、§17):
+完成的內容(細節見 [ARCHITECTURE.md](../../ARCHITECTURE.md) §4.4、§8.1、§11.3、§14.1、§17):
 
 - 新套件 `@miyoria/gate/actions`(基礎套件):`ActuatorRegistry`(app 開機時建立,`ActuatorRegistryKey` / `ActuatorExecutorKey`)、閘門、自我審核與擁有者確認、`/admin autonomy pause|resume|status`、`/me privacy`,module `actions` 套用 `[modules.actions]`。
 - `@miyoria/types`:`Principal`(`self` / `user` / `command` / `panel` / `director`,帶 requester、context、override、actor)、`ActionPayload` 的 `actuate`、`untrusted.ts`(`neutralize`、`dataBlock`、`safeName`、`filterOutgoing`、`maskSecrets`)、`PlatformSink.openDm`;`ToolContext` 多了 `principal`。
@@ -299,7 +299,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 15. 階段 F 實作紀錄(2026-11-02)
 
-核心(沙箱、工具工作區、自寫工具的儲存)見 8.3;這次把它接上閘門。細節見 [`packages/workspace/sandbox/README.md`](../../packages/workspace/sandbox/README.md)「閘門與工具」與 [ARCHITECTURE.md](../ARCHITECTURE.md) §9.2、§14.1、§17。
+核心(沙箱、工具工作區、自寫工具的儲存)見 8.3;這次把它接上閘門。細節見 [`packages/workspace/sandbox/README.md`](../../../packages/workspace/sandbox/README.md)「閘門與工具」與 [ARCHITECTURE.md](../../ARCHITECTURE.md) §9.2、§14.1、§17。
 
 完成的內容:
 
@@ -324,7 +324,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 16. 階段 E 實作紀錄(2026-11-02)
 
-完成的內容(細節見 [ARCHITECTURE.md](../ARCHITECTURE.md) §4.1、§4.4、§11.1、§13):
+完成的內容(細節見 [ARCHITECTURE.md](../../ARCHITECTURE.md) §4.1、§4.4、§11.1、§13):
 
 - **更完整的訊息**:`IncomingMessage` 多了 `reply_to`、`referenced`(被回覆那則的作者與文字)、`stickers`、`embeds`(標題 / 說明 / 網址)、`forwarded`(轉傳內容),附件多了 `id`、`size`、`description`(替代文字)。Discord 進來時就把 `<@id>`、`<#id>`、`<@&id>` 換成名字、`<:x:id>` 換成 `:x:`;只有貼圖、embed 或轉傳的訊息不再被丟掉。`incomingText()` 把附帶的東西寫成一行,session、`message_log` 與記憶都用它。
 - **補抓上下文**:新服務 `PlatformHistories`(`PlatformHistoriesKey`,app 開機時建立,跟 `PlatformSinks` 並列),Discord 登記 `DiscordHistory`(`channel.messages.fetch`)。冷啟動的文字 session 補抓之前最多 `min(history.backfill = 20, prompt_history)` 則(沒有歷史讀取器就用 `message_log.recent`);回覆鏈往上抓最多 `history.reply_chain = 3` 則不在 session 裡的訊息,以 `> 名字: 內容` 引用。`HistoryEntry` 有 `id`、`replyTo`、`parents`,補抓依 id 去重。
@@ -353,7 +353,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 17. 階段 D 實作紀錄(2026-11-02)
 
-完成的內容(細節見 [ARCHITECTURE.md](../ARCHITECTURE.md) §12.2、§12.4、§14.1,協定見 [stage-link.md](../protocols/stage-link.md)〈場景用途與場景導演〉,實玩步驟見 [extensions/minecraft/SETUP.md](../../extensions/minecraft/SETUP.md)):
+完成的內容(細節見 [ARCHITECTURE.md](../../ARCHITECTURE.md) §12.2、§12.4、§14.1,協定見 [stage-link.md](../../protocols/stage-link.md)〈場景用途與場景導演〉,實玩步驟見 [extensions/minecraft/SETUP.md](../../../extensions/minecraft/SETUP.md)):
 
 - **OBS 智慧場景**(`@miyoria/stage`,`stage.link` 模組):場景用途 `chat` / `game` / `brb` / `starting` / `ending`(擁有者可在設定加自己的),`SceneRolesKey`;第一次看到場景清單時用 `fast` 模型分類並存起來(`_global` / `stage:scene_roles`),沒有模型或失敗時用關鍵字;設定檔 `[modules."stage.link".scenes] roles` 最優先,面板「直播」頁的「場景用途」卡可以改(`GET|PUT /api/stage/scenes`、`POST /api/stage/scenes/classify`)。場景導演依狀態切換並帶轉場(預設轉場 + 個別用途的轉場,Stage Link `scene` 訊息多了 `transition` / `transition_ms`,節點用 `SetCurrentSceneTransition` / `SetCurrentSceneTransitionDuration`)。`stage.scene` 收 `role` 或 `name`;導演每次切換都是 `stage.scene {role}`、principal `director` 過閘門。
 - **「去玩 Minecraft」**:`game.start` 先用 observe 確認遊戲開著、模組連上(`[modules.game] require_connected`,預設開),沒開而且 adapter 能自己開時,透過閘門送 adapter 的 `launch`(Prism Launcher)並等遊戲連上(`auto_launch`、`launch_wait_secs`),開不起來才拒絕並說原因(她就會這樣跟大家說);在主選單可以開始(附註)。開始後發 `game.director.session`(場景導演切到遊戲場景,停止時切回聊天),可以順便給第一個目標(`goal`)與開台(`stream: true` → 以同一個 principal 呼叫 `stream.start`,另一個閘門決定)。導演的動作仍是 `game.act`(principal `director`),每一句遊戲聊天都在 Core 端清理(`sanitizeGameChat`:一行、不能以 `/ \ ! @ # .` 等指令字元開頭、移除 `§` 格式碼與控制字元、遮蔽密鑰,256 字以內)。
@@ -376,7 +376,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 18. 階段 C 實作紀錄(2026-11-02)
 
-完成的內容(細節見 [ARCHITECTURE.md](../ARCHITECTURE.md) §4.2、§4.3、§6.5、§14.1):
+完成的內容(細節見 [ARCHITECTURE.md](../../ARCHITECTURE.md) §4.2、§4.3、§6.5、§14.1):
 
 - **新套件 `@miyoria/heart/mind`(模組 `mind`,`MindKey`)**:
   - 觸發:`world.salient`(合併 `coalesce_ms` 內的事件;預算 degraded 時只收分數 ≥ 0.6 的)、自適應心跳(閒時約 12 分鐘,熱鬧或在有人的語音裡 4 分鐘,議程到期 3 分鐘;每次心跳什麼都沒發生就慢 1.5 倍(最多 3 次)、安靜時段與預算 degraded 各慢 3 倍、很無聊時快一點;夾在 `min_interval_secs` 與 `max_heartbeat_mins` 之間,exhausted 時沒有心跳)、她的回合結束(距上次想法 5 分鐘以上)、她所在的語音頻道聊完後安靜 `voice_quiet_secs`(5 分鐘內至少 3 句,同一頻道 3 分鐘最多一次),以及其他模組的建議(`MindKey.suggest`)。
@@ -407,7 +407,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 19. 階段 G 實作紀錄(2026-11-02)
 
-完成的內容(細節見 [ARCHITECTURE.md](../ARCHITECTURE.md) §4.1、§4.4、§5.2、§6.6、§13、§16):
+完成的內容(細節見 [ARCHITECTURE.md](../../ARCHITECTURE.md) §4.1、§4.4、§5.2、§6.6、§13、§16):
 
 - **新套件 `@miyoria/memory/learning`**,三個模組:`conversation`(持續的對話整理)、`knowledge`(她自己整理的資料庫)、`reflect`(回饋訊號、學到的事、反思)。服務介面在 `@miyoria/types` 的 `learning.ts`:`ConversationStatesKey`、`KnowledgeKey`、`LessonsKey`、`ReflectionKey`、`MemoryCuratorKey`(由 `memory` 提供)。
 - **持續的對話整理**(`conversation`):每個情境(文字頻道、私訊、語音、遊戲聊天)有一份「她的筆記」。新進 `fold_every_messages`(16)句,或停頓 `fold_idle_secs`(90 秒)且至少 `min_lines` 句時,把**還沒整理的最舊那段**(最多 `max_lines_per_fold`)跟之前的筆記一起送 `summarizer`,更新而不是重寫(增量)。讀的是 `message_log`(recorder 寫的,包括語音轉錄與她說的話),在模組自己的背景工作裡跑,所以**不在語音的熱路徑上**:回合只從記憶體讀筆記。存在設定 `conversation:state:<情境>`,重開會載回並接著整理。整理完發 `conversation.folded`:`memory` 立刻整理那個情境(不會再因為一次超過 `max_lines_per_batch` 句而漏掉舊的),`reflect` 記下長對話。
@@ -489,7 +489,7 @@ Attention 的第一層(被直接叫到、語音偵測、名字比對)保留當�
 
 ## 22. 唱歌(點歌,2026-11-02)
 
-目標是 Neuro-sama 那種「點歌 → 她用自己的聲音唱」。翻唱在直播機的 `workers/sing`(yt-dlp / 本機歌庫 → Demucs 人聲分離 → Seed-VC 歌聲轉換,用她的參考音 → 混音,歌詞從 lrclib.net 抓;協定見 [voice-link.md](../protocols/voice-link.md)「歌曲 Worker」),Core 的 `sing` 模組(`@miyoria/sing`)管歌單和唱的時機。
+目標是 Neuro-sama 那種「點歌 → 她用自己的聲音唱」。翻唱在直播機的 `workers/sing`(yt-dlp / 本機歌庫 → Demucs 人聲分離 → Seed-VC 歌聲轉換,用她的參考音 → 混音,歌詞從 lrclib.net 抓;協定見 [voice-link.md](../../protocols/voice-link.md)「歌曲 Worker」),Core 的 `sing` 模組(`@miyoria/sing`)管歌單和唱的時機。
 
 - **一樣是請求,她決定**:有人點歌時她用 `sing_request`(能力 `sing.request`,中風險,預設每天 40 首、每人 8 首)開始準備,也可以拒絕;準備要一兩分鐘(唱過的歌是快取,馬上好),這段時間她照常聊天。指令 `/queue song request` 和面板是強制(`command` + override):好了、她有空就唱。`[modules.queue]` 裡種類 `song` 的項目被叫號(`/queue manage next`)時也一樣強制,唱完把項目標成完成(失敗就跳過)。
 - **什麼時候唱也是她決定**:她同意準備的歌好了之後,模組把「準備好了」交給心智迴圈(`MindKey.suggest`,reason `song_ready`),她用 `sing.play` 意圖加一句開場自己挑時機;沒唱的話 `remind_secs`(300)後再提醒,最多 `max_reminders`(2)次。回合的情境裡有「你的歌單」(準備中 / 準備好了 / 正在唱),所以有人說「唱剛剛那首」她也能直接 `sing_start`。歌單最後一行是「點歌佇列」:照點歌順序列出正在唱、下一首、第幾首各是誰點的(2026-11-11 她自己要的,省得她從上面幾行自己排)。沒有心智迴圈時(或 `start = "auto"`)準備好的歌會自己開始。

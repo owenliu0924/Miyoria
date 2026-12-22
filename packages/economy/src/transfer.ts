@@ -1,4 +1,4 @@
-// Coins from one person to another (docs/design/economy.md §13). Not a gift to her: no gift
+// Coins from one person to another (docs/archive/design/economy.md §13). Not a gift to her: no gift
 // event, no affinity, no share of hers.
 //
 // * Both sides are members (she knows them, neither is blocked). Whatever stops the receiver

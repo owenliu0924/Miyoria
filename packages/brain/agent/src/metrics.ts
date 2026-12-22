@@ -25,7 +25,7 @@ export const speculationWaste = metrics.counter(
 );
 
 /**
- * The after-the-fact corrections of her output (docs/design/v4-patches.md), by kind and by where
+ * The after-the-fact corrections of her output (docs/archive/design/v4-patches.md), by kind and by where
  * she was (voice or text). Only that one fired: never what she said.
  */
 export const agentCorrections = metrics.counter("miyoria_agent_corrections_total", {

@@ -1,5 +1,5 @@
 // Barge-in: the decision function, ducking / pausing / resuming, echo detection and the TTS
-// prefetch cache (docs/design/v2-architecture.md §3.9).
+// prefetch cache (docs/archive/design/v2-architecture.md §3.9).
 
 import type { AccountRef, ContextKey, VoiceBargeIn } from "@miyoria/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

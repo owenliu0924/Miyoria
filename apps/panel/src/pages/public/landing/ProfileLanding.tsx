@@ -1,4 +1,4 @@
-// The front page of a profile other than the first character's (docs/design/v5-profiles.md): the
+// The front page of a profile other than the first character's (docs/archive/design/v5-profiles.md): the
 // profile's own content when it has a `landing.json` (`GET /api/public/landing`), else a plain page
 // built from her name and the profile's words. The first character keeps her hand-made page
 // (`Landing.tsx`); `front.ts` picks which one loads. Everything the Core sends is plain text,

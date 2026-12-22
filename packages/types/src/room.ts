@@ -1,4 +1,4 @@
-// Her room (docs/design/her-room.md): a member alone with her on the site. It is a DM on its own
+// Her room (docs/archive/design/her-room.md): a member alone with her on the site. It is a DM on its own
 // platform, `web`, whose author is the member's own (Discord) account: the room's context names the
 // account in its channel (`a.<platform>.<id>`), so every DM rule (memory scope, privacy, quota,
 // `<feel>`) applies as it does to their Discord DM, while her replies go to the room's sink.

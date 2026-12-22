@@ -40,7 +40,7 @@ export const DEFAULT_ROOM: RoomItem[] = [
 ];
 
 /**
- * `[modules.economy]` (docs/design/economy.md): what people earn by being with her and what
+ * `[modules.economy]` (docs/archive/design/economy.md): what people earn by being with her and what
  * feeding her and small gifts cost. A paid gift raises affinity by a hair (`gift_affinity`, capped
  * per day); it is mostly something she feels.
  *
@@ -97,7 +97,7 @@ export const EconomyConfigSchema = z
     /** The most gifts alone add per person per day (they also count toward the overall caps). */
     gift_affinity_cap: z.number().nonnegative().default(1.5),
     gift_trust_cap: z.number().nonnegative().default(0.5),
-    // Paid things beyond food and gifts (docs/design/economy.md §13): a price, and how many one
+    // Paid things beyond food and gifts (docs/archive/design/economy.md §13): a price, and how many one
     // person may buy per local day (refunded ones do not count); `0` per day takes it off sale.
     /** A foil finish on the next card; looks only, like a frame. */
     card_foil: coins
@@ -118,7 +118,7 @@ export const EconomyConfigSchema = z
     screen_messages_per_day: coins.default(10),
     /** One screen message per person per this many seconds. */
     screen_message_cooldown_s: coins.default(600),
-    // Danmaku (docs/design/v5-play.md §11.6): a short line that crosses the stream overlay while she
+    // Danmaku (docs/archive/design/v5-play.md §11.6): a short line that crosses the stream overlay while she
     // is live. Charged when sent, given back by itself when the overlay did not show it. She is
     // never asked about each line: at most one note per `danmaku_note_s` with a few of them.
     /** Members may send danmaku. */
@@ -206,7 +206,7 @@ export const EconomyConfigSchema = z
       .default(10)
       .meta(setting({ kind: "coins", label: "籤詩", help: "她寫的一張籤", group: "prices" })),
     fortunes_per_day: coins.default(1),
-    // People with each other (docs/design/economy.md §13). `transfer_max = 0` or either daily limit
+    // People with each other (docs/archive/design/economy.md §13). `transfer_max = 0` or either daily limit
     // `0` closes transfers.
     /** The most one transfer may carry. */
     transfer_max: coins.default(50),
@@ -220,7 +220,7 @@ export const EconomyConfigSchema = z
     transfer_in_per_day: coins.default(100),
     /** The sponsor board counts what was spent on her over this many days. */
     board_days: z.number().int().positive().max(365).default(30),
-    // Her own purse (docs/design/economy.md §13): a share of every paid gift to her is hers.
+    // Her own purse (docs/archive/design/economy.md §13): a share of every paid gift to her is hers.
     /** The share of a paid gift (feed, screen message) she keeps. */
     her_share: z.number().min(0).max(1).default(0.2),
     /** What she may treat one person to from her purse per day, and everyone together. */
@@ -234,7 +234,7 @@ export const EconomyConfigSchema = z
     bounty_days: z.number().int().positive().default(3),
     /** How often ended goals and bounties are settled. */
     agency_sweep_s: z.number().int().positive().default(60),
-    // ---- economy 2.0 (docs/design/v4-plan.md §10) -----------------------------------------------
+    // ---- economy 2.0 (docs/archive/design/v4-plan.md §10) -----------------------------------------------
     // Playing and taking part (play.ts): what each activity pays, how often one activity may pay one
     // person a day, and the most all play together pays one person a day. `0` takes one off.
     play_rewards: z.record(z.string().regex(/^[a-z0-9_]{1,32}$/), coins).default({
@@ -311,7 +311,7 @@ export const EconomyConfigSchema = z
     twd_per_coin: z.number().positive().default(1),
     /**
      * Gifts a member names in their own words (`[modules.economy.free_gifts]`, gift-config.ts,
-     * docs/design/economy.md §16): a real-world estimate in NT$ turned into coins at
+     * docs/archive/design/economy.md §16): a real-world estimate in NT$ turned into coins at
      * `twd_per_coin`, confirmed by the member, taken or refused by her.
      */
     free_gifts: FreeGiftConfigSchema.default(DEFAULT_FREE_GIFTS),

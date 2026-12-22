@@ -1,4 +1,4 @@
-// The market's pictures (docs/design/v5-play.md §11.5): the auction's notice (opening, redrawn
+// The market's pictures (docs/archive/design/v5-play.md §11.5): the auction's notice (opening, redrawn
 // after a bid on it, closing) and the lottery's (the week, the draw or the refund) carry the
 // `auction` / `lottery` picture above their text with its summary as the alt text; `/me auction`
 // and `/me lottery` show the member's own bid and tickets on it. Without a renderer, when it

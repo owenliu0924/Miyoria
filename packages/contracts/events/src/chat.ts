@@ -1,4 +1,4 @@
-// The raw record of conversation (docs/design/v5-data.md §2.7, decision D2): what people say in
+// The raw record of conversation (docs/archive/design/v5-data.md §2.7, decision D2): what people say in
 // text and voice, and what she says and sends, one event per line. Each type keeps the dotted bus
 // topic the line arrives on today, and its payload is that bus event's data, so a line reads back
 // as the platform delivered it:

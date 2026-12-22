@@ -1,4 +1,4 @@
-// 市集 on the member page (docs/design/v5-play.md §11.4): this week's auction and lottery, what they
+// 市集 on the member page (docs/archive/design/v5-play.md §11.4): this week's auction and lottery, what they
 // bid and bought. Everything is what `/api/member/market/*` answers; a refusal is the Core's own
 // sentence under the button. A Core without the routes leaves the block out, the market module
 // stopped is one line, and someone she does not know never gets this far (the wallet says so first).

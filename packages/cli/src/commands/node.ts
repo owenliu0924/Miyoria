@@ -54,7 +54,7 @@ function preferBundledPanel(config: Config): void {
 
 /**
  * Where a core for `profile` resolves its relative paths, whether the profile has its own data,
- * and for one that does, where the install's machines are (docs/design/v5-profiles.md); without a
+ * and for one that does, where the install's machines are (docs/archive/design/v5-profiles.md); without a
  * profile, the config file's folder as always.
  */
 function profileOptions(

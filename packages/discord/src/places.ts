@@ -1,4 +1,4 @@
-// `PlaceDirectoryKey` for Discord (docs/design/v5-settings.md §2.5): the servers the bot is in and
+// `PlaceDirectoryKey` for Discord (docs/archive/design/v5-settings.md §2.5): the servers the bot is in and
 // their channels, from the connected client's guild cache, with whether she can use each one. The
 // panel's channel picker reads it. Nothing is fetched: while the bot is not connected the directory
 // is empty and says it is not ready.

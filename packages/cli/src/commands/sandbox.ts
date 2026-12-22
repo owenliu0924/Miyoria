@@ -1,4 +1,4 @@
-// `miyoria sandbox serve | build` (docs/design/v6-sandbox.md §1.2, §6.3): the sandbox service
+// `miyoria sandbox serve | build` (docs/archive/design/v6-sandbox.md §1.2, §6.3): the sandbox service
 // hostd runs on a machine that takes jobs, and the image it runs them in. `serve` reads what hostd
 // gives it in the environment; `build` downloads about 2 GB and so only runs once this machine's
 // owner said yes (`--yes`, or the question in a terminal). Also the checks `miyoria doctor` runs

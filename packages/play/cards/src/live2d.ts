@@ -1,4 +1,4 @@
-// Her live picture on a card (docs/design/cards.md §6): `CardPortrait` drawn with her Live2D model
+// Her live picture on a card (docs/archive/design/cards.md §6): `CardPortrait` drawn with her Live2D model
 // by the card studio (`tools/card-studio`), from what the card drew (`portrait-spec.ts`).
 //
 // The studio is not a dependency of this package: it needs Live2D's own files (`vendor/`, not in

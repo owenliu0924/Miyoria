@@ -1,6 +1,6 @@
 // The sandbox behind the gate (design doc sections 7, 8.1, 8.3). Module `sandbox` registers:
 //
-// * `code.run` (tool `code_run`, medium risk, `work`, `followup`; docs/design/v6-sandbox.md
+// * `code.run` (tool `code_run`, medium risk, `work`, `followup`; docs/archive/design/v6-sandbox.md
 //   §10.1): no review each time. What holds the harm is the sandbox itself, the egress proxy and
 //   each person's CPU seconds, so a call only counts against the rate limits; a long one answers
 //   later instead of holding her turn. The output comes back framed as untrusted data,

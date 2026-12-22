@@ -1,4 +1,4 @@
-// Which server an admin page is about (docs/design/v5-places.md §6): the address's `?space=` (so a
+// Which server an admin page is about (docs/archive/design/v5-places.md §6): the address's `?space=` (so a
 // page can be shared and reloaded), else the Core's default (the primary). Pages pass `space` to
 // their per-server routes and leave it out when it is `null`; the Core then uses its own default,
 // which is what a single-server install always did.

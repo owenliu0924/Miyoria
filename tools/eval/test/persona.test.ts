@@ -29,7 +29,7 @@ const root = join(import.meta.dirname, "..", "..", "..");
 
 describe("the twenty situations", () => {
   it("are the document's table, row for row", () => {
-    const doc = readFileSync(join(root, "docs", "design", "persona-v4.md"), "utf8");
+    const doc = readFileSync(join(root, "docs", "archive", "design", "persona-v4.md"), "utf8");
     const rows = [...doc.matchAll(/^\| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/gm)].filter(
       (m) => Number(m[1]) >= 1 && Number(m[1]) <= 20 && !(m[2] ?? "").includes("---"),
     );

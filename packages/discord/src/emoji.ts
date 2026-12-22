@@ -1,4 +1,4 @@
-// Server emoji (docs/design/server-emoji.md): the custom emoji of each guild she is in, what
+// Server emoji (docs/archive/design/server-emoji.md): the custom emoji of each guild she is in, what
 // each one means, and how she uses them.
 //
 // - The table comes from the gateway (guild create / ready, then emoji create, update, delete).
@@ -231,7 +231,7 @@ export function reactionEmoji(
 
 /** Where the meaning of each emoji comes from. */
 export interface EmojiMeanings {
-  /** The owner's line for an emoji name in a server (its own lines, docs/design/v5-places.md). */
+  /** The owner's line for an emoji name in a server (its own lines, docs/archive/design/v5-places.md). */
   owner(name: string, guild: string | null): string | undefined;
   /** A line the image model wrote for an emoji id, if any. */
   described(id: string): string | undefined;

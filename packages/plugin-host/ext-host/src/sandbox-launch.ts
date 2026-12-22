@@ -1,4 +1,4 @@
-// Extensions in a sandbox job (docs/design/v6-agent-split.md §2 P8 and §3.8, v6-sandbox.md §2.1,
+// Extensions in a sandbox job (docs/archive/design/v6-agent-split.md §2 P8 and §3.8, v6-sandbox.md §2.1,
 // §3.7 and §16 item 3). An extension that should run in a sandbox gets a `plugin` job on a
 // computer of the cluster whose owner takes plugins: its folder goes to `/ext` (read-only), its
 // program runs there as a long-lived proc, and the proc's byte channel carries its JSON-RPC, so
@@ -372,7 +372,7 @@ interface Running {
 /**
  * The launcher that puts `run_in = "sandbox"` extensions into sandbox jobs (and runs `host` ones
  * here). The app provides it as `ExtensionLauncherKey` once the sandbox module provides its
- * client (docs/design/v6-agent-split.md §4, `modules.ts`).
+ * client (docs/archive/design/v6-agent-split.md §4, `modules.ts`).
  */
 export function sandboxLauncher(o: SandboxLauncherOptions): SandboxLauncher {
   return new SandboxLauncherImpl(o);

@@ -582,7 +582,7 @@ function getFromFile(
 
 // ---- the panel's layer -------------------------------------------------------------------
 //
-// What the panel changes of a module's config lives in the database (`config_revisions`, docs/
+// What the panel changes of a module's config lives in the database (`config_revisions`, docs/archive/
 // design/v5-settings.md §4) and wins over `miyoria.toml` key by key. `get` and `set` say when a
 // key is covered by it, `overrides` lists it, and `bake` writes it into the file and empties it.
 
@@ -853,7 +853,7 @@ export async function bake(configPath: string, yes: boolean, p: Prompter | null)
 
 // ---- the import into the database --------------------------------------------------------
 //
-// `miyoria config import` (docs/design/v5-settings.md §13): the file becomes the next config
+// `miyoria config import` (docs/archive/design/v5-settings.md §13): the file becomes the next config
 // revision, merged with what the panel set; per-channel levels and per-server channels go to the
 // places' own settings. By hand, after a backup; Core never runs it by itself.
 

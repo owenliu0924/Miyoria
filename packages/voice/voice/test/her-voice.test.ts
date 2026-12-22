@@ -1,4 +1,4 @@
-// Her voice for one line in her room (docs/design/her-room.md §3.8).
+// Her voice for one line in her room (docs/archive/design/her-room.md §3.8).
 
 import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import {

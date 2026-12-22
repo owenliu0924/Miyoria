@@ -1,4 +1,4 @@
-// A profile with other words (docs/design/v5-profiles.md): the page carries the Core's tag with
+// A profile with other words (docs/archive/design/v5-profiles.md): the page carries the Core's tag with
 // another coin name, pronoun, persona and the plain landing, and the converted
 // pages draw those words and never the first character's. The tag is set before any module reads
 // it, as a served page would have it.

@@ -1,4 +1,4 @@
-// ActivityManager (docs/design/v2-architecture.md §3.2): the one owner of "what she is doing
+// ActivityManager (docs/archive/design/v2-architecture.md §3.2): the one owner of "what she is doing
 // now". Three small state machines (presence, broadcast, activity) replace the copies in the
 // scene director, `LiveState`, world and mind.
 //

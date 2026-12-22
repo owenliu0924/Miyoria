@@ -1,5 +1,5 @@
 // `miyoria hostd | up | down | restart | status | logs`: this machine's services, through its hostd
-// (docs/design/v5-hostd.md §10). `up` starts the daemon in the background when none answers;
+// (docs/archive/design/v5-hostd.md §10). `up` starts the daemon in the background when none answers;
 // `up --foreground` and `hostd` run it in this terminal. Everything else only talks to it.
 
 import { spawn } from "node:child_process";

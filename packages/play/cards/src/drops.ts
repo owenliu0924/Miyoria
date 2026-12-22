@@ -1,4 +1,4 @@
-// When she drops a card in a channel (docs/design/v5-play.md §6.2): a channel that opted in
+// When she drops a card in a channel (docs/archive/design/v5-play.md §6.2): a channel that opted in
 // (`drop_channels`) is lively when, within `drop_window_mins`, at least `drop_min_people` people
 // said `drop_min_lines` lines together (her own and bots' lines do not count). A lively channel
 // gets one roll of `drop_chance` per window, and only while it has had fewer than

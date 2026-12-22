@@ -22,7 +22,7 @@ room's page, the framework bundled in, and `dist/figure/figure-worker.js` (`src/
 `vite.figure-worker.config.ts`): the same engine as a worker script, which draws her off the page's thread where
 the browser can. `pnpm --filter @miyoria/card-studio build:figure` makes only that one. The
 Core serves it, with `vendor/live2dcubismcore.min.js` and her model's files, to the browsers of members the room
-is open to (`[modules.api.room] figure`, docs/design/her-room.md §7.3); without the build, Core or model it shows
+is open to (`[modules.api.room] figure`, docs/archive/design/her-room.md §7.3); without the build, Core or model it shows
 the recorded loops and says why once in its log. It looks at the build again about once a minute, so a rebuild
 needs no restart.
 

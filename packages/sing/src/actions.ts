@@ -6,7 +6,7 @@
 // * `sing.play` (tool `sing_start`): sing a ready song now, after what she is saying.
 // * `sing.stop` (tool `sing_stop`): stop the song (skip), or with `all` also drop the rest.
 // * `sing.steer` (no tool): change a song that has not started (its place in the list, its key).
-//   Only the ActivityManager's steer calls it, for the main line (docs/design/v3-architecture.md
+//   Only the ActivityManager's steer calls it, for the main line (docs/archive/design/v3-architecture.md
 //   §10.6); it answers with the outcome as its data.
 
 import { type Capability, defineCapability } from "@miyoria/gate/actions";

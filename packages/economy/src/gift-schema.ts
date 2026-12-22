@@ -1,4 +1,4 @@
-// The tables of the `gifts` plugin (docs/design/economy.md §16), as Drizzle definitions:
+// The tables of the `gifts` plugin (docs/archive/design/economy.md §16), as Drizzle definitions:
 // `gift-migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, and the
 // store's drift test (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together.
 //

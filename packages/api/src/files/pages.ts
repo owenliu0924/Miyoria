@@ -21,7 +21,7 @@
 //    expiry, and ends at once when it is taken back.
 // 5. Search engines: `X-Robots-Tag: noindex, nofollow`.
 //
-// What a hostile page can still do is in docs/design/v6-agent.md (「她能發網頁」).
+// What a hostile page can still do is in docs/archive/design/v6-agent.md (「她能發網頁」).
 
 import { activeText } from "@miyoria/gate/actions";
 import {

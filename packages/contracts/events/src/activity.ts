@@ -1,4 +1,4 @@
-// What she is doing (docs/design/v5-contracts.md §3, K12a): the ActivityManager's whole body state
+// What she is doing (docs/archive/design/v5-contracts.md §3, K12a): the ActivityManager's whole body state
 // on every change and the lifecycle of each transition task it runs. Each type is the bus topic it
 // is published on, and its payload is that event's data. (`activity.restore`, how a game session
 // the last run left open was settled, went with the games in 2026-12: docs/archive/games.md.)

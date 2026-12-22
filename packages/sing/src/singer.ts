@@ -1,4 +1,4 @@
-// The singing flow (docs/design/autonomy.md §22):
+// The singing flow (docs/archive/design/autonomy.md §22):
 //
 //   request ── worker job ──► preparing ──► ready ──► (she decides / forced) ──► playing ──► done
 //

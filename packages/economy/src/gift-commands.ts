@@ -1,4 +1,4 @@
-// Free-form gifts in Discord (docs/design/economy.md §16), on the existing entry points:
+// Free-form gifts in Discord (docs/archive/design/economy.md §16), on the existing entry points:
 //
 // * `/me feed thing:<名字>`: names any gift. A fixed food named in words (白飯, 鋼盆, 甜點) is fed
 //   at once like `/me feed item:`. Anything else answers with a neutral card only the member sees:

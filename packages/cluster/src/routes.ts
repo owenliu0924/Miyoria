@@ -1,4 +1,4 @@
-// The route table (docs/design/v5-hostd.md §16): per connected host, the routes Core may reach its
+// The route table (docs/archive/design/v5-hostd.md §16): per connected host, the routes Core may reach its
 // services by, what Core measured of each, and which one fits a piece of work. Memory only: it is
 // rebuilt from the next report after a Core restart, and measured again.
 //

@@ -1,4 +1,4 @@
-// @miyoria/play/market: the weekly market (docs/design/v5-play.md §4.5, §11.4).
+// @miyoria/play/market: the weekly market (docs/archive/design/v5-play.md §4.5, §11.4).
 //
 // - `config.ts`: `[modules.market]` (the song priority ticket, the auction, the lottery).
 // - `time.ts`: her local days and weeks, when a lot opens and the lottery is drawn.

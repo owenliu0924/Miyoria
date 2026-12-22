@@ -1,4 +1,4 @@
-// `[modules.cluster]` (docs/design/v5-hostd.md §6): where the control link listens, the order in
+// `[modules.cluster]` (docs/archive/design/v5-hostd.md §6): where the control link listens, the order in
 // which hosts are tried per capability, and the services no hostd manages.
 
 import { z } from "zod";

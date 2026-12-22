@@ -41,7 +41,7 @@
 
 - 機器是朋友的 Windows 電腦,時開時關,走 tailnet 或 Cloudflare。k3s 的節點要 Linux;k8s 的 Windows 節點只跑 Windows 容器。兩者都假設節點之間網路穩定互通。
 - 同一個叢集的節點拿得到叢集分派的密鑰,等於互相高度信任,不適合朋友的電腦。
-- hostd 已經有需要的東西:就緒檢查、排隊、跨機器挑選、失敗換機、每台自己決定接不接(`docs/design/v5-hostd.md` §15)。
+- hostd 已經有需要的東西:就緒檢查、排隊、跨機器挑選、失敗換機、每台自己決定接不接(`docs/archive/design/v5-hostd.md` §15)。
 - 沙箱後端留介面(`Sandbox`、`DockerRunner`)。哪天有幾台固定的 Linux 伺服器,加一個後端就好。
 
 ## 四批

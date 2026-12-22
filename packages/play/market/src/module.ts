@@ -1,4 +1,4 @@
-// Module `market` (docs/design/v5-play.md §4.5, §11.4): the owner of the `market` plugin's tables.
+// Module `market` (docs/archive/design/v5-play.md §4.5, §11.4): the owner of the `market` plugin's tables.
 // It puts `[modules.market]` in force, per Space (`placeConfig`: channels, days, times and the
 // time zone may differ per server), and provides `MarketKey` (`Markets`: each Space's
 // `MarketService`, the auction, the lottery, their views and the owner's controls; `markets.ts`)

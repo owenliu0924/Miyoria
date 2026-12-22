@@ -1,4 +1,4 @@
-// The auction's words come from the profile (docs/design/v5-profiles.md): her pick's rules and
+// The auction's words come from the profile (docs/archive/design/v5-profiles.md): her pick's rules and
 // `/me auction` name the configured coins; with none they read as always, word for word.
 
 import { CommandRegistry, Permissions } from "@miyoria/commands";

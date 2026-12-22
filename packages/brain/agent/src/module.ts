@@ -137,7 +137,7 @@ export class AgentModule implements Module {
   async start(ctx: ModuleContext): Promise<void> {
     const config = ctx.config(AgentConfigSchema);
     const store = ctx.services.get(SettingsStoreKey) ?? null;
-    // The levels per place (docs/design/v5-places.md), when Core has the places and their settings.
+    // The levels per place (docs/archive/design/v5-places.md), when Core has the places and their settings.
     const places = ctx.services.get(PlacesKey);
     const placeSettings = ctx.services.get(StoreKey)?.config?.places;
     const levels: LevelPlaces | null =

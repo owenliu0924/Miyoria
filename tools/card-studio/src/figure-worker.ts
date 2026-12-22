@@ -1,4 +1,4 @@
-// Her figure's engine in a worker (docs/design/her-room.md §7.3, "Live2D"): the page hands its
+// Her figure's engine in a worker (docs/archive/design/her-room.md §7.3, "Live2D"): the page hands its
 // canvas over (`figure.ts`), and her frames are worked out and drawn here, so they keep the
 // screen's pace while the page does its own work. A classic worker script (`figure-worker.js`):
 // Cubism Core is a classic script that sets a global, which `importScripts` runs under the page's

@@ -1,5 +1,5 @@
-// `/her`: a logged-in member alone with her (docs/design/her-room.md, the approved mock
-// docs/design/mock/her-room.html). She fills the stage; her current line streams in above one long
+// `/her`: a logged-in member alone with her (docs/archive/design/her-room.md, the approved mock
+// docs/archive/design/mock/her-room.html). She fills the stage; her current line streams in above one long
 // capsule, the member's last line faint above it; the backlog and her words about them open over
 // the stage. Everything here goes through `RoomApi` (room-api.ts).
 

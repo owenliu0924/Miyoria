@@ -1,4 +1,4 @@
-// The owner's per-channel levels for text channels (docs/design/autonomy.md §21): 關閉 / 只回提及
+// The owner's per-channel levels for text channels (docs/archive/design/autonomy.md §21): 關閉 / 只回提及
 // / 安靜 / 一般 / 活躍 (plus the old 每則都回). A level is a ceiling, not a setting of her
 // personality: she still chooses how talkative she is there (`SelfState` talkativeness, the
 // `channel_activeness` tool), but whatever she chooses is capped by the level, and the level
@@ -138,7 +138,7 @@ export function levelHint(
 }
 
 /**
- * The language set for a place (`language`, docs/design/v5-places.md), as a line of her
+ * The language set for a place (`language`, docs/archive/design/v5-places.md), as a line of her
  * situation notes; `null` when none is set. The value is the owner's: one short line, quoted.
  */
 export function languageHint(language: string | null): string | null {

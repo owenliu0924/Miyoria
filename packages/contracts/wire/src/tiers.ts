@@ -1,4 +1,4 @@
-// The one relationship scale's names (docs/design/v5-heart.md §2.7: "分級名稱和門檻只留一份"). The
+// The one relationship scale's names (docs/archive/design/v5-heart.md §2.7: "分級名稱和門檻只留一份"). The
 // list is kept here, below every other package, so that the API contract's enum is made from it;
 // `@miyoria/types` re-exports it with the ladder, the ring and the bands built on it, and every
 // reader takes the names from there.

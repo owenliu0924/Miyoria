@@ -1,4 +1,4 @@
-// Where her voice is now, for the speech-host rule of job dispatch (docs/design/v5-hostd.md §15.5):
+// Where her voice is now, for the speech-host rule of job dispatch (docs/archive/design/v5-hostd.md §15.5):
 // whether she is in a voice call (from `voice.joined` and `voice.left`), whether she is live (the
 // `live` guard state), and when someone last spoke in voice (people's speech and utterances, and
 // her own playback).

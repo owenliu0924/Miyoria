@@ -1,4 +1,4 @@
-// The owner's per-channel levels (docs/design/autonomy.md §21): `GET /api/channels/levels` (the
+// The owner's per-channel levels (docs/archive/design/autonomy.md §21): `GET /api/channels/levels` (the
 // levels and the text channels of one Space she has seen recently or that have their own level,
 // and that Space's own level), `PUT /api/channels/level` (set or reset one channel, like `/channel
 // mode`) and `PUT /api/channels/space-level` (a whole Space, like `/channel mode 範圍:整個伺服器`).

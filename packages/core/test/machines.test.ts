@@ -1,4 +1,4 @@
-// The machines are the install's whichever profile runs (docs/design/v5-profiles.md §7): the
+// The machines are the install's whichever profile runs (docs/archive/design/v5-profiles.md §7): the
 // install that existed before profiles is untouched, a profile with a database of its own sees
 // the same paired hosts and pairs into the same tables, and its character's tables never reach
 // the machines' database.

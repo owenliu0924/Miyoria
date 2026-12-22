@@ -1,6 +1,6 @@
 // `workspace.attach`: the files someone sent with their message (or in the last few minutes) are
 // saved into their own folder as `inbox/<name>`, where the next `shell_run` sees them at
-// `/workspace/inbox/` (docs/design/v6-sandbox.md §11.1).
+// `/workspace/inbox/` (docs/archive/design/v6-sandbox.md §11.1).
 //
 // The download is the file reader's (`files.ts`): HTTPS only, from the platform's own CDN hosts,
 // no redirect, a timeout, and measured while it streams, so a file that lies about its size is

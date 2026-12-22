@@ -1,4 +1,4 @@
-// What each emotion does (docs/design/v3-architecture.md §12): an emotion is only worth keeping if
+// What each emotion does (docs/archive/design/v3-architecture.md §12): an emotion is only worth keeping if
 // something consumes it. This is the one table of that, to be read and tuned here:
 //
 // * `tag`: the `<emo:…>` she shows it as when nothing masks it. The Stage poses her face with it

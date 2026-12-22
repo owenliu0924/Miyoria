@@ -1,4 +1,4 @@
-// A sandbox service in the test process (docs/design/v6-sandbox.md §3), behind a fake
+// A sandbox service in the test process (docs/archive/design/v6-sandbox.md §3), behind a fake
 // `EndpointSource`: the jobs' `/workspace` are real folders, uploads and syncs real tars (through
 // `tar-io`, as the service does), and a "program" is a function the test gives. It also lies
 // when asked to: a hostile computer that sends back links, `..` and other people's paths.

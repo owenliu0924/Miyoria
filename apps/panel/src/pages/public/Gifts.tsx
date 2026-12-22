@@ -1,4 +1,4 @@
-// 送她禮物 on the member page (docs/design/economy.md §16): they name anything, the Core estimates it
+// 送她禮物 on the member page (docs/archive/design/economy.md §16): they name anything, the Core estimates it
 // in NT$ and turns that into coins, and nothing is charged until they press 確認, the same two steps as on Discord. She takes
 // it or gives it back in full. A fixed food (白飯, 鋼盆, 甜點) is fed at once, as the wallet does.
 // Below: what they gave her and what she said. A Core without the routes leaves the block out, the

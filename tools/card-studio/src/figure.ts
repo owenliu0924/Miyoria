@@ -1,4 +1,4 @@
-// Her Live2D figure in a member's browser (docs/design/her-room.md §7.3, "Live2D"): the room's page
+// Her Live2D figure in a member's browser (docs/archive/design/her-room.md §7.3, "Live2D"): the room's page
 // loads this bundle from the Core (`/api/member/room/figure/...`) and has her drawn into its canvas.
 // Built apart from the page (`scripts/build.mjs figure`) because Live2D's framework is not in git.
 //

@@ -1,6 +1,6 @@
 // The seam between the daemon and whatever talks to it: the local API (CLI and the services of
 // this machine) and the control link to Core. The daemon implements `HostApi`; the transports
-// only move messages (docs/design/v5-hostd.md §5).
+// only move messages (docs/archive/design/v5-hostd.md §5).
 
 import type {
   HostClusterContext,

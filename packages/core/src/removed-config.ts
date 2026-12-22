@@ -206,7 +206,7 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
   ),
   // Online karaoke on the member page and the stream (removed; docs/archive/karaoke.md).
   "modules.karaoke",
-  // The deep-sea exchange (removed 2026-12; docs/design/exchange.md). Members got back what they
+  // The deep-sea exchange (removed 2026-12; docs/archive/design/exchange.md). Members got back what they
   // still had in it (the exchange plugin's migration 5).
   "modules.exchange",
   "character.exchange_name",

@@ -61,7 +61,7 @@ export async function whoPats(ctx: ModuleContext, by: LivePatter): Promise<PatWh
 }
 
 /**
- * Module `live`: the feed of the live page (docs/design/v4-plan.md §9.2) and its head-pats.
+ * Module `live`: the feed of the live page (docs/archive/design/v4-plan.md §9.2) and its head-pats.
  * Provides `LiveFeedKey`, which the api serves at `GET /api/public/live` and
  * `POST /api/member/live/pat`. Reads the bus and her body state; writes only pat Observations
  * (with `pats = true`). Its only publication is `live.touch` (`{ x, y, part }`,

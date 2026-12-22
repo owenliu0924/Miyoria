@@ -1,6 +1,6 @@
 // An extension in a real sandbox job: the fixture extension's folder goes to the sandbox service
 // on real Docker, its program runs there as a proc, it registers its tools over the proc's
-// channel and one of them is called (docs/design/v6-agent-split.md §2 P8).
+// channel and one of them is called (docs/archive/design/v6-agent-split.md §2 P8).
 //
 // What it needs, and skips without:
 // - Docker answering (`docker version`), as `packages/workspace/sandbox/test/docker.integration.test.ts`;

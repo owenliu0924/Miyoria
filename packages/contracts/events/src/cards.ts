@@ -1,4 +1,4 @@
-// The cards' record on the event log (docs/design/v5-play.md §2, §6.3): every card she gives is one
+// The cards' record on the event log (docs/archive/design/v5-play.md §2, §6.3): every card she gives is one
 // `cards.drawn`, appended in the transaction that writes the `cards_card` row, with whether the
 // pity decided its rarity and which wished parts it has; completing a series of the dex is one
 // `cards.titled`. Her inbox hears of the ones worth a word (a rare card, the pity, a wish, a title).

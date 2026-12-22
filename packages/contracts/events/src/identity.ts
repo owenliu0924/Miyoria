@@ -1,4 +1,4 @@
-// Identity records (docs/design/v5-data.md §4): who people are. Account links change by events
+// Identity records (docs/archive/design/v5-data.md §4): who people are. Account links change by events
 // too (§4.1), but the import is the first: `miyoria db import-links` (§4.3, §8 step 12) carries a
 // person over from the V4 database with their id, accounts, handle, their own choices and the
 // keepsake snapshot, and records one `identity.imported` per person it brings.

@@ -1,4 +1,4 @@
-// Her voice in the room (docs/design/her-room.md §3.8, §7.3): each of her lines the Core offers as
+// Her voice in the room (docs/archive/design/her-room.md §3.8, §7.3): each of her lines the Core offers as
 // a WAV (`line.voice`) is fetched and played when it comes on the stage, one at a time, in order.
 // Only one tab plays: the one last used (a send or a press of the voice key), told to the others on
 // `BroadcastChannel("miyoria-room")`. Whether it may play at all is the Core's (`state.voice`); its

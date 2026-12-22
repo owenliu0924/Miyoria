@@ -1,4 +1,4 @@
-// The public front page belongs to the profile (docs/design/v5-profiles.md §8): its own content in
+// The public front page belongs to the profile (docs/archive/design/v5-profiles.md §8): its own content in
 // `profiles/<id>/landing/landing.json` with its pictures beside it, the first character's
 // hand-made page (`{"builtin": "miyoria"}`, what `profiles/deepseek-chan/` ships), or, without a
 // file, a plain page built from `[character]`. Core reads the file at boot and provides the result;

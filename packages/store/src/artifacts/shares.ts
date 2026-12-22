@@ -1,4 +1,4 @@
-// Share tokens (docs/design/v5-data.md §5, v5-architecture §11.2): the only way an artifact will
+// Share tokens (docs/archive/design/v5-data.md §5, v5-architecture §11.2): the only way an artifact will
 // reach the web (`https://<file domain>/f/<token>`, a later step).
 //
 // - A token is 256 random bits (base64url, 43 characters). Only its sha256 is stored; the token

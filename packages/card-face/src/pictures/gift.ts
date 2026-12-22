@@ -1,4 +1,4 @@
-// A gift she kept (docs/design/economy.md §16): the picture its giver can show. It reads like a
+// A gift she kept (docs/archive/design/economy.md §16): the picture its giver can show. It reads like a
 // panel block: the frame with `她收到的東西 / 名字`, the gift as the headline, her line as a
 // quote, and a strip of what it was and when. No price and no bond: a gift is a moment, not a
 // score.

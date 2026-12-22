@@ -1,4 +1,4 @@
-// The `market` plugin's migrations (docs/design/v5-data.md §3.2, v5-play.md §11.4).
+// The `market` plugin's migrations (docs/archive/design/v5-data.md §3.2, v5-play.md §11.4).
 //
 // Generated from the Drizzle tables in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // market` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner
@@ -128,7 +128,7 @@ CREATE INDEX \`market_song_tickets_status_idx\` ON \`market_song_tickets\` (\`st
 `;
 
 /**
- * Version 3 (docs/design/v5-places.md, phase 6): the market runs per Space. Every lot, purchase and
+ * Version 3 (docs/archive/design/v5-places.md, phase 6): the market runs per Space. Every lot, purchase and
  * song priority ticket gets its Space: a lot that was posted in a channel the Space of that
  * channel's room, everything else the primary Space (`spaces.is_primary`, identity version 2, which
  * runs first). A lot is unique per Space and week instead of per week. The lottery's draws move to

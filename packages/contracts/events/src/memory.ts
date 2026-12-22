@@ -1,4 +1,4 @@
-// Her memory and learning (docs/design/v5-contracts.md §3, K12a): what the world module found
+// Her memory and learning (docs/archive/design/v5-contracts.md §3, K12a): what the world module found
 // worth her attention, the feedback and folds of the conversation module, a knowledge document
 // that changed and a reflection that ran. Each type is the bus topic it is published on, and its
 // payload is that event's data.

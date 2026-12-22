@@ -1,4 +1,4 @@
-// The heart's rules (docs/design/v5-heart.md §2.3; H3, H4, H9): she proposes, the program sets
+// The heart's rules (docs/archive/design/v5-heart.md §2.3; H3, H4, H9): she proposes, the program sets
 // the size and the pace. Pure functions, no I/O; "now" is passed in as epoch ms.
 //
 // - A `feel` proposal has a direction only; its size is `step_share` of the field's daily cap in

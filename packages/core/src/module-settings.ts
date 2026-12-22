@@ -1,4 +1,4 @@
-// The panel's settings layer (docs/design/v5-settings.md §4, §5): what the panel changes of a
+// The panel's settings layer (docs/archive/design/v5-settings.md §4, §5): what the panel changes of a
 // module's config is written to the config revisions (`config_revisions`, the same documents that
 // already remember module on/off) and laid over `miyoria.toml`, key by key. The file is never
 // written. A module runs with: the file's section (env references expanded), then each key of the
@@ -18,7 +18,7 @@
 // waits until the guard is gone. Core is the only validator: the merged section is checked with
 // the module's own schema and each problem comes back by field, in zod's zh-TW words.
 //
-// Places (docs/design/v5-places.md): a field marked `scope: "space"` or `"room"` may also have a
+// Places (docs/archive/design/v5-places.md): a field marked `scope: "space"` or `"room"` may also have a
 // value of its own for one Space or one room (`place_settings`). `describe` with a place shows the
 // value there, the place's own value and what it inherits; a save with a place writes the place's
 // own values, which apply at once (Core's `PlaceConfig` drops its cache on the write): no revision,

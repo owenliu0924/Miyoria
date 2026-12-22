@@ -1,4 +1,4 @@
-// Directive: the owner's rules (docs/design/v3-architecture.md §9).
+// Directive: the owner's rules (docs/archive/design/v3-architecture.md §9).
 //
 // What the owner says used to fade after 20 minutes while her own goals lasted for ever, and
 // anyone speaking could talk her out of a rule. A Directive is a stored rule with an issuer and an

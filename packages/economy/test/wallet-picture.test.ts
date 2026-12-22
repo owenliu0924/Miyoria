@@ -1,4 +1,4 @@
-// `/me wallet` with the picture of this week's coins (docs/design/v5-play.md §11.5): the picture
+// `/me wallet` with the picture of this week's coins (docs/archive/design/v5-play.md §11.5): the picture
 // over the same text and buttons, `picture:false` (the panel's status line) for the words alone,
 // and the words alone whenever there is no picture.
 

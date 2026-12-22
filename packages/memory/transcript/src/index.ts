@@ -1,6 +1,6 @@
 // @miyoria/memory/transcript: L1 of her memory. One transcript per session, kept on disk in the
 // model's own message form (other people's lines, her lines, her tool calls and their results, her
-// reasoning), append-only, compacted when it grows (docs/design/v5-brain.md B3).
+// reasoning), append-only, compacted when it grows (docs/archive/design/v5-brain.md B3).
 
 export {
   type CompactionBudget,

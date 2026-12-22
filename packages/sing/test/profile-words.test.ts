@@ -1,4 +1,4 @@
-// The set list's prompt names the profile's coins (docs/design/v5-profiles.md); with none, the line
+// The set list's prompt names the profile's coins (docs/archive/design/v5-profiles.md); with none, the line
 // is today's, byte for byte.
 
 import { describe, expect, it } from "vitest";

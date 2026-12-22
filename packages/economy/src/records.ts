@@ -2,7 +2,7 @@
 // and writes it: the record shapes, the interfaces `tables.ts` implements over the economy
 // plugin's tables, and the service keys Core provides them under. One database is one character:
 // the `profile` the interfaces still take is not part of any key (step 14 of
-// docs/design/v5-data.md §8 drops it).
+// docs/archive/design/v5-data.md §8 drops it).
 //
 // A wallet is a person (identity's `persons.id`), with every person they absorbed, or her purse
 // (`PURSE`). Callers that start from an account resolve its person through identity first
@@ -16,7 +16,7 @@ export const PURSE: PersonId = "self";
 
 // ---- coins ------------------------------------------------------------------------------
 
-/** One row of the coin ledger (docs/design/economy.md §6). Rows are never changed. */
+/** One row of the coin ledger (docs/archive/design/economy.md §6). Rows are never changed. */
 export interface CoinEntry {
   /** ULID. */
   id: string;
@@ -79,7 +79,7 @@ export interface LedgerDayTotal {
 /** The generic refund reasons, whose `ref` is the row they give back. */
 export const REFUND_REASONS: readonly string[] = ["refund", "refund_removed", "exchange_refund"];
 
-/** Totals over the whole coin ledger, for the economy's health table (docs/design/v4-plan.md §10). */
+/** Totals over the whole coin ledger, for the economy's health table (docs/archive/design/v4-plan.md §10). */
 export interface LedgerStatsStore {
   /**
    * Coins issued (positive rows) and recovered (negative rows) per local day and reason, from
@@ -94,7 +94,7 @@ export interface LedgerStatsStore {
 }
 
 /**
- * The coin ledger (docs/design/economy.md §6): append-only, the balance is a sum. `wallet` is a
+ * The coin ledger (docs/archive/design/economy.md §6): append-only, the balance is a sum. `wallet` is a
  * person (with the persons they absorbed) or `PURSE`.
  */
 export interface CoinLedgerStore extends LedgerStatsStore {
@@ -150,7 +150,7 @@ export interface CoinLedgerStore extends LedgerStatsStore {
 
 // ---- fortunes ---------------------------------------------------------------------------
 
-/** A fortune slip she wrote for someone (docs/design/economy.md §13), at most one per local day. */
+/** A fortune slip she wrote for someone (docs/archive/design/economy.md §13), at most one per local day. */
 export interface FortuneRecord {
   /** ULID. */
   id: string;
@@ -167,7 +167,7 @@ export interface FortuneRecord {
 }
 
 /**
- * Fortune slips she wrote on the member page (docs/design/economy.md §13), at most one per person
+ * Fortune slips she wrote on the member page (docs/archive/design/economy.md §13), at most one per person
  * per local day. "Theirs" are the slips of any of `accounts`.
  */
 export interface FortuneStore {
@@ -197,7 +197,7 @@ export interface FortuneStore {
  */
 export type BountyStatus = "open" | "awarded" | "cancelled" | "expired";
 
-/** A task she pays for out of her own purse (docs/design/economy.md §13). */
+/** A task she pays for out of her own purse (docs/archive/design/economy.md §13). */
 export interface Bounty {
   /** ULID. */
   id: string;
@@ -225,7 +225,7 @@ export interface BountyPatch {
   winner?: AccountRef | null;
 }
 
-/** Bounties she posted from her purse (docs/design/economy.md §13). */
+/** Bounties she posted from her purse (docs/archive/design/economy.md §13). */
 export interface BountyStore {
   create(bounty: Bounty): Promise<void>;
   get(id: string): Promise<Bounty | null>;
@@ -244,7 +244,7 @@ export interface BountyStore {
 // ---- economy documents ------------------------------------------------------------------
 
 /**
- * One document of economy 2.0 (docs/design/v4-plan.md §10): a prediction and its bets, what the
+ * One document of economy 2.0 (docs/archive/design/v4-plan.md §10): a prediction and its bets, what the
  * audience funded of her room, and what retired features left (a collectible drawn before drawing
  * was removed, which the cards plugin copies; a commission). Coins are never kept here; every
  * balance change is a row of the coin ledger.
@@ -290,7 +290,7 @@ export interface DocUpdate {
 
 /**
  * The versioned documents of economy 2.0: predictions and bets, her room, and the collectibles and
- * commissions of retired features (docs/design/v4-plan.md §10). One table, keyed by (kind, id).
+ * commissions of retired features (docs/archive/design/v4-plan.md §10). One table, keyed by (kind, id).
  */
 export interface EconomyDocStore {
   /** Stores `doc`; `false` when the id already exists (nothing changes). */

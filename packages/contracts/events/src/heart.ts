@@ -1,4 +1,4 @@
-// Her heart (docs/design/v5-contracts.md §3, K12a): the affect module's snapshot, mood and bond
+// Her heart (docs/archive/design/v5-contracts.md §3, K12a): the affect module's snapshot, mood and bond
 // changes, the inputs other modules send it (rule events, nudges, feelings), the mind's thoughts,
 // goals and reminders, and what the social module read of people. Each type is the bus topic it
 // is published on, and its payload is that event's data.

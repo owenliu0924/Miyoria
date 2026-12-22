@@ -536,7 +536,7 @@ function shopText(shop: readonly ShopItem[], withWhy: boolean): string {
 /**
  * `economy.look` (tool `check_coins`): what someone asked her about the coins, how many they have
  * and what they buy. The wallet is always the asker's own (the `user` principal's requester); there
- * is no argument to pick a person (docs/design/economy.md §2 principle 5, §15). Without a person
+ * is no argument to pick a person (docs/archive/design/economy.md §2 principle 5, §15). Without a person
  * asking, or for a stranger, only the shop.
  */
 export function lookCapability(economy: EconomyService): Capability {

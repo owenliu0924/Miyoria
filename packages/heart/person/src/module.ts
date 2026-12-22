@@ -1,4 +1,4 @@
-// Module `heart`: the owner of `heart_person` (docs/design/v5-heart.md §2.9, §2.10). It puts the
+// Module `heart`: the owner of `heart_person` (docs/archive/design/v5-heart.md §2.9, §2.10). It puts the
 // rules of its config section (`[modules.heart]`, `HeartPersonConfigSchema` and the module's own
 // keys) in force, moves the old records over once (owner decision H8), runs the daily pass, counts
 // the lines people say, writes the evidence it hears on the bus, and provides `HeartKey` for

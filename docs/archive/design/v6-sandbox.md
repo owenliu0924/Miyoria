@@ -35,7 +35,7 @@
 `workers/sandbox/service.toml`:
 
 ```toml
-# 程式沙箱:在這台的 Docker 裡替她跑程式、shell、瀏覽器和插件(docs/design/v6-sandbox.md)。
+# 程式沙箱:在這台的 Docker 裡替她跑程式、shell、瀏覽器和插件(docs/archive/design/v6-sandbox.md)。
 name = "sandbox"
 kind = "worker"
 provides = ["sandbox"]
@@ -619,7 +619,7 @@ Core 對應到現有的 `SandboxErrorKind`(`types.ts`):`busy` → `busy`、`unav
 `workers/sandbox/image/Dockerfile`:
 
 ```dockerfile
-# The image every sandbox job runs in (docs/design/v6-sandbox.md §6). Built on the machine that
+# The image every sandbox job runs in (docs/archive/design/v6-sandbox.md §6). Built on the machine that
 # runs the sandbox service: `miyoria sandbox build`. Pin the three bases by digest when this is
 # changed (`docker buildx imagetools inspect <image>`), and the Python packages in requirements.txt.
 # syntax=docker/dockerfile:1.7

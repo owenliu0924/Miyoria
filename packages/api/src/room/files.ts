@@ -1,4 +1,4 @@
-// What a member gets of a line of her room (docs/design/her-room.md §3.7, §3.9): a file she handed
+// What a member gets of a line of her room (docs/archive/design/her-room.md §3.7, §3.9): a file she handed
 // them, and "do not remember this" for a line of their own. Each takes only ids of this account's
 // room, and checks them again against what the room knows; anything else is a 404, the same as
 // "there is no such thing".

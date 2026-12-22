@@ -1,4 +1,4 @@
-// The main line (docs/design/v3-architecture.md §3, §10): the mouth every line of hers goes
+// The main line (docs/archive/design/v3-architecture.md §3, §10): the mouth every line of hers goes
 // through, and what it keeps of them.
 //
 // `MainLine` lives as long as the module: the lines in flight (`LineBook`, the DeliveryLedger),

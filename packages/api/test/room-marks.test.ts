@@ -1,4 +1,4 @@
-// Her bond's marks in the room (docs/design/her-room.md §3.5): only her `<feel>` really moving the
+// Her bond's marks in the room (docs/archive/design/her-room.md §3.5): only her `<feel>` really moving the
 // bond is a mark, it says a direction and her quote and never a number, a quote naming someone
 // else is no quote, and the mark goes to the room whose turn it was and nobody else's.
 

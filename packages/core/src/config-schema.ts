@@ -295,7 +295,7 @@ export function assertStartConfig(config: Config): void {
 }
 
 /**
- * The `validate` hook of the store's config revisions (docs/design/v5-data.md §6): a revision is
+ * The `validate` hook of the store's config revisions (docs/archive/design/v5-data.md §6): a revision is
  * refused, with the same `ConfigError` as at start, when Core would not start with it. A revision
  * holds `${NAME}` references unexpanded, so strings holding one are not checked.
  */

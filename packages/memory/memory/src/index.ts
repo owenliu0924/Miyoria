@@ -11,7 +11,7 @@
 //   `/me memory show | forget | export`, `/admin memory wipe`, a `FollowupSource` and daily
 //   forgetting.
 //
-// V3 (docs/design/v3-architecture.md §11) adds discipline, not a new system:
+// V3 (docs/archive/design/v3-architecture.md §11) adds discipline, not a new system:
 // * Three layers: `PinnedMemory` (persona, rules, open commitments, one line per person present:
 //   always in the prompt, capped, never retrieved), the EventLog as evidence, and derived memory
 //   behind `MemoryRetrieval`.

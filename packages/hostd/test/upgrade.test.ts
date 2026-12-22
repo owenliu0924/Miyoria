@@ -1,4 +1,4 @@
-// The remote update's sequence (docs/design/v5-hostd.md §14) against a pretend repository and a
+// The remote update's sequence (docs/archive/design/v5-hostd.md §14) against a pretend repository and a
 // pretend daemon: what it refuses, what it waits for, the order it changes things in, and how it
 // goes back. No git, no pnpm, no process.
 

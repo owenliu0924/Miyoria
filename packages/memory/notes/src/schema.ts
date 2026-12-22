@@ -1,5 +1,5 @@
-// The tables of the `notes` plugin: L3 of her memory (docs/design/v5-architecture.md §7.4,
-// docs/design/v5-brain.md B7), as Drizzle definitions. One document per subject (a person, a
+// The tables of the `notes` plugin: L3 of her memory (docs/archive/design/v5-architecture.md §7.4,
+// docs/archive/design/v5-brain.md B7), as Drizzle definitions. One document per subject (a person, a
 // place, a topic, herself), made of lines; a line is never edited or deleted, it is marked
 // outdated and, when something took its place, points at it.
 //
@@ -45,7 +45,7 @@ export const DOCUMENT_KINDS = ["person", "place", "topic", "self"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /**
- * Where a line may be shown: the event log's scopes (docs/design/v5-data.md §2.4) without
+ * Where a line may be shown: the event log's scopes (docs/archive/design/v5-data.md §2.4) without
  * `owner`, plus `person` ("anywhere this person is").
  */
 export const NOTE_SCOPES = ["public", "space", "room", "dm", "person", "self"] as const;

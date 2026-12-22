@@ -1,4 +1,4 @@
-// What she is doing and what stopped her, read-only (docs/design/v2-architecture.md §3.1, §3.2):
+// What she is doing and what stopped her, read-only (docs/archive/design/v2-architecture.md §3.1, §3.2):
 // `GET /api/activity` (presence, broadcast, activity, scene override: the `ActivityManager`
 // snapshot), `GET /api/activity/tasks?limit=` (recent transition tasks, newest first),
 // `GET /api/arbiter/ledger?context=&limit=` (what she did or tried, her limits and the topics

@@ -1,4 +1,4 @@
-// The daemon's end of the control link (docs/design/v5-hostd.md §5, §6.1): dials Core, says
+// The daemon's end of the control link (docs/archive/design/v5-hostd.md §5, §6.1): dials Core, says
 // `hello`, waits for `welcome`, then speaks JSON-RPC with the SDK's peer over the socket.
 //
 // While connected it reports the host (`host.report`, with service tokens), forwards every

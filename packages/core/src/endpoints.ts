@@ -1,4 +1,4 @@
-// Where the modules find their workers (docs/design/v5-hostd.md §6.3, §6.4): the `cluster` module's
+// Where the modules find their workers (docs/archive/design/v5-hostd.md §6.3, §6.4): the `cluster` module's
 // endpoint registry, handed to them through their `endpoints` option.
 //
 // During the move to hostd the address keys of the modules' own config sections stay: Core reads

@@ -1,4 +1,4 @@
-// The rule-event table (docs/design/v2-architecture.md §3.6): cheap, immediate meanings of what
+// The rule-event table (docs/archive/design/v2-architecture.md §3.6): cheap, immediate meanings of what
 // happens to her. One table, no LLM: an event kind goes in, a list of effects comes out
 // (which emotion, how strong; toward the person; being with someone). The strengths are the
 // shared `APPRAISAL_STRENGTH` steps; the emotion engine turns them into numbers (her

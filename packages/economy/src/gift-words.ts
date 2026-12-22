@@ -1,4 +1,4 @@
-// Free-form gifts (docs/design/economy.md §16): what a named gift is, before any coin moves.
+// Free-form gifts (docs/archive/design/economy.md §16): what a named gift is, before any coin moves.
 //
 // * The name is the member's text made plain (`giftName`): one line, NFKC, no wrapping quotes, at
 //   most `max_chars`. It is only ever data: shown back, put in her context escaped, never read for

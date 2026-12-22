@@ -1,4 +1,4 @@
-// What is left of the deep-sea exchange, removed 2026-12 (docs/design/exchange.md is its design):
+// What is left of the deep-sea exchange, removed 2026-12 (docs/archive/design/exchange.md is its design):
 // the `exchange` plugin's tables on the store's database (`schema.ts`, `migrations.ts`), kept so an
 // existing database still opens and migrates (version 5 gave members back what they still had in
 // it), and so what people left in them is still on the data page, exported and moved by a merge.

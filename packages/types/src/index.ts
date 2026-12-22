@@ -394,7 +394,7 @@ export {
   type WorldSummaryOptions,
 } from "./world.js";
 
-// ---- v3 contracts (docs/design/v3-architecture.md) --------------------------------------------
+// ---- v3 contracts (docs/archive/design/v3-architecture.md) --------------------------------------------
 
 export { keyLetters, similarLines, topicKey } from "./attention.js";
 export {
@@ -490,7 +490,7 @@ export {
   type SegmentFlushOutcome,
 } from "./memory-layers.js";
 
-// ---- v2 contracts (docs/design/v2-architecture.md) ----------
+// ---- v2 contracts (docs/archive/design/v2-architecture.md) ----------
 
 export {
   type ActivityFailure,

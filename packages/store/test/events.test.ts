@@ -1,4 +1,4 @@
-// The event log on `events` (docs/design/v5-data.md §2): the table and its trigger, appending
+// The event log on `events` (docs/archive/design/v5-data.md §2): the table and its trigger, appending
 // with the registry's defaults and identity's places, reading back, redaction, and compaction by
 // tier that only ever removes leaves.
 

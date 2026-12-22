@@ -1,4 +1,4 @@
-// Which guild messages reach her (docs/design/v3-architecture.md §14.3, §14.4 item 13, §19
+// Which guild messages reach her (docs/archive/design/v3-architecture.md §14.3, §14.4 item 13, §19
 // item 4): event driven, with an allowlist of channels where she may listen to ambient chat.
 //
 // A message always gets through when it is a DM, comes from one of her own accounts, mentions
@@ -7,7 +7,7 @@
 // off and leaves the decision to the agent's per-channel level (the behaviour before the gate
 // existed).
 //
-// Per server (docs/design/v5-places.md): `ambientFor` reads the rules for one guild and room from
+// Per server (docs/archive/design/v5-places.md): `ambientFor` reads the rules for one guild and room from
 // the module's `PlaceConfig`. A new server (not established: first seen after servers were told
 // apart) starts quiet: until
 // `ambient_text` is set for it there, it is `allowlist`, and only its own followed channels count
@@ -109,7 +109,7 @@ export function ambientFor(
 }
 
 /**
- * The emoji's or the stickers' `enabled` and `descriptions` of one server (docs/design/v5-places.md):
+ * The emoji's or the stickers' `enabled` and `descriptions` of one server (docs/archive/design/v5-places.md):
  * the server's own, else the file's. A new server (not established) takes the file's `enabled`
  * but not its descriptions, which are the meanings of the servers she was already in.
  */

@@ -183,7 +183,7 @@ export const ReflectConfigSchema = z.object({
   light_after_total_lines: count().default(300),
   /**
    * After the daily reflection, one call per person who did anything with her since the last
-   * night (most first), at most this many people a night (docs/design/v5-heart.md §2.4).
+   * night (most first), at most this many people a night (docs/archive/design/v5-heart.md §2.4).
    */
   people_per_night: count().default(30),
   /** Most tokens of one of those calls. */

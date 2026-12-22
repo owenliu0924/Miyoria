@@ -1,5 +1,5 @@
 // `miyoria host invite | join | ls | approve | remove` and the host part of `status --all`: a
-// machine joins the cluster and the owner manages the machines (docs/design/v5-hostd.md §7, §10).
+// machine joins the cluster and the owner manages the machines (docs/archive/design/v5-hostd.md §7, §10).
 // Everything on the Core side goes through the admin API; everything on the joining side is a
 // file (`<state>/host.key`, `[cluster]` of `host.toml`) plus, when a hostd runs here, one
 // `host.relink` so it dials without a restart.

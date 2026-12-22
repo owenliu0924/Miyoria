@@ -1,4 +1,4 @@
-// The economy's bus topics (docs/design/v5-contracts.md §3, K12a): a commission someone paid for
+// The economy's bus topics (docs/archive/design/v5-contracts.md §3, K12a): a commission someone paid for
 // and how it ended, a room item the community funded, a paid message for the
 // screen, a gift, and a paid danmaku line (with the owner's "clear the layer"). Each type is the bus topic it is published on, and its payload is that
 // event's data. Written from what `packages/economy` publishes today; the economy's own new

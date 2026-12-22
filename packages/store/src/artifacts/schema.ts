@@ -1,4 +1,4 @@
-// The tables of the `artifact` plugin (docs/design/v5-data.md §5), as Drizzle definitions.
+// The tables of the `artifact` plugin (docs/archive/design/v5-data.md §5), as Drizzle definitions.
 //
 // - `artifact_blobs`: one row per distinct content, named by its sha256. The bytes are a file under
 //   the store's root (`paths.ts`), never in the database.

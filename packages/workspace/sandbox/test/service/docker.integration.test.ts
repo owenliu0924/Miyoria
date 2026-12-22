@@ -1,5 +1,5 @@
 // The sandbox service against a real Docker, as an attacker with code execution inside a job would
-// see it (docs/design/v6-sandbox.md §14 "真的 Docker"). Skipped when Docker does not answer (or with
+// see it (docs/archive/design/v6-sandbox.md §14 "真的 Docker"). Skipped when Docker does not answer (or with
 // MIYORIA_SKIP_DOCKER_TESTS=1); CI's Linux runs it. Jobs run in `python:3.12-slim`, their proxies
 // in `node:24-slim` (no 2 GB build); with MIYORIA_SANDBOX_IMAGE_TESTS=1 both are the built
 // `miyoria/sandbox` image. Nothing here sends a packet to the internet: every target is refused

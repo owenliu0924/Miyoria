@@ -1,4 +1,4 @@
-// `db import-links` (docs/design/v5-data.md §4.3): what it copies from a V4 database and what it
+// `db import-links` (docs/archive/design/v5-data.md §4.3): what it copies from a V4 database and what it
 // leaves, that a second run changes nothing, that a dry run writes nothing, that a failure or a
 // clash leaves the new database as it was, and that the old file is never changed.
 

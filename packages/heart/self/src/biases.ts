@@ -1,4 +1,4 @@
-// How her feelings lean her behaviour (docs/design/v3-architecture.md §12): weighted offsets, not
+// How her feelings lean her behaviour (docs/archive/design/v3-architecture.md §12): weighted offsets, not
 // switches. Her turns and initiative read them; the Floor and the Arbiter keep the limits. Pure.
 //
 // What each emotion does is `EMOTION_OUTPUTS` (packages/types/src/affect-outputs.ts). Here the

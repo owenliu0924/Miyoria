@@ -1,4 +1,4 @@
-// The retrieval interface the main line calls (docs/design/v3-architecture.md §11): derived
+// The retrieval interface the main line calls (docs/archive/design/v3-architecture.md §11): derived
 // memory, found by one hybrid pass over the scopes that may be shown, never by a model and
 // never by following links between memories.
 

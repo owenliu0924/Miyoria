@@ -1,4 +1,4 @@
-// The Floor (docs/design/v3-architecture.md §7) on a real log and ledger shape, without the rest of
+// The Floor (docs/archive/design/v3-architecture.md §7) on a real log and ledger shape, without the rest of
 // her: the claim order, a budget nothing but delivered lines moves, interrupt levels, and the mic
 // coming back on every way a turn can end.
 

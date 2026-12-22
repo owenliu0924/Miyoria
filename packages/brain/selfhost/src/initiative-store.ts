@@ -236,7 +236,7 @@ export class InitiativeStore {
   /**
    * What waits in every Space but `except` (her home's; `null`: none), counted by kind: one row
    * per Space and kind, with its newest item's time. Nothing of the items' words (her home's
-   * merged lines, docs/design/v5-places.md §9). Items of no Space (a DM, her own timers) are not
+   * merged lines, docs/archive/design/v5-places.md §9). Items of no Space (a DM, her own timers) are not
    * a Space's.
    */
   waitingElsewhere(

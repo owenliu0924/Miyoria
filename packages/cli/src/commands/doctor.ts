@@ -1,6 +1,6 @@
 // `miyoria doctor`: checks everything needed to run, one line per check. Core's own checks (config,
 // profile, LLM, Discord, database) come first; then, for every service enabled in host.toml, what
-// its descriptor says it needs (docs/design/v5-hostd.md §9). `--fix` does only the safe part: sync a
+// its descriptor says it needs (docs/archive/design/v5-hostd.md §9). `--fix` does only the safe part: sync a
 // missing or stale environment and download missing or wrong `install.files` (listed and asked
 // once). `--print-hashes <service>` prints the checksums of the files a machine has, for the
 // descriptor.

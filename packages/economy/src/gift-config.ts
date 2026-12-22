@@ -1,4 +1,4 @@
-// `[modules.economy.free_gifts]` (docs/design/economy.md §16): gifts a member names in their own
+// `[modules.economy.free_gifts]` (docs/archive/design/economy.md §16): gifts a member names in their own
 // words. The system estimates what a typical one costs in the real world, in New Taiwan dollars
 // (one small model call, never a number the member writes), turns it into coins at the economy's
 // one fixed rate (`[modules.economy] twd_per_coin`), the member

@@ -1,4 +1,4 @@
-// Her skills as something to look at (docs/design/v4-plan.md §8.3 item 3), read-only.
+// Her skills as something to look at (docs/archive/design/v4-plan.md §8.3 item 3), read-only.
 //
 // The `skills` module provides it next to its own store, so the admin API can list skills and read
 // one without depending on the package or re-reading the workspace files in its own way (the file

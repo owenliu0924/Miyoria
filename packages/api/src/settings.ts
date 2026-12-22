@@ -1,4 +1,4 @@
-// Each module's settings and card (docs/design/v5-settings.md §3, §6), on the route table:
+// Each module's settings and card (docs/archive/design/v5-settings.md §3, §6), on the route table:
 //
 // * `GET /api/modules` adds each module's icon, section, whether it has settings, its card and a
 //   save waiting for a guard (the card is asked of the running module with a 500 ms deadline and
@@ -7,7 +7,7 @@
 // * `GET|PUT /api/modules/{id}/settings`, `GET .../settings/history`, `POST .../settings/revert`:
 //   through Core's `ModuleSettingsKey`, the only validator; a save or revert needs
 //   `admin.settings.<id>` besides write access, and is audited. `?space=` (and `room=`, a channel
-//   id) reads and writes one place's own values (docs/design/v5-places.md); a role assigned in
+//   id) reads and writes one place's own values (docs/archive/design/v5-places.md); a role assigned in
 //   that server may then hold the node instead
 // * `POST /api/modules/{id}/actions/{action}`: a card's quick action, through the actuator gate as
 //   the panel when it names a capability, else the module's own `act`

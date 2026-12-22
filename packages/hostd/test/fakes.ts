@@ -66,7 +66,7 @@ setInterval(() => {}, 1000);
 `;
 
 /**
- * A speech service of the GPU peer protocol (docs/design/v5-gpu.md §8): `/offload`, `/reload`,
+ * A speech service of the GPU peer protocol (docs/archive/design/v5-gpu.md §8): `/offload`, `/reload`,
  * `/busy`, `/health`, each requiring the service's own token. Every offload and reload is kept,
  * with its body and whether the token was right, and served on `/calls` (no token needed).
  * `BUSY` is what `/busy` answers.

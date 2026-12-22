@@ -1,4 +1,4 @@
-// Picture messages in replies (docs/design/v5-play.md §11.5): `pictureParts`, and `/me card`'s dex
+// Picture messages in replies (docs/archive/design/v5-play.md §11.5): `pictureParts`, and `/me card`'s dex
 // and odds with their pictures over the same text, and the text alone without one.
 
 import { ServiceRegistry } from "@miyoria/runtime/kernel";

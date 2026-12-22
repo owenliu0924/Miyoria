@@ -1,4 +1,4 @@
-// Changes of /workspace back to Core (docs/design/v6-sandbox.md §4.3): the folder is walked (one
+// Changes of /workspace back to Core (docs/archive/design/v6-sandbox.md §4.3): the folder is walked (one
 // `lstat` per entry, links and devices left out, every path through `normalizeRelativePath`),
 // compared with what Core has (`job.base`: size and time first, the hash only when they differ),
 // and what is new or changed is packed by `tar-io` into `outgoing/<sync>.tar`. Core fetches it

@@ -5,7 +5,7 @@
 //
 // She is given what the member page already shows them (bands, her line for them, memories they
 // may read) and her mood, never her private feeling: it names other people and may hold a secret,
-// and a card's code lets anyone read it. A milestone card (docs/design/v5-play.md §6.1) adds the
+// and a card's code lets anyone read it. A milestone card (docs/archive/design/v5-play.md §6.1) adds the
 // tier and the shared memory she anchored it with, which the design puts on the card; what she
 // writes of it passes the same checks. A keepsake card (P5) is told what it already prints (since
 // when, what they were, their old cards); only her line of it is kept.

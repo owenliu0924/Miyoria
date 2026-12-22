@@ -1,4 +1,4 @@
-// 經濟 / 市集: the weekly market as the owner sees it (docs/design/v5-play.md §11.4). The lots that ran
+// 經濟 / 市集: the weekly market as the owner sees it (docs/archive/design/v5-play.md §11.4). The lots that ran
 // and the lottery weeks drawn (`GET /api/market/history`), then the hand on it: set or skip the coming
 // week's lot (from the kinds the config offers; the coming opening and its plan are shown), end the
 // auction or draw the lottery now. Those two need `admin.economy.adjust`; the

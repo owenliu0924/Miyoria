@@ -1,4 +1,4 @@
-// Her `<feel>` block through the hosts as they run in production (docs/design/v5-heart.md §2.9):
+// Her `<feel>` block through the hosts as they run in production (docs/archive/design/v5-heart.md §2.9):
 // a text run and a voice run end, the block never reached the mouth, the voice or the transcript,
 // and the heart (`HeartKey`) and the emotion engine (`AffectStateKey`) got it once, with the turn.
 

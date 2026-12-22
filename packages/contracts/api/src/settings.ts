@@ -1,4 +1,4 @@
-// Each module's settings and its card on the system page (docs/design/v5-settings.md §3, §6): the
+// Each module's settings and its card on the system page (docs/archive/design/v5-settings.md §3, §6): the
 // fields the panel may change (read from the module's schema by Core), their values and where each
 // comes from, a save that restarts the module, the history of the module's panel edits and a
 // revert, the card's facts and quick actions, and the rooms the channel picker offers.
@@ -55,7 +55,7 @@ export const SettingFieldSchema = z
     /** Why changing it is dangerous (the panel asks first). */
     danger: z.string().nullable(),
     secret: z.boolean(),
-    /** `space` / `room`: may differ per server / per room (docs/design/v5-places.md). */
+    /** `space` / `room`: may differ per server / per room (docs/archive/design/v5-places.md). */
     scope: z.enum(["cluster", "space", "room"]),
     /** How a place's value meets the ones above it: the nearest wins, or a list takes them all. */
     merge: z.enum(["replace", "union"]),

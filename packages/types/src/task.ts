@@ -1,4 +1,4 @@
-// The task contract (docs/design/v2-architecture.md §3.8): how every activity-type extension
+// The task contract (docs/archive/design/v2-architecture.md §3.8): how every activity-type extension
 // and the ActivityManager (§3.2) report work that takes time.
 //
 // One task = one id from `started` to exactly one terminal event (`done` or `failed`). Nobody
@@ -9,7 +9,7 @@
 // On the bus a task owner `<owner>` (e.g. `ext.<id>`, `activity`) publishes
 // `<owner>.task.started|progress|done|failed|steered` events (`taskTopic`) whose payload is
 // the `TaskEvent` (internally tagged by `type`). `steered` is not a lifecycle end: it reports how
-// a change of direction (`TaskSteer`, docs/design/v3-architecture.md §10.6) went. `@miyoria/sdk` carries its own copy of these shapes
+// a change of direction (`TaskSteer`, docs/archive/design/v3-architecture.md §10.6) went. `@miyoria/sdk` carries its own copy of these shapes
 // for extensions (it does not depend on this package).
 
 import {

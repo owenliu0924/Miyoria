@@ -1,4 +1,4 @@
-// One wish, one key, closed when it is done (`@miyoria/types` `wish.ts`, docs/design/v4-plan.md
+// One wish, one key, closed when it is done (`@miyoria/types` `wish.ts`, docs/archive/design/v4-plan.md
 // §2.4, §7.6).
 //
 // 2026-11-10, ten times the same question to one person in 100 minutes: a proposal from memory, a

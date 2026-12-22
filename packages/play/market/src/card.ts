@@ -1,4 +1,4 @@
-// The market's card on the panel's system page (docs/design/v5-settings.md §3.2): the week's
+// The market's card on the panel's system page (docs/archive/design/v5-settings.md §3.2): the week's
 // auction and lottery on one card, from the same views the commands and the routes read. Facts in
 // order of use, the first `CARD_MAX_FACTS` kept: the open lot's top bid and its bidders, the
 // lottery's pot and buyers, then the lot's name and the tickets sold. Next: whichever of the lot's

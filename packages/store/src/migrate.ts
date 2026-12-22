@@ -1,4 +1,4 @@
-// The migration runner (docs/design/v5-data.md §3.1).
+// The migration runner (docs/archive/design/v5-data.md §3.1).
 //
 // Every owner of tables declares a `PluginSchema`: its id (also its table prefix), the schemas
 // it needs first, and forward-only migrations embedded as TypeScript strings, so a bundle or an

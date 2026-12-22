@@ -1,4 +1,4 @@
-// The `llm.call` event of a finished call (docs/design/v5-data.md §2.6, §8 step 7): what it was
+// The `llm.call` event of a finished call (docs/archive/design/v5-data.md §2.6, §8 step 7): what it was
 // for, the model, tokens, cost, duration and outcome, taken from the call's record. Never the
 // prompt, the response or an error's text: those stay in the call log's JSONL files, and
 // `log_day` with `call_id` point at the call's line there.

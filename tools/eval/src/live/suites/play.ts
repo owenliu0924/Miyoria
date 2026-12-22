@@ -1,4 +1,4 @@
-// Suite `play` (docs/design/v5-play.md §10.4): what the model writes in the phase-5 plugins. Every
+// Suite `play` (docs/archive/design/v5-play.md §10.4): what the model writes in the phase-5 plugins. Every
 // person, name and line in it is made up.
 //
 // - `card`: the words on a daily card, one case per relationship tier (`writeCard`, her real

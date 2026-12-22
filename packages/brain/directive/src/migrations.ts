@@ -1,4 +1,4 @@
-// The `directive` plugin's migrations (docs/design/v5-data.md §3.2).
+// The `directive` plugin's migrations (docs/archive/design/v5-data.md §3.2).
 //
 // Generated from the Drizzle table in `schema.ts` with `pnpm --filter @miyoria/store schema:sql
 // directive` (drizzle-kit, plus `STRICT`) and never edited after they are released: the runner

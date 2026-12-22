@@ -1,4 +1,4 @@
-// Installing services into a host (docs/design/v5-hostd.md §9).
+// Installing services into a host (docs/archive/design/v5-hostd.md §9).
 export {
   checkDownloadUrl,
   DOWNLOAD_HOSTS,

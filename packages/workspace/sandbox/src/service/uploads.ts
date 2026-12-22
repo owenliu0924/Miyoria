@@ -1,4 +1,4 @@
-// Files into a job (docs/design/v6-sandbox.md §4.2): a tar in parts of at most 8 MiB, each checked
+// Files into a job (docs/archive/design/v6-sandbox.md §4.2): a tar in parts of at most 8 MiB, each checked
 // against its own SHA-256 as it arrives, then the whole checked and unpacked by `tar-io` (the one
 // place a tar is opened: regular files and directories only, every path through
 // `normalizeRelativePath`, nothing written through a link). Unpacking into /work or /workspace

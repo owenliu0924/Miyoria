@@ -1,4 +1,4 @@
-// Core's side against the real sandbox service on real Docker (docs/design/v6-sandbox.md §14):
+// Core's side against the real sandbox service on real Docker (docs/archive/design/v6-sandbox.md §14):
 // a session runs a shell, the folder goes in and the program's file comes back, the CPU is
 // charged, the job closes.
 //

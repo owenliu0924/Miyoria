@@ -1,4 +1,4 @@
-// Her own initiative on the new runner (docs/design/v5-architecture.md §7.6, docs/design/
+// Her own initiative on the new runner (docs/archive/design/v5-architecture.md §7.6, docs/archive/design/
 // v5-brain.md B6): opportunity → code gates → her run → what came of it. It replaces the chain
 // of the mind's Plan call, the proposal board, the Arbiter's rules and the main line deciding
 // again.
@@ -7,7 +7,7 @@
 // table: a due schedule of hers, a salient world event, a due followup of memory, an overdue
 // promise, a long action's result. It is shown in block 6 of her next run in its place and seen
 // once a run that showed it finished. An item of no place (her home) keeps the Space it came from
-// (phase 6, docs/design/v5-places.md): it is shown only in the runs of that Space, and an item of
+// (phase 6, docs/archive/design/v5-places.md): it is shown only in the runs of that Space, and an item of
 // no Space at all (her own timers, her morning) in every run. A voice event of one server never
 // reaches a run in another one. A run at her home place sees the other Spaces merged: one line
 // each, its name and how many items of which kind, never their words (`#elsewhere`, at most
@@ -894,7 +894,7 @@ export class Initiative {
 
   /**
    * Her DM with `person`, from the transcripts: the place and their account there. Never their
-   * room on the site: the member opens it, she does not come knocking (docs/design/her-room.md §5).
+   * room on the site: the member opens it, she does not come knocking (docs/archive/design/her-room.md §5).
    */
   #dmWith(person: PersonId): { place: ContextKey; account: AccountRef } | null {
     const transcript = this.#h.transcript;

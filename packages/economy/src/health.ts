@@ -1,4 +1,4 @@
-// The economy's health table (docs/design/v4-plan.md §10): per day, how many coins were issued (what
+// The economy's health table (docs/archive/design/v4-plan.md §10): per day, how many coins were issued (what
 // people earned for being with her and playing) against how many were recovered (what they spent
 // on her and on the shop), and whether, over the last week, less than `health_warn_ratio` of what
 // was issued came back, which is what inflation looks like before anyone feels it.
@@ -57,16 +57,16 @@ export const RECOVERED_REASONS: readonly string[] = [
   // The cut of a prediction's pool (predictions.ts): it passes through her purse and burns there.
   BET_RAKE_REASON,
   CARD_REASONS.daily,
-  // The weekly market (docs/design/v5-play.md §11.4): the song priority ticket, lottery tickets and
+  // The weekly market (docs/archive/design/v5-play.md §11.4): the song priority ticket, lottery tickets and
   // the price of a won lot are burned. A bid's hold is neither: it is given back or becomes a win.
   MARKET_REASONS.songPriority,
   MARKET_REASONS.lotteryTicket,
   MARKET_REASONS.auctionWon,
-  // A danmaku line is burned (docs/design/v5-play.md §11.6); one the overlay did not show comes back.
+  // A danmaku line is burned (docs/archive/design/v5-play.md §11.6); one the overlay did not show comes back.
   DANMAKU_REASON,
   // Opening a karaoke room is burned; a room that sang no round through gives it back.
   KARAOKE_REASONS.room,
-  // The deep-sea exchange while there was one (removed; old rows; docs/design/exchange.md §3):
+  // The deep-sea exchange while there was one (removed; old rows; docs/archive/design/exchange.md §3):
   // its fees, tax and carry were burned. What went into its vault was neither issued nor recovered.
   EXCHANGE_REASONS.fee,
   // A real buy burns its coins into the position; a loss past the margin is burned too.

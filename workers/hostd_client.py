@@ -1,4 +1,4 @@
-"""Calls to this machine's hostd (docs/design/v5-hostd.md §5): what a service asks Core for through it.
+"""Calls to this machine's hostd (docs/archive/design/v5-hostd.md §5): what a service asks Core for through it.
 
 hostd starts every service with two variables:
 

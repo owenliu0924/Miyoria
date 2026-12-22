@@ -1,4 +1,4 @@
-// Browser sessions: one `browser` job per person and name (docs/design/v6-agent-split.md P6), on
+// Browser sessions: one `browser` job per person and name (docs/archive/design/v6-agent-split.md P6), on
 // a computer of the cluster through `SandboxClient`, never a browser on Core's machine. The job
 // runs one proc, the driver, spoken to over JSON-RPC (`rpc.ts`); its traffic leaves through the
 // job's egress proxy like any program's.

@@ -1,4 +1,4 @@
-// Which hosts of the cluster are Core's own machine (docs/design/v6-sandbox.md §12.2, §16 item
+// Which hosts of the cluster are Core's own machine (docs/archive/design/v6-sandbox.md §12.2, §16 item
 // 3): what goes there stays on this machine, so the owner does not have to list it among the
 // computers that may have members' folders or an extension's credentials.
 //

@@ -1,4 +1,4 @@
-// `look(place)`: what waits for her in another place (a Space), in detail (docs/design/
+// `look(place)`: what waits for her in another place (a Space), in detail (docs/archive/design/
 // v5-places.md §9). At home her inbox shows the other places only merged, one line each with a
 // count; this reads one of them, as far as the place rule of memory allows from where she is.
 //

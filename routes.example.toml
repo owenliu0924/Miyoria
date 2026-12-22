@@ -1,4 +1,4 @@
-# routes.toml:Core 可以怎麼連到這台電腦的服務(docs/design/v5-hostd.md §16)。
+# routes.toml:Core 可以怎麼連到這台電腦的服務(docs/archive/design/v5-hostd.md §16)。
 # 放在 host.toml 旁邊,名字是 routes.toml。沒有這個檔案就和以前一樣:
 # host.toml 有 [network] advertise 就直接連那個位址,沒有就經控制連線。
 # hostd 啟動時讀一次,改了要 miyoria down 再 miyoria up。

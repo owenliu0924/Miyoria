@@ -1,4 +1,4 @@
-// @miyoria/brain/activity: the ActivityManager (docs/design/v2-architecture.md §3.2), the one owner of
+// @miyoria/brain/activity: the ActivityManager (docs/archive/design/v2-architecture.md §3.2), the one owner of
 // "what she is doing now".
 //
 // * `ActivityService` implements `ActivityManager` (`@miyoria/types`): three state machines

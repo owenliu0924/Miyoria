@@ -1,6 +1,6 @@
 // Barge-in: what to do with her playback when somebody talks while she speaks.
 //
-// docs/design/v2-architecture.md §3.9: she stops only for the people the turn is for, for
+// docs/archive/design/v2-architecture.md §3.9: she stops only for the people the turn is for, for
 // somebody saying her name, or once ASR returns substantive content for her. Anyone else
 // talking only ducks her volume. Somebody the turn is for pauses her first; if the transcript
 // shows they were not talking to her (a "嗯", an echo, noise) she goes on with the rest of her

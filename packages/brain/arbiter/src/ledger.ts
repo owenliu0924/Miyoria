@@ -1,4 +1,4 @@
-// Her ledger (docs/design/v2-architecture.md §3.3): what she did or tried and what became of
+// Her ledger (docs/archive/design/v2-architecture.md §3.3): what she did or tried and what became of
 // it, her own starts (daily counts, the gap per place with the unanswered backoff) and the
 // topics she raised that nobody picked up. Pure bookkeeping; `now` is epoch ms. The Arbiter
 // writes it, the ActivityManager and the agent add entries through `Arbiter.record`.

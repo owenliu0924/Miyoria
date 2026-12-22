@@ -1,4 +1,4 @@
-// The segment pass: the one writer of her memory (docs/design/v5-brain.md, 設計的結論). One model
+// The segment pass: the one writer of her memory (docs/archive/design/v5-brain.md, 設計的結論). One model
 // call reads a segment of a session's transcript together with what she already has about the
 // people, the place and the topics in it, and answers with an episode, explicit edits of her
 // documents, follow-ups and her promises. Because the model sees the lines it could contradict, a

@@ -108,7 +108,7 @@ export interface ModuleCardAction {
 }
 
 /**
- * What a module tells the panel's system page about itself (docs/design/v5-settings.md §3). State,
+ * What a module tells the panel's system page about itself (docs/archive/design/v5-settings.md §3). State,
  * reason and restarts come from the supervisor, not from here.
  */
 export interface ModuleCard {

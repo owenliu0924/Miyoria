@@ -1,4 +1,4 @@
-// GPU arbitration (docs/design/v5-gpu.md): the song worker's decisions, moved into hostd and
+// GPU arbitration (docs/archive/design/v5-gpu.md): the song worker's decisions, moved into hostd and
 // checked against the table recorded from the Python (workers/sing/gpu_decisions.json).
 export { Arbiter, type ArbiterEvent, type ArbiterOptions, type Timers } from "./arbiter.js";
 export {

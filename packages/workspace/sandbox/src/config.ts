@@ -177,7 +177,7 @@ export const ALLOWED_HOST =
 /**
  * `[modules.sandbox.network]`: what a run may reach.
  *
- * On the cluster backend each job gets its own egress proxy (docs/design/v6-sandbox.md §5):
+ * On the cluster backend each job gets its own egress proxy (docs/archive/design/v6-sandbox.md §5):
  * `mode = "open"` (the default) lets everything through but private, link-local, tailnet and
  * cloud metadata addresses and the mail ports (`deny_ports`); `allowlist` only the hosts in
  * `allow` on 80 and 443; `none` no network. An old file that lists hosts in `allow` and has no
@@ -229,7 +229,7 @@ export const SandboxTransferSchema = z.object({
   lease_secs: z.number().int().min(30).default(600),
   /**
    * The computers (host names) a plugin with secrets may run on; empty: only Core's own one
-   * (docs/design/v6-sandbox.md §16 question 3).
+   * (docs/archive/design/v6-sandbox.md §16 question 3).
    */
   trusted_hosts: z.array(z.string().min(1).max(253)).max(64).default([]),
   /**

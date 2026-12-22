@@ -1,4 +1,4 @@
-// `/me auction` and `/me lottery` (docs/design/v5-play.md §11.4): no new top-level command, two
+// `/me auction` and `/me lottery` (docs/archive/design/v5-play.md §11.4): no new top-level command, two
 // entries under `/me` beside the wallet, and the routes of the buttons and modals on the notices
 // the market posts (`notices.ts`), so people take part by pressing buttons rather than typing.
 //

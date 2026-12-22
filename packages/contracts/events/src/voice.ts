@@ -1,4 +1,4 @@
-// Voice rooms and her speech (docs/design/v5-contracts.md §3, K12a): she joined or left a voice
+// Voice rooms and her speech (docs/archive/design/v5-contracts.md §3, K12a): she joined or left a voice
 // room, who is in it and who is talking, her Go Live state, what happened to her speech when
 // somebody talked over her, her lines on their way to being heard, the speech pause while a song
 // holds the GPU, and the latency measurements of the voice path. Each type is the bus topic it is

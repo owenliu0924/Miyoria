@@ -1,5 +1,5 @@
-// What the code changed of her output after the model wrote it, counted (docs/design/v4-plan.md
-// §2.5, §4.5; the table is docs/design/v4-patches.md).
+// What the code changed of her output after the model wrote it, counted (docs/archive/design/v4-plan.md
+// §2.5, §4.5; the table is docs/archive/design/v4-patches.md).
 //
 // Each of these was added after a real incident, and each treats a symptom V4 changes at the
 // root. They are retired one at a time, and only once they are measured: every turn that reached

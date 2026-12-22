@@ -1,4 +1,4 @@
-// 她做的檔案 on the 資料 page (docs/design/v5-architecture.md §11.2): every artifact, newest first, with
+// 她做的檔案 on the 資料 page (docs/archive/design/v5-architecture.md §11.2): every artifact, newest first, with
 // how many of its links still open, and the owner's take-down; then the audit trail (made, shared,
 // opened, revoked, deleted, taken down, expired). A take-down asks for a reason and stops every link
 // at once; nobody but the owner sees the file again.

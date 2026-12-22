@@ -1,4 +1,4 @@
-// A throwaway Core for trying her room on this machine (docs/design/her-room.md §8): never the live
+// A throwaway Core for trying her room on this machine (docs/archive/design/her-room.md §8): never the live
 // one. Everything lives under `<repo>/.dev/room/` (git-ignored), marked by a `.miyoria-dev` file;
 // the script takes no path, works out that folder from where it is itself, and refuses any database
 // that is not in it or not marked, so the live `data/miyoria.db` can never be opened by it.

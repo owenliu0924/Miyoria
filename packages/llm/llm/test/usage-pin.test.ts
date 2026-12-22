@@ -1,6 +1,6 @@
 // Pins of what the router reports about usage, cost and the budget: per model, per purpose and
 // per day, and the budget check below, at and above its lines. Written as literals against the
-// totals as they were kept before LLM calls became events (docs/design/v5-data.md §8 step 7), so
+// totals as they were kept before LLM calls became events (docs/archive/design/v5-data.md §8 step 7), so
 // the step keeps every number. Prices and token counts are chosen so every cost is exact in
 // binary floating point.
 

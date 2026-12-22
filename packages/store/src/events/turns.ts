@@ -1,4 +1,4 @@
-// Turn records on the event log (docs/design/v5-data.md §2.7, §8 step 6): her attention decisions
+// Turn records on the event log (docs/archive/design/v5-data.md §2.7, §8 step 6): her attention decisions
 // (`agent.decision`) and how each turn ended (`agent.turn.outcome`), and `DecisionLog` read back
 // from them.
 //

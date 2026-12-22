@@ -1,4 +1,4 @@
-// Audit entries on the event log (docs/design/v5-data.md §2.7, §8 step 6): who changed what, one
+// Audit entries on the event log (docs/archive/design/v5-data.md §2.7, §8 step 6): who changed what, one
 // `audit.<area>.<action>` event each (`auditType`), for the owner, kept forever; and `AuditLog`
 // read back from them.
 //

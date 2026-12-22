@@ -1,4 +1,4 @@
-// The tables of the `economy` plugin (docs/design/v5-data.md §3.2, §3.3), as Drizzle definitions:
+// The tables of the `economy` plugin (docs/archive/design/v5-data.md §3.2, §3.3), as Drizzle definitions:
 // `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, and the store's
 // drift test (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together. One database
 // is one character, so no table has a profile column.

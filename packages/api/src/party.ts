@@ -1,4 +1,4 @@
-// The party games for the admin panel (docs/design/v4-plan.md §9.1), read-only:
+// The party games for the admin panel (docs/archive/design/v4-plan.md §9.1), read-only:
 //
 // * `GET /api/party`: the games running now (with players and scores) and how the last ones ended.
 //   Without the `party` module it is a 503 that names it, which is how the panel tells "party off"

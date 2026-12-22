@@ -1,5 +1,5 @@
 // The sandbox service over real HTTP on loopback, with a scripted Docker underneath
-// (docs/design/v6-sandbox.md §14 "HTTP" and the unit cases that need the whole service).
+// (docs/archive/design/v6-sandbox.md §14 "HTTP" and the unit cases that need the whole service).
 
 import {
   existsSync,

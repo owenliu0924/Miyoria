@@ -1,4 +1,4 @@
-// What counts as her starting to talk and as a person responding (docs/design/v3-architecture.md
+// What counts as her starting to talk and as a person responding (docs/archive/design/v3-architecture.md
 // §7.2, 有人回應才算對話), for the count the Arbiter's ledger keeps (`Ledger.startedTalking`,
 // `heard`). Whether she may talk now is the Floor's (floor.ts), which counts from the
 // DeliveryLedger.

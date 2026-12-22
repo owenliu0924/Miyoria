@@ -186,7 +186,7 @@ export interface ExtensionContext {
     delete(key: string): Promise<void>;
   };
   readonly log: Logger;
-  /** The task contract (docs/design/v2-architecture.md §3.8). */
+  /** The task contract (docs/archive/design/v2-architecture.md §3.8). */
   readonly tasks: {
     /**
      * Makes `executor` this extension's task executor (one per extension; a second call

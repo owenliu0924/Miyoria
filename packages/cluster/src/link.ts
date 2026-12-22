@@ -1,4 +1,4 @@
-// The control link (docs/design/v5-hostd.md §5, §6.1): each host's hostd dials Core, proves who
+// The control link (docs/archive/design/v5-hostd.md §5, §6.1): each host's hostd dials Core, proves who
 // it is with `hello`, and then both sides speak JSON-RPC over the socket with the extension
 // protocol's `RpcPeer`.
 //

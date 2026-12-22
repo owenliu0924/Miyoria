@@ -1,4 +1,4 @@
-// The git a host runs on its own checkout (docs/design/v5-hostd.md §14): read-only questions for
+// The git a host runs on its own checkout (docs/archive/design/v5-hostd.md §14): read-only questions for
 // the report, and the few commands an update needs. Every call is an argument list through the
 // installer's `CommandRunner` (no shell), with `GIT_TERMINAL_PROMPT=0` so a fetch that wants a
 // password fails instead of waiting, and `GIT_OPTIONAL_LOCKS=0` so a status never takes the

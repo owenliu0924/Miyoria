@@ -319,7 +319,7 @@ export interface ProfileDataStore {
 }
 
 /**
- * The owner's rules (docs/design/v3-architecture.md §9). A rule that ended stays as a row until
+ * The owner's rules (docs/archive/design/v3-architecture.md §9). A rule that ended stays as a row until
  * `prune`, so the panel can show it.
  */
 export interface DirectiveStore {

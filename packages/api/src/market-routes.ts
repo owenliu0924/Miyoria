@@ -1,4 +1,4 @@
-// The weekly market's routes (docs/design/v5-play.md §11.4), over `MarketKey`:
+// The weekly market's routes (docs/archive/design/v5-play.md §11.4), over `MarketKey`:
 //
 // * Member (`market` group, a session, limited per account): `GET /api/member/market/auction`,
 //   `.../bids`, `.../lottery`, `.../tickets`; `POST /api/member/market/bid` `{ amount }`,

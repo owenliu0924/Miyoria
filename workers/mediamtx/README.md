@@ -1,6 +1,6 @@
 # MediaMTX:OBS 和觀眾之間的中轉
 
-OBS 推一路 RTMP 給 MediaMTX,Discord Go Live(voice node 拉 RTMP)和網頁現場(Core 轉 LL-HLS)都從這裡拿。設計見 `docs/design/v4-plan.md` §9.2 第 4 項。
+OBS 推一路 RTMP 給 MediaMTX,Discord Go Live(voice node 拉 RTMP)和網頁現場(Core 轉 LL-HLS)都從這裡拿。設計見 `docs/archive/design/v4-plan.md` §9.2 第 4 項。
 
 ```
 OBS ──RTMP──▶ 127.0.0.1:1935/live/miyoria ─┬─▶ voice node(golive_listen = false,拉流)

@@ -53,7 +53,7 @@ export interface ArgSpec {
 export interface RunContext {
   /**
    * The config the command works on: `--config`, or for a command about her (`isCharacterCommand`)
-   * the running profile's own `miyoria.toml` when it has one (docs/design/v5-profiles.md).
+   * the running profile's own `miyoria.toml` when it has one (docs/archive/design/v5-profiles.md).
    */
   config: string;
   /** `--config` itself: the install's config, beside which `host.toml` and the machines are. */
@@ -1247,7 +1247,7 @@ const CHARACTER_COMMANDS = new Set([
 ]);
 
 /**
- * Whether a command works on the running profile (docs/design/v5-profiles.md). The others
+ * Whether a command works on the running profile (docs/archive/design/v5-profiles.md). The others
  * (`init`, `update`, `hostd`, `up`, `add`, `host` ..., `profile list/show/use/new`)
  * are about the install and this machine and keep its files.
  */
