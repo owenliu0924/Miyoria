@@ -1,6 +1,5 @@
 // A schedule that starts a job (v6): when it comes due the job starts for the person who asked,
-// on their account (their quota, folder and bond), instead of only waking her; one that cannot
-// start wakes her with the reason.
+// instead of only waking her; one that cannot start wakes her with the reason.
 
 import { WORK_DELEGATE } from "@miyoria/gate/actions";
 import { SqliteStore } from "@miyoria/store";
@@ -73,17 +72,17 @@ describe("a schedule with a job", () => {
     expect(host(rig).initiative.book.open()).toHaveLength(0);
   });
 
-  it("wakes her with the reason when the job cannot start (their quota is full)", async () => {
+  it("wakes her with the reason when the job cannot start (they have too many)", async () => {
     const rig = await Rig.create();
-    const { jobs, started } = fakeJobs({ code: "quota", text: "amy 今天的額度用完了" });
+    const { jobs, started } = fakeJobs({ code: "queue_full", text: "amy 要的工作已經排滿了" });
     host(rig).initiative.useJobs(jobs);
-    rig.model.push(says("amy,今天的額度用完了,晚點再幫你整理"));
+    rig.model.push(says("amy,你的工作排滿了,晚點再幫你整理"));
     setJob(rig);
     rig.shift = 31 * MIN;
     await tick(rig);
     await until(() => rig.model.requests.length === 1, 3_000, "the wake");
     expect(started).toHaveLength(1);
-    expect(textOf(rig.model.requests[0])).toContain("排好要開的工作沒開成:amy 今天的額度用完了");
+    expect(textOf(rig.model.requests[0])).toContain("排好要開的工作沒開成:amy 要的工作已經排滿了");
   });
 
   it("wakes her when there is no way to start a job", async () => {

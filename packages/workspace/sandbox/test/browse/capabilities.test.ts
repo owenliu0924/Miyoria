@@ -150,7 +150,7 @@ describe("browse_open", () => {
     expect(client.jobs[0]?.spec.hosts).toEqual(["friend-pc"]);
   });
 
-  it("shares a session between two members and her, and names nobody who pays", async () => {
+  it("shares a session between two members and her", async () => {
     const { h, client, call } = setup();
     await call("browse_open", { url: "https://shop.example.test/" });
     await call("browse_open", { url: "https://shop.example.test/tea" }, bob(h));
@@ -158,10 +158,7 @@ describe("browse_open", () => {
     expect(client.jobs).toHaveLength(1);
     await call("browse_open", { url: "https://shop.example.test/", session: "other" }, her());
     expect(client.jobs).toHaveLength(2);
-    expect(client.jobs.map((j) => [j.spec.for, j.spec.payer])).toEqual([
-      ["member", null],
-      ["self", null],
-    ]);
+    expect(client.jobs.map((j) => j.spec.for)).toEqual(["member", "self"]);
   });
 
   it("keeps an owner's sessions apart from everybody else's", async () => {

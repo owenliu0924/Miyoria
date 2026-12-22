@@ -71,7 +71,7 @@ export const WebConfigSchema = z.object({
   /**
    * Searches one person may make in a rolling hour (a paid provider spends credits on each); her
    * own count as one person. 0: no limit. Reads and pictures have no count of their own: a run's
-   * steps and the person's AI quota bound them.
+   * steps and the day's budget bound them.
    */
   search_per_person_hour: z.number().int().min(0).max(10_000).default(60),
 });

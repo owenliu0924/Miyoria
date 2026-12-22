@@ -284,8 +284,8 @@ token = "${MIYORIA_API_TOKEN:-}"
 # utc_offset_minutes = 480         # 「今天」從哪個時區的午夜開始算
 # client_ip_header = "cf-connecting-ip"  # 這台電腦上的反向代理用哪個標頭帶訪客的位址(只信從本機來的連線)。nginx / Caddy 用 "x-real-ip" 或 "x-forwarded-for"(取最後一個),而且代理要自己設這個標頭、不要照轉訪客送的;空字串 = 不讀任何標頭
 
-# 她的房間(/her):登入的會員一個人和她說話,和他的 Discord 私訊是同一種地方(同一套記憶範圍、
-# 額度、羈絆)。要 [modules.api.public] enabled。預設關;下面是預設值(docs/archive/design/her-room.md)。
+# 她的房間(/her):登入的會員一個人和她說話,和他的 Discord 私訊是同一種地方(同一套記憶範圍
+# 和羈絆)。要 [modules.api.public] enabled。預設關;下面是預設值(docs/archive/design/her-room.md)。
 # [modules.api.room]
 # enabled = false
 # messages_per_minute = 12         # 每個人每分鐘最多幾句
@@ -1276,7 +1276,7 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # 能 pip install,docs/archive/design/v6-sandbox.md),沒有就用這台的 Docker(需要 Docker Desktop / Docker Engine)。
 # 預設關閉,要明確寫 enabled = true 才會啟動;沒有可用的沙箱時模組顯示 degraded,不影響其他功能。
 # 可用時她會多出工具 code_run(跑程式)、shell_run(叢集才有)、tool_propose(把寫好的程式提出成工具)與
-# 已核准的 sbx_<name>。跑程式是中風險,不再每次審核(擋傷害的是沙箱、出口代理和每人的 CPU 秒數);
+# 已核准的 sbx_<name>。跑程式是中風險,不再每次審核(擋傷害的是沙箱和出口代理);
 # 存成之後會自動跑的(workspace_save_script、tool_propose)照舊高風險,她自己審核,有疑慮才私訊你確認。
 # 工作區的檔案工具(workspace_list / read / write / edit / grep / delete / export、workspace_attach)
 # 不需要 Docker,沙箱開著(enabled = true)就有;沒有電腦能跑程式時只收回跑程式的那些,換成 code_unavailable 告訴她為什麼
@@ -1305,14 +1305,14 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # limits = { memory_mb = 2048, cpus = 2, pids_limit = 512, tmpfs_mb = 512, max_file_size_bytes = 268435456, nofile = 4096 }
 #                                # 原本 256 MiB、1 CPU、128、64 MiB、16 MiB、256。tmpfs_mb:/tmp 的大小;max_file_size_bytes:單一檔案寫多大(ulimit fsize)
 # pool_size = 0                  # 只有這台的 Docker 用。預設 0 = 關;設 1 以上:每種語言先開好幾個等著的容器
-# sessions = { max = 8, per_person = 2, idle_minutes = 15, lifetime_minutes = 120, disk_mb = 2048 }
-#                                # 工作階段;max 是所有人加起來(原本 3,只有她一個人用);per_person 每個人同時幾個;disk_mb 原本 256
+# sessions = { max = 8, idle_minutes = 15, lifetime_minutes = 120, disk_mb = 2048 }
+#                                # 工作階段,大家共用;max 是所有人加起來(原本 3);disk_mb 原本 256
 # [modules.sandbox.transfer]     # 叢集:跟著工作送到那台電腦的資料夾
 # max_mb = 1024                  # 一次送進沙箱的資料夾最大多少
 # part_mb = 8                    # 每一段
 # lease_secs = 600               # Core 這麼久沒來,那台就關掉工作(Core 重啟不會讓工作階段不見)
 # trusted_hosts = []             # 有密鑰的插件只送到這幾台的沙箱;空 = 有密鑰的插件在這台跑
-# member_hosts = []              # 成員的工作和他們的資料夾(還有 owner 跑整個工作區時的 people/)只送到這幾台(寫 host 名字);
+# member_hosts = []              # 成員的工作和大家共用的工作區(還有 owner 的工作會帶的 people/)只送到這幾台(寫 host 名字);
 #                                # Core 自己那台一律可以。那台的 host.toml 也要 [sandbox] members = true,兩個都要才送
 # 一次執行進出的大小上限(都是位元組)
 # [modules.sandbox.caps]
@@ -1336,16 +1336,14 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # window_s = 600
 # cache_entries = 16             # 抽出的結果在記憶體留幾份(依附件 id;從快取讀不算額度)
 # 她自己的資料夾(v4 §8.3):檔案和腳本留得住,跨執行、跨 session。放在 <root>/profiles/<profile>/workspace,
-# 需要時以可寫入掛在 /workspace。替別人做的事只碰得到 people/<那個人>/ 底下(路徑從那裡算起,跑程式也只掛那個資料夾);
-# owner 和面板看得到全部;她自己的動作看得到 people/ 以外的全部。限額管用工具寫的;程式留在裡面的東西會在執行後檢查,超過的只從那次執行自己的資料夾刪,
-# 不動別人的檔案。整個工作區滿了就不能再寫新的
+# 需要時以可寫入掛在 /workspace。工作區只有一個,大家共用:替誰做事都是同一批檔案,成員彼此看得到、改得了。
+# 例外兩個:people/(以前每個人自己的資料夾)只有 owner 和面板看得到;skills/(她的技能,會進提示詞)替成員做事時只能讀。
+# 限額管用工具寫的;程式留在裡面的東西會在執行後檢查,超過的刪掉,people/ 不動。整個工作區滿了就不能再寫新的
 # [modules.sandbox.workspace]
 # enabled = true
-# max_mb = 32768                 # 全部檔案加起來,每個人的資料夾也算(MiB);是上限,不是先佔好的空間
-# max_files = 200000             # 預設放得下 100 個人各用到自己的上限
+# max_mb = 32768                 # 全部檔案加起來,people/ 也算(MiB);是上限,不是先佔好的空間
+# max_files = 200000             # 最多幾個檔案,people/ 也算
 # max_file_kb = 262144           # 單一檔案(KiB);原本 8192
-# person_max_mb = 1024           # 一個人的資料夾(MiB);原本 256
-# person_max_files = 2000        # 一個人的資料夾最多幾個檔案
 # export_max_kb = 262144         # workspace_export 一次拿出來的檔案最大多少(KiB;之後用 share 傳);原本 8192
 # read_chars = 3900              # workspace_read 一次回幾字(其餘用 offset 分段讀)
 # keep_outputs = 20              # 保留幾個輸出檔(太長被截掉的執行,完整輸出存成 outputs/<run id>.txt)
@@ -1364,15 +1362,14 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # browse_shot(截圖給她看)、browse_act(點、輸入、選、捲動、上一頁;中風險,跟跑程式一樣算次數)。
 # 流量走那個工作的出口代理,跟跑程式一樣連不到內網、tailnet 和這台電腦。那台電腦要有瀏覽器的映像檔
 # (miyoria sandbox build 會一起建)。沒有能開瀏覽器的電腦時這四個工具不會出現,/admin autonomy status 寫原因。
-# 每個人自己的工作階段(cookie、登入不會混);下載的檔案存進工作區的 downloads/(替成員做時是那個人的資料夾)。
+# 工作階段(連同 cookie 和登入)大家共用,只有 owner 的分開;下載的檔案存進工作區的 downloads/。
 # [modules.sandbox.browser]
 # enabled = true
 # idle_minutes = 15              # 閒置多久自己關(關之前先把下載的檔案收回來)
 # lifetime_minutes = 120         # 一個工作階段最多開多久
 # memory_mb = 2048               # 一個瀏覽器工作的記憶體(MiB)
 # cpus = 2
-# max_sessions = 6               # 所有人加起來同時開著幾個(每個都佔那台電腦 memory_mb 的記憶體)
-# per_person = 2                 # 一個人同時幾個;再開一個名字時先關他最久沒用的
+# max_sessions = 6               # 所有人加起來同時開著幾個(每個都佔那台電腦 memory_mb 的記憶體);滿了再開就先關最久沒用的
 # step_timeout_ms = 45000        # 一步(打開、點、讀、截圖)最久多久
 # 跑程式的次數上限在 [modules.actions.work](預設沒有冷卻、每人每小時 300 次),也可以在 [modules.actions.limits."code.run"] 單獨設
 

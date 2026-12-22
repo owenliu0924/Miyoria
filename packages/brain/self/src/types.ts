@@ -83,7 +83,7 @@ export type Wake =
     }
   /**
    * A time she set came. `from`: who asked for it, when someone did: tools of the run act for
-   * them (their folder, their bond). Unset: she set it herself.
+   * them. Unset: she set it herself.
    */
   | { kind: "timer"; note: string; from?: WakeAuthor | null }
   /**

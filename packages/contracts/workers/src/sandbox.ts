@@ -129,8 +129,8 @@ export const JobCreateSchema = z
     for: SandboxForSchema,
     /**
      * Who pays, as `HMAC-SHA256(Core's own key, person key)`, the first 16 hex characters. The
-     * machine only counts jobs per payer and logs it; it cannot tell who it is. Her own jobs:
-     * `null`.
+     * machine only counts jobs per payer and logs it; it cannot tell who it is. Core has sent
+     * `null` for every job since nobody pays (2026-12); an older one still names a payer.
      */
     payer: z.string().nullable(),
     limits: SandboxLimitsSchema,

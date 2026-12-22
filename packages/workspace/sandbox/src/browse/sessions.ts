@@ -311,8 +311,6 @@ export class BrowseSessions {
         image: "browser",
         for: owner.for,
         ...(hosts === null ? {} : { hosts }),
-        // Nobody pays for a job any more; the field is `SandboxJobSpec`'s.
-        payer: null,
         label: `browse ${name}`,
         limits: { cpus: c.cpus, memory_mb: c.memory_mb, pids: BROWSER_PIDS },
         lifetime_s: Math.round(c.lifetime_minutes * 60) + JOB_GRACE_S,

@@ -219,7 +219,7 @@ describe("web_read", () => {
   const PAGE = "https://example.com/post";
   const pages = (body = fixture("page.html")) => ({ [PAGE]: () => html(body) });
 
-  it("does not count reads: her steps and the person's quota bound them", async () => {
+  it("does not count reads: her steps and the day's budget bound them", async () => {
     const many = Object.fromEntries(
       Array.from({ length: 30 }, (_, i) => [`${PAGE}?n=${i}`, () => html(fixture("page.html"))]),
     );

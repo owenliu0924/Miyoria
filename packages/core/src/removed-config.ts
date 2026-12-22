@@ -34,6 +34,12 @@ export const REMOVED_CONFIG_KEYS: readonly string[] = [
   ].map((key) => `modules.agent.${key}`),
   // [modules.actions]: the bond someone needed before she worked for them (removed 2026-12).
   "modules.actions.work_min_bond",
+  // [modules.sandbox]: each person's folder, sessions and browser sessions (removed 2026-12); the
+  // workspace and the sessions are one for everybody, with the totals beside these keys.
+  "modules.sandbox.workspace.person_max_mb",
+  "modules.sandbox.workspace.person_max_files",
+  "modules.sandbox.sessions.per_person",
+  "modules.sandbox.browser.per_person",
   // [modules.agent.delegate]: the day's cap of all jobs (the daily budget covers it),
   // the token twins of the USD caps, and per kind the fixed calls per step and token ceiling.
   ...["daily_usd", "daily_tokens", "reflect_daily_tokens"].map(

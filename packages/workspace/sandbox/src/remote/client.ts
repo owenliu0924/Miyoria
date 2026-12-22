@@ -86,12 +86,6 @@ export class SandboxClientError extends Error {
   }
 }
 
-/**
- * What a job is opened with. A `SandboxJobSpec` still names a payer; nobody pays any more, so it
- * is not read and no caller here has to give one.
- */
-export type OpenSpec = Omit<SandboxJobSpec, "payer">;
-
 /** What Core knows of one computer now. */
 export interface MachineState {
   host: string;
@@ -355,7 +349,7 @@ export class HttpSandboxClient implements SandboxClient {
   }
 
   /** `JobCreate` of a spec, the `[modules.sandbox]` defaults filling what it leaves out. */
-  createBody(spec: OpenSpec): JobCreate {
+  createBody(spec: SandboxJobSpec): JobCreate {
     const c = this.#config;
     const l = spec.limits ?? {};
     const sessionLike = spec.kind === "session" || spec.kind === "browser";
@@ -404,7 +398,7 @@ export class HttpSandboxClient implements SandboxClient {
    * (remembered with it). Throws `SandboxClientError` when none does.
    */
   async open(
-    spec: OpenSpec,
+    spec: SandboxJobSpec,
     options: { signal?: AbortSignal; folder?: string | null; name?: string | null } = {},
   ): Promise<RemoteJob> {
     await this.refresh(options.signal === undefined ? {} : { signal: options.signal });

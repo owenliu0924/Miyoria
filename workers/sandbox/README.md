@@ -37,9 +37,9 @@ miyoria host approve <這台> sandbox   # 在 Core 那台:owner 核准這台的 
 # runtime = "runsc"       # Docker 的 --runtime(裝了 gVisor 的 Linux 才寫)
 ```
 
-  **成員的工作要兩邊都同意**:這台寫 `members = true` 之外,Core 那台的 `miyoria.toml` 要把這台的名字列進 `[modules.sandbox.transfer] member_hosts`(Core 自己那台不用列)。`members` 是這台自己回報的,Core 不能只聽它的:沒列的電腦拿不到成員的工作和他們的資料夾,owner 跑整個工作區時也不會收到 `people/`;`/admin autonomy status` 那台的一行會寫「不在 member_hosts 裡」。Core 認得自己那台,是看它的 hostd 從 127.0.0.1 連進來;如果別台也是經過 Core 這台上的反向代理或通道連進來,它們看起來都像 Core 自己那台,這種架設要知道這件事。
+  **成員的工作要兩邊都同意**:這台寫 `members = true` 之外,Core 那台的 `miyoria.toml` 要把這台的名字列進 `[modules.sandbox.transfer] member_hosts`(Core 自己那台不用列)。`members` 是這台自己回報的,Core 不能只聽它的:沒列的電腦拿不到成員的工作(和跟著去的共用工作區),owner 的工作送到那裡時也不帶 `people/`;`/admin autonomy status` 那台的一行會寫「不在 member_hosts 裡」。Core 認得自己那台,是看它的 hostd 從 127.0.0.1 連進來;如果別台也是經過 Core 這台上的反向代理或通道連進來,它們看起來都像 Core 自己那台,這種架設要知道這件事。
 
-  `[services.sandbox] concurrency` 把同時的工作數從 4 往下調;一個付錢的人(成員)最多佔一半。規則變嚴(例如 `members` 改回 false),開著的成員工作在服務讀到新的規則後(兩分鐘內)關掉,正在跑的那次跑完才關(`host_policy`)。
+  `[services.sandbox] concurrency` 把同時的工作數從 4 往下調,這是所有人加起來的(服務另外有一條「同一個 `payer` 最多佔一半」,舊的 Core 才會送 `payer`,現在一律是 `null`)。規則變嚴(例如 `members` 改回 false),開著的成員工作在服務讀到新的規則後(兩分鐘內)關掉,正在跑的那次跑完才關(`host_policy`)。
 
 ## 一個工作有什麼
 
@@ -52,13 +52,13 @@ miyoria host approve <這台> sandbox   # 在 Core 那台:owner 核准這台的 
 | 透過連結把這台的檔案帶出去 | 送回 Core 時逐段 `lstat`,連結、裝置不收(寫在 `skipped`),開檔用 `O_NOFOLLOW` |
 | 連到區網、tailnet、管理介面、雲端中繼資料 | 工作只接自己的 `--internal` 網路,唯一的出路是代理。代理自己解析一次、所有位址都要通過、只連它檢查過的那個(不怕 DNS rebinding);擋私有、loopback、連結本機、CGNAT 和 tailnet(`100.64.0.0/10`)、中繼資料、IPv6 的 ULA、連結本機、多播和所有帶著 IPv4 的形式(mapped、compatible、NAT64 兩個前綴、6to4、Teredo);另外擋這台自己的位址、它所在的網段和 Docker 的 bridge(有些電腦的是公開位址,例如全域的 IPv6 前綴);名字 `localhost`、`metadata`、`*.internal`、`*.local`、單一標籤的名字也擋 |
 | 用這台寄信 | 25、465、587 一律擋(Core 怎麼設都一樣) |
-| 用光這台的資源 | 每個工作的 `--cpus`、`--memory`(沒有 swap)、`--pids-limit`、`--ulimit fsize/nofile`、`/tmp` 的大小;整台的 CPU、記憶體、磁碟預留;資料夾每 5 秒量一次,超過 `disk_mb` 就停;代理的同時連線數和進出流量上限;CPU 秒數從容器的 cgroup 讀,Core 算進每人的工作額度 |
+| 用光這台的資源 | 每個工作的 `--cpus`、`--memory`(沒有 swap)、`--pids-limit`、`--ulimit fsize/nofile`、`/tmp` 的大小;整台的 CPU、記憶體、磁碟預留;資料夾每 5 秒量一次,超過 `disk_mb` 就停;代理的同時連線數和進出流量上限;CPU 秒數從容器的 cgroup 讀,Core 只留紀錄 |
 | 留下東西 | 租約(Core 沒來續)、閒置、最長時間到了就拆掉容器、代理、網路和資料夾;服務重啟時還在跑、租約沒到的工作接回來(先殺掉之前在跑的程式),其他屬於這個服務的容器、網路、資料夾全部拆掉 |
 
 ## 剩下的風險
 
 - **容器不是 VM**。核心的漏洞可以逃出容器;Docker Desktop 的 VM 碰得到 Windows 的磁碟。成員的程式逃出去,碰到的是這台主人的檔案。Linux 上可以寫 `runtime = "runsc"`。
-- **開放的網路**:可以從這台的公開 IP 掃描或打別人的公開服務、大量下載。限制它的是連線數、流量、每人的 CPU 額度;濫用投訴會寄到這台主人的網路業者。
+- **開放的網路**:可以從這台的公開 IP 掃描或打別人的公開服務、大量下載。限制它的是連線數、流量和同時的工作數;濫用投訴會寄到這台主人的網路業者。
 - **這台在 NAT 後面的公開 IPv4**:服務不知道它(要上網問),所以代理不擋它;從裡面連它會繞回路由器的連接埠轉發。這台主人轉發到這台的服務,工作連得到。
 - **DNS**:工作的容器可以用 Docker 內建的 DNS 查名字(會轉給這台的 DNS),所以可以用 DNS 查詢把資料送出去;連不到任何服務。
 - **磁碟**:bind mount 沒有配額,一次執行裡可以在被量到之前先寫到 5 秒的量。
