@@ -131,6 +131,43 @@ describe("her house", () => {
     tables(g).forgetPerson([lamp.person]);
     expect(await g.desk.house()).toMatchObject([{ item: "桌燈", from: null, person: null }]);
   });
+
+  it("has each thing in the form the price came with, a parcel when nobody said", async () => {
+    const g = await gifts({ free_gifts: { objects_per_day: 9, per_day: 9 } });
+    await fund(g.r, ALICE, 1_000);
+    const thing = { kind: "small_object", twd: 100 } as const;
+    g.answers.set("果醬", { ...thing, form: "jar" });
+    g.answers.set("石頭", thing);
+    g.answers.set("船", { ...thing, form: "ship" } as unknown as GiftVerdict);
+    const give = async (name: string, key = name) => {
+      const q = quoted(await g.desk.ask(ALICE, name, key, "web"));
+      await g.desk.confirm(ALICE, q.id);
+      g.r.clock.at += 1000;
+      await g.desk.answer(q.id, true, null, false, "her");
+      return q.id;
+    };
+    const forms = async () => (await g.desk.house()).map((t) => [t.item, t.form]);
+    await give("果醬");
+    await give("石頭");
+    await give("船");
+    expect(await forms()).toEqual([
+      ["船", "parcel"],
+      ["石頭", "parcel"],
+      ["果醬", "jar"],
+    ]);
+    // The same name again, from the kept price, and after the owner fixed its price.
+    await give("果醬", "again");
+    g.desk.pin("果醬", { kind: "small_object", coins: 7 }, "owner");
+    await give("果醬", "pinned");
+    expect((await forms()).slice(0, 2)).toEqual([
+      ["果醬", "jar"],
+      ["果醬", "jar"],
+    ]);
+    // Kept without any form: the fallback price, like the gifts from before there were forms.
+    g.answers.set("怪東西", null);
+    await give("怪東西");
+    expect((await forms())[0]).toEqual(["怪東西", "parcel"]);
+  });
 });
 
 describe("asking", () => {

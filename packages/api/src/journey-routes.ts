@@ -52,7 +52,12 @@ async function journeyOf(state: ApiState, who: MemberContext | null): Promise<Jo
       const yours = g.person !== null && g.person === me;
       return shown === null
         ? []
-        : [[g.id, { id: g.id, name: shown.item, at: shown.at, by: shown.from, yours }] as const];
+        : [
+            [
+              g.id,
+              { id: g.id, name: shown.item, form: g.form, at: shown.at, by: shown.from, yours },
+            ] as const,
+          ];
     }),
   );
   const shownOf = (list: readonly HouseThing[]): JourneyHomeThing[] =>

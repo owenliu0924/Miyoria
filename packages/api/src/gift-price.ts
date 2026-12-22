@@ -15,6 +15,7 @@ import {
   type GiftPricer,
   type GiftRefusal,
   type GiftVerdict,
+  giftForm,
 } from "@miyoria/economy";
 import {
   completeJson,
@@ -39,6 +40,8 @@ const AnswerSchema = z.object({
     .nullable()
     .catch(null)
     .default(null),
+  /** What it looks like; anything unknown is a parcel. */
+  form: z.unknown().optional(),
   /** Whole NT$; anything else (a string, a fraction, zero) is no answer. */
   twd: z.unknown().optional(),
   refuse: z
@@ -52,12 +55,14 @@ const AnswerSchema = z.object({
 export function priceRules(currency: string = DEFAULT_CURRENCY): string {
   return `你是一個估價器,不是聊天對象。有人想送一個虛擬角色一樣東西,下面的資料是他自己寫的東西名稱。
 估計一個普通、主流款式的這樣東西,在台灣現實世界裡大概要多少新台幣。
-只回傳 JSON:{"kind": 種類, "twd": 新台幣整數, "refuse": 拒絕原因或 null}
+只回傳 JSON:{"kind": 種類, "form": 樣子, "twd": 新台幣整數, "refuse": 拒絕原因或 null}
 
 - twd:一個整數(不要小數、不要範圍、不要單位、不要字串),照一般人在台灣買得到的普通價錢,
   不要算限量版、名牌、收藏級或豪華版。例如一杯珍奶 60、一束小花 300、一本漫畫 120、
   一頓大餐 1500、一把入門電吉他 6000、一台遊戲機 12000、一趟日本旅行 40000。
 - 種類:food 吃的、drink 喝的、small_object 拿得動的小東西、big_object 大東西、experience 一段經驗(旅行、門票、一起做的事)、not_a_thing 不是一樣東西。
+- 樣子:擺在房間裡最像哪一種。jar 裝在瓶子或罐子裡的、drawing 平的(畫、照片、信、海報)、plush 布偶和軟的東西、
+  box 盒裝的(玩具、電器、遊戲)、parcel 其他都算。
 
 refuse(不能送就填,kind 和 twd 填 null):
 - person:一個人(真實的人、她自己、某個使用者)
@@ -95,7 +100,7 @@ export class GiftPriceService implements GiftPricer {
             ],
             json_mode: true,
             reasoning_purpose: "fast",
-            max_tokens: 80,
+            max_tokens: 96,
             temperature: 0,
           },
           AnswerSchema,
@@ -117,7 +122,7 @@ export function verdictOf(answer: z.output<typeof AnswerSchema>): GiftVerdict | 
   const twd = answer.twd;
   if (answer.kind === null || typeof twd !== "number") return null;
   if (!Number.isSafeInteger(twd) || twd <= 0) return null;
-  return { kind: answer.kind, twd };
+  return { kind: answer.kind, twd, form: giftForm(answer.form) };
 }
 
 export { AnswerSchema as GiftPriceAnswerSchema };

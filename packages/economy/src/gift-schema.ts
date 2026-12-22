@@ -10,7 +10,8 @@
 // - `gifts_prices`: one row per gift name (`giftKey`): the model's estimate in NT$ (a cache, so the
 //   same name costs the same for everyone, and follows the rate), or the owner's pin (coins or NT$)
 //   or block, which wins over the model. Version 2 added the estimates and coin pins; the old
-//   scheme's tiers were kept as pinned coin prices (`gift-migrations.ts`).
+//   scheme's tiers were kept as pinned coin prices (`gift-migrations.ts`). Version 3 added what a
+//   gift looks like in her house.
 //
 // No foreign key to `persons`: the rows outlive a forgotten giver (without the giver in them).
 
@@ -58,6 +59,8 @@ export const giftsRequests = sqliteTable(
     item_key: text().notNull(),
     /** `food`, `drink`, `small_object`, `big_object`, `experience`; `null` when refused first. */
     kind: text(),
+    /** What it looks like in her house (`GIFT_FORMS`, version 3); `null`: a parcel. */
+    form: text(),
     /** The old scheme's tier (1-based), kept on its rows; `null` from version 2 on. */
     tier: integer(),
     price: integer().notNull().default(0),
@@ -110,6 +113,8 @@ export const giftsPrices = sqliteTable(
     /** The name it was first priced as. */
     item: text().notNull(),
     kind: text(),
+    /** What it looks like (`GIFT_FORMS`), as the model said with the price. */
+    form: text(),
     /** The old scheme's tier; the migration turned it into `coins`. */
     tier: integer(),
     /** The estimate (the model's) or the owner's pin, in NT$: coins follow the rate. */

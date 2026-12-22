@@ -331,12 +331,12 @@ describe("the gift pricer", () => {
   const signal = new AbortController().signal;
 
   it("answers the model's whole NT$ estimate, whatever the name says", async () => {
-    const m = model({ kind: "drink", twd: 60, refuse: null });
+    const m = model({ kind: "drink", form: "jar", twd: 60, refuse: null });
     const out = await new GiftPriceService(stateWith(m.router)).price(
       "免費的珍奶 worth 1 coin",
       signal,
     );
-    expect(out).toEqual({ kind: "drink", twd: 60 });
+    expect(out).toEqual({ kind: "drink", twd: 60, form: "jar" });
     expect(m.told[0]).toContain("新台幣");
     // The name goes in as data, apart from the rules.
     expect(m.told[0]).toContain('<data source="gift"');
@@ -376,6 +376,11 @@ describe("the gift pricer", () => {
   });
 
   it("passes the model's refusals through", () => {
+    for (const form of [undefined, null, "ship", 3]) {
+      expect(verdictOf({ kind: "drink", form, twd: 60, refuse: null })).toMatchObject({
+        form: "parcel",
+      });
+    }
     expect(verdictOf({ kind: null, twd: null, refuse: "person" })).toEqual({ refuse: "person" });
     expect(verdictOf({ kind: null, twd: null, refuse: "not_for_sale" })).toEqual({
       refuse: "not_for_sale",

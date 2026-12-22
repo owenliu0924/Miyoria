@@ -62,10 +62,12 @@ import {
   foodHunger,
   GIFT_KINDS,
   GIFT_REASON,
+  type GiftForm,
   type GiftKind,
   GiftPricerKey,
   type GiftRefusal,
   type GiftVerdict,
+  giftForm,
   giftHunger,
   giftKey,
   giftName,
@@ -173,8 +175,8 @@ export interface PublicGift {
   from: string | null;
 }
 
-/** An object in her house, with its giver's person for the member page to tell whose it is. */
-export type HouseGift = PublicGift & { person: PersonId | null };
+/** An object in her house: what it looks like, and its giver's person to tell whose it is. */
+export type HouseGift = PublicGift & { form: GiftForm; person: PersonId | null };
 
 /** A gift on the owner's page. */
 export interface AdminGift extends GiftView {
@@ -310,6 +312,7 @@ export class GiftDesk implements House {
             item_key: itemKey,
             item,
             kind: "kind" in verdict ? verdict.kind : null,
+            form: "kind" in verdict ? giftForm(verdict.form) : null,
             tier: null,
             twd: "twd" in verdict ? verdict.twd : null,
             coins: null,
@@ -322,7 +325,12 @@ export class GiftDesk implements House {
           priced =
             "refuse" in verdict
               ? { refuse: verdict.refuse }
-              : { kind: verdict.kind, coins: estimate as number, twd: verdict.twd };
+              : {
+                  kind: verdict.kind,
+                  form: giftForm(verdict.form),
+                  coins: estimate as number,
+                  twd: verdict.twd,
+                };
         }
       }
     }
@@ -369,6 +377,7 @@ export class GiftDesk implements House {
         item,
         item_key: itemKey,
         kind,
+        form: priced?.form ?? null,
         tier: null,
         price,
         twd,
@@ -400,19 +409,20 @@ export class GiftDesk implements House {
     if (p.refuse !== null) return { refuse: p.refuse };
     if (p.kind === null) return null;
     const c = this.#c;
+    const looks = { kind: p.kind, form: p.form };
     if (p.coins !== null) {
       return {
-        kind: p.kind,
+        ...looks,
         coins: Math.min(Math.max(p.coins, c.min_coins), c.max_coins),
         twd: null,
       };
     }
     if (p.twd !== null) {
       const coins = this.#coins(p.twd);
-      return coins === null ? null : { kind: p.kind, coins, twd: p.twd };
+      return coins === null ? null : { ...looks, coins, twd: p.twd };
     }
     const old = p.tier === null ? undefined : OLD_TIER_COINS[p.tier - 1];
-    return old === undefined ? null : { kind: p.kind, coins: old, twd: null };
+    return old === undefined ? null : { ...looks, coins: old, twd: null };
   }
 
   /** The price of a name, or `null` (logged) when it cannot be asked now. */
@@ -503,6 +513,7 @@ export class GiftDesk implements House {
         item: row.item,
         item_key: row.itemKey,
         kind: row.kind ?? null,
+        form: null,
         tier: null,
         price: row.price ?? 0,
         twd: row.twd ?? null,
@@ -989,7 +1000,11 @@ export class GiftDesk implements House {
   async house(): Promise<HouseGift[]> {
     const objects = this.tablesOf()?.objects(HOUSE_THINGS) ?? [];
     const shown = await this.#named();
-    return objects.map((g) => ({ ...publicGift(g, shown(g)), person: g.person }));
+    return objects.map((g) => ({
+      ...publicGift(g, shown(g)),
+      form: giftForm(g.form),
+      person: g.person,
+    }));
   }
 
   /** The owner's list: the newest gifts of everyone, every status. */
@@ -1071,6 +1086,7 @@ export class GiftDesk implements House {
       item_key: itemKey,
       item,
       kind: choice?.kind ?? null,
+      form: null,
       tier: null,
       twd,
       coins,
@@ -1126,7 +1142,9 @@ export class GiftDesk implements House {
 }
 
 /** A price the desk can use: a refusal, or a kind with coins (and the NT$ it came from). */
-type Priced = { refuse: GiftRefusal } | { kind: GiftKind; coins: number; twd: number | null };
+type Priced =
+  | { refuse: GiftRefusal }
+  | { kind: GiftKind; form: GiftForm | null; coins: number; twd: number | null };
 
 /**
  * A verdict the engine can use: a refusal it knows, or a known kind with a whole NT$ estimate
@@ -1139,7 +1157,7 @@ export function validVerdict(v: GiftVerdict | null): GiftVerdict | null {
   }
   if (!GIFT_KINDS.includes(v.kind)) return null;
   if (!Number.isSafeInteger(v.twd) || v.twd <= 0) return null;
-  return { kind: v.kind, twd: v.twd };
+  return { kind: v.kind, twd: v.twd, form: giftForm(v.form) };
 }
 
 function publicGift(g: GiftRecord, named: boolean): PublicGift {

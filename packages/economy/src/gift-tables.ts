@@ -26,7 +26,7 @@ import {
   giftsPrices,
   giftsRequests,
 } from "./gift-schema.js";
-import type { GiftKind, GiftRefusal } from "./gift-words.js";
+import type { GiftForm, GiftKind, GiftRefusal } from "./gift-words.js";
 
 export type GiftStatus = (typeof GIFT_STATUSES)[number];
 export type GiftPricedBy = "model" | "cache" | "pinned" | "fallback" | "rule";
@@ -41,6 +41,8 @@ export interface GiftRecord {
   item: string;
   item_key: string;
   kind: GiftKind | null;
+  /** What it looks like in her house; `null`: nobody said, a parcel. */
+  form: GiftForm | null;
   /** The old scheme's tier; `null` from the NT$ estimates on. */
   tier: number | null;
   price: number;
@@ -103,6 +105,7 @@ export interface GiftPrice {
   item_key: string;
   item: string;
   kind: GiftKind | null;
+  form: GiftForm | null;
   /** The old scheme's tier (kept on old rows). */
   tier: number | null;
   /** The model's estimate, or the owner's pin, in NT$ (follows the rate). */
@@ -127,6 +130,7 @@ function giftOf(r: GiftRequestRow): GiftRecord {
     item: r.item,
     item_key: r.item_key,
     kind: r.kind as GiftKind | null,
+    form: r.form as GiftForm | null,
     tier: r.tier,
     price: r.price,
     twd: r.twd,
@@ -156,6 +160,7 @@ function priceOf(r: GiftPriceRow): GiftPrice {
     item_key: r.item_key,
     item: r.item,
     kind: r.kind as GiftKind | null,
+    form: r.form as GiftForm | null,
     tier: r.tier,
     twd: r.twd,
     coins: r.coins,
@@ -196,6 +201,7 @@ export class GiftTables {
           item: gift.item,
           item_key: gift.item_key,
           kind: gift.kind,
+          form: gift.form,
           tier: gift.tier,
           price: gift.price,
           twd: gift.twd,
@@ -359,6 +365,8 @@ export class GiftTables {
         item_key: price.item_key,
         item: price.item,
         kind: price.kind,
+        // The owner's price says nothing of its looks: they stay as the model told them.
+        form: price.form ?? had?.form ?? null,
         tier: price.tier,
         twd: price.twd,
         coins: price.coins,
