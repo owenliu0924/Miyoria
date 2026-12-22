@@ -9,6 +9,7 @@ import {
   Database,
   Gauge,
   HeartPulse,
+  Images,
   type LucideIcon,
   Monitor,
   Server,
@@ -26,6 +27,7 @@ export type NavPath =
   | "/character"
   | "/inner"
   | "/life"
+  | "/pictures"
   | "/economy"
   | "/rules"
   | "/llm"
@@ -125,6 +127,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: "/inner", label: "內心", icon: HeartPulse, tabs: [...INNER_TABS] },
       { to: "/character", label: "角色", icon: UserRound, tabs: [...CHARACTER_TABS] },
       { to: "/life", label: "生活", icon: CalendarClock, tabs: [...LIFE_TABS] },
+      { to: "/pictures", label: "圖片", icon: Images },
       { to: "/rules", label: "規則", icon: Shield },
     ],
   },

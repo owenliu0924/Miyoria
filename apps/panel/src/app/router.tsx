@@ -39,6 +39,7 @@ const LivePage = lazyRouteComponent(() => import("@/pages/live/LivePage"), "Live
 const CharacterPage = lazyRouteComponent(() => import("@/pages/character/CharacterPage"), "CharacterPage");
 const InnerPage = lazyRouteComponent(() => import("@/pages/inner/InnerPage"), "InnerPage");
 const LifePage = lazyRouteComponent(() => import("@/pages/life/LifePage"), "LifePage");
+const PicturesPage = lazyRouteComponent(() => import("@/pages/pictures/PicturesPage"), "PicturesPage");
 const EconomyPage = lazyRouteComponent(() => import("@/pages/economy/EconomyPage"), "EconomyPage");
 const LlmPage = lazyRouteComponent(() => import("@/pages/llm/LlmPage"), "LlmPage");
 const SystemPage = lazyRouteComponent(() => import("@/pages/system/SystemPage"), "SystemPage");
@@ -174,6 +175,7 @@ const routeTree = rootRoute.addChildren([
   characterRoute,
   innerRoute,
   lifeRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/pictures", component: PicturesPage }),
   economyRoute,
   llmRoute,
   systemRoute,
