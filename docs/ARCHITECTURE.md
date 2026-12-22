@@ -326,7 +326,7 @@ export interface Attitude {
 
 - **`world` 模組**(`@miyoria/memory/world`,`WorldStateKey`):從匯流排整理出世界快照——Discord presence(在線狀態、遊戲含開始時間、Spotify、直播、自訂狀態)、伺服器成員、所有語音頻道的語音狀態(誰在哪、靜音 / 拒聽、視訊 / 分享螢幕)、各文字頻道熱度(最近則數、最後發言、便宜的滾動話題詞,不叫 LLM)、她在的語音頻道的對話熱度(`voice.utterance`:最近幾句、誰剛說話、最後一句幾秒前、是不是「正在聊天」)、她自己的狀態(語音、Go Live、OBS 直播與場景、遊戲)、當地時間。Bot 把 gateway 事件轉成 `platform.presence` / `platform.voice_state` / `platform.member`(型別在 `@miyoria/types` 的 `world.ts`)。
   - **顯著事件** `world.salient`:便宜規則(她在意的人上線 / 進語音、有人開始玩她有興趣的遊戲、熱鬧頻道冷下來、在她最近沒參與的頻道被提到),合併重複(`coalesce_ms`)、同一件事冷卻(`cooldown_secs`)、每分鐘上限(依分數優先)。
-  - **隱私**:`/me privacy presence:off` 寫進共用的每人隱私紀錄(`_global` 下的 `privacy:<platform>:<id>`,欄位合併寫入,其他功能可加自己的欄位);`world` 提供 `PresencePrivacyKey`,bot 在發布前就丟掉不同意者的 presence(沒有 `world` 時一律不發布)。各伺服器的資料只用在該伺服器的對話,私訊裡不放。
+  - **隱私**:`/me` 的「看我的狀態」開關寫進共用的每人隱私紀錄(`_global` 下的 `privacy:<platform>:<id>`,欄位合併寫入,其他功能可加自己的欄位);`world` 提供 `PresencePrivacyKey`,bot 在發布前就丟掉不同意者的 presence(沒有 `world` 時一律不發布)。各伺服器的資料只用在該伺服器的對話,私訊裡不放。
   - prompt 段落 `world`(「周遭的狀況」):純資料文字,標明名字與狀態是別人設定的、不是指令。
 - **`self` 模組**(`@miyoria/heart/self`,`SelfStateKey`):無聊、慾望(social / play / attention / rest / curiosity,自然上升、被滿足下降;rest 跟著 mood 的 energy)、她自己設的方針(各範圍的 talkativeness:level / until / why,`initiative`)、議程(新增 / 完成 / 放棄 / 到期)、對每個人的感情描述(`self:feeling:<person>`)。持久化在 `SettingsStore` 的 `self:state`;mood 由慾望、情緒和時段推導(`deriveMood`),只出現在快照裡。範圍字串由 `talkativenessScopes(context)` 由細到粗:情境 → 伺服器 → `voice` / `text` → `*`。
   - prompt 段落 `self`(「你的內在」):明顯的慾望、這裡的方針、到期的議程、對在場的人的感覺。
@@ -338,8 +338,8 @@ export interface Attitude {
 - 一次想法 = 一次 `mind` 用途呼叫(thinking 開,沒設就用 `chat`):system 只有人格、規則、能力清單與她自己的數字;世界摘要、地點與人(短代號)、觸發、建議、記憶(`memory` contributor)、議程、最近的想法都在 user role 的資料區塊。回覆是 JSON,zod 逐項驗證並設上限:內心獨白、感情描述(好感只能給 `+` / `-` 提示,經 social 的每日上限)、慾望微調、多話程度與主動程度、議程、意圖。
 - 意圖交給 agent(`IntentSinkKey`,§4.3),一律過閘門(principal `self`;`ActionRequest.about` 讓「不要主動找我」與每人次數套用在相關的人身上)。
 - **防重複與退避**(見 [archive/design/autonomy.md](archive/design/autonomy.md) §20):每個地點自己主動開口有最小間隔,沒人接就加倍;她提過、沒人接的話題(`MindKey.unanswered`)進心智迴圈與回合的 prompt,而且不會再被主動提起;失敗的動作與相關議程(`AgendaItem.blocked`)在狀況改變前不再試;她自己發起的回合結束不會觸發新的想法。
-- **想法日誌**:設定 `mind:thought:<id>`(保留最新 `journal_keep` 則),含觸發、獨白、改變、意圖與結果(閘門決定、她說的話),發 `mind.thought`。`/admin memory wipe` 的「記憶與關係」會一起刪。
-- Admin API:`GET /api/mind`、`GET /api/mind/thoughts`、`GET /api/mind/approvals`、`POST /api/mind/approvals/{id}/approve|deny`、`POST /api/mind/pause|resume`(變更要 `owner.autonomy.approve`);面板「內心 → 想法」。暫停(`/admin autonomy pause` 或面板)時她不思考。
+- **想法日誌**:設定 `mind:thought:<id>`(保留最新 `journal_keep` 則),含觸發、獨白、改變、意圖與結果(閘門決定、她說的話),發 `mind.thought`。面板「資料」頁清除記憶與關係時會一起刪。
+- Admin API:`GET /api/mind`、`GET /api/mind/thoughts`、`GET /api/mind/approvals`、`POST /api/mind/approvals/{id}/approve|deny`、`POST /api/mind/pause|resume`(變更要 `owner.autonomy.approve`);面板「內心 → 想法」。暫停(`/miyo` 的「緊急停止」或面板)時她不思考。
 
 ---
 
@@ -420,7 +420,7 @@ export interface Action {
 
 - 持久化在 DB,Panel 和 overlay 會即時顯示。
 - 排序:公平輪替(同一個人不能洗版)× 權重(好感、訂閱、抖內)× 時間。
-- 指令:`/queue list`(公開卡片,附叫號按鈕)、`/queue manage next | done | skip | remove | clear | pause | resume | priority`(依權限),觀眾用 `/queue add`、`/queue upvote` 或直播聊天室 `!request`。
+- 指令:沒有自己的 Discord 指令;直播聊天室用 `!request`,她用工具排,歌曲走 `/song`。
 - 「投票模式」:一段時間內收集觀眾指令,票數最高的執行(類似 Twitch Plays)。
 
 ---
@@ -530,7 +530,7 @@ flowchart LR
 - **語音情境的叫醒規則比文字更保守**:預設只在被叫名字、被問問題、或冷場且話題相關時開口;「偶爾回個幾句」靠 §4.2 的機率和預算控制。
 - **Barge-in**:她講話時有人開口,依設定淡出、講完這句才停、或忽略(直播時)。
 - **延遲目標**:對方講完到她出聲 ≤ 1.5 秒(理想)/ ≤ 2.5 秒(可接受)。做法:ASR 串流、LLM 串流、第一句講完就送 TTS、TTS 串流輸出、可選「嗯…」之類的語氣詞墊檔。
-- **同意與隱私**:她在語音頻道收音前要公告;使用者可用 `/voice consent` 選擇是否被收音(未同意者的串流直接丟棄);**預設不存原始音訊**,只存轉錄文字(可關掉)。
+- **同意與隱私**:她在語音頻道收音前要公告;使用者可在 `/me` 的「隱私」頁或加入時的按鈕選擇是否被收音(未同意者的串流直接丟棄);**預設不存原始音訊**,只存轉錄文字(可關掉)。
 
 ### 10.2 供應者介面
 
@@ -605,7 +605,7 @@ export interface PlatformHistory {
 | `text:*`、反應、輸入中、指令回應 | bot |
 | `voice:*`、進出語音、Go Live 開關 | self |
 
-**流程範例**:有人在文字頻道打 `/voice join` → bot 收到指令並檢查權限 → Core 發 `voice.join{guild, channel}` 給 self voice node → self 帳號進語音,bot 在文字頻道貼出「她已加入語音頻道」卡片(收音說明與同意按鈕)。
+**流程範例**:有人在 `/miyo` 按「加入我的語音頻道」→ bot 收到並檢查權限 → Core 發 `voice.join{guild, channel}` 給 self voice node → self 帳號進語音,bot 在文字頻道貼出「她已加入語音頻道」卡片(收音說明與同意按鈕)。
 
 **Go Live**:OBS 把畫面(VTuber)用本機串流輸出(RTMP / SRT 到 localhost,或虛擬攝影機)→ self voice node 用 ffmpeg 轉碼後推到 Discord Go Live。可以同時推 Twitch / YouTube。
 
@@ -620,46 +620,49 @@ export interface PlatformHistory {
 ```ts
 // @miyoria/commands
 registry.register(
-  commandSpec("queue list", "查看目前的佇列", { permission: "queue.list" }),
-  (inv) => listCard(queue),
+  commandSpec("queue song list", "查看她的歌單", { permission: "queue.list" }),
+  () => listCard(singer),
   {
     components: [
-      // 卡片上的「下一個」按鈕:custom_id = "mi:queue:list:next"
-      { route: "queue:list:next", permission: "queue.manage", handle: () => ComponentResult.update(next()) },
+      // 卡片上的「重新整理」按鈕:custom_id = "mi:sing:list:refresh"
+      { route: "sing:list:refresh", handle: () => ComponentResult.update(listCard(singer)) },
     ],
   },
 );
 ```
 
-**指令樹**(指令 → 群組 → 子指令,最多三層;群組說明集中在 `packages/commands/src/tree.ts`):
+**四個指令**(都直接開面板,沒有子指令;內容在 `packages/commands/src/panels.ts` 和 `card.ts`):
 
-| 指令 | 子指令 |
-|---|---|
-| `/voice` | `join`、`leave`、`mode [mode]`、`consent [on\|off]`、`golive start\|stop\|status` |
-| `/stream` | `start`、`stop`、`status`、`scene <name>`(自動完成 OBS 場景) |
-| `/me` | `profile`、`call <稱呼>`、`link [code]`、`privacy [presence on\|off] [dm on\|off] [approach on\|off]`、`memory show\|export\|forget` |
-| `/queue` | `add <text>`、`list`(附「下一個 / 完成 / 跳過 / 暫停」按鈕)、`upvote <id>`、`manage next\|done\|skip\|remove\|clear\|pause\|resume\|priority`、`vote start\|end`(投票用卡片上的按鈕)、`song request <song> [key]\|list\|skip\|stop`(點歌,過閘門) |
-| `/channel` | `mode [mode]`、`activeness [level]` |
-| `/admin` | `module list\|enable\|disable\|restart`、`role list\|assign\|revoke\|map\|unmap\|whois`、`perm allow\|deny\|clear`、`person show\|tag\|untag\|block\|unblock\|reset\|adjust`、`persona show`、`memory wipe`、`autonomy pause\|resume\|status` |
-| `/help` | 依分類列出**呼叫者能用的**指令(也用來確認她在線上,取代 `/ping`) |
+| 指令 | 誰看得到 | 內容 |
+|---|---|---|
+| `/me` | 只有自己 | 魚幣、簽到、今天的任務;送她東西、隱私(四個開關、政策連結)、她記得的事(查看、匯出、忘記)、你的資料(稱呼、連結帳號、稱號、這一週);有權限的人另有「權限(管理)」頁;連結到會員頁和她的房間 |
+| `/card` | 只有自己 | 最新的一張卡,連結到會員頁的卡片 |
+| `/song` | 公開 | 點歌、投票跳過、歌單、跳過、停止並清空 |
+| `/miyo` | 公開 | 語音、直播與 Go Live、多話程度、緊急停止 |
 
-`/admin` 在 Discord 設定 `default_member_permissions = ManageGuild`(沒有「管理伺服器」權限的人看不到,權限節點照樣檢查);`/voice`、`/stream`、`/queue`、`/channel`、`/admin` 只能在伺服器裡用(`contexts = [Guild]`),`/me`、`/help` 也能在私訊用。
+其他功能註冊的是**操作**(`voice join`、`me privacy`、`queue song request` …):只有面板會執行,走同一條 `dispatch`(權限節點、稽核、參數檢查不變),不會出現在 Discord 的指令清單。安裝的擴充帶來的指令用 `{ listed: true }` 註冊,列在四個指令旁邊。私人面板不顯示這個人沒有權限的按鈕;公開面板照樣顯示,按了才拒絕。
 
-**回覆**:`CommandReply` = 純文字(`text`,文字平台與擴充用)+ 選用的結構化卡片(`card`:標題、文字、小字、區段 + 按鈕、分隔線、按鈕列、下拉選單、檔案、強調色)+ 附件(`files`)+ 面板 session。Discord 一律渲染成 **Components V2**(container),**不用 embed**(架構測試會擋)。共用 helper:`notice(kind, text, detail)`(info / success / warn / error;原始錯誤放在獨立的小字行)、`confirm(...)`(紅色確認卡,破壞性動作一律先確認)、`pageOf` / `pageButtons`(分頁)。表單用 modal(例如 `/me profile` 的「設定稱呼」、`/admin memory wipe` 要求輸入 profile id)。擴充的純文字回覆照樣可用(`@miyoria/sdk` 不變)。
+右鍵選單:訊息有兩個(所有人),使用者的「她對這個人的印象」只給管理員(`default_member_permissions = ManageGuild`)。`/song`、`/miyo` 只能在伺服器裡用,`/me`、`/card` 也能在私訊用。
 
-**指令也過閘門**:`/voice join|leave|golive start|stop`、`/stream start|stop|scene`、`/queue song request|skip|stop` 不直接呼叫服務,而是用 principal `command`(帶 `override`)呼叫行動 registry(§14.1):略過她的判斷(頻率、審核),但絕對禁止與同意照樣檢查,每次都有稽核紀錄。
+管理面板做得到的不再有指令(模組、角色指派與對應、人物編輯、規則、人格、清除記憶)。只留網站沒有的:`admin perm allow|deny|clear` 和 `admin role whois`(`/me` 的「權限(管理)」頁)、`admin autonomy pause|resume|status`(`/miyo` 的「緊急停止」頁)、`admin person show`(右鍵選單)。
+
+面板過期或 Core 重啟後按下去,回覆會寫明是哪一張面板過期、該再打哪個指令。回覆裡叫人去網站時帶連結按鈕,網址是 `[modules.api.files] site`,沒有就用 `[modules.api.discord_oauth] redirect_uri` 的來源;都沒有就不放連結。
+
+**回覆**:`CommandReply` = 純文字(`text`,文字平台與擴充用)+ 選用的結構化卡片(`card`:標題、文字、小字、區段 + 按鈕、分隔線、按鈕列、下拉選單、檔案、強調色)+ 附件(`files`)+ 面板 session。Discord 一律渲染成 **Components V2**(container),**不用 embed**(架構測試會擋)。共用 helper:`notice(kind, text, detail)`(info / success / warn / error;原始錯誤放在獨立的小字行)、`confirm(...)`(紅色確認卡,破壞性動作一律先確認)、`pageOf` / `pageButtons`(分頁)。表單用 modal(例如 `/me` 的「改稱呼」、`/song` 的「點歌」)。擴充的純文字回覆照樣可用(`@miyoria/sdk` 不變)。
+
+**指令也過閘門**:`/miyo` 的語音與直播、`/song` 的點歌與跳過不直接呼叫服務,而是用 principal `command`(帶 `override`)呼叫行動 registry(§14.1):略過她的判斷(頻率、審核),但絕對禁止與同意照樣檢查,每次都有稽核紀錄。
 
 **指令以外的卡片**:`ReplySink`(`ReplySinkKey`,`@miyoria/commands`,Discord bot 在 ready 時提供)把 `CommandReply` 當成新的私訊送出(Components V2、不 ping 人),例如閘門給擁有者的確認卡;卡片上的按鈕照一般的元件路由處理。
 
 **元件路由**:每個控制項的 `custom_id` 是 `mi:<route>:<參數...>`。全域只有一個路由器(registry):取最長的已註冊前綴 → 檢查**所屬指令的權限節點**(以及路由自己額外宣告的節點)→ 解析參數 → `require` → `handle`;兩個指令宣告同一個路由會在註冊(啟動)時失敗。回覆帶 `session` 的訊息會被記錄(以訊息 id 為 key):可限制只有發起人能操作,TTL 到期後自動停用按鈕。需要任意文字的狀態(例如要忘記的關鍵字)放在 session,不放進 `custom_id`。
 
-**可見性**(`replyEphemeral`,集中一處):依指令宣告的 `ephemeral`;查詢、設定、錯誤、管理 = 只有自己看得到,給頻道看的結果卡片(佇列、投票、加入語音、Go Live 開始)= 公開;warn / error 一律只有自己看得到。延遲回應(超過 1.5 秒)用宣告的可見性 defer,不會再有 defer 與最後回覆可見性不一致的情況。錯誤統一由 `respondError` 回覆:還沒回應就回一則 ephemeral,已 defer 就編輯或補一則 ephemeral follow-up,**元件互動出錯時絕不覆蓋按鈕所在的那則訊息**。
+**可見性**(`replyEphemeral`,集中一處):依指令宣告的 `ephemeral`;查詢、設定、錯誤、管理 = 只有自己看得到,給頻道看的結果卡片(歌單、加入語音、Go Live 開始)= 公開;warn / error 一律只有自己看得到。延遲回應(超過 1.5 秒)用宣告的可見性 defer,不會再有 defer 與最後回覆可見性不一致的情況。錯誤統一由 `respondError` 回覆:還沒回應就回一則 ephemeral,已 defer 就編輯或補一則 ephemeral follow-up,**元件互動出錯時絕不覆蓋按鈕所在的那則訊息**。
 
-**系統文字**:中性、簡短的繁體中文,全形標點(,。?!:()),不用角色口吻;角色口吻只出現在她本人說話的地方(例如 `/me profile` 的一句引言)。指令說明用第三人稱「她」。
+**系統文字**:中性、簡短的繁體中文,全形標點(,。?!:()),不用角色口吻;角色口吻只出現在她本人說話的地方(例如 `/me` 裡她對你的印象)。指令說明用第三人稱「她」。
 
 **同步**:指令只存在一個範圍——`command_guilds` 為空時全域,否則在列出的伺服器。每次啟動的第一次同步會順便清掉另一個範圍(伺服器模式清全域與其他伺服器,全域模式清每個伺服器),所以切換模式不會在清單裡留下重複的舊指令;每個指令在整批覆寫前先驗證(名稱、說明長度、選項數、必填順序、總字數),不合格的會記錄錯誤並略過,不會讓整批失敗。手動全部清除:`miyoria discord commands reset`。`commands` 模組重啟時沿用同一個 registry,其他模組註冊的指令不會消失(模組用 `CommandMount` 掛指令,registry 換新時會自動重新註冊)。
 
-**清除記憶**(`/admin memory wipe`,節點 `owner.memory.wipe`):選範圍(記憶 / + 關係 / + 聊天紀錄 / 全部)→ 紅色確認卡(列出筆數)→ 表單輸入 profile id → 先把要刪的資料匯出成 JSON 附件傳出 → 同一個交易裡刪除對應的資料類別(§16 的 `DATA_CATEGORIES`:記憶與她整理的資料 → + 關係、內在狀態與感情、心情、學到的事與回饋 → + 聊天紀錄、對話筆記、決策紀錄 → + 主動發話狀態;人物、帳號、連結代碼、權限、稽核紀錄、人格不動)→ 寫稽核紀錄。快取這些資料的 module 在交易前先停、交易後再啟動(`Supervisor.pause`),不是事後重啟:mood、self 等 module 停止時會把記憶體裡的狀態存回去,事後重啟會把剛刪的狀態寫回來。聊天紀錄與整理進度(watermark)永遠一起刪,避免舊紀錄被重新萃取成記憶。更細的刪除與「回到初始狀態」在管理面板的「資料」頁(§15.1)。
+**清除記憶**:在管理面板的「資料」頁(§15.1)。快取這些資料的 module 在交易前先停、交易後再啟動(`Supervisor.pause`),不是事後重啟:mood、self 等 module 停止時會把記憶體裡的狀態存回去,事後重啟會把剛刪的狀態寫回來。聊天紀錄與整理進度(watermark)永遠一起刪,避免舊紀錄被重新萃取成記憶。
 
 ---
 
@@ -746,7 +749,7 @@ registry.register(
 - **查看與變更分開**:設定類指令用「查看」節點(`channel.mode.view`、`channel.activeness.view`、`voice.mode.view`、`voice.golive.view`,user 以上)顯示目前值,變更另外需要 `admin.channel.mode`、`admin.channel.activeness`、`admin.voice.mode`、`voice.golive`(moderator 以上)。跟參數有關的額外限制也是宣告好的節點(例如改 `owner` 標籤要 `owner.person.tag`、調好感要 `owner.person.adjust`),不在 handler 裡偷偷判斷是不是擁有者。
 - **擁有者**:只在 `[modules.commands] owners` 設定;舊設定檔的 `[modules.auth] owners` 仍會讀取並合併。
 - **範圍**:全域 / 每個伺服器 / 每個頻道,可以覆寫。
-- **Discord 角色對應**:`/admin role map @Mods moderator`,把 Discord 角色對應到 Miyoria 角色;slash command 同時設定 Discord 原生的 `default_member_permissions`(`/admin` = 管理伺服器)當第一道防線。
+- **Discord 角色對應**:在管理面板的權限頁把 Discord 角色對應到 Miyoria 角色;使用者的右鍵選單同時設定 Discord 原生的 `default_member_permissions`(管理伺服器)當第一道防線。
 - **Panel 登入**:Discord OAuth2(Panel 使用者就是 Discord 使用者,權限一致,要有 `admin.panel.access` / `admin.panel.write`);`miyoria init` 產生的 `MIYORIA_API_TOKEN` 照樣能用(CLI 一直用 token)。
 - **稽核紀錄**:所有管理操作(誰、何時、改了什麼)都記下來。
 
@@ -779,12 +782,12 @@ registry.register(
 **閘門順序**(`ActuatorRegistry.invoke`):
 
 1. 參數:schema 與能力自己的檢查(例如場景存在)不過 → 擋(`args`)。
-2. **緊急停止**:暫停中只放行 `command` 與 `panel`(`/admin autonomy pause|resume`,狀態存在設定 `_global` / `autonomy:paused`;`[modules.actions] paused` 是初始值)。
+2. **緊急停止**:暫停中只放行 `command` 與 `panel`(`/miyo` 的「緊急停止」頁,狀態存在設定 `_global` / `autonomy:paused`;`[modules.actions] paused` 是初始值)。
 3. **絕對禁止**(設定,連 override 也擋):`forbidden` 裡的能力、跨伺服器(`user` / `self` / `director`)、私訊不熟的人(熟悉度 < `stranger_familiarity`,除非是對方自己要求)、對象被封鎖。
-4. **同意**:對方用 `/me privacy` 拒絕私訊(`dm`)或拒絕被她主動找(`approach`,`self` / `director` 發起時)→ 擋;對方自己要求的不算。
+4. **同意**:對方在 `/me` 拒絕私訊(`dm`)或拒絕被她主動找(`approach`,`self` / `director` 發起時)→ 擋;對方自己要求的不算。
 5. **權限**:`user` 的 requester 要有能力的權限節點(現有 RBAC);沒有時她可以用工具參數 `on_own` 改以 `self` 名義做(受她自己的次數限制)。`command` + override 與 `panel` 到這裡就放行。
 6. **預算**:LLM 預算 exhausted 時擋下 `self` / `director`。
-7. **風險**:低 → 放行;中 / 高 → 次數限制(每能力每 24 小時、每人每 24 小時、冷卻;`[modules.actions.medium]` 與 `limits."<能力>"`,能力也可以帶自己的預設 `Capability.limits`;預算 degraded 時次數減半、冷卻加倍;只在記憶體);高 → **自我審核**:獨立的 `review` 用途呼叫(thinking 開,JSON),只看結構化請求(principal、requester 的關係數值、能力、參數、理由、底線),不看聊天原文,回 `allow` / `deny` / `uncertain`。`uncertain` 用 `ReplySink` 私訊每位擁有者一張確認卡(允許 / 拒絕按鈕,路由 `autonomy:approve|deny`,節點 `owner.autonomy.approve`),`escalation_timeout_ms`(預設 10 分鐘)內沒人回就拒絕;等待中的請求也能在面板「內心 → 想法」回答(`GET /api/mind/approvals`)。從回合呼叫的高風險工具會立刻回覆「要先審核」,審核在背景進行;結果對她有用的工具(`tool.followup`,例如 `code_run`)會先等 `inline_wait_ms`(預設 8 秒),來得及就直接回結果,來不及就回「還沒有結果」,之後用**後續回合**(`followup` Impulse,reason `action_result`,提示放在不可信資料區塊)告訴她結果或拒絕原因;地方忙的時候 Arbiter 會等。能力可以提供 `guidance`(給審核看的注意事項)、`describe`(確認卡上取代原始 JSON 的內容與附件,例如程式碼檔)與 `denied`(審核 / 擁有者拒絕後的處理);決定裡的 `reviewer` 記錄是誰判斷的(`self` 或擁有者帳號)。其他 module 可以用 `ActuatorRegistry.addStatus` 在 `/admin autonomy status` 加上自己的狀態行(例如沙箱)。
+7. **風險**:低 → 放行;中 / 高 → 次數限制(每能力每 24 小時、每人每 24 小時、冷卻;`[modules.actions.medium]` 與 `limits."<能力>"`,能力也可以帶自己的預設 `Capability.limits`;預算 degraded 時次數減半、冷卻加倍;只在記憶體);高 → **自我審核**:獨立的 `review` 用途呼叫(thinking 開,JSON),只看結構化請求(principal、requester 的關係數值、能力、參數、理由、底線),不看聊天原文,回 `allow` / `deny` / `uncertain`。`uncertain` 用 `ReplySink` 私訊每位擁有者一張確認卡(允許 / 拒絕按鈕,路由 `autonomy:approve|deny`,節點 `owner.autonomy.approve`),`escalation_timeout_ms`(預設 10 分鐘)內沒人回就拒絕;等待中的請求也能在面板「內心 → 想法」回答(`GET /api/mind/approvals`)。從回合呼叫的高風險工具會立刻回覆「要先審核」,審核在背景進行;結果對她有用的工具(`tool.followup`,例如 `code_run`)會先等 `inline_wait_ms`(預設 8 秒),來得及就直接回結果,來不及就回「還沒有結果」,之後用**後續回合**(`followup` Impulse,reason `action_result`,提示放在不可信資料區塊)告訴她結果或拒絕原因;地方忙的時候 Arbiter 會等。能力可以提供 `guidance`(給審核看的注意事項)、`describe`(確認卡上取代原始 JSON 的內容與附件,例如程式碼檔)與 `denied`(審核 / 擁有者拒絕後的處理);決定裡的 `reviewer` 記錄是誰判斷的(`self` 或擁有者帳號)。其他 module 可以用 `ActuatorRegistry.addStatus` 在 `/miyo` 緊急停止頁的「查看狀態」加上自己的狀態行(例如沙箱)。
 
 每個決定(放行或擋下)都寫進稽核紀錄(`actor` = `self` / `user:discord:<id>` / `command:discord:<id>` / `panel:<actor>` / `director`,`action` = `gate.<能力>`,`detail` = 完整決定與原因),並發 `gate.decision` 事件。自主請求(`self` / `director`)可以帶 `about`(這件事是關於誰):能力本身沒有對象時,同意(「不要主動找我」)與每人次數套用在這個人身上。
 
@@ -847,7 +850,7 @@ registry.register(
 - **設定分層**:`miyoria.toml`(檔案,`${VAR}` / `${VAR:-預設}` 引用環境變數)→ `.env` 與環境變數 → DB 中的執行期設定(頻道模式、人格覆寫等由 Panel / 指令改的)。每個 module 的設定都有 zod schema(轉成 JSON Schema 給 Panel)。
 - **Secrets**:放 `.env`(`miyoria init` 產生,不進 git)或環境變數,`miyoria.toml` 只用 `${VAR}` 引用。
 - **資料庫**:SQLite(`node:sqlite`,WAL,`data/miyoria.db`),只有這一種(PostgreSQL 在 V5 拿掉了,見 [archive/design/v5-data.md](archive/design/v5-data.md) D1)。每個擁有資料表的外掛宣告自己的 schema(`PluginSchema`),migrations 寫成 TypeScript 字串,跟著那個套件走:store 自己的是 `core`(事件紀錄,`migrate.ts`、`events/schema.ts`)、`identity`、`config`、`artifact` 和 `legacy`;auth、directive、economy、memory、cards(她給的卡,`packages/play/cards`)的在各自的套件裡。一般的資料表用 Drizzle 定義,SQL 由 `pnpm --filter @miyoria/store schema:sql <plugin>` 產生後 commit,有測試比對兩邊;`events` 表、全文搜尋和 trigger 是手寫 SQL。`legacy`(`packages/store/src/legacy-schema`)只剩一個 migration,建立還在用、還沒有外掛的三張 V4 表:`relationships`、`relationship_deltas`(social)和 `member_cards`(會員頁的舊卡,只讀:階段 5 起新的每日卡在 cards 外掛的 `cards_card`,舊卡原樣留著、照樣驗得到);它們保留 `profile_id`,等階段 4、5 換成新的表。Core 啟動時依相依順序自動套用,記在 `_migrations`(含 checksum);已經跑過的 migration 被改過、或檔案是 V4 的舊資料庫(有 `schema_version`)時 Core 拒絕啟動,而且不會寫入那個檔案。之後的 schema 變更一律是新的 migration,不改舊的。不另外加 Redis 或 message broker(事件匯流排在程序內,跨節點走 WebSocket)。
-- **資料類別**(`@miyoria/store` 的 `data.ts`,`DATA_CATEGORIES`):把她的每一類資料對應到資料表、設定 key 與前綴(角色本身的 profile 或節點共用的 `_global`),標出相依(刪人物會一起刪關係、稱呼與感情)、快取它的 module、是否所有角色共用、刪除要不要輸入 profile id、是否保留不刪。`ProfileDataStore` 依類別計數(`inventory`)、匯出 JSON(`export`)、在一個交易裡刪除(`wipe`)。不變式寫在結構裡:watermark 只屬於「聊天紀錄」類別,所以永遠和聊天紀錄(事件紀錄裡的聊天事件)一起刪;稽核紀錄、LLM 用量、面板登入是保留類別,任何刪除與重設都不碰;「角色與權限」是重設而不是清空,同一個交易裡寫回內建角色,設定檔的擁有者不存在資料庫裡,所以永遠不會被鎖在外面。`/admin memory wipe` 與面板的 `/api/data/*` 都走這份定義。她自己整理的資料不管長什麼樣子都在 `knowledge` 類別(`knowledge:doc:*`),學到的事、反思與回饋在 `learning`,對話筆記在 `conversation`(跟著聊天紀錄一起刪)。新增會存資料的 module 時,要把它的資料表或設定 key 加進來(沒被任何類別認領的設定會出現在「其他設定」)。
+- **資料類別**(`@miyoria/store` 的 `data.ts`,`DATA_CATEGORIES`):把她的每一類資料對應到資料表、設定 key 與前綴(角色本身的 profile 或節點共用的 `_global`),標出相依(刪人物會一起刪關係、稱呼與感情)、快取它的 module、是否所有角色共用、刪除要不要輸入 profile id、是否保留不刪。`ProfileDataStore` 依類別計數(`inventory`)、匯出 JSON(`export`)、在一個交易裡刪除(`wipe`)。不變式寫在結構裡:watermark 只屬於「聊天紀錄」類別,所以永遠和聊天紀錄(事件紀錄裡的聊天事件)一起刪;稽核紀錄、LLM 用量、面板登入是保留類別,任何刪除與重設都不碰;「角色與權限」是重設而不是清空,同一個交易裡寫回內建角色,設定檔的擁有者不存在資料庫裡,所以永遠不會被鎖在外面。面板的 `/api/data/*` 走這份定義。她自己整理的資料不管長什麼樣子都在 `knowledge` 類別(`knowledge:doc:*`),學到的事、反思與回饋在 `learning`,對話筆記在 `conversation`(跟著聊天紀錄一起刪)。新增會存資料的 module 時,要把它的資料表或設定 key 加進來(沒被任何類別認領的設定會出現在「其他設定」)。
 - **可觀測性**:pino 結構化日誌(`MIYORIA_LOG_LEVEL`);Admin API 的 `GET /metrics` 提供 Prometheus metrics(事件數、LLM 首 token 延遲、用量等),可以接 Grafana;每個回合有 Decision Trace,Panel 內建檢視。OpenTelemetry 之後再加。
 - **Docker**:Core 映像檔(`deploy/Dockerfile.core`,Node 24)用 compose 跑;Stage 在 Windows 原生跑;GPU workers 可以用 Docker(WSL2 + NVIDIA container toolkit)或原生。
 
@@ -860,7 +863,7 @@ registry.register(
 - **內容**:可設定的內容政策(依伺服器);輸出前做輕量檢查。
 - **速率與成本**:每人、每頻道限流;預算上限當作硬性煞車。
 - **擴充**:安裝時列出要求的權限;高風險權限(鍵鼠輸入、網路、檔案)要明確同意;跨行程本身不是沙箱,所以要標示信任等級。擴充行程只拿到白名單內的環境變數,不繼承 Core 的密鑰(§9.2)。`[modules.mcp]` 啟動的 stdio MCP server 目前仍繼承完整環境(加上設定的 `env`),待修。
-- **她寫的程式**:模組 `sandbox`(`@miyoria/workspace/sandbox`,opt-in)在用完即丟的 Docker 容器裡執行:`--network none`、唯讀根目錄、非 root、`--cap-drop ALL`、資源與時間上限、不帶任何主機環境變數,只掛載當次的工作資料夾。服務是 `SandboxKey`(`run`、工具工作區)與 `ProposedToolsKey`(她提出的工具,核准後才能用,仍在沙箱裡跑)。Docker 可用時 module 在閘門註冊 `code.run` / `tool.propose`(高風險,她自己審核,有疑慮才問擁有者)與每個已核准工具的 `sbx.<name>`(中風險)(§14.1);程式輸出以不可信資料區塊、截斷後回給她。擁有者:`/admin autonomy status` 看沙箱與自寫工具,`GET /api/sandbox/tools`、`GET /api/sandbox/tools/:name`(含程式碼)、`POST /api/sandbox/tools/:name/approve|reject`(`{ version, note? }`,token 或有 `owner.autonomy.approve` 的面板帳號)。威脅模型與剩餘風險見 [`packages/workspace/sandbox/README.md`](../packages/workspace/sandbox/README.md)。
+- **她寫的程式**:模組 `sandbox`(`@miyoria/workspace/sandbox`,opt-in)在用完即丟的 Docker 容器裡執行:`--network none`、唯讀根目錄、非 root、`--cap-drop ALL`、資源與時間上限、不帶任何主機環境變數,只掛載當次的工作資料夾。服務是 `SandboxKey`(`run`、工具工作區)與 `ProposedToolsKey`(她提出的工具,核准後才能用,仍在沙箱裡跑)。Docker 可用時 module 在閘門註冊 `code.run` / `tool.propose`(高風險,她自己審核,有疑慮才問擁有者)與每個已核准工具的 `sbx.<name>`(中風險)(§14.1);程式輸出以不可信資料區塊、截斷後回給她。擁有者:`/miyo` 緊急停止頁的「查看狀態」看沙箱與自寫工具,`GET /api/sandbox/tools`、`GET /api/sandbox/tools/:name`(含程式碼)、`POST /api/sandbox/tools/:name/approve|reject`(`{ version, note? }`,token 或有 `owner.autonomy.approve` 的面板帳號)。威脅模型與剩餘風險見 [`packages/workspace/sandbox/README.md`](../packages/workspace/sandbox/README.md)。
 - **語音**:收音前公告、需要同意、預設不存音訊。
 - **資料權利**:使用者可以匯出、刪除自己的資料。
 

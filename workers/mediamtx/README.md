@@ -53,7 +53,7 @@ OBS ──RTMP──▶ 127.0.0.1:1935/live/miyoria ─┬─▶ voice node(goli
    # 預設值是估的,照 OBS 裡她的位置改
    ```
 4. 重開 Core 和 voice node,重新 build 面板和 overlay。
-5. OBS 開始推流:網頁 `/watch` 出現畫面(`/live` 是管理面板的直播頁)。之後要 Discord Go Live 照舊用 `/voice golive start`。
+5. OBS 開始推流:網頁 `/watch` 出現畫面(`/live` 是管理面板的直播頁)。之後要 Discord Go Live 用 `/miyo` 的「開始 Go Live」。
 
 ## 頻寬
 

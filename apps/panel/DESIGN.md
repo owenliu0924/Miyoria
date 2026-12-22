@@ -340,8 +340,7 @@ token form stays at `#/login`, with no link to it from the page.
   - `/me/<anything else>` goes to `/me`. Dev server only: `/me?member-demo` shows the area over
     made-up data (`member-demo/`), without Discord or a Core.
 - The logged-in page also holds the keepsakes (`CardSection`, `FortuneSlip`, `HoloCard`): the member
-  card and today's fortune slip, the same things `/me card` and `/me checkin fortune:true` give on Discord,
-  through the same service, so both read alike. The card and the slip are the only decorated
+  card and today's fortune slip, through the same service Discord uses, so both read alike. The card and the slip are the only decorated
   surfaces on the site; the rest stays flat, and the card's motion stops under reduced motion.
   卡片's 她給你的卡 shows, under the newest card, a strip of facts (一張, 今天還能抽, 你有, 保底)
   and, under the button, the Core's own sentence when it would not give a card (in the primary,
@@ -387,7 +386,7 @@ token form stays at `#/login`, with no link to it from the page.
   keyboard and posts `{}`. Without a picture a pat shows only in the note and the count. Her lines
   come as they are said, with a cursor until a line is final. All motion is CSS and stops under
   `prefers-reduced-motion` (the hands and hearts just stay a moment).
-- 請她忘記我 confirms with what goes and what stays, in the words `/me memory forget` uses.
+- 請她忘記我 confirms with what goes and what stays, in the words `/me` uses.
 - 她的房間 in the header (`room/link.tsx`, beside 唱歌) links to `/her`, shown only while
   `GET /api/member/room` answers `open: true`; a Core without the room (404) or a room closed to
   them shows nothing. See "Her room" below.
