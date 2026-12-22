@@ -6,38 +6,31 @@
 // an exception.
 
 import type { IssuedCard } from "@miyoria/contracts/api";
-import { EconomyKey, STRANGER } from "@miyoria/economy";
-import { CARD_TEXTS, CardsKey } from "@miyoria/play/cards";
+import { CardsKey, PictureCardsKey, type PictureCopy } from "@miyoria/play/cards";
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
 import {
   type AccountRef,
   accountRefString,
+  type ContextKey,
   type KeepsakeCard,
   type KeepsakeCardBook,
   type KeepsakeCardImage,
-  type KeepsakeCardOrder,
-  type KeepsakeCards,
   type KeepsakeFortune,
   type KeepsakeOdds,
+  type KeepsakePicture,
+  type KeepsakePictures,
   type KeepsakeResult,
   type Keepsakes,
   type KeepsakeWho,
   sameAccount,
 } from "@miyoria/types";
-import { claimDropCard, issueDaily, memberCards, publicCard } from "./card.js";
+import { publicCard } from "./card.js";
 import { keepsakeFor } from "./card-faces.js";
-import { cardOdds } from "./cards-routes.js";
 import { ApiError } from "./errors.js";
 import { drawFortune, fortuneTodayOf } from "./fortune-routes.js";
-import {
-  cardHolder,
-  cardView,
-  cardWords,
-  loadMemberOf,
-  type MemberContext,
-  namesFor,
-} from "./member.js";
+import { loadMemberOf, type MemberContext } from "./member.js";
 import { cardPng } from "./og.js";
+import { drawPicture } from "./picture-routes.js";
 import type { ApiState } from "./state.js";
 
 const log = getLogger("api.keepsakes");
@@ -72,73 +65,52 @@ export class KeepsakeService implements Keepsakes {
     }
   }
 
-  async cardsToday(account: AccountRef): Promise<KeepsakeCards> {
+  async pictures(account: AccountRef): Promise<KeepsakePictures> {
+    const pictures = this.state.optional(PictureCardsKey);
+    if (!pictures) return { open: false, price: 0, per_day: 0, left: 0, latest: null };
     const who = await loadMemberOf(this.state, account);
     const given = await keepsakeFor(this.state, who, nameOf(who, account), null);
-    const holder = cardHolder({ account, name: "", avatar_url: null }, who);
-    const cards = await memberCards(this.state, holder);
+    const person = who.person?.id ?? null;
+    const { open, price, per_day, left } = pictures.view(person);
+    const newest = person === null ? undefined : pictures.copies(person)[0];
     return {
-      latest: cards.latest ? keepsakeCard(cards.latest) : null,
-      today: cards.today,
-      per_day: cards.per_day,
-      prices: { card: cards.prices.card, foil: cards.prices.foil },
-      pity: cards.pity,
+      open,
+      price,
+      per_day,
+      left,
+      latest: newest === undefined ? null : keepsakePicture(newest),
       ...(given === null ? {} : { keepsake: keepsakeCard(given) }),
     };
   }
 
-  async issueCard(
+  async drawPicture(
     who: KeepsakeWho,
     key: string,
-    order: KeepsakeCardOrder = {},
-  ): Promise<KeepsakeResult<KeepsakeCard>> {
-    const { state } = this;
-    const foil = order.foil === true;
+    place: ContextKey | null,
+  ): Promise<KeepsakeResult<KeepsakePicture>> {
     try {
-      const member = await loadMemberOf(state, who.account);
-      const names = member.hidden ? null : await namesFor(state, member);
-      const holder = cardHolder(who, member);
-      const view = cardView(state, member, names);
-      const { card, charged } = await issueDaily(
-        state,
-        holder,
-        view,
-        () => cardWords(state, who.name, member, view),
-        { foil, key },
-        member.hidden,
-      );
-      const actor = accountRefString(who.account);
-      await state.auditAs(actor, "member.card", actor, { serial: card.serial }, true);
-      const balance = await state
-        .optional(EconomyKey)
-        ?.wallet(who.account)
-        .then((w) => w.balance)
-        .catch(() => null);
-      return { ok: true, value: keepsakeCard(card), charged, balance: balance ?? null };
+      const member = await loadMemberOf(this.state, who.account);
+      const drawn = await drawPicture(this.state, member, who.account, key, place);
+      const { copy, charged, balance } = drawn;
+      return { ok: true, value: keepsakePicture(copy), charged, balance };
     } catch (error) {
       return refused(error);
     }
   }
 
-  async claimDrop(who: KeepsakeWho, drop: string): Promise<KeepsakeResult<KeepsakeCard>> {
-    const { state } = this;
+  async pictureImage(account: AccountRef, serial: string): Promise<KeepsakeCardImage | null> {
     try {
-      const member = await loadMemberOf(state, who.account);
-      const names = member.hidden ? null : await namesFor(state, member);
-      const view = cardView(state, member, names);
-      const card = await claimDropCard(
-        state,
-        cardHolder(who, member),
-        view,
-        () => cardWords(state, who.name, member, view),
-        drop,
-        member.hidden,
-      );
-      const actor = accountRefString(who.account);
-      await state.auditAs(actor, "member.card.drop", actor, { serial: card.serial, drop }, true);
-      return { ok: true, value: keepsakeCard(card), charged: 0, balance: null };
+      const pictures = this.state.optional(PictureCardsKey);
+      const person = (await loadMemberOf(this.state, account)).person?.id ?? null;
+      if (!pictures || person === null) return null;
+      const picture = pictures.copies(person).find((c) => c.serial === serial)?.picture ?? null;
+      const image = picture === null ? null : await pictures.image(picture);
+      if (image === null) return null;
+      const ext = image.type.slice("image/".length);
+      return { name: `miyoria-${serial}.${ext}`, data: image.bytes, contentType: image.type };
     } catch (error) {
-      return refused(error);
+      log.warn({ error: errorMessage(error) }, "cannot read a picture for a chat reply");
+      return null;
     }
   }
 
@@ -161,9 +133,6 @@ export class KeepsakeService implements Keepsakes {
       const member = await loadMemberOf(this.state, account);
       await keepsakeFor(this.state, member, nameOf(member, account), null);
       const person = member.person?.id ?? null;
-      const pity = person
-        ? cards.pity(person)
-        : { since: 0, pity: cards.config.pity, until: cards.config.pity };
       if (person === null) {
         return {
           ok: true,
@@ -172,8 +141,6 @@ export class KeepsakeService implements Keepsakes {
             parts: { owned: 0, total: 0 },
             titles: [],
             legacy: [],
-            pity,
-            wishlist: [],
           },
           charged: 0,
           balance: null,
@@ -181,7 +148,6 @@ export class KeepsakeService implements Keepsakes {
       }
       const dex = cards.dex(person);
       const catalogue = cards.catalogue();
-      const byId = new Map(catalogue.map((p) => [p.id, p.name]));
       const collectable = catalogue.filter((p) => p.enabled && !p.blank && !p.drop_only);
       return {
         ok: true,
@@ -196,8 +162,6 @@ export class KeepsakeService implements Keepsakes {
           parts: { owned: dex.parts.length, total: collectable.length },
           titles: dex.titles.map((t) => t.title),
           legacy: dex.legacy.items.map((i) => ({ name: i.name, count: i.count })),
-          pity,
-          wishlist: cards.wishlist(person).map((id) => byId.get(id) ?? id),
         },
         charged: 0,
         balance: null,
@@ -208,55 +172,15 @@ export class KeepsakeService implements Keepsakes {
   }
 
   async cardOdds(): Promise<KeepsakeOdds | null> {
-    const cards = this.state.optional(CardsKey);
-    if (!cards) return null;
-    const odds = cardOdds(cards);
+    const odds = this.state.optional(PictureCardsKey)?.odds();
+    if (!odds) return null;
     return {
-      rarities: odds.rarities.map((r) => ({ rarity: r.rarity, shown: r.shown })),
-      pity_after: odds.pity?.after ?? null,
       price: odds.price,
       per_day: odds.per_day,
-      slots: odds.slots.map((s) => ({
-        name: s.name,
-        parts: s.parts.map((p) => ({ name: p.name, rarity: p.rarity, shown: p.shown })),
-      })),
+      stars: odds.stars.map((s) => ({ stars: s.stars, shown: s.shown })),
+      guarantee4: odds.guarantee4?.within ?? null,
+      guarantee5: odds.guarantee5.within,
     };
-  }
-
-  async setCardWishlist(
-    who: KeepsakeWho,
-    parts: readonly string[],
-  ): Promise<KeepsakeResult<string[]>> {
-    const cards = this.state.optional(CardsKey);
-    if (!cards) return { ok: false, status: 503, message: FAILED };
-    try {
-      const member = await loadMemberOf(this.state, who.account);
-      const person = member.person?.id ?? null;
-      if (person === null) return { ok: false, status: 403, message: STRANGER };
-      const catalogue = cards.catalogue();
-      const ids: string[] = [];
-      for (const asked of parts) {
-        const want = asked.trim();
-        // Typed in chat: full-width brackets and spaces read as the catalogue's own.
-        const plain = want.normalize("NFKC");
-        const part = catalogue.find(
-          (p) => !p.blank && (p.id === want || p.name.normalize("NFKC") === plain),
-        );
-        if (!part) return { ok: false, status: 400, message: `${CARD_TEXTS.unknown_part}:${want}` };
-        ids.push(part.id);
-      }
-      const problem = cards.setWishlist(person, ids);
-      if (problem !== null) return { ok: false, status: 400, message: CARD_TEXTS[problem] };
-      const names = new Map(catalogue.map((p) => [p.id, p.name]));
-      return {
-        ok: true,
-        value: cards.wishlist(person).map((id) => names.get(id) ?? id),
-        charged: 0,
-        balance: null,
-      };
-    } catch (error) {
-      return refused(error);
-    }
   }
 }
 
@@ -266,7 +190,14 @@ function nameOf(who: MemberContext, account: AccountRef): string {
   return seen?.display_name ?? who.person?.display_name ?? "";
 }
 
-/** A card as a chat reply shows it. */
+/** A picture card as a chat reply shows it. */
+function keepsakePicture({ serial, stars, picture }: PictureCopy): KeepsakePicture {
+  if (picture === null) return { serial, stars, picture: null };
+  const { title, number, happened_at } = picture;
+  return { serial, stars, picture: { title, number, happened_at } };
+}
+
+/** A relationship card as a chat reply shows it. */
 function keepsakeCard(card: IssuedCard): KeepsakeCard {
   return {
     serial: card.serial,

@@ -6,7 +6,7 @@
 // validated against them and what they do not name is stripped.
 
 import { z } from "zod";
-import { IdempotencyHeaders, route } from "./route.js";
+import { route } from "./route.js";
 import { SpaceQuery } from "./shared.js";
 
 /** `GET /api/member/session`: who is logged in, as far as they need to see it. */
@@ -227,44 +227,6 @@ export const IssuedCardSchema = z
   .meta({ id: "ApiIssuedCard" });
 export type IssuedCard = z.output<typeof IssuedCardSchema>;
 
-/**
- * What a card costs them now: the daily card itself (the first of the day too), and the foil
- * finish on top; a price is null when it is off sale or there is no wallet.
- */
-export const CardPricesSchema = z
-  .object({
-    card: z.number().nullable(),
-    foil: z.number().nullable(),
-  })
-  .meta({ id: "ApiCardPrices" });
-export type CardPrices = z.output<typeof CardPricesSchema>;
-
-/** `GET /api/member/card`. */
-export const MemberCardsSchema = z
-  .object({
-    /** Their newest card that is not voided (a daily card, or else their last older card). */
-    latest: IssuedCardSchema.nullable(),
-    /** Daily cards issued to them in the current local day. */
-    today: z.number(),
-    /** Most daily cards a person may be issued per local day. */
-    per_day: z.number(),
-    prices: CardPricesSchema,
-    /** Their coins now; null when their wallet cannot be used. */
-    balance: z.number().nullable(),
-    /** Cards in a row without SR or better, and how many until the next is guaranteed one. */
-    pity: z.object({ since: z.number(), pity: z.number(), until: z.number() }).nullable(),
-  })
-  .meta({ id: "ApiMemberCards" });
-export type MemberCards = z.output<typeof MemberCardsSchema>;
-
-/** Body of `POST /api/member/card`: a foil finish on top, if they pay for it. */
-export const IssueCardRequestSchema = z
-  .strictObject({
-    foil: z.boolean().optional(),
-  })
-  .meta({ id: "ApiIssueCardRequest" });
-export type IssueCardRequest = z.input<typeof IssueCardRequestSchema>;
-
 /** Body of `POST /api/member/live/pat`: empty, or where on her picture the pat landed (0..1). */
 const PatUnit = z.number().finite().min(0).max(1);
 export const PatRequestSchema = z
@@ -314,19 +276,6 @@ export const member = {
     // `?space=`: the server it is sung in (a member of several picks; default their own).
     .input(z.object({ query: SpaceQuery.optional(), body: SongRequestSchema }))
     .output(SongAcceptedSchema),
-  cards: route
-    .meta({ audience: "member", permission: null, limited: true })
-    .route({ method: "GET", path: "/api/member/card" })
-    .output(MemberCardsSchema),
-  /**
-   * A daily card of what the page shows them now: it costs coins (the first of the day too), at
-   * most a few a day; foil costs more. Takes an idempotency key.
-   */
-  issueCard: route
-    .meta({ audience: "member", permission: null, limited: true })
-    .route({ method: "POST", path: "/api/member/card" })
-    .input(z.object({ headers: IdempotencyHeaders.optional(), body: IssueCardRequestSchema }))
-    .output(IssuedCardSchema),
   /** A head-pat, as themselves only. `403` while pats are off, `429` for too many, `503` without the live module. */
   pat: route
     .meta({ audience: "member", permission: null })

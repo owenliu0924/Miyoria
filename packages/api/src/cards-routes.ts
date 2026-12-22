@@ -1,32 +1,26 @@
-// The routes of her cards beyond issuing one (`card.ts`, `member.ts`): a member's own cards, one
-// card with what only its owner sees, the dex (with the old collectibles as the closed series
-// 舊收藏), whether each of their titles is shown to others, the pity, the wishlist, the whole
-// catalogue, the public odds, and one person's cards for the owner
-// (docs/archive/design/v5-play.md §2, §6.3). Someone she has never met has none of these yet; their own
-// cards stay theirs to see whatever she thinks of them now. Listing their cards or their dex is
-// "opening their cards": someone who came over from the old records gets their keepsake then (P5).
+// The routes of her relationship cards (`card.ts`; the picture cards are `picture-routes.ts`): a
+// member's own cards, one card with what only its owner sees, the dex (with the old collectibles as
+// the closed series 舊收藏), whether each of their titles is shown to others, the whole catalogue,
+// and one person's cards for the owner (docs/archive/design/v5-play.md §2, §6.3). Someone she has never
+// met has none of these yet; their own cards stay theirs to see whatever she thinks of them now.
+// Listing their cards or their dex is "opening their cards": someone who came over from the old
+// records gets their keepsake then (P5).
 
 import type {
   CardCatalogue,
   CardDex,
-  CardOdds,
   CardPart,
-  CardPity,
   CardTitle,
-  CardWishlist,
   ListedCard,
   MyCard,
   PersonCards,
 } from "@miyoria/contracts/api";
 import { STRANGER } from "@miyoria/economy";
 import {
-  CARD_TEXTS,
   CardPortraitKey,
   type CardRecord,
   type CardService,
   CardsKey,
-  isWishable,
-  MAX_WISHES,
   type Part,
   SERIES,
   seriesOf,
@@ -83,27 +77,6 @@ function dexOf(cards: CardService, person: PersonId | null): CardDex {
   };
 }
 
-function pityOf(cards: CardService, person: PersonId | null): CardPity {
-  return person === null
-    ? { since: 0, pity: cards.config.pity, until: cards.config.pity }
-    : cards.pity(person);
-}
-
-function wishlistOf(cards: CardService, person: PersonId | null): CardPart[] {
-  if (person === null) return [];
-  const byId = new Map(cards.catalogue().map((p) => [p.id, p]));
-  return cards.wishlist(person).flatMap((id) => {
-    const p = byId.get(id);
-    return p ? [partOf(p)] : [];
-  });
-}
-
-/** The public odds of a daily card, with its price and the day's cap. */
-export function cardOdds(cards: CardService): CardOdds {
-  const table = cards.odds();
-  return { ...table, price: cards.config.price, per_day: cards.config.daily_cap };
-}
-
 /** The whole catalogue, every part as it is (blank, disabled and drop-only ones too), and the series. */
 export function cardCatalogue(cards: CardService): CardCatalogue {
   return {
@@ -114,7 +87,6 @@ export function cardCatalogue(cards: CardService): CardCatalogue {
       drop_only: p.drop_only,
       blank: p.blank,
       enabled: p.enabled,
-      wishable: isWishable(p),
     })),
     series: SERIES.map((s) => ({ id: s.id, name: s.name, title: s.title })),
   };
@@ -152,7 +124,7 @@ async function oneOf(state: ApiState, who: MemberContext, input: string): Promis
 
 /**
  * Their cards for their list, newest first, each with what one card's page shows its owner (what
- * it cost, the pity, the wished parts, which picture it has): daily cards (every kind), then
+ * it cost, the pity, the wished parts, which picture it has): the plugin's (every kind), then
  * their older member cards. A daily card's picture is her rendered one whenever something renders
  * it (`cardArt`), the same for every daily card.
  */
@@ -179,7 +151,7 @@ async function listedCards(state: ApiState, who: MemberContext): Promise<ListedC
   ];
 }
 
-/** The cards routes on the route table: the member's and the public odds (see `rpc.ts`). */
+/** The member's cards routes on the route table (see `rpc.ts`). */
 export const cardsRpc = {
   mine: os.cards.mine.handler(async ({ context }) => {
     const who = await opening(context.state, context.c);
@@ -193,28 +165,6 @@ export const cardsRpc = {
     const who = await opening(context.state, context.c);
     return dexOf(cards, who.person?.id ?? null);
   }),
-  pity: os.cards.pity.handler(async ({ context }) => {
-    const who = await me(context.state, context.c);
-    return pityOf(service(context.state), who.person?.id ?? null);
-  }),
-  wishlist: os.cards.wishlist.handler(async ({ context }): Promise<CardWishlist> => {
-    const who = await me(context.state, context.c);
-    return {
-      parts: wishlistOf(service(context.state), who.person?.id ?? null),
-      max: MAX_WISHES,
-    };
-  }),
-  setWishlist: os.cards.setWishlist.handler(async ({ input, context }): Promise<CardWishlist> => {
-    const who = await me(context.state, context.c);
-    const cards = service(context.state);
-    const person = who.person?.id ?? null;
-    // Someone she has never met has no cards to wish among yet, and is told so.
-    if (person === null) throw new ApiError(403, STRANGER);
-    const problem = cards.setWishlist(person, input.body.parts);
-    if (problem !== null) throw ApiError.badRequest(CARD_TEXTS[problem]);
-    return { parts: wishlistOf(cards, person), max: MAX_WISHES };
-  }),
-  odds: os.cards.odds.handler(({ context }) => cardOdds(service(context.state))),
   setTitle: os.cards.setTitle.handler(async ({ input, context }): Promise<CardTitle> => {
     const who = await me(context.state, context.c);
     const cards = service(context.state);
@@ -245,8 +195,6 @@ export const cardsAdminRpc = {
     return {
       cards: cards.cards(person, { limit: 200 }).map(myCard),
       dex: dexOf(cards, person),
-      pity: pityOf(cards, person),
-      wishlist: wishlistOf(cards, person),
     };
   }),
 };

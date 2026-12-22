@@ -81,46 +81,6 @@ export const PICTURE_SAMPLES: { readonly [K in PictureKind]: PictureDataMap[K] }
       { rarity: "SSR", count: 1 },
     ],
     titles: ["深海的住民"],
-    pity: { since: 3, pity: 10, until: 7 },
-  },
-  odds: {
-    currency: "魚幣",
-    price: 30,
-    per_day: 3,
-    pity_after: 10,
-    rarities: [
-      { rarity: "N", shown: "60.00" },
-      { rarity: "R", shown: "30.00" },
-      { rarity: "SR", shown: "8.50" },
-      { rarity: "SSR", shown: "1.50" },
-    ],
-    slots: [
-      {
-        name: "手",
-        parts: [
-          { name: "比愛心", rarity: "SR", shown: "6.25" },
-          { name: "揮手", rarity: "N", shown: "43.75" },
-          { name: "比耶", rarity: "R", shown: "25.00" },
-          { name: "拿著麥克風", rarity: "R", shown: "25.00" },
-        ],
-      },
-      {
-        name: "配件",
-        parts: [
-          { name: "鯨魚髮夾", rarity: "R", shown: "30.00" },
-          { name: "星星耳環", rarity: "SSR", shown: "2.00" },
-          { name: "沒有", rarity: "N", shown: "68.00" },
-        ],
-      },
-      {
-        name: "背景",
-        parts: [
-          { name: "深海", rarity: "R", shown: "35.00" },
-          { name: "放學後的教室", rarity: "N", shown: "50.00" },
-          { name: "夏日祭的夜空", rarity: "SR", shown: "15.00" },
-        ],
-      },
-    ],
   },
   lottery: {
     state: "open",
@@ -213,19 +173,6 @@ export const LONG_SAMPLES: { readonly [K in PictureKind]: PictureDataMap[K] } = 
       { rarity: "SSR", count: 1 },
     ],
     titles: Array.from({ length: 30 }, (_, i) => `稱號${i + 1}`),
-  },
-  odds: {
-    ...PICTURE_SAMPLES.odds,
-    price: 1_000_000,
-    slots: [
-      {
-        name: "一個名字很長的部位",
-        parts: [
-          { name: "一個名字非常非常長長到放不下的部件", rarity: "SSR", shown: "0.01" },
-          { name: "Long Latin Part Name Here", rarity: "N", shown: "99.99" },
-        ],
-      },
-    ],
   },
   lottery: {
     ...PICTURE_SAMPLES.lottery,

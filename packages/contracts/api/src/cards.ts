@@ -1,26 +1,183 @@
-// Her cards beyond the one route that issues them (`member.issueCard`): a person's own cards, one
-// card with what only its owner sees, the dex (the parts they collected, series and titles, and the
-// old collectibles as the closed series 舊收藏), the pity counter, the wishlist, and the public odds
-// table every card is drawn by (docs/archive/design/v5-play.md §2, §6.3). The admin side reads one
-// person's cards, dex, pity and wishlist. Nothing here ranks anybody against anybody.
+// Her cards. The picture cards: drawing one for fish coins, the collection, exchanging spare copies,
+// the public odds, and the pictures the owner looks at before anyone can draw them. And the older
+// relationship cards (docs/archive/design/v5-play.md §2, §6.3), not sold any more: a person's own cards,
+// one card with what only its owner sees, and the dex (the parts they collected, series and titles,
+// and the old collectibles as the closed series 舊收藏). The admin side reads one person's cards and
+// dex. Nothing here ranks anybody against anybody.
 
 import { z } from "zod";
 import { CardPartSchema, IssuedCardSchema } from "./member.js";
 import { route } from "./route.js";
 
-const Rarity = z.enum(["N", "R", "SR", "SSR"]);
-const Slot = z.enum(["hand", "accessory", "outfit", "pose", "background"]);
+// ---- the picture cards -------------------------------------------------------------------------
 
-/** Cards in a row without SR or better, the pity's length and how many until it applies. */
-export const CardPitySchema = z
+/** The image of a picture somebody may see: `GET {path}/{id}/image`, `?download=1` for a file. */
+export const MEMBER_PICTURES_PATH = "/api/member/pictures";
+/** The same for the owner, of the pool's pictures: `GET {path}/{id}/image`. */
+export const PICTURES_PATH = "/api/pictures";
+
+const Stars = z.union([z.literal(3), z.literal(4), z.literal(5)]);
+const PictureKind = z.enum(["daily", "trip", "moment", "own"]);
+const PictureStateEnum = z.enum(["review", "approved", "retired"]);
+const Unit = z.number().min(0).max(1);
+const Day = z.iso.date();
+
+/** A picture of her, without a frame; its image is a route of its own. */
+export const CardPictureSchema = z
   .object({
-    since: z.number().int(),
-    pity: z.number().int(),
-    /** Cards still to go; 0: the next card is SR or better. */
-    until: z.number().int(),
+    id: z.string(),
+    /** 3: her days and trips; 4: something that happened in the group; 5: drawn for one person. */
+    stars: Stars,
+    title: z.string(),
+    kind: PictureKind,
+    /** Its number among the pictures of its stars (for a five-star one, among all of those). */
+    number: z.number().int(),
+    /** The day it happened, `YYYY-MM-DD`. */
+    happened_at: z.string().nullable(),
+    /** The centre of her face, 0..1 of the width and the height. */
+    face_x: z.number(),
+    face_y: z.number(),
   })
-  .meta({ id: "ApiCardPity" });
-export type CardPity = z.output<typeof CardPitySchema>;
+  .meta({ id: "ApiCardPicture" });
+export type CardPicture = z.output<typeof CardPictureSchema>;
+
+/** A picture they have. */
+export const OwnedPictureSchema = CardPictureSchema.extend({
+  /** Copies of it they have. */
+  count: z.number().int(),
+  /** When they got the newest one. */
+  last_at: z.string(),
+}).meta({ id: "ApiOwnedPicture" });
+export type OwnedPicture = z.output<typeof OwnedPictureSchema>;
+
+/** `GET /api/member/pictures`: theirs alone. */
+export const MemberPicturesSchema = z
+  .object({
+    /** Whether anything can be drawn now. */
+    open: z.boolean(),
+    /** Fish coins per draw. */
+    price: z.number().int(),
+    per_day: z.number().int(),
+    /** Draws left today. */
+    left: z.number().int(),
+    /** The draw by which four stars or more are certain, counted from the next one (1: the next);
+     * null: there are no four-star pictures yet. */
+    to4: z.number().int().nullable(),
+    /** The same for five stars. */
+    to5: z.number().int(),
+    /** Their coins now; null when their wallet cannot be used. */
+    balance: z.number().nullable(),
+    /** Newest first. */
+    pictures: z.array(OwnedPictureSchema),
+    /** Five-star cards she is still drawing, newest first. */
+    drawing: z.array(z.object({ serial: z.string(), created_at: z.string() })),
+    /** Every picture that can be drawn, by stars and number: no more than that it exists. */
+    slots: z.array(
+      z.object({
+        id: z.string(),
+        stars: Stars,
+        kind: PictureKind,
+        number: z.number().int(),
+        owned: z.boolean(),
+      }),
+    ),
+  })
+  .meta({ id: "ApiMemberPictures" });
+export type MemberPictures = z.output<typeof MemberPicturesSchema>;
+
+/** Body of `POST /api/member/pictures/draw`: the same `key` is the same draw, paid once. */
+export const DrawPictureRequestSchema = z
+  .strictObject({ key: z.string().regex(/^[\w:.-]{8,128}$/) })
+  .meta({ id: "ApiDrawPictureRequest" });
+export type DrawPictureRequest = z.input<typeof DrawPictureRequestSchema>;
+
+/** A card they just got. */
+export const DrawnPictureSchema = z
+  .object({
+    serial: z.string(),
+    stars: Stars,
+    /** Null: five stars, and she is drawing it now. */
+    picture: CardPictureSchema.nullable(),
+    /** Coins this request took (0 for a retry with the same key, and for an exchange). */
+    charged: z.number().int(),
+    /** What is left, when it is known. */
+    balance: z.number().nullable(),
+  })
+  .meta({ id: "ApiDrawnPicture" });
+export type DrawnPicture = z.output<typeof DrawnPictureSchema>;
+
+/** Body of `POST /api/member/pictures/exchange`: three spare copies of `picture` for one `want`. */
+export const ExchangePictureRequestSchema = z
+  .strictObject({ picture: z.string().max(64), want: z.string().max(64) })
+  .meta({ id: "ApiExchangePictureRequest" });
+export type ExchangePictureRequest = z.input<typeof ExchangePictureRequestSchema>;
+
+const StarOdds = z.array(
+  z.object({
+    stars: Stars,
+    /** Exact, 0..100. */
+    percent: z.number(),
+    /** Two decimals; the list sums to 100.00. */
+    shown: z.string(),
+  }),
+);
+
+/** `GET /api/public/pictures/odds`: what every draw is drawn by now, the same for everyone. */
+export const PictureOddsSchema = z
+  .object({
+    open: z.boolean(),
+    price: z.number().int(),
+    per_day: z.number().int(),
+    /** One draw without a guarantee. */
+    stars: StarOdds,
+    /** Within `within` draws one is drawn by `stars`; null: there are no four-star pictures yet. */
+    guarantee4: z.object({ within: z.number().int(), stars: StarOdds }).nullable(),
+    /** Within `within` draws one has five stars. */
+    guarantee5: z.object({ within: z.number().int() }),
+  })
+  .meta({ id: "ApiPictureOdds" });
+export type PictureOdds = z.output<typeof PictureOddsSchema>;
+
+/** A picture of the pool, for the owner. */
+export const AdminPictureSchema = CardPictureSchema.extend({
+  /** Only an approved one can be drawn. */
+  state: PictureStateEnum,
+  /** What it was drawn from, as it came. */
+  form: z.unknown(),
+  created_at: z.string(),
+}).meta({ id: "ApiAdminPicture" });
+export type AdminPicture = z.output<typeof AdminPictureSchema>;
+
+export const AdminPicturesSchema = z
+  .object({ pictures: z.array(AdminPictureSchema) })
+  .meta({ id: "ApiAdminPictures" });
+export type AdminPictures = z.output<typeof AdminPicturesSchema>;
+
+/** Body of `PATCH /api/pictures/{id}`: what is absent stays. */
+export const UpdatePictureRequestSchema = z
+  .strictObject({
+    title: z.string().trim().min(1).max(40).optional(),
+    /** A picture of other stars gets the next number there. */
+    stars: z.union([z.literal(3), z.literal(4)]).optional(),
+    state: PictureStateEnum.optional(),
+    face_x: Unit.optional(),
+    face_y: Unit.optional(),
+    /** An approved four-star picture needs one. */
+    happened_at: Day.nullable().optional(),
+  })
+  .meta({ id: "ApiUpdatePictureRequest" });
+export type UpdatePictureRequest = z.input<typeof UpdatePictureRequestSchema>;
+
+/** `POST /api/pictures/import`: what came in from the inbox, and what stays there and why. */
+export const ImportedPicturesSchema = z
+  .object({
+    imported: z.array(AdminPictureSchema),
+    problems: z.array(z.object({ file: z.string(), problem: z.string() })),
+  })
+  .meta({ id: "ApiImportedPictures" });
+export type ImportedPictures = z.output<typeof ImportedPicturesSchema>;
+
+// ---- the relationship cards --------------------------------------------------------------------
 
 /**
  * One of their cards in their list, with what only its owner sees: what one card's page needs,
@@ -127,19 +284,7 @@ export const CardDexSchema = z
   .meta({ id: "ApiCardDex" });
 export type CardDex = z.output<typeof CardDexSchema>;
 
-/** `GET/PUT /api/member/cards/wishlist`: at most three parts; wishing changes no odds. */
-export const CardWishlistSchema = z
-  .object({ parts: z.array(CardPartSchema), max: z.number().int() })
-  .meta({ id: "ApiCardWishlist" });
-export type CardWishlist = z.output<typeof CardWishlistSchema>;
-
-/** Body of `PUT /api/member/cards/wishlist`: the part ids, in order; empty clears it. */
-export const SetWishlistRequestSchema = z
-  .strictObject({ parts: z.array(z.string().max(64)).max(3) })
-  .meta({ id: "ApiSetWishlistRequest" });
-export type SetWishlistRequest = z.input<typeof SetWishlistRequestSchema>;
-
-/** One part of the catalogue, as every card is drawn from it. */
+/** One part of the catalogue. */
 export const CataloguePartSchema = CardPartSchema.extend({
   /** The series it counts toward, and that series' name; null: none. */
   series: z.string().nullable(),
@@ -150,8 +295,6 @@ export const CataloguePartSchema = CardPartSchema.extend({
   blank: z.boolean(),
   /** A disabled part is never drawn and does not count toward its series. */
   enabled: z.boolean(),
-  /** It can be on a wishlist: collectable now (not blank, enabled); a drop-only part can. */
-  wishable: z.boolean(),
 }).meta({ id: "ApiCataloguePart" });
 export type CataloguePart = z.output<typeof CataloguePartSchema>;
 
@@ -164,61 +307,63 @@ export const CardCatalogueSchema = z
   .meta({ id: "ApiCardCatalogue" });
 export type CardCatalogue = z.output<typeof CardCatalogueSchema>;
 
-const Chance = z.object({
-  /** Exact, 0..100. */
-  percent: z.number(),
-  /** Two decimals; each list sums to 100.00. */
-  shown: z.string(),
-});
-
-/** `GET /api/public/cards/odds`: what every daily card is drawn by, the same for everyone. */
-export const CardOddsSchema = z
-  .object({
-    rarities: z.array(Chance.extend({ rarity: Rarity })),
-    /** After `after` cards without SR or better, the next card's rarity; null: no pity. */
-    pity: z
-      .object({ after: z.number().int(), rarities: z.array(Chance.extend({ rarity: Rarity })) })
-      .nullable(),
-    slots: z.array(
-      z.object({
-        slot: Slot,
-        name: z.string(),
-        parts: z.array(
-          Chance.extend({
-            id: z.string(),
-            name: z.string(),
-            rarity: Rarity,
-            series: z.string().nullable(),
-            /** The series' name; null: none. */
-            series_name: z.string().nullable(),
-          }),
-        ),
-        /** The chance the slot comes out empty; null when it never does. */
-        empty: Chance.nullable(),
-      }),
-    ),
-    /** Fish coins per daily card, and how many a day. */
-    price: z.number().int(),
-    per_day: z.number().int(),
-  })
-  .meta({ id: "ApiCardOdds" });
-export type CardOdds = z.output<typeof CardOddsSchema>;
-
 /** `GET /api/people/{id}/cards`: one person's cards for the owner. */
 export const PersonCardsSchema = z
   .object({
     cards: z.array(MyCardSchema),
     dex: CardDexSchema,
-    pity: CardPitySchema,
-    wishlist: z.array(CardPartSchema),
   })
   .meta({ id: "ApiPersonCards" });
 export type PersonCards = z.output<typeof PersonCardsSchema>;
 
 /**
- * The member routes need a session (by cookie) and are limited per account; the odds are open to
- * anyone; the person's cards are the panel's.
+ * The picture cards. The member routes need a session (by cookie) and are limited per account; the
+ * odds are open to anyone. A picture's image is a file route, not on this table.
  */
+export const pictures = {
+  mine: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "GET", path: MEMBER_PICTURES_PATH })
+    .output(MemberPicturesSchema),
+  /** `402` too few coins, `409` nothing can be drawn now, `429` the day is used up. */
+  draw: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/draw` })
+    .input(z.object({ body: DrawPictureRequestSchema }))
+    .output(DrawnPictureSchema),
+  /** `409` with a sentence when it cannot be exchanged: one copy of `picture` always stays. */
+  exchange: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "POST", path: `${MEMBER_PICTURES_PATH}/exchange` })
+    .input(z.object({ body: ExchangePictureRequestSchema }))
+    .output(DrawnPictureSchema),
+  odds: route
+    .meta({ audience: "public", permission: null })
+    .route({ method: "GET", path: "/api/public/pictures/odds" })
+    .output(PictureOddsSchema),
+};
+
+/** The owner's side of the pictures: those of the pool, never the ones drawn for one person. */
+export const picturesAdmin = {
+  list: route
+    .meta({ audience: "admin", permission: null })
+    .route({ method: "GET", path: PICTURES_PATH })
+    .input(z.object({ query: z.object({ state: PictureStateEnum.optional() }).optional() }))
+    .output(AdminPicturesSchema),
+  // Before the picture of any id, whose path would take its place.
+  import: route
+    .meta({ audience: "admin", permission: null })
+    .route({ method: "POST", path: `${PICTURES_PATH}/import` })
+    .output(ImportedPicturesSchema),
+  /** `400` for an approved four-star picture without its day. */
+  update: route
+    .meta({ audience: "admin", permission: null })
+    .route({ method: "PATCH", path: `${PICTURES_PATH}/{id}` })
+    .input(z.object({ params: z.object({ id: z.string() }), body: UpdatePictureRequestSchema }))
+    .output(AdminPictureSchema),
+};
+
+/** The relationship cards: member routes, by session and limited per account. */
 export const cards = {
   mine: route
     .meta({ audience: "member", permission: null, limited: true })
@@ -234,24 +379,6 @@ export const cards = {
     .meta({ audience: "member", permission: null, limited: true })
     .route({ method: "GET", path: "/api/member/cards/dex" })
     .output(CardDexSchema),
-  pity: route
-    .meta({ audience: "member", permission: null, limited: true })
-    .route({ method: "GET", path: "/api/member/cards/pity" })
-    .output(CardPitySchema),
-  wishlist: route
-    .meta({ audience: "member", permission: null, limited: true })
-    .route({ method: "GET", path: "/api/member/cards/wishlist" })
-    .output(CardWishlistSchema),
-  /** `400` with a sentence for more than three, a repeat or an unknown part. */
-  setWishlist: route
-    .meta({ audience: "member", permission: null, limited: true })
-    .route({ method: "PUT", path: "/api/member/cards/wishlist" })
-    .input(z.object({ body: SetWishlistRequestSchema }))
-    .output(CardWishlistSchema),
-  odds: route
-    .meta({ audience: "public", permission: null })
-    .route({ method: "GET", path: "/api/public/cards/odds" })
-    .output(CardOddsSchema),
   /**
    * One of their titles shown to others (on the public check of their cards) or theirs alone;
    * `404` for a title they do not have.
@@ -261,14 +388,14 @@ export const cards = {
     .route({ method: "PUT", path: "/api/member/cards/titles/{series}" })
     .input(z.object({ params: z.object({ series: z.string() }), body: SetCardTitleRequestSchema }))
     .output(CardTitleSchema),
-  /** The whole catalogue, owned or not: what the dex and the wishlist pick from. */
+  /** The whole catalogue, owned or not: what the dex shows gaps from. */
   catalogue: route
     .meta({ audience: "member", permission: null, limited: true })
     .route({ method: "GET", path: "/api/member/cards/catalogue" })
     .output(CardCatalogueSchema),
 };
 
-/** The owner's side: one person's cards, dex, pity and wishlist. */
+/** The owner's side: one person's cards and dex. */
 export const cardsAdmin = {
   person: route
     .meta({ audience: "admin", permission: null })

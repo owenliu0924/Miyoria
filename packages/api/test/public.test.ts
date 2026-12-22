@@ -2,17 +2,12 @@
 // against every route, what a response may hold, and the limits. Internal fields in the fixtures
 // are poisoned with `SECRET`, so a field that leaks fails the tests whichever route it leaks from.
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AuthService, AuthServiceKey } from "@miyoria/auth";
-import {
-  type CardCatalogue,
-  type CardOdds,
-  type IssuedCard,
-  MemberViewSchema,
-} from "@miyoria/contracts/api";
+import { type CardCatalogue, type IssuedCard, MemberViewSchema } from "@miyoria/contracts/api";
 import {
   BountyStoreKey,
   CoinLedgerStoreKey,
@@ -36,9 +31,10 @@ import {
   CardWalletKey,
   cardRelationship,
   cardsTables,
-  expressionsFor,
+  type Picture,
+  PictureCardsKey,
+  type PictureService,
   type PortraitInput,
-  portraitPose,
 } from "@miyoria/play/cards";
 import {
   defineManifest,
@@ -71,6 +67,8 @@ import {
   ActivityManagerKey,
   type ActivitySnapshot,
   AuthorizerKey,
+  BOND_LADDER,
+  type BondTier,
   type ContextKey,
   DirectivesKey,
   type Envelope,
@@ -89,7 +87,7 @@ import {
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { CARDS_PER_DAY, normalizeSerial } from "../src/card.js";
+import { dailyCard, normalizeSerial } from "../src/card.js";
 import { ActiveProfileKey, ApiModule } from "../src/index.js";
 import { acceptableQuery, bondBand, familiarityBand, trustBand } from "../src/member.js";
 import { cardMeta, injectMeta } from "../src/meta.js";
@@ -108,7 +106,7 @@ import {
 import { routes } from "../src/server.js";
 import { Sessions } from "../src/session.js";
 import { ApiState } from "../src/state.js";
-import { CoinPurse, cardService } from "./support/cards.js";
+import { CoinPurse, cardService, pictureService } from "./support/cards.js";
 import { economyStore } from "./support/economy.js";
 import { listenFetchable, type RawResponse, raw } from "./support/http.js";
 import { TestStore } from "./support/stores.js";
@@ -230,10 +228,13 @@ interface Rig {
   people: Map<string, PersonId>;
   /** Her rows for people (`heart_person`). */
   heart: HeartStore;
-  /** The store her rows and her daily cards (`cards_*`) are in. */
+  /** The store her rows and her cards (`cards_*`) are in. */
   tables: SqliteStore;
   cardStore: CardStore;
   cards: CardService;
+  pictures: PictureService;
+  /** Where the pictures' files are. */
+  picturesDir: string;
   /** What the cards are paid with until a test puts the economy's wallet in (owner `wallet`). */
   purse: CoinPurse;
   /** Gives `id`'s person coins in the purse. */
@@ -341,12 +342,16 @@ async function rig(publicConfig: Record<string, JsonValue> = {}, panelDir = ""):
   const heartDb = await SqliteStore.open(":memory:", { plugins: [heartTables, cardsTables] });
   cleanups.push(() => heartDb.close());
   const heart = heartDb.plugin(heartTables).people;
-  // Her daily cards: paid from a purse of coins until a test puts the economy's wallet in.
+  // Her cards: paid from a purse of coins until a test puts the economy's wallet in.
   const cardStore = heartDb.plugin(cardsTables);
   const purse = new CoinPurse();
   s.provide("wallet", CardWalletKey, purse);
-  const cards = cardService(cardStore, heart, () => s.get(CardWalletKey) ?? null);
+  const cards = cardService(cardStore, heart);
   s.provide("cards", CardsKey, cards);
+  const picturesDir = await mkdtemp(join(tmpdir(), "myr-pictures-"));
+  cleanups.push(() => rm(picturesDir, { recursive: true, force: true }));
+  const pictures = pictureService(cardStore, picturesDir, () => s.get(CardWalletKey) ?? null);
+  s.provide("cards", PictureCardsKey, pictures);
   seed(heart, alice, { call_name: "小愛", public_feeling: "妳總是記得跟我打招呼。" });
   seed(heart, bob, { public_feeling: "SECRET-bob-line" });
   seed(heart, carol, { public_feeling: "SECRET-carol-line" });
@@ -577,6 +582,8 @@ async function rig(publicConfig: Record<string, JsonValue> = {}, panelDir = ""):
     tables: heartDb,
     cardStore,
     cards,
+    pictures,
+    picturesDir,
     purse,
     fund: (id, amount) => purse.fund(people.get(id) as PersonId, amount),
     songs,
@@ -715,12 +722,12 @@ describe("the route table", () => {
       "GET /api/public/board",
       "GET /api/public/card-art/:file",
       "GET /api/public/card/:serial",
-      "GET /api/public/cards/odds",
       "GET /api/public/gifts",
       "GET /api/public/landing",
       "GET /api/public/landing/files/:file",
       "GET /api/public/live",
       "GET /api/public/live/video/:file",
+      "GET /api/public/pictures/odds",
       "GET /api/public/songs",
       "GET /api/public/status",
       "GET /api/public/stream",
@@ -738,13 +745,10 @@ describe("the route table", () => {
       "DELETE /api/member/files/:id",
       "GET /api/member/board",
       "GET /api/member/bounties",
-      "GET /api/member/card",
       "GET /api/member/card/:serial",
       "GET /api/member/cards",
       "GET /api/member/cards/catalogue",
       "GET /api/member/cards/dex",
-      "GET /api/member/cards/pity",
-      "GET /api/member/cards/wishlist",
       "GET /api/member/danmaku",
       "GET /api/member/export",
       "GET /api/member/files",
@@ -757,13 +761,14 @@ describe("the route table", () => {
       "GET /api/member/market/lottery",
       "GET /api/member/market/tickets",
       "GET /api/member/me",
+      "GET /api/member/pictures",
+      "GET /api/member/pictures/:id/image",
       "GET /api/member/quests",
       "GET /api/member/session",
       "GET /api/member/spaces",
       "GET /api/member/stream",
       "GET /api/member/wallet",
       "POST /api/member/board",
-      "POST /api/member/card",
       "POST /api/member/checkin",
       "POST /api/member/danmaku",
       "POST /api/member/feed",
@@ -779,17 +784,19 @@ describe("the route table", () => {
       "POST /api/member/github/unlink",
       "POST /api/member/live/pat",
       "POST /api/member/market/lottery",
+      "POST /api/member/pictures/draw",
+      "POST /api/member/pictures/exchange",
       "POST /api/member/screen",
       "POST /api/member/songs",
       "POST /api/member/transfer",
       "PUT /api/member/cards/titles/:series",
-      "PUT /api/member/cards/wishlist",
     ]);
     expect(all.filter((r) => !r.public && !r.member).length).toBeGreaterThan(90);
     // No member route takes a parameter that could name a person: a card's serial names a card,
     // and one that is not theirs is not found; a series names one of their own titles; a gift id
     // names a gift, and one that is not theirs is refused; a file id names one of the things she
-    // made, and one that was not made for them is not found.
+    // made, and one that was not made for them is not found; a picture's id names a picture, and one
+    // they may not see is not found.
     const named = all.filter(
       (r) =>
         r.member &&
@@ -797,6 +804,7 @@ describe("the route table", () => {
           .replace(":serial", "")
           .replace(":series", "")
           .replace(/^\/api\/member\/gifts\/:id\/(confirm|cancel|picture)$/, "")
+          .replace("/api/member/pictures/:id/image", "")
           .replace(/^\/api\/member\/files\/:id(\/(keep|visibility|download))?$/, "")
           .includes(":"),
     );
@@ -1834,9 +1842,7 @@ describe("song requests from the page", () => {
   });
 });
 
-const RARITIES = ["N", "R", "SR", "SSR"];
-
-/** An older member card, from before the daily card, on Alice's account. */
+/** An older member card, from before the cards plugin, on Alice's account. */
 const OLDER = "MYR-01DC-ARD0-0001";
 const OLDER_CARD: IssuedCard = {
   serial: OLDER,
@@ -1873,6 +1879,26 @@ async function olderCard(r: Rig, id: string, serial: string) {
     issued_at: issued_at as never,
     snapshot: snapshot as never,
   });
+}
+
+/** A relationship card for `id`, given the way a new tier's is, as the page shows it. */
+async function giveCard(r: Rig, id: string, tier = 0): Promise<IssuedCard> {
+  const person = r.people.get(id) as PersonId;
+  const given = BOND_LADDER.filter((t) => t.min > 0)[tier] as BondTier;
+  const made = await r.cards.issueMilestone(person, given, async () => ({
+    face: {
+      name: "Alice",
+      avatar_url: null,
+      call_name: null,
+      line: null,
+      stamp: null,
+      fields: [],
+      number: r.cards.count(person) + 1,
+    },
+    relationship: cardRelationship(r.heart.get(person)),
+  }));
+  if (!made.ok) throw new Error("no card");
+  return dailyCard(made.issued.card);
 }
 
 /** The store's connection, to write the rows the cards read as they are. */
@@ -1922,7 +1948,6 @@ async function oldCollectible(r: Rig, id: string, item: string) {
 }
 
 describe("cards she gives", () => {
-  const SERIAL = /^MYR-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
   const CARD_SHAPE = [
     "affinity",
     "avatar_url",
@@ -1947,213 +1972,14 @@ describe("cards she gives", () => {
   ];
   const PART_SHAPE = ["parts[].id", "parts[].name", "parts[].rarity", "parts[].slot"];
   type Card = IssuedCard;
-  const issue = (r: Rig, cookie: string) => r.post("/api/member/card", cookie, {});
   const anyone = (r: Rig, serial: string) =>
     r.get(`/api/public/card/${serial}`, undefined, { "cf-connecting-ip": "203.0.113.20" });
-  const coins = (r: Rig, id: string) => r.purse.coins.get(r.people.get(id) as PersonId) ?? 0;
-  /** Her expression on a card, as the id the portraits are chosen by. */
-  const expressionId = (tier: string, name: string | null) =>
-    expressionsFor(tier).find((e) => e.name === name)?.id;
-
-  it("is a daily card of what the member page shows them now: a serial, a number, the draw", async () => {
+  it("can be checked by anyone with its serial, however it is typed", async () => {
     const r = await rig();
-    r.fund(ALICE, 100);
-    const cookie = await r.login("alice");
-    const res = await issue(r, cookie);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    const card = res.body as Card;
-    expect(shape(card).filter((k) => !k.startsWith("parts"))).toEqual(CARD_SHAPE);
-    // The parts drawn onto it, blanks left out, each named and with its rarity.
-    for (const part of card.parts) expect(shape(part)).toEqual(["id", "name", "rarity", "slot"]);
-    expect(card.serial).toMatch(SERIAL);
-    expect(Date.parse(card.issued_at)).not.toBeNaN();
-    const me = (await r.get("/api/member/me", cookie)).body as { card: Record<string, unknown> };
-    const session = (await r.get("/api/member/session", cookie)).body as Record<string, unknown>;
-    expect(card).toMatchObject({
-      ...me.card,
-      ...session,
-      number: 1,
-      foil: false,
-      voided_at: null,
-      kind: "daily",
-    });
-    expect(RARITIES).toContain(card.rarity);
-    // Her expression follows the relationship; the picture is the fixed portrait nearest it.
-    const id = expressionId("好朋友", card.expression);
-    expect(id).toBeDefined();
-    expect(card.pose).toBe(portraitPose(id ?? ""));
-    expect(res.text).not.toContain("SECRET");
-    expect(res.text).not.toMatch(/"(affinity|trust|familiarity)":\s*-?\d/);
-    const audit = await r.store.audit.recent(10, `discord:${ALICE}`);
-    expect(audit.find((a) => a.action === "member.card")?.detail).toEqual({ serial: card.serial });
-  });
-
-  it("costs the price, the first card of the day too", async () => {
-    const r = await rig();
-    r.fund(ALICE, 50);
-    const cookie = await r.login("alice");
-    expect((await issue(r, cookie)).status).toBe(200);
-    expect(coins(r, ALICE)).toBe(20);
-    expect(r.purse.charges).toEqual([
-      expect.objectContaining({
-        amount: 30,
-        reason: "card_daily",
-        key: expect.stringMatching(SERIAL),
-      }),
-    ]);
-    const short = await issue(r, cookie);
-    expect(short.status).toBe(402);
-    expect(short.body).toEqual({ error: "魚幣不夠" });
-    expect(coins(r, ALICE)).toBe(20);
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ today: 1, balance: 20 });
-  });
-
-  it("refuses a card they cannot pay for before she writes a word", async () => {
-    const r = await rig();
-    const model = { asked: 0 };
-    r.sup.services.provide("llm", LlmRouterKey, {
-      complete: async () => {
-        model.asked += 1;
-        const words = { line: "今天也來了呢", stamp: "認證損友", fields: [] };
-        return { text: JSON.stringify(words), finish_reason: "stop", usage: null };
-      },
-    } as never);
-    r.fund(ALICE, 29);
-    const cookie = await r.login("alice");
-    const short = await issue(r, cookie);
-    expect(short.status).toBe(402);
-    expect(short.body).toEqual({ error: "魚幣不夠" });
-    expect(model.asked).toBe(0);
-    expect(r.purse.charges).toEqual([]);
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ today: 0 });
-    // Once they can pay, she writes on it.
-    r.fund(ALICE, 1);
-    const card = (await issue(r, cookie)).body as Card;
-    expect(model.asked).toBe(1);
-    expect(card).toMatchObject({ line: "今天也來了呢", stamp: "認證損友", fields: [] });
-  });
-
-  it("is listed as their latest, with today's count, the prices, their coins and the pity", async () => {
-    const r = await rig();
-    const alice = r.people.get(ALICE) as PersonId;
-    const cookie = await r.login("alice");
-    const pity = r.cards.config.pity;
-    expect((await r.get("/api/member/card", cookie)).body).toEqual({
-      latest: null,
-      today: 0,
-      per_day: CARDS_PER_DAY,
-      // No economy: the card's own price, foil not on sale.
-      prices: { card: 30, foil: null },
-      balance: 0,
-      pity: { since: 0, pity, until: pity },
-    });
-    r.fund(ALICE, 100);
-    await issue(r, cookie);
-    const second = (await issue(r, cookie)).body as Card;
-    expect(second.number).toBe(2);
-    const res = await r.get("/api/member/card", cookie);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(res.body).toEqual({
-      latest: second,
-      today: 2,
-      per_day: CARDS_PER_DAY,
-      prices: { card: 30, foil: null },
-      balance: 40,
-      pity: r.cards.pity(alice),
-    });
-    // Bob has none of hers.
-    const bob = await r.login("bob");
-    expect((await r.get("/api/member/card", bob)).body).toMatchObject({ latest: null, today: 0 });
-  });
-
-  it("is given to a command through the Keepsakes service by the same rules", async () => {
-    const r = await rig();
-    r.fund(ALICE, 1000);
-    const keepsakes = r.sup.services.require(KeepsakesKey);
-    const who = { account: discord(ALICE), name: "Alice", avatar_url: null };
-    const first = await keepsakes.issueCard(who, "k-1");
-    expect(first).toMatchObject({ ok: true, value: { number: 1, foil: false }, charged: 30 });
-    if (!first.ok) throw new Error("no card");
-    expect(RARITIES).toContain(first.value.rarity);
-    expect(first.value.expression).toEqual(expect.any(String));
-    // The command's card names its parts.
-    expect(first.value.parts.every((p) => typeof p === "string")).toBe(true);
-    const cookie = await r.login("alice");
-    // The member page sees what the command issued, and the other way round.
-    const page = (await r.get("/api/member/card", cookie)).body as { latest: Card; today: number };
-    expect(page.today).toBe(1);
-    expect(page.latest.serial).toBe(first.value.serial);
-    expect(await keepsakes.cardsToday(who.account)).toMatchObject({
-      today: 1,
-      per_day: CARDS_PER_DAY,
-      prices: { card: 30, foil: null },
-      pity: expect.objectContaining({ pity: r.cards.config.pity }),
-    });
-    for (let i = 1; i < CARDS_PER_DAY; i++) await keepsakes.issueCard(who, `k-${i + 1}`);
-    expect(await keepsakes.issueCard(who, "k-last")).toEqual({
-      ok: false,
-      status: 429,
-      message: "今天的卡已經發完了,明天再來",
-    });
-    expect(coins(r, ALICE)).toBe(1000 - 30 * CARDS_PER_DAY);
-  });
-
-  it("runs out after five a day, and the sixth costs nothing", async () => {
-    const r = await rig();
-    r.fund(ALICE, 1000);
-    const cookie = await r.login("alice");
-    const numbers: number[] = [];
-    for (let i = 0; i < CARDS_PER_DAY; i++) {
-      numbers.push(((await issue(r, cookie)).body as Card).number);
-    }
-    expect(numbers).toEqual([1, 2, 3, 4, 5]);
-    const sixth = await issue(r, cookie);
-    expect(sixth.status).toBe(429);
-    expect(sixth.body).toEqual({ error: "今天的卡已經發完了,明天再來" });
-    expect(r.purse.charges).toHaveLength(CARDS_PER_DAY);
-    expect(coins(r, ALICE)).toBe(850);
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ today: 5 });
-  });
-
-  it("does not hand out or charge more than five to clicks at the same time", async () => {
-    const r = await rig();
-    r.fund(ALICE, 1000);
-    const cookie = await r.login("alice");
-    const all = await Promise.all(Array.from({ length: 8 }, () => issue(r, cookie)));
-    expect(all.filter((res) => res.status === 200)).toHaveLength(CARDS_PER_DAY);
-    const numbers = all.filter((res) => res.status === 200).map((res) => (res.body as Card).number);
-    expect(numbers.sort()).toEqual([1, 2, 3, 4, 5]);
-    expect(coins(r, ALICE)).toBe(850);
-  });
-
-  it("takes a foil flag only, so nobody can ask for someone else's or for a pose", async () => {
-    const r = await rig();
-    r.fund(ALICE, 100);
-    const cookie = await r.login("alice");
-    const bob = r.people.get(BOB);
-    for (const json of [
-      { person: bob },
-      { account: { platform: "discord", id: BOB } },
-      { pose: "hand" },
-      { foil: "yes" },
-    ]) {
-      expect((await r.post("/api/member/card", cookie, json)).status).toBe(422);
-    }
-    expect((await r.post("/api/member/card", cookie, {}, false)).status).toBe(403);
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ today: 0 });
-    expect(coins(r, ALICE)).toBe(100);
-  });
-
-  it("can be checked by anyone with its serial, however it is typed, the draw and all", async () => {
-    const r = await rig();
-    r.fund(ALICE, 100);
-    const card = (await issue(r, await r.login("alice"))).body as Card;
+    const card = await giveCard(r, ALICE);
     const res = await anyone(r, card.serial);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ...card, titles: [] });
-    expect(res.body).toMatchObject({ rarity: card.rarity, expression: card.expression });
-    expect((res.body as Card).parts).toEqual(card.parts);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(res.text).not.toContain("SECRET");
@@ -2189,112 +2015,32 @@ describe("cards she gives", () => {
     expect(statuses.at(-1)).toBe(429);
   });
 
-  it("keeps an older member card exactly as it was, and counts it", async () => {
+  it("keeps an older member card exactly as it was", async () => {
     const r = await rig();
     await olderCard(r, ALICE, OLDER);
-    const cookie = await r.login("alice");
-    const older = (await anyone(r, OLDER)).body;
-    expect(older).toEqual({ ...OLDER_CARD, titles: [] });
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({
-      latest: OLDER_CARD,
-      today: 0,
-    });
-    r.fund(ALICE, 100);
-    const daily = (await issue(r, cookie)).body as Card;
-    expect(daily.number).toBe(2);
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({
-      latest: { serial: daily.serial },
-      today: 1,
-    });
-    // The daily card did not change the older one.
+    expect((await anyone(r, OLDER)).body).toEqual({ ...OLDER_CARD, titles: [] });
+    await giveCard(r, ALICE);
     expect((await anyone(r, OLDER)).body).toEqual({ ...OLDER_CARD, titles: [] });
   });
 
-  it("drops her line on a card when it names someone else, as the page does", async () => {
-    const r = await rig();
-    const alice = r.people.get(ALICE) as PersonId;
-    r.heart.edit(alice, { public_feeling: "妳和 Bob 感情真好。" });
-    r.fund(ALICE, 100);
-    const cookie = await r.login("alice");
-    const card = (await issue(r, cookie)).body as Card;
-    expect(card.public_feeling).toBeNull();
-    expect((await anyone(r, card.serial)).text).not.toContain("Bob");
-  });
-
-  it("is void once they ask her to forget them, daily and older cards alike", async () => {
+  it("is void once they ask her to forget them, newer and older cards alike", async () => {
     const r = await rig();
     await olderCard(r, ALICE, OLDER);
-    r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const card = (await issue(r, cookie)).body as Card;
+    const card = await giveCard(r, ALICE);
     const res = await r.post("/api/member/forget", cookie, { confirm: true });
     expect(res.body).toEqual({ deleted: 3, about: 2, derived: 1, unverified: 1 });
     expect((await anyone(r, card.serial)).status).toBe(404);
     expect((await anyone(r, OLDER)).status).toBe(404);
     expect(r.cards.count(r.people.get(ALICE) as PersonId)).toBe(0);
-    const after = (await r.get("/api/member/card", cookie)).body;
-    // The card is gone; the day still had it, so a forget is no way to more cards today.
-    expect(after).toMatchObject({ latest: null, today: 1 });
-    // Numbering starts over.
-    expect(((await issue(r, cookie)).body as Card).number).toBe(1);
   });
 
-  it("is refused to someone she never met, charging nothing", async () => {
-    const r = await rig();
-    const cookie = await r.login("dave");
-    const res = await issue(r, cookie);
-    expect(res.status).toBe(403);
-    expect(res.body).toEqual({ error: "她還不認識你,先和她說說話吧" });
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({
-      latest: null,
-      today: 0,
-      balance: null,
-      pity: null,
-    });
-    expect(r.purse.charges).toEqual([]);
-  });
-
-  it("gives a hidden person a stranger's card, paid and counted like anyone's", async () => {
-    const r = await rig();
-    const strangers = expressionsFor("陌生人").map((e) => e.name);
-    for (const code of ["carol", "erin", "frank"]) {
-      const id = USERS[code]?.[0] ?? "";
-      r.fund(id, 100);
-      const cookie = await r.login(code);
-      const res = await issue(r, cookie);
-      expect(res.status, code).toBe(200);
-      const card = res.body as Card;
-      expect(card, code).toMatchObject({
-        call_name: null,
-        relationship: null,
-        affinity: null,
-        trust: null,
-        familiarity: null,
-        public_feeling: null,
-        line: null,
-        stamp: null,
-        fields: [],
-        number: 1,
-      });
-      expect(RARITIES).toContain(card.rarity);
-      expect(strangers, code).toContain(card.expression);
-      expect(res.text).not.toContain("SECRET");
-      expect(coins(r, id), code).toBe(70);
-      expect((await anyone(r, card.serial)).body, code).toEqual({ ...card, titles: [] });
-      expect((await r.get("/api/member/card", cookie)).body, code).toMatchObject({ today: 1 });
-      // A forget that finds nothing still takes the card.
-      await r.post("/api/member/forget", cookie, { confirm: true });
-      expect((await anyone(r, card.serial)).status, code).toBe(404);
-    }
-  });
-
-  it("are in the export, daily cards first, then the older ones", async () => {
+  it("are in the export, the older ones last", async () => {
     const r = await rig();
     await olderCard(r, ALICE, OLDER);
-    r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const first = (await issue(r, cookie)).body as Card;
-    const second = (await issue(r, cookie)).body as Card;
+    const first = await giveCard(r, ALICE, 0);
+    const second = await giveCard(r, ALICE, 1);
     const res = await r.get("/api/member/export", cookie);
     const body = res.body as { cards: Card[] };
     expect(body.cards).toEqual([second, first, OLDER_CARD]);
@@ -2303,31 +2049,18 @@ describe("cards she gives", () => {
     );
   });
 
-  it("are not given by a Core without the cards", async () => {
+  it("are not there on a Core without the cards", async () => {
     const r = await rig();
-    r.fund(ALICE, 100);
     r.sup.services.removeOwnedBy("cards");
     const cookie = await r.login("alice");
-    expect((await r.get("/api/member/card", cookie)).body).toEqual({
-      latest: null,
-      today: 0,
-      per_day: CARDS_PER_DAY,
-      prices: { card: null, foil: null },
-      balance: null,
-      pity: null,
-    });
-    const res = await issue(r, cookie);
-    expect(res.status).toBe(503);
-    expect(res.body).toEqual({ error: "這個 Core 還不能發卡" });
     expect((await anyone(r, "MYR-0000-0000-0000")).status).toBe(404);
-    for (const path of ["/api/member/cards/dex", "/api/member/cards/pity"]) {
+    for (const path of ["/api/member/cards/dex", "/api/member/pictures"]) {
       expect((await r.get(path, cookie)).status, path).toBe(503);
     }
-    expect((await r.get("/api/public/cards/odds")).status).toBe(503);
-    expect(coins(r, ALICE)).toBe(100);
+    expect((await r.get("/api/public/pictures/odds")).status).toBe(503);
   });
 
-  it("gives the cards module her words for a milestone card, as for a daily one", async () => {
+  it("gives the cards module her words for a milestone card", async () => {
     const r = await rig();
     const alice = r.people.get(ALICE) as PersonId;
     const frank = r.people.get(FRANK) as PersonId;
@@ -2373,6 +2106,9 @@ describe("cards she gives", () => {
     expect(asked[0]).not.toContain("SECRET");
     // Someone she will not say anything about, or nobody she can find, gets no card.
     expect(await faces.face(frank, occasion)).toBeNull();
+    // A line of hers that names someone else stays off it, as off the page.
+    r.heart.edit(alice, { public_feeling: "妳和 Bob 感情真好。" });
+    expect((await faces.face(alice, occasion))?.relationship.public_feeling).toBeNull();
     expect(await faces.face("nobody" as PersonId, occasion)).toBeNull();
   });
 
@@ -2386,9 +2122,9 @@ describe("cards she gives", () => {
     };
     for (const id of [ALICE, BOB, FRANK]) migrate(id);
     const alice = await r.login("alice");
-    const first = (await r.get("/api/member/card", alice)).body as { latest: Card; today: number };
-    expect(first.today).toBe(0);
-    expect(first.latest).toMatchObject({
+    const { cards } = (await r.get("/api/member/cards", alice)).body as { cards: Card[] };
+    const first = cards[0] as Card;
+    expect(first).toMatchObject({
       kind: "keepsake",
       number: 1,
       name: "Alice",
@@ -2396,92 +2132,37 @@ describe("cards she gives", () => {
       line: null,
       relationship: expect.any(String),
     });
-    expect(first.latest.fields.map((f) => f.label)).toEqual(["第一次見面"]);
+    expect(first.fields.map((f) => f.label)).toEqual(["第一次見面"]);
     expect(r.purse.charges).toEqual([]);
     // Once: looking again, listing them or opening the dex gives nothing new.
-    await r.get("/api/member/card", alice);
     await r.get("/api/member/cards", alice);
     await r.get("/api/member/cards/dex", alice);
     expect(r.cards.cards(r.people.get(ALICE) as PersonId)).toHaveLength(1);
-    expect((await anyone(r, first.latest.serial)).body).toEqual({ ...first.latest, titles: [] });
-    // The command shows it on the first look of its own person, and issues nothing then.
+    expect((await anyone(r, first.serial)).body).toMatchObject({
+      serial: first.serial,
+      fields: first.fields,
+      titles: [],
+    });
+    // The command shows it on the first look of its own person, and draws nothing then.
     const keepsakes = r.sup.services.require(KeepsakesKey);
-    const today = await keepsakes.cardsToday(discord(BOB));
+    const today = await keepsakes.pictures(discord(BOB));
     expect(today.keepsake).toMatchObject({ kind: "keepsake", number: 1 });
-    expect((await keepsakes.cardsToday(discord(BOB))).keepsake).toBeUndefined();
+    expect((await keepsakes.pictures(discord(BOB))).keepsake).toBeUndefined();
     // Someone she will not say anything about, and someone not from before, get none.
-    await r.get("/api/member/card", await r.login("frank"));
+    await r.get("/api/member/cards", await r.login("frank"));
     expect(r.cards.count(r.people.get(FRANK) as PersonId)).toBe(0);
-    await r.get("/api/member/card", await r.login("carol"));
+    await r.get("/api/member/cards", await r.login("carol"));
     expect(r.cards.count(r.people.get(CAROL) as PersonId)).toBe(0);
-  });
-
-  it("gives a card she dropped to the first who picks it up, free, through the command", async () => {
-    const r = await rig();
-    const keepsakes = r.sup.services.require(KeepsakesKey);
-    const now = Date.now();
-    r.cardStore.addDrop("D1", "discord:g:c", now, now + 600_000);
-    const as = (id: string, name: string) => ({ account: discord(id), name, avatar_url: null });
-    const claim = (id: string, name: string) => keepsakes.claimDrop?.(as(id, name), "D1");
-    // Someone she will not say anything about, or does not know, cannot pick it up.
-    expect(await claim(FRANK, "Frank")).toEqual({
-      ok: false,
-      status: 403,
-      message: "她還不認識你,先和她說說話吧",
-    });
-    const got = await claim(ALICE, "Alice");
-    expect(got).toMatchObject({ ok: true, charged: 0, value: { kind: "drop", number: 1 } });
-    if (!got?.ok) throw new Error("no card");
-    expect(got.value.parts).toContain("頻道裡的煙火");
-    expect(r.purse.charges).toEqual([]);
-    expect(await claim(BOB, "Bob")).toEqual({ ok: false, status: 409, message: "被別人先撿走了" });
-    // Pressed again by Alice: the same card.
-    expect(await claim(ALICE, "Alice")).toMatchObject({
-      ok: true,
-      value: { serial: got.value.serial },
-    });
-    const audit = await r.store.audit.recent(10, `discord:${ALICE}`);
-    expect(audit.find((a) => a.action === "member.card.drop")?.detail).toEqual({
-      serial: got.value.serial,
-      drop: "D1",
-    });
-  });
-
-  it("are not given without a wallet to pay with", async () => {
-    const r = await rig();
-    r.sup.services.removeOwnedBy("wallet");
-    const cookie = await r.login("alice");
-    const res = await issue(r, cookie);
-    expect(res.status).toBe(503);
-    expect(res.body).toEqual({ error: "錢包現在不能用" });
-    expect((await r.get("/api/member/card", cookie)).body).toMatchObject({
-      today: 0,
-      balance: null,
-    });
   });
 });
 
 describe("her cards", () => {
-  const issue = (r: Rig, cookie: string) => r.post("/api/member/card", cookie, {});
-  const put = (r: Rig, cookie: string, json: unknown, csrf = true) =>
-    raw(r.base, "PUT", "/api/member/cards/wishlist", {
-      json,
-      headers: {
-        cookie: `miyoria_session=${cookie}`,
-        ...(csrf ? { "x-miyoria-request": "1" } : {}),
-      },
-    });
-  /** Parts a wishlist may hold: in the draw, not blank. */
-  const wishable = (r: Rig) =>
-    r.cards.catalogue().filter((p) => p.enabled && !p.blank && !p.drop_only);
-
-  it("lists their own cards, daily and older, and nobody else's", async () => {
+  it("lists their own cards, newer and older, and nobody else's", async () => {
     const r = await rig();
     await olderCard(r, ALICE, OLDER);
-    r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const first = (await issue(r, cookie)).body as IssuedCard;
-    const second = (await issue(r, cookie)).body as IssuedCard;
+    const first = await giveCard(r, ALICE, 0);
+    const second = await giveCard(r, ALICE, 1);
     const res = await r.get("/api/member/cards", cookie);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -2499,10 +2180,7 @@ describe("her cards", () => {
     expect(res.body).toEqual({
       cards: [listed(second, "fixed"), listed(first, "fixed"), listed(OLDER_CARD, "fixed")],
     });
-    expect((res.body as { cards: { price: number }[] }).cards.map((c) => c.price)).toEqual([
-      30, 30, 0,
-    ]);
-    // Rendered pictures for every daily card once something renders them; never an older card.
+    // Rendered pictures for every newer card once something renders them; never an older card.
     r.sup.services.provide("portrait", CardPortraitKey, { render: async () => null });
     expect((await r.get("/api/member/cards", cookie)).body).toEqual({
       cards: [listed(second, "live"), listed(first, "live"), listed(OLDER_CARD, "fixed")],
@@ -2514,16 +2192,15 @@ describe("her cards", () => {
   it("shows one of their cards with what only they see, and no one else's", async () => {
     const r = await rig();
     await olderCard(r, ALICE, OLDER);
-    r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const card = (await issue(r, cookie)).body as IssuedCard;
+    const card = await giveCard(r, ALICE);
     const mine = await r.get(`/api/member/card/${card.serial.toLowerCase()}`, cookie);
     expect(mine.status).toBe(200);
     expect(mine.body).toEqual({
       card,
       pity_hit: expect.any(Boolean),
       wished: [],
-      price: 30,
+      price: 0,
     });
     expect((await r.get(`/api/member/card/${OLDER}`, cookie)).body).toEqual({
       card: OLDER_CARD,
@@ -2531,7 +2208,7 @@ describe("her cards", () => {
       wished: [],
       price: 0,
     });
-    // Someone else's card, older or daily, is not found, the same as one that does not exist.
+    // Someone else's card, older or newer, is not found, the same as one that does not exist.
     const bob = await r.login("bob");
     for (const serial of [card.serial, OLDER, "MYR-0000-0000-0000", "abc"]) {
       const res = await r.get(`/api/member/card/${serial}`, bob);
@@ -2543,9 +2220,8 @@ describe("her cards", () => {
   it("keeps a dex of the parts they collected, with the old collectibles as 舊收藏", async () => {
     const r = await rig();
     await oldCollectible(r, ALICE, "glasses_black");
-    r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const card = (await issue(r, cookie)).body as IssuedCard;
+    const card = await giveCard(r, ALICE);
     const res = await r.get("/api/member/cards/dex", cookie);
     expect(res.status).toBe(200);
     const dex = res.body as {
@@ -2574,32 +2250,10 @@ describe("her cards", () => {
     expect(bob.legacy.items).toEqual([]);
   });
 
-  it("tells how far the pity is", async () => {
-    const r = await rig();
-    const pity = r.cards.config.pity;
-    r.fund(ALICE, 100);
-    const cookie = await r.login("alice");
-    expect((await r.get("/api/member/cards/pity", cookie)).body).toEqual({
-      since: 0,
-      pity,
-      until: pity,
-    });
-    await issue(r, cookie);
-    expect((await r.get("/api/member/cards/pity", cookie)).body).toEqual(
-      r.cards.pity(r.people.get(ALICE) as PersonId),
-    );
-    expect((await r.get("/api/member/cards/pity", await r.login("dave"))).body).toEqual({
-      since: 0,
-      pity,
-      until: pity,
-    });
-  });
-
   it("lets them show a title to others or keep it theirs, and the check shows only public ones", async () => {
     const r = await rig();
-    r.fund(ALICE, 100);
     const cookie = await r.login("alice");
-    const card = (await issue(r, cookie)).body as IssuedCard;
+    const card = await giveCard(r, ALICE);
     const alice = r.people.get(ALICE) as PersonId;
     const { db } = r.tables.plugin(probe);
     for (const [series, title] of [
@@ -2647,54 +2301,7 @@ describe("her cards", () => {
     ).toBe(401);
   });
 
-  it("keeps a wishlist of at most three parts, which they may clear", async () => {
-    const r = await rig();
-    const cookie = await r.login("alice");
-    const [a, b, c, d] = wishable(r);
-    if (!a || !b || !c || !d) throw new Error("not enough parts");
-    const part = (p: typeof a) => ({ id: p.id, slot: p.slot, name: p.name, rarity: p.rarity });
-    expect((await r.get("/api/member/cards/wishlist", cookie)).body).toEqual({ parts: [], max: 3 });
-    const set = await put(r, cookie, { parts: [b.id, a.id] });
-    expect(set.status).toBe(200);
-    expect(set.body).toEqual({ parts: [part(b), part(a)], max: 3 });
-    expect((await r.get("/api/member/cards/wishlist", cookie)).body).toEqual(set.body);
-    // More than three is refused by the body's own limit; a repeat or an unknown part in words.
-    expect((await put(r, cookie, { parts: [a.id, b.id, c.id, d.id] })).status).toBe(422);
-    const twice = await put(r, cookie, { parts: [a.id, a.id] });
-    expect(twice.status).toBe(400);
-    expect(twice.body).toEqual({ error: "願望單裡有重複的部件" });
-    const unknown = await put(r, cookie, { parts: ["hand.nothing"] });
-    expect(unknown.status).toBe(400);
-    expect(unknown.body).toEqual({ error: "沒有這個部件" });
-    for (const json of [{}, { parts: [a.id], person: r.people.get(BOB) }]) {
-      expect((await put(r, cookie, json)).status).toBe(422);
-    }
-    expect((await put(r, cookie, { parts: [a.id] }, false)).status).toBe(403);
-    expect((await r.get("/api/member/cards/wishlist", cookie)).body).toEqual(set.body);
-    expect((await put(r, cookie, { parts: [] })).body).toEqual({ parts: [], max: 3 });
-    // Bob's is his own; someone she never met has none to keep.
-    const bob = await r.login("bob");
-    expect((await r.get("/api/member/cards/wishlist", bob)).body).toEqual({ parts: [], max: 3 });
-    const stranger = await put(r, await r.login("dave"), { parts: [a.id] });
-    expect(stranger.status).toBe(403);
-    expect(stranger.body).toEqual({ error: "她還不認識你,先和她說說話吧" });
-  });
-
-  it("takes the wishlist from the command by name, full-width brackets too", async () => {
-    const r = await rig();
-    const keepsakes = r.sup.services.require(KeepsakesKey);
-    const who = { account: discord(ALICE), name: "Alice", avatar_url: null };
-    const got = await keepsakes.setCardWishlist(who, ["歪頭（左）", "pose.sway"]);
-    expect(got).toMatchObject({ ok: true, value: ["歪頭(左)", "搖擺"] });
-    const dave = { account: discord(DAVE), name: "Dave", avatar_url: null };
-    expect(await keepsakes.setCardWishlist(dave, ["pose.sway"])).toEqual({
-      ok: false,
-      status: 403,
-      message: "她還不認識你,先和她說說話吧",
-    });
-  });
-
-  it("gives a member the whole catalogue, and the odds name each part's series", async () => {
+  it("gives a member the whole catalogue", async () => {
     const r = await rig();
     expect((await r.get("/api/member/cards/catalogue")).status).toBe(401);
     const cookie = await r.login("alice");
@@ -2710,7 +2317,6 @@ describe("her cards", () => {
     const byId = new Map(catalogue.parts.map((p) => [p.id, p]));
     expect(byId.get("hand.none")).toMatchObject({
       blank: true,
-      wishable: false,
       series: null,
       series_name: null,
     });
@@ -2721,56 +2327,270 @@ describe("her cards", () => {
       series_name: "眼鏡系列",
       drop_only: false,
       enabled: true,
-      wishable: true,
     });
-    // A part only a drop gives is listed, and can be wished for: the wishlist takes it.
-    expect(byId.get("background.fireworks")).toMatchObject({ drop_only: true, wishable: true });
-    const wished = await put(r, cookie, { parts: ["background.fireworks"] });
-    expect(wished.status).toBe(200);
+    // A part only a dropped card had is listed too.
+    expect(byId.get("background.fireworks")).toMatchObject({ drop_only: true });
     expect(catalogue.series.find((s) => s.id === "glasses")).toEqual({
       id: "glasses",
       name: "眼鏡系列",
       title: "眼鏡控",
     });
-    // Every catalogue part the odds list carries its series' name.
-    const odds = (await r.get("/api/public/cards/odds")).body as CardOdds;
-    for (const slot of odds.slots) {
-      for (const p of slot.parts) {
-        expect(p.series_name, p.id).toBe(byId.get(p.id)?.series_name);
-      }
+  });
+});
+
+describe("the picture cards", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  /** Puts a picture in the pool (or `person`'s own), with its file. */
+  async function add(r: Rig, id: string, stars: 3 | 4 | 5, over: Partial<Picture> = {}) {
+    const file = over.person ? `own/${id}.png` : `${id}.png`;
+    if (over.person) await mkdir(join(r.picturesDir, "own"), { recursive: true });
+    await writeFile(join(r.picturesDir, file), PNG);
+    return r.cardStore.pictures.add(
+      {
+        id,
+        file,
+        stars,
+        title: `SECRET-${id}`,
+        kind: "daily",
+        happened_at: null,
+        person: null,
+        face_x: 0.5,
+        face_y: 0.35,
+        state: "approved",
+        form: {},
+        ...over,
+      },
+      Date.now(),
+    );
+  }
+  /** `n` ready copies of picture `id` for `who`. */
+  function give(r: Rig, who: string, id: string, n = 1, stars = 3) {
+    const { db } = r.tables.plugin(probe);
+    for (let i = 0; i < n; i++) {
+      db.run(
+        "INSERT INTO cards_copy (serial, person_id, picture_id, stars, state, created_at) VALUES ($s, $p, $id, $stars, 'ready', $at)",
+        { s: `${who}-${id}-${i}`, p: r.people.get(who) as string, id, stars, at: i },
+      );
     }
+  }
+  const draw = (r: Rig, cookie: string, key: string) =>
+    r.post("/api/member/pictures/draw", cookie, { key });
+  const owner = (r: Rig, method: "GET" | "PATCH" | "POST", path: string, json?: unknown) =>
+    raw(r.base, method, path, { token: TOKEN, ...(json === undefined ? {} : { json }) });
+
+  it("are drawn for coins, once per key, and shown on their page", async () => {
+    const r = await rig();
+    const cookie = await r.login("alice");
+    expect((await r.get("/api/member/pictures")).status).toBe(401);
+    expect((await r.get("/api/member/pictures", cookie)).body).toMatchObject({
+      open: false,
+      price: 15,
+      per_day: 5,
+      left: 5,
+      to4: null,
+      to5: 30,
+      balance: 0,
+      pictures: [],
+      drawing: [],
+      slots: [],
+    });
+    r.fund(ALICE, 20);
+    const closed = await draw(r, cookie, "key-00001");
+    expect([closed.status, closed.body]).toEqual([409, { error: "現在還沒有圖可以抽" }]);
+    await add(r, "nap", 3, { title: "午睡" });
+    await add(r, "party", 4, { happened_at: "2026-12-01" });
+    r.cardStore.pictures.draw = (
+      (original) => (input) =>
+        original({ ...input, random: () => 0 })
+    )(r.cardStore.pictures.draw.bind(r.cardStore.pictures));
+    const res = await draw(r, cookie, "key-00001");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.body).toEqual({
+      serial: expect.stringMatching(/^MYR-/),
+      stars: 3,
+      picture: {
+        id: "nap",
+        stars: 3,
+        title: "午睡",
+        kind: "daily",
+        number: 1,
+        happened_at: null,
+        face_x: 0.5,
+        face_y: 0.35,
+      },
+      charged: 15,
+      balance: 5,
+    });
+    expect((await draw(r, cookie, "key-00001")).body).toMatchObject({
+      serial: (res.body as { serial: string }).serial,
+      charged: 0,
+    });
+    expect((await draw(r, cookie, "key-00002")).status).toBe(402);
+    const page = await r.get("/api/member/pictures", cookie);
+    expect(page.body).toMatchObject({
+      left: 4,
+      to4: 9,
+      to5: 29,
+      balance: 5,
+      pictures: [{ id: "nap", count: 1 }],
+      // Of what they lack, that it is there and nothing else.
+      slots: [
+        { id: "nap", stars: 3, kind: "daily", number: 1, owned: true },
+        { id: "party", stars: 4, kind: "daily", number: 1, owned: false },
+      ],
+    });
+    expect(page.text).not.toContain("SECRET");
+    expect((await r.get("/api/public/pictures/odds")).body).toMatchObject({
+      open: true,
+      stars: [{ shown: "75.00" }, { shown: "20.00" }, { shown: "5.00" }],
+      guarantee5: { within: 30 },
+    });
+    // What they drew is in their export.
+    expect((await r.get("/api/member/export", cookie)).body).toMatchObject({
+      pictures: [{ stars: 3, title: "午睡" }],
+    });
   });
 
-  it("publishes the odds to anyone, each list summing to 100.00", async () => {
+  it("are refused to a stranger, a request from elsewhere and a bad body", async () => {
     const r = await rig();
-    const res = await r.get("/api/public/cards/odds");
-    expect(res.status).toBe(200);
-    const odds = res.body as {
-      rarities: { rarity: string; shown: string; percent: number }[];
-      pity: { after: number; rarities: { shown: string }[] } | null;
-      slots: { slot: string; parts: { shown: string }[]; empty: { shown: string } | null }[];
-      price: number;
-      per_day: number;
-    };
-    expect(odds.price).toBe(30);
-    expect(odds.per_day).toBe(CARDS_PER_DAY);
-    expect(odds.rarities.map((x) => x.rarity)).toEqual(RARITIES);
-    const sum = (list: { shown: string }[]) =>
-      (list.reduce((n, x) => n + Math.round(Number(x.shown) * 100), 0) / 100).toFixed(2);
-    expect(sum(odds.rarities)).toBe("100.00");
-    expect(odds.pity?.after).toBe(r.cards.config.pity);
-    expect(sum(odds.pity?.rarities ?? [])).toBe("100.00");
-    expect(odds.slots.map((x) => x.slot)).toEqual([
-      "hand",
-      "accessory",
-      "outfit",
-      "pose",
-      "background",
-    ]);
-    for (const slot of odds.slots) {
-      expect(sum([...slot.parts, ...(slot.empty ? [slot.empty] : [])]), slot.slot).toBe("100.00");
+    await add(r, "nap", 3);
+    const dave = await draw(r, await r.login("dave"), "key-00001");
+    expect([dave.status, dave.body]).toEqual([403, { error: "她還不認識你,先和她說說話吧" }]);
+    const cookie = await r.login("alice");
+    r.fund(ALICE, 100);
+    const path = "/api/member/pictures/draw";
+    expect((await r.post(path, cookie, { key: "key-00001" }, false)).status).toBe(403);
+    for (const json of [{}, { key: "x" }, { key: "key-00001", person: r.people.get(BOB) }]) {
+      expect((await r.post(path, cookie, json)).status).toBe(422);
     }
-    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(r.purse.charges).toEqual([]);
+  });
+
+  it("are exchanged three spare ones for one they lack", async () => {
+    const r = await rig();
+    await add(r, "nap", 3);
+    await add(r, "walk", 3);
+    await add(r, "beach", 3);
+    give(r, ALICE, "nap", 4);
+    const cookie = await r.login("alice");
+    const exchange = (want: string) =>
+      r.post("/api/member/pictures/exchange", cookie, { picture: "nap", want });
+    expect((await exchange("walk")).body).toMatchObject({ picture: { id: "walk" }, charged: 0 });
+    const again = await exchange("beach");
+    expect([again.status, again.body]).toEqual([
+      409,
+      { error: "要有 4 張一樣的才能換,會留一張給你" },
+    ]);
+  });
+
+  it("show an image only to who has it or could exchange for it", async () => {
+    const r = await rig();
+    await add(r, "nap", 3);
+    await add(r, "walk", 3);
+    await add(r, "party", 4);
+    await add(r, "OWN", 5, { kind: "own", person: r.people.get(ALICE) as PersonId });
+    give(r, ALICE, "nap", 3);
+    give(r, ALICE, "OWN", 1, 5);
+    give(r, BOB, "nap", 4);
+    const [alice, bob] = [await r.login("alice"), await r.login("bob")];
+    const image = (cookie: string | undefined, id: string, query = "") =>
+      r.get(`/api/member/pictures/${id}/image${query}`, cookie);
+    const mine = await image(alice, "OWN");
+    expect(mine.status).toBe(200);
+    expect(mine.headers.get("content-type")).toBe("image/png");
+    expect(mine.headers.get("cache-control")).toMatch(/^private/);
+    expect(mine.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(mine.headers.get("content-length")).toBe(String(PNG.byteLength));
+    const file = await image(alice, "nap", "?download=1");
+    expect(file.headers.get("content-disposition")).toContain(
+      'attachment; filename="miyoria-3star-no01.png"',
+    );
+    // Someone else's five-star picture, and any other they do not have, is not found.
+    for (const id of ["OWN", "party", "nowhere", "..%2Fnap"]) {
+      const res = await image(bob, id);
+      expect([res.status, res.body], id).toEqual([404, { error: "沒有這張圖" }]);
+    }
+    // Bob has copies to exchange, Alice does not.
+    expect((await image(bob, "walk")).status).toBe(200);
+    expect((await image(alice, "walk")).status).toBe(404);
+    expect((await image(undefined, "nap")).status).toBe(401);
+    // Forgotten: the rows and the files.
+    await r.post("/api/member/forget", alice, { confirm: true });
+    expect((await image(alice, "OWN")).status).toBe(404);
+    await expect
+      .poll(async () => (await readdir(join(r.picturesDir, "own"))).length, { timeout: 2000 })
+      .toBe(0);
+  });
+
+  it("are the owner's to bring in, look at and approve", async () => {
+    const r = await rig();
+    const inbox = join(r.picturesDir, "inbox");
+    await mkdir(inbox, { recursive: true });
+    await writeFile(join(inbox, "a.png"), PNG);
+    await writeFile(
+      join(inbox, "a.json"),
+      JSON.stringify({ stars: 4, title: "跨年", kind: "moment" }),
+    );
+    await writeFile(join(inbox, "b.png"), PNG);
+    const cookie = await r.login("alice");
+    for (const path of ["/api/pictures", "/api/pictures/x/image"]) {
+      expect((await r.get(path, cookie)).status, path).toBe(401);
+    }
+    const got = (await owner(r, "POST", "/api/pictures/import")).body as {
+      imported: { id: string }[];
+      problems: { file: string }[];
+    };
+    expect(got.imported).toMatchObject([{ title: "跨年", state: "review", number: 1 }]);
+    expect(got.problems).toMatchObject([{ file: "b.png" }]);
+    const id = got.imported[0]?.id ?? "";
+    expect((await owner(r, "GET", "/api/pictures?state=review")).body).toEqual({
+      pictures: got.imported,
+    });
+    expect((await owner(r, "GET", "/api/pictures?state=approved")).body).toEqual({ pictures: [] });
+    expect((await owner(r, "GET", `/api/pictures/${id}/image`)).status).toBe(200);
+    const patch = (json: unknown) => owner(r, "PATCH", `/api/pictures/${id}`, json);
+    expect((await patch({ state: "approved" })).status).toBe(400);
+    expect((await patch({ person: "x" })).status).toBe(422);
+    const ok = await patch({ state: "approved", happened_at: "2025-12-31", face_x: 0.2 });
+    expect(ok.body).toMatchObject({ state: "approved", happened_at: "2025-12-31", face_x: 0.2 });
+    expect((await owner(r, "PATCH", "/api/pictures/nowhere", { title: "x" })).status).toBe(404);
+    // One she drew for a person is not in the owner's pool.
+    await add(r, "OWN", 5, { kind: "own", person: r.people.get(ALICE) as PersonId });
+    expect((await owner(r, "GET", "/api/pictures")).text).not.toContain("OWN");
+    expect((await owner(r, "GET", "/api/pictures/OWN/image")).status).toBe(404);
+  });
+
+  it("are drawn by the command by the same rules, with the image", async () => {
+    const r = await rig();
+    await add(r, "nap", 3, { title: "午睡" });
+    r.fund(ALICE, 15);
+    const keepsakes = r.sup.services.require(KeepsakesKey);
+    const who = { account: discord(ALICE), name: "Alice", avatar_url: null };
+    r.cardStore.pictures.draw = (
+      (original) => (input) =>
+        original({ ...input, random: () => 0 })
+    )(r.cardStore.pictures.draw.bind(r.cardStore.pictures));
+    const drawn = await keepsakes.drawPicture(who, "k-1", null);
+    expect(drawn).toMatchObject({
+      ok: true,
+      value: { stars: 3, picture: { title: "午睡", number: 1 } },
+      charged: 15,
+      balance: 0,
+    });
+    const serial = drawn.ok ? drawn.value.serial : "";
+    expect(await keepsakes.pictures(who.account)).toMatchObject({ left: 4, latest: { serial } });
+    expect(await keepsakes.pictureImage(who.account, serial)).toMatchObject({
+      name: `miyoria-${serial}.png`,
+      contentType: "image/png",
+    });
+    expect(await keepsakes.pictureImage(discord(BOB), serial)).toBeNull();
+    expect(await keepsakes.drawPicture(who, "k-2", null)).toEqual({
+      ok: false,
+      status: 402,
+      message: "魚幣不夠",
+    });
+    expect(await keepsakes.cardOdds()).toMatchObject({ guarantee4: null, guarantee5: 30 });
   });
 });
 
@@ -3075,301 +2895,59 @@ describe("the wallet", () => {
     expect(await r.balanceOf(ALICE)).toBe(100);
   });
 
-  it("buys a frame, puts it on the next card and keeps the wallet in the export", async () => {
+  it("buys a frame and keeps the wallet in the export", async () => {
     const r = await walletRig();
     await r.fund(ALICE, 150);
     const cookie = await r.login("alice");
     const bought = await r.spend("/api/member/frame", cookie, { buy: "sakura", select: "sakura" });
     expect(bought.body).toEqual({ owned: ["sakura"], selected: "sakura", balance: 50 });
     expect((await r.spend("/api/member/frame", cookie, { select: "gold" })).status).toBe(409);
-    const card = (await r.spend("/api/member/card", cookie, {}, "c-0")).body as {
-      frame: string | null;
-    };
-    expect(card.frame).toBe("sakura");
     const exported = (await r.get("/api/member/export", cookie)).body as {
       wallet: { balance: number; ledger: { delta: number; label: string }[] };
     };
-    expect(exported.wallet.balance).toBe(20);
-    expect(exported.wallet.ledger.map((l) => l.delta)).toEqual([-30, -100, 150]);
-    expect(exported.wallet.ledger.map((l) => l.label).slice(0, 2)).toEqual([
-      "每日卡",
-      "買卡框「櫻花」",
-    ]);
+    expect(exported.wallet.balance).toBe(50);
+    expect(exported.wallet.ledger.map((l) => l.delta)).toEqual([-100, 150]);
+    expect(exported.wallet.ledger[0]?.label).toBe("買卡框「櫻花」");
     // Forgetting leaves the wallet.
     await r.post("/api/member/forget", cookie, { confirm: true });
-    expect(await r.balanceOf(ALICE)).toBe(20);
+    expect(await r.balanceOf(ALICE)).toBe(50);
   });
 
-  describe("card extras", () => {
-    type Card = IssuedCard;
-    type WRig = Awaited<ReturnType<typeof walletRig>>;
-    const balance = (r: WRig) => r.balanceOf(ALICE);
-    const anyone = (r: WRig, serial: string) =>
-      r.get(`/api/public/card/${serial}`, undefined, { "cf-connecting-ip": "203.0.113.21" });
-    /** Every card the store is asked to write fails until the returned function is called. */
-    const failIssue = (r: WRig) => {
-      const issue = r.cardStore.issue.bind(r.cardStore);
-      r.cardStore.issue = () => {
-        throw new Error("disk full");
-      };
-      return () => {
-        r.cardStore.issue = issue;
-      };
+  it("pays for a picture card through the ledger, once per key, but not for a blocked person", async () => {
+    const r = await walletRig();
+    r.cardStore.pictures.add(
+      {
+        id: "nap",
+        file: "nap.png",
+        stars: 3,
+        title: "午睡",
+        kind: "daily",
+        happened_at: null,
+        person: null,
+        face_x: 0.5,
+        face_y: 0.35,
+        state: "approved",
+        form: {},
+      },
+      Date.now(),
+    );
+    await r.fund(ALICE, 100);
+    const cookie = await r.login("alice");
+    const draw = (who: string) => r.spend("/api/member/pictures/draw", who, { key: "key-00001" });
+    expect((await draw(cookie)).body).toMatchObject({ charged: 15, balance: 85 });
+    expect((await draw(cookie)).body).toMatchObject({ charged: 0 });
+    expect(await r.balanceOf(ALICE)).toBe(85);
+    const wallet = (await r.get("/api/member/wallet", cookie)).body as {
+      recent: { delta: number; label: string }[];
     };
-
-    it("lists the card's price, foil's, their coins and the pity", async () => {
-      const r = await walletRig();
-      const cookie = await r.login("alice");
-      const pity = r.cards.config.pity;
-      expect((await r.get("/api/member/card", cookie)).body).toEqual({
-        latest: null,
-        today: 0,
-        per_day: CARDS_PER_DAY,
-        prices: { card: 30, foil: 50 },
-        balance: 0,
-        pity: { since: 0, pity, until: pity },
-      });
-      await r.fund(ALICE, 100);
-      expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ balance: 100 });
-    });
-
-    it("charges the card through the ledger, once per key", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 100);
-      const cookie = await r.login("alice");
-      const res = await r.spend("/api/member/card", cookie, {}, "c-1");
-      expect(res.status).toBe(200);
-      expect(await balance(r)).toBe(70);
-      const wallet = (await r.get("/api/member/wallet", cookie)).body as {
-        recent: { delta: number; label: string }[];
-      };
-      expect(wallet.recent[0]).toMatchObject({ delta: -30, label: "每日卡" });
-      // The same key does not charge or issue twice.
-      const again = await r.spend("/api/member/card", cookie, {}, "c-1");
-      expect((again.body as Card).serial).toBe((res.body as Card).serial);
-      expect(await balance(r)).toBe(70);
-      expect((await r.get("/api/member/card", cookie)).body).toMatchObject({
-        today: 1,
-        balance: 70,
-      });
-      // After a restart (a new cards service, nothing remembered in memory), still the same card.
-      const pay = () => r.sup.services.get(CardWalletKey) ?? null;
-      r.sup.services.provide("cards", CardsKey, cardService(r.cardStore, r.heart, pay));
-      const later = await r.spend("/api/member/card", cookie, {}, "c-1");
-      expect((later.body as Card).serial).toBe((res.body as Card).serial);
-      expect(await balance(r)).toBe(70);
-      // The day's last card answers its own retry, the limit notwithstanding.
-      await r.fund(ALICE, 200);
-      for (let i = 2; i <= CARDS_PER_DAY; i++) {
-        await r.spend("/api/member/card", cookie, {}, `c-${i}`);
-      }
-      const last = await r.spend("/api/member/card", cookie, {}, `c-${CARDS_PER_DAY}`);
-      expect(last.status).toBe(200);
-      expect((await r.spend("/api/member/card", cookie, {}, "c-new")).status).toBe(429);
-    });
-
-    it("gives a retry after a stop between the charge and the card that card, charged once", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 100);
-      const cookie = await r.login("alice");
-      const alice = r.people.get(ALICE) as PersonId;
-      // A first try kept its serial and was charged, and Core stopped before the card was written.
-      const serial = r.cardStore.reserve(alice, "daily:c-9", "MYR-0000-0000-0009", Date.now());
-      const wallet = r.sup.services.require(CardWalletKey);
-      const charged = await wallet.spend(
-        { person: alice, account: discord(ALICE) },
-        30,
-        "card_daily",
-        serial,
-      );
-      expect(charged.ok).toBe(true);
-      expect(await balance(r)).toBe(70);
-      const retry = await r.spend("/api/member/card", cookie, {}, "c-9");
-      expect(retry.status).toBe(200);
-      expect((retry.body as Card).serial).toBe(serial);
-      expect(await balance(r)).toBe(70);
-      expect(r.cards.count(alice)).toBe(1);
-    });
-
-    it("charges foil on top, stores it and shows it when checked", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 200);
-      const cookie = await r.login("alice");
-      const plain = (await r.spend("/api/member/card", cookie, {}, "f-0")).body as Card;
-      expect(plain.foil).toBe(false);
-      expect(await balance(r)).toBe(170);
-      const card = (await r.spend("/api/member/card", cookie, { foil: true }, "f-1")).body as Card;
-      expect(card.foil).toBe(true);
-      expect(await balance(r)).toBe(90);
-      expect((await anyone(r, card.serial)).body).toMatchObject({ foil: true, voided_at: null });
-    });
-
-    it("gives foil back when the card itself cannot be paid for", async () => {
-      const r = await walletRig();
-      // Enough for foil or for the card, not for both.
-      await r.fund(ALICE, 60);
-      const cookie = await r.login("alice");
-      const res = await r.spend("/api/member/card", cookie, { foil: true }, "p-1");
-      expect(res.status).toBe(402);
-      expect(res.body).toEqual({ error: "魚幣不夠" });
-      expect(await balance(r)).toBe(60);
-      expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ today: 0 });
-    });
-
-    it("never gives foil on a retry that did not pay for it", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 100);
-      const cookie = await r.login("alice");
-      // The first try pays for the card and its foil, no card follows, and both go back.
-      const restore = failIssue(r);
-      const first = await r.spend("/api/member/card", cookie, { foil: true }, "ff-1");
-      restore();
-      expect(first.status).toBeGreaterThanOrEqual(500);
-      expect(await balance(r)).toBe(100);
-      // The same request again is a new try: the card and the foil are paid again.
-      const retry = await r.spend("/api/member/card", cookie, { foil: true }, "ff-1");
-      expect(retry.status).toBe(200);
-      const card = retry.body as Card;
-      expect(card.foil).toBe(true);
-      expect(await balance(r)).toBe(20);
-      // Asked once more, whatever the body says: the card as it was, nothing charged.
-      const again = await r.spend("/api/member/card", cookie, { foil: false }, "ff-1");
-      expect(again.body).toMatchObject({ serial: card.serial, foil: true });
-      expect(await balance(r)).toBe(20);
-    });
-
-    it("never gives foil on a retry after the card and its foil could not both be paid for", async () => {
-      const r = await walletRig();
-      // Enough for foil or for the card, not for both: refused before anything is charged.
-      await r.fund(ALICE, 60);
-      const cookie = await r.login("alice");
-      const first = await r.spend("/api/member/card", cookie, { foil: true }, "ff-2");
-      expect(first.status).toBe(402);
-      expect(await balance(r)).toBe(60);
-      await r.fund(ALICE, 40);
-      const retry = await r.spend("/api/member/card", cookie, { foil: true }, "ff-2");
-      expect(retry.status).toBe(200);
-      expect(retry.body).toMatchObject({ foil: true });
-      expect(await balance(r)).toBe(20);
-    });
-
-    it("gives a retry after a stop between the charges and the card its foil, charged once", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 100);
-      const cookie = await r.login("alice");
-      const alice = r.people.get(ALICE) as PersonId;
-      // A first try ordered foil, kept its serial, paid both, and Core stopped.
-      const serial = r.cardStore.reserve(
-        alice,
-        "daily:ff-3",
-        "MYR-0000-0000-00F3",
-        Date.now(),
-        true,
-      );
-      const wallet = r.sup.services.require(CardWalletKey);
-      const payer = { person: alice, account: discord(ALICE) };
-      expect((await wallet.spend(payer, 30, "card_daily", serial)).ok).toBe(true);
-      expect((await wallet.foil(payer, serial)).ok).toBe(true);
-      expect(await balance(r)).toBe(20);
-      // The retry is the same order, whatever its body says: the foil it paid for, nothing more.
-      const retry = await r.spend("/api/member/card", cookie, { foil: false }, "ff-3");
-      expect(retry.status).toBe(200);
-      expect(retry.body).toMatchObject({ serial, foil: true });
-      expect(await balance(r)).toBe(20);
-    });
-
-    it("charges no foil it cannot sell, and counts the day's foils", async () => {
-      const r = await walletRig({ card_foils_per_day: 1 });
-      await r.fund(ALICE, 300);
-      const cookie = await r.login("alice");
-      expect((await r.spend("/api/member/card", cookie, { foil: true }, "fc-1")).status).toBe(200);
-      expect(await balance(r)).toBe(220);
-      const capped = await r.spend("/api/member/card", cookie, { foil: true }, "fc-2");
-      expect(capped.status).toBe(429);
-      expect(capped.body).toEqual({ error: "今天最多 1 次" });
-      // The card charged before the foil was refused went back.
-      expect(await balance(r)).toBe(220);
-      expect((await r.get("/api/member/card", cookie)).body).toMatchObject({ today: 1 });
-      const off = await walletRig({ card_foils_per_day: 0 });
-      await off.fund(ALICE, 300);
-      const offCookie = await off.login("alice");
-      const res = await off.spend("/api/member/card", offCookie, { foil: true }, "fo-1");
-      expect(res.status).toBe(400);
-      expect(res.body).toEqual({ error: "現在不賣閃卡" });
-      expect(await off.balanceOf(ALICE)).toBe(300);
-    });
-
-    it("says no to a card they cannot afford, charging nothing", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 20);
-      const cookie = await r.login("alice");
-      expect((await r.spend("/api/member/card", cookie, {}, "p-3")).status).toBe(402);
-      expect(await balance(r)).toBe(20);
-    });
-
-    it("gives the charges back when no card follows", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 100);
-      const cookie = await r.login("alice");
-      const restore = failIssue(r);
-      const res = await r.spend("/api/member/card", cookie, { foil: true }, "x-1");
-      restore();
-      expect(res.status).toBeGreaterThanOrEqual(500);
-      expect(await balance(r)).toBe(100);
-      expect((await r.get("/api/member/card", cookie)).body).toMatchObject({
-        latest: null,
-        today: 0,
-      });
-    });
-
-    it("does not charge for a card the day's limit refuses", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 1000);
-      const cookie = await r.login("alice");
-      for (let i = 0; i < CARDS_PER_DAY; i++)
-        await r.spend("/api/member/card", cookie, {}, `d-${i}`);
-      expect(await balance(r)).toBe(850);
-      const res = await r.spend("/api/member/card", cookie, { foil: true }, "d-x");
-      expect(res.status).toBe(429);
-      expect(res.body).toEqual({ error: "今天的卡已經發完了,明天再來" });
-      expect(await balance(r)).toBe(850);
-    });
-
-    it("answers a stranger and every blocked person alike, and charges nothing", async () => {
-      const r = await walletRig();
-      for (const id of [CAROL, ERIN, FRANK]) await r.fund(id, 500);
-      const bodies = new Set<string>();
-      for (const who of ["dave", "carol", "erin", "frank"]) {
-        const cookie = await r.login(who);
-        const res = await r.spend("/api/member/card", cookie, { foil: true }, "k");
-        expect(res.status, who).toBe(403);
-        expect(res.body, who).toEqual({ error: "她還不認識你,先和她說說話吧" });
-        bodies.add(res.text);
-      }
-      expect(bodies.size).toBe(1);
-      for (const id of [CAROL, ERIN, FRANK]) expect(await r.balanceOf(id)).toBe(500);
-    });
-
-    it("a command orders foil through the Keepsakes service, at the page's prices", async () => {
-      const r = await walletRig();
-      await r.fund(ALICE, 100);
-      const keepsakes = r.sup.services.require(KeepsakesKey);
-      const who = { account: discord(ALICE), name: "Alice", avatar_url: null };
-      const foil = await keepsakes.issueCard(who, "k-f", { foil: true });
-      expect(foil).toMatchObject({ ok: true, value: { foil: true }, charged: 80, balance: 20 });
-      expect(await keepsakes.cardsToday(who.account)).toMatchObject({
-        today: 1,
-        prices: { card: 30, foil: 50 },
-      });
-      // The page sees the card the command made.
-      const cookie = await r.login("alice");
-      const page = (await r.get("/api/member/card", cookie)).body as { latest: Card };
-      expect(page.latest.serial).toBe(foil.ok ? foil.value.serial : "");
-      // Not enough left for another card: refused in words, nothing charged.
-      const poor = await keepsakes.issueCard(who, "k-f2", { foil: true });
-      expect(poor).toEqual({ ok: false, status: 402, message: "魚幣不夠" });
-      expect(await balance(r)).toBe(20);
-    });
+    expect(wallet.recent[0]).toMatchObject({ delta: -15, label: "抽卡" });
+    // A stranger and every blocked person are answered alike, and nothing is charged.
+    for (const id of [CAROL, ERIN, FRANK]) await r.fund(id, 500);
+    for (const who of ["dave", "carol", "erin", "frank"]) {
+      const res = await draw(await r.login(who));
+      expect([res.status, res.body], who).toEqual([403, { error: "她還不認識你,先和她說說話吧" }]);
+    }
+    for (const id of [CAROL, ERIN, FRANK]) expect(await r.balanceOf(id)).toBe(500);
   });
 
   it("is not there on a Core without the economy module", async () => {
@@ -3379,10 +2957,6 @@ describe("the wallet", () => {
     expect(res.status).toBe(503);
     const exported = (await r.get("/api/member/export", cookie)).body as { wallet: unknown };
     expect(exported.wallet).toEqual({ balance: 0, ledger: [] });
-    // A card is still paid for, without a frame.
-    r.fund(ALICE, 30);
-    const card = (await r.post("/api/member/card", cookie, {})).body as { frame: unknown };
-    expect(card.frame).toBeNull();
   });
 });
 
@@ -3928,18 +3502,11 @@ describe("link previews", () => {
 
   it("puts the card on its own page's tags, with a picture of the card", async () => {
     const r = await preview();
-    r.fund(ALICE, 30);
-    const cookie = await r.login("alice");
-    const card = (await r.post("/api/member/card", cookie, {})).body as {
-      serial: string;
-      name: string;
-      relationship: string;
-      public_feeling: string;
-    };
+    const card = await giveCard(r, ALICE);
     const { text } = await r.get(`/card/${card.serial}`, undefined, { ...BOT, ...SHOWN });
     expect(meta(text, "og:title")).toBe(`${card.name} 的會員卡 · Miyoria`);
     expect(meta(text, "og:description")).toContain(card.serial);
-    expect(meta(text, "og:description")).toContain(card.relationship);
+    expect(meta(text, "og:description")).toContain(card.relationship ?? "none");
     expect(meta(text, "og:url")).toBe(`https://miyoria.example.test/card/${card.serial}`);
     expect(meta(text, "twitter:card")).toBe("summary_large_image");
     const image = meta(text, "og:image") ?? "";
@@ -4060,10 +3627,8 @@ describe("the picture on a card", () => {
     };
   }
 
-  async function daily(r: Rig) {
-    r.fund(ALICE, 100);
-    const cookie = await r.login("alice");
-    return { cookie, card: (await r.post("/api/member/card", cookie, {})).body as IssuedCard };
+  async function given(r: Rig) {
+    return { card: await giveCard(r, ALICE) };
   }
 
   it("is her rendered picture when something renders it, drawn from what the card kept", async () => {
@@ -4072,7 +3637,7 @@ describe("the picture on a card", () => {
     const live = await swatch("#cc3366", "png");
     const rendering = renderer(live);
     r.sup.services.provide("portrait", CardPortraitKey, rendering.port);
-    const { card } = await daily(r);
+    const { card } = await given(r);
     const mine = r.cards.card(card.serial);
     expect(mine).not.toBeNull();
     const got = await art(r, card.serial);
@@ -4095,7 +3660,7 @@ describe("the picture on a card", () => {
   it("is the fixed portrait nearest her expression when nothing renders it", async () => {
     const { dir, files } = await panel();
     const r = await rig({}, dir);
-    const { card } = await daily(r);
+    const { card } = await given(r);
     const got = await art(r, card.serial);
     expect(got.res.status).toBe(200);
     expect(got.res.headers.get("content-type")).toBe("image/webp");
@@ -4109,7 +3674,7 @@ describe("the picture on a card", () => {
     const r = await rig({}, dir);
     const failing = renderer(null);
     r.sup.services.provide("portrait", CardPortraitKey, failing.port);
-    const { card } = await daily(r);
+    const { card } = await given(r);
     const first = await art(r, card.serial);
     expect(first.res.headers.get("content-type")).toBe("image/webp");
     expect(first.bytes.equals(files[card.pose] ?? Buffer.alloc(0))).toBe(true);
@@ -4120,7 +3685,7 @@ describe("the picture on a card", () => {
         throw new Error("browser gone");
       },
     });
-    const other = await daily(broken);
+    const other = await given(broken);
     const got = await art(broken, other.card.serial);
     expect(got.res.status).toBe(200);
     expect(got.res.headers.get("content-type")).toBe("image/webp");
@@ -4139,39 +3704,10 @@ describe("the picture on a card", () => {
     expect(rendering.asked).toEqual([]);
   });
 
-  it("shows a milestone card the same way: every kind keeps its own draw, the picture ignores the kind", async () => {
-    const { dir } = await panel();
-    const r = await rig({}, dir);
-    const live = await swatch("#cc3366", "png");
-    const rendering = renderer(live);
-    r.sup.services.provide("portrait", CardPortraitKey, rendering.port);
-    const alice = r.people.get(ALICE) as PersonId;
-    const made = await r.cards.issueMilestone(alice, { min: 15, label: "朋友" }, async () => ({
-      face: {
-        name: "Alice",
-        avatar_url: null,
-        call_name: null,
-        line: null,
-        stamp: null,
-        fields: [],
-        number: 1,
-      },
-      relationship: cardRelationship(null),
-    }));
-    if (!made.ok) throw new Error("no milestone card");
-    const serial = made.issued.card.serial;
-    expect(made.issued.card.kind).toBe("milestone");
-    const got = await art(r, serial);
-    expect(got.res.status).toBe(200);
-    expect(got.res.headers.get("content-type")).toBe("image/png");
-    expect(got.bytes.equals(live)).toBe(true);
-    expect(rendering.asked[0]?.seed).toBe(made.issued.card.seed);
-  });
-
   it("is 404 for a card the public may not see, and for no picture at all", async () => {
     const { dir } = await panel();
     const r = await rig({}, dir);
-    const { card } = await daily(r);
+    const { card } = await given(r);
     for (const serial of ["MYR-0000-0000-0000", "not-a-card", "MYR-1234"]) {
       const got = await art(r, serial);
       expect(got.res.status, serial).toBe(404);
@@ -4184,7 +3720,7 @@ describe("the picture on a card", () => {
     expect((await art(r, card.serial)).res.status).toBe(404);
     // No panel folder and no renderer: no picture, as no portrait file on a bare machine.
     const bare = await rig();
-    const mine = await daily(bare);
+    const mine = await given(bare);
     expect((await art(bare, mine.card.serial)).res.status).toBe(404);
   });
 
@@ -4193,7 +3729,7 @@ describe("the picture on a card", () => {
     const r = await rig({}, dir);
     const rendering = renderer(await swatch("#cc3366", "png"));
     r.sup.services.provide("portrait", CardPortraitKey, rendering.port);
-    const { card } = await daily(r);
+    const { card } = await given(r);
     const keepsakes = r.sup.services.require(KeepsakesKey);
     const chat = await keepsakes.cardImage?.(card.serial);
     expect(chat?.contentType).toBe("image/png");

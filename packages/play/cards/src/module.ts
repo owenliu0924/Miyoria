@@ -1,8 +1,7 @@
 // Module `cards`: the owner of the `cards` plugin's tables. It puts `[modules.cards]` in force and
-// provides `CardsKey` (`CardService`), through which a daily card is issued and the odds, the pity,
-// the dex and the wishlist are read. Coins go through `CardWalletKey`, which the economy provides;
-// without it a card that costs anything is refused. The relationship a card shows is read from the
-// heart's row of the person at the time.
+// provides `PictureCardsKey` (`PictureService`), through which people draw pictures of her for
+// coins, and `CardsKey` (`CardService`), the relationship cards nobody pays for. Coins go through
+// `CardWalletKey`, which the economy provides; without it a draw that costs anything is refused.
 //
 // It listens to the heart for a bond entering a tier it never reached (`onTierEntered`) and gives a
 // milestone card for each such tier (§6.1); her words for it come through `CardFacesKey`. A tier
@@ -10,14 +9,16 @@
 // backwards. The people who came over from the old records get one keepsake card each instead
 // (P5), issued by the api the first time they open their cards with facts only; her line for each
 // is written later by a low-priority pass (a few cards every half hour, through `CardFacesKey`,
-// only while there is a model and the day's budget is untouched). With `drops` on it watches the
-// channels that opted in and now and then drops a card there (§6.2, `drops.ts`); `/me card` routes
-// its button. A paid card that was charged and never written, and that nobody retried, gets its
-// coins back from a pass over the kept serials at start and every few minutes (`settlePending`).
+// only while there is a model and the day's budget is untouched). A draw that was charged and never
+// written, and that nobody retried, gets its coins back from a pass over the kept serials at start
+// and every few minutes (`settlePending`). New pictures in the inbox are brought in at start, and a
+// loop has the five-star pictures drawn one after another.
 //
 // The routes and the commands are the api's (`KeepsakesKey`, the `cards` route group). Config
 // changes reach it the way they reach every module: the supervisor restarts it.
 
+import { resolve } from "node:path";
+import { cardReply, ReplySinkKey } from "@miyoria/commands";
 import { type HeartStore, heartTables, type TierEntered } from "@miyoria/heart/person";
 import { LlmRouterKey } from "@miyoria/llm/llm";
 import {
@@ -26,9 +27,11 @@ import {
   type Module,
   type ModuleCard,
   type ModuleContext,
+  sleep,
 } from "@miyoria/runtime/kernel";
 import { type Store, StoreKey } from "@miyoria/store";
 import {
+  type AccountRef,
   type Clock,
   CurrencyKey,
   DEFAULT_CURRENCY,
@@ -40,17 +43,22 @@ import {
 } from "@miyoria/types";
 import { type CardsConfig, CardsConfigSchema } from "./config.js";
 import type { Random } from "./draw.js";
-import { watchDrops } from "./drops.js";
+import { DrawClient } from "./draw-client.js";
 import { CardFacesKey, type OccasionFace } from "./faces.js";
 import { type Live2dPortrait, livePortrait } from "./live2d.js";
-import { cardNotes } from "./notes.js";
+import { cardNotes, pictureNote } from "./notes.js";
+import { PictureArtistKey } from "./picture-artist.js";
+import { PictureFiles } from "./picture-files.js";
+import type { PictureCopy } from "./picture-store.js";
+import { PictureService, type PictureServiceOptions } from "./pictures.js";
 import { CardPortraitKey } from "./portrait.js";
 import { cardRelationship } from "./relationship.js";
 import { CardService, dayStart } from "./service.js";
-import { type CardStore, cardsTables, type IssuedCard } from "./store.js";
+import { type CardStore, cardsTables } from "./store.js";
 import { CardWalletKey } from "./wallet.js";
 
 export const CardsKey = serviceKey<CardService>("Cards");
+export const PictureCardsKey = serviceKey<PictureService>("PictureCards");
 
 /** Her working-context bucket for the cards, and how many notes it keeps. */
 const WRITER = "cards";
@@ -59,20 +67,18 @@ const MAX_ENTRIES = 6;
 const DAY_MS = 86_400_000;
 
 /**
- * A card worth a word (`notes.ts`) as a note she may react to: an observation on the event log,
- * not silent, once per card, in her working context. Names are untrusted.
+ * What a card is worth telling her (`notes.ts`), as a note she may react to: an observation on the
+ * event log, not silent, once per card, in her working context. Names are untrusted.
  */
-function tell(ctx: ModuleContext, issued: IssuedCard, cards: CardStore): void {
-  const names = new Map(cards.catalogue().map((p) => [p.id, p.name]));
-  const lines = cardNotes(issued, names);
+function tell(ctx: ModuleContext, person: PersonId, serial: string, lines: string[]): void {
   if (lines.length === 0) return;
-  const handle = ctx.services.get(HandleDirectoryKey)?.ofPerson(issued.card.person) ?? null;
+  const handle = ctx.services.get(HandleDirectoryKey)?.ofPerson(person) ?? null;
   ctx.services.get(EventLogKey)?.observe(
     {
       source: "cards.drawn",
       silent: false,
       salience: "notable",
-      attention_key: `cards:${issued.card.serial}`,
+      attention_key: `cards:${serial}`,
       revision: 1,
       summary: lines.join("\n"),
       addressed_to_her: false,
@@ -94,6 +100,29 @@ function tell(ctx: ModuleContext, issued: IssuedCard, cards: CardStore): void {
   );
 }
 
+/** Says where a five-star card was drawn that its picture is done; the picture is theirs alone. */
+async function sayReady(
+  ctx: ModuleContext,
+  copy: PictureCopy,
+  owner: { account: AccountRef } | undefined,
+): Promise<void> {
+  const { place } = copy;
+  const sink = ctx.services.get(ReplySinkKey);
+  if (place === null || !sink?.sendCard || sink.platform !== place.platform) return;
+  const who = owner?.account;
+  const name = who?.platform === "discord" && /^\d+$/.test(who.id) ? `<@${who.id}> ` : "";
+  try {
+    await sink.sendCard(
+      place,
+      cardReply([{ type: "text", text: `${name}的五星卡畫好了,在「我的卡片」裡。` }], {
+        accent: "neutral",
+      }),
+    );
+  } catch (error) {
+    ctx.log.debug({ err: errorMessage(error) }, "cards: cannot say that a picture is done");
+  }
+}
+
 export interface CardsModuleOptions {
   /** Replaces the module context's clock (tests). */
   clock?: Clock;
@@ -105,10 +134,16 @@ export interface CardsModuleOptions {
   keepsakeFirstMs?: number;
   /** How often keepsake lines are looked for after that; default `KEEPSAKE_EVERY_MS`. */
   keepsakeEveryMs?: number;
+  /** Draws a five-star picture instead of the drawing service (tests). */
+  draw?: PictureServiceOptions["draw"];
+  /** How often a waiting five-star picture is looked for; default `DRAW_EVERY_MS`. */
+  drawEveryMs?: number;
 }
 
 /** How often the serials kept for paid cards are looked at again while the module runs. */
 export const SETTLE_EVERY_MS = 5 * 60_000;
+/** How often a five-star copy waiting for its picture is looked for. */
+export const DRAW_EVERY_MS = 10_000;
 
 /**
  * Her line for keepsake cards issued with facts only: a pass this long after start, then every
@@ -124,7 +159,7 @@ export class CardsModule implements Module {
     icon: "layers",
     category: "play",
     description:
-      "Her cards for each person: the daily card (paid, at most a few a day), milestone cards for a new tier, cards dropped in a channel (off by default), the public odds, the pity, the dex with series titles, and wishlists",
+      "Pictures of her as cards people draw for coins (a few a day, with guarantees; five stars are drawn for one person), and the cards she gives: milestones for a new tier, keepsakes, the dex with series titles",
     optional: ["heart", "economy"],
     configSchema: CardsConfigSchema,
   });
@@ -169,14 +204,13 @@ export class CardsModule implements Module {
       );
     }
     const heart = store.plugin(heartTables).people;
+    const clock = this.#options.clock ?? ctx.clock;
     const service = new CardService(cards, {
       config,
-      clock: this.#options.clock ?? ctx.clock,
-      // Looked up at each use: the economy may restart and provide a new one.
-      wallet: () => ctx.services.get(CardWalletKey) ?? null,
-      relationship: (person) => cardRelationship(heart.get(person)),
+      clock,
       onIssued: (issued) => {
-        tell(ctx, issued, cards);
+        const { person, serial } = issued.card;
+        tell(ctx, person, serial, cardNotes(issued));
         // Her live picture is drawn now, so the card's page and preview find it ready.
         void this.#portrait?.render(issued.card);
       },
@@ -185,25 +219,71 @@ export class CardsModule implements Module {
       migrated: (person) =>
         typeof heart.get(person)?.legacy.migrated_at === "string" ||
         cards.importedLegacy(person) !== null,
-      // A refund goes back to the person's wallet, so any account of theirs pays it back.
-      account: async (person) => (await store.identity.accountsOf(person))[0]?.account ?? null,
       ...(this.#options.random === undefined ? {} : { random: this.#options.random }),
       ...(this.#options.newSerial === undefined ? {} : { newSerial: this.#options.newSerial }),
     });
     ctx.provide(CardsKey, service);
-    this.#running = {
-      cards,
+    const coin = ctx.services.get(CurrencyKey) ?? DEFAULT_CURRENCY;
+    // Any account of theirs pays a refund back, and is how they are named in a card's note.
+    const accountOf = async (person: PersonId) => (await store.identity.accountsOf(person))[0];
+    const client = new DrawClient(config.draw_url);
+    const pictures = new PictureService(cards, {
       config,
-      clock: this.#options.clock ?? ctx.clock,
-      coin: ctx.services.get(CurrencyKey) ?? DEFAULT_CURRENCY,
-    };
+      clock,
+      files: new PictureFiles(resolve(config.pictures_dir)),
+      currency: coin,
+      // Looked up at each use: the economy and the api may restart and provide new ones.
+      wallet: () => ctx.services.get(CardWalletKey) ?? null,
+      artist: () => ctx.services.get(PictureArtistKey) ?? null,
+      account: async (person) => (await accountOf(person))?.account ?? null,
+      draw: this.#options.draw ?? ((job, signal) => client.draw(job, signal)),
+      onDrawn: (copy) =>
+        ctx.spawn("note", async () => {
+          const { person, serial } = copy;
+          const account = await accountOf(person).catch(() => undefined);
+          const who = heart.get(person)?.call_name ?? account?.display_name ?? "有人";
+          const note = pictureNote(copy, who);
+          if (note !== null) tell(ctx, person, serial, [note]);
+        }),
+      onReady: (copy) =>
+        ctx.spawn("ready", async () =>
+          sayReady(ctx, copy, await accountOf(copy.person).catch(() => undefined)),
+        ),
+      ...(this.#options.random === undefined ? {} : { random: this.#options.random }),
+      ...(this.#options.newSerial === undefined ? {} : { newSerial: this.#options.newSerial }),
+    });
+    ctx.provide(PictureCardsKey, pictures);
+    this.#running = { cards, config, clock, coin };
+    ctx.spawn("pictures", async (signal) => {
+      try {
+        const swept = await pictures.sweep();
+        if (swept > 0) ctx.log.info({ swept }, "cards: pictures of nobody any more were deleted");
+        const { imported, problems } = await pictures.import();
+        if (imported.length > 0) {
+          ctx.log.info({ pictures: imported.length }, "cards: new pictures wait to be looked at");
+        }
+        for (const p of problems) ctx.log.warn(p, "cards: a picture in the inbox is not usable");
+      } catch (error) {
+        ctx.log.warn({ err: errorMessage(error) }, "cards: cannot look at the pictures' folder");
+      }
+      // The five-star pictures, one after another; a stop ends the one being drawn, and the next
+      // start draws it again.
+      while (!signal.aborted) {
+        try {
+          if (await pictures.drawNext(signal)) continue;
+        } catch (error) {
+          ctx.log.warn({ err: errorMessage(error) }, "cards: cannot look for a picture to draw");
+        }
+        await sleep(this.#options.drawEveryMs ?? DRAW_EVERY_MS, signal).catch(() => undefined);
+      }
+    });
     // A paid card charged and never written (Core stopped in between, or the refund failed), that
     // nobody retried: its coins go back now and every few minutes while the module runs. The
     // economy starts in its own order, so a pass without the wallet leaves the row for the next.
     this.#stopped = false;
     const settle = () => {
       if (this.#stopped || this.#settling !== null) return;
-      const run = service
+      const run = pictures
         .settlePending()
         .then(() => undefined)
         .catch((error: unknown) => {
@@ -269,26 +349,22 @@ export class CardsModule implements Module {
       void run.finally(() => this.#pending.delete(run));
     });
     this.#stop = off;
-    // A card dropped in a lively channel that opted in (§6.2), when drops are on.
-    const now = () => (this.#options.clock ?? ctx.clock).now();
-    watchDrops(ctx, config, cards, this.#options.random ?? Math.random, now);
   }
 
   /**
-   * Today's cards (her local day, `utc_offset_minutes`): issued, the coins their price took, the
-   * drops she made and the pity's cards; next, the day's reset at her midnight.
+   * Today's draws (her local day, `utc_offset_minutes`), the coins they took and the five-star
+   * pictures still to be drawn; next, the day's reset at her midnight.
    */
   async card(): Promise<ModuleCard> {
     const running = this.#running;
     if (running === null) return { facts: [] };
     const start = dayStart(running.clock.now(), running.config.utc_offset_minutes);
-    const day = running.cards.daySummary(start);
+    const day = running.cards.pictures.daySummary(start);
     return {
       facts: [
-        { label: "今天發出", value: day.cards, unit: "張" },
+        { label: "今天抽出", value: day.copies, unit: "張" },
         { label: "今天收入", value: day.coins, unit: running.coin },
-        { label: "今天掉落", value: day.drops, unit: "次" },
-        { label: "保底觸發", value: day.pity, unit: "次" },
+        { label: "正在畫", value: day.drawing, unit: "張" },
       ],
       next: { label: "每日重置", at: toTimestamp(start + DAY_MS) },
     };

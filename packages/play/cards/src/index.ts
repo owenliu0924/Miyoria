@@ -1,29 +1,30 @@
-// @miyoria/play/cards: her cards for each person (docs/archive/design/v5-play.md §2, §6.3, §10; cards.md).
+// @miyoria/play/cards: pictures of her as cards people draw for fish coins, and the relationship
+// cards she gives (docs/archive/design/v5-play.md §2, §6; cards.md).
 //
+// Picture cards:
+// - `pictures.ts`: `PictureService` (`PictureCardsKey`): the draw, the collection, exchanging spare
+//   copies, the pool the owner approves, the odds, and having a five-star picture drawn.
+// - `picture-draw.ts`: the stars, the guarantees and the odds as pure functions.
+// - `picture-store.ts`, `picture-files.ts`: the pictures, copies and luck in the database, and the
+//   pictures' folder with its inbox.
+// - `picture-prompt.ts`, `draw-client.ts`, `picture-artist.ts`: the form a picture is drawn from,
+//   the drawing service, and the port she thinks of a five-star picture through
+//   (`PictureArtistKey`, the api's to provide).
+// - `wallet.ts`: the port through which a draw is paid (`CardWalletKey`, the economy's to provide).
+//
+// Relationship cards:
+// - `service.ts`: `CardService` (`CardsKey`): milestone cards and keepsakes, and every older card.
 // - `catalogue.ts`: the slots, rarities, series and the catalogue `cards_parts` is seeded with.
-// - `draw.ts`: the draw as pure functions with the random source passed in: the rarity by the
-//   public weights, the pity, the parts allowed for that rarity, her expression by relationship.
+// - `draw.ts`: the draw of a card's parts as pure functions with the random source passed in.
 // - `expressions.ts`: which expressions each tier of the relationship may show.
-// - `odds.ts`: the public odds table, from the catalogue and the draw's own helpers.
-// - `dex.ts`: series progress and titles, and what a wishlist may hold.
-// - `config.ts`: `[modules.cards]` (price, daily cap, pity, rarity weights; the drops' part in
-//   `drop-config.ts`).
-// - `drops.ts`: when she drops a card in a lively channel that opted in, and the button's route.
-// - `legacy.ts`: the old collectibles, kept as the closed series 舊收藏.
-// - `schema.ts`, `migrations.ts`, `store.ts`: the `cards` store plugin (`cards_card`, `cards_parts`,
-//   `cards_pity`, `cards_dex`, `cards_wishlist`, `cards_titles`) and the transaction that writes a
-//   card with its pity, dex, titles and events (`events.ts`).
-// - `notes.ts`: the line she hears of a card worth a word (a milestone, a rare one, the pity, a
-//   wish, a title).
-// - `faces.ts`: the port her words on a card nobody asked for come through (`CardFacesKey`, the
-//   api's to provide): a milestone card.
-// - `picture-prompt.ts`, `draw-client.ts`, `picture-artist.ts`: the form a picture is drawn from, the
-//   drawing service, and the port a five-star picture comes through (`PictureArtistKey`).
+// - `dex.ts`: series progress and titles. `legacy.ts`: the old collectibles, the closed series 舊收藏.
+// - `faces.ts`: the port her words on a card come through (`CardFacesKey`, the api's to provide).
 // - `portrait.ts`: the seam for her rendered picture (`CardPortraitKey`), and the fixed portrait
-//   nearest each expression until it exists.
-// - `wallet.ts`: the port through which a card is paid (`CardWalletKey`, the economy's to provide).
-// - `service.ts`, `module.ts`: module `cards` and `CardsKey`: issuing a daily card, the odds, a
-//   person's pity, dex and wishlist.
+//   nearest each expression.
+//
+// `config.ts`: `[modules.cards]`. `schema.ts`, `migrations.ts`, `store.ts`: the `cards` store plugin.
+// `events.ts`: what is written to the event log. `notes.ts`: what she hears of a card. `module.ts`:
+// module `cards`.
 
 export {
   drawPool,
@@ -42,17 +43,14 @@ export {
   type Slot,
   seriesOf,
 } from "./catalogue.js";
-export { type CardsConfig, CardsConfigSchema, cardsConfig, drawRules } from "./config.js";
 export {
-  completedBy,
-  isWishable,
-  MAX_WISHES,
-  type SeriesProgress,
-  seriesParts,
-  seriesProgress,
-  type WishlistProblem,
-  wishlistProblem,
-} from "./dex.js";
+  type CardsConfig,
+  CardsConfigSchema,
+  cardsConfig,
+  drawRules,
+  starRules,
+} from "./config.js";
+export { completedBy, type SeriesProgress, seriesParts, seriesProgress } from "./dex.js";
 export {
   CardsError,
   type DrawInput,
@@ -63,28 +61,13 @@ export {
   drawCard,
   drawnPart,
   headlineSlots,
-  nextSince,
-  type PityView,
-  pityApplies,
-  pityView,
   type Random,
   type RarityWeights,
   rarityChances,
   seededRandom,
   slotParts,
-  wishedOn,
-  withDropPart,
 } from "./draw.js";
 export { DrawClient, DrawError, type DrawJob } from "./draw-client.js";
-export { DROP_CONFIG } from "./drop-config.js";
-export {
-  type ChannelLine,
-  DROP_ROUTE,
-  DropWatch,
-  type DropWatchOptions,
-  dropCard,
-  watchDrops,
-} from "./drops.js";
 export {
   CARDS_DRAWN,
   CARDS_SOURCE,
@@ -102,20 +85,14 @@ export {
   CardsKey,
   CardsModule,
   type CardsModuleOptions,
+  DRAW_EVERY_MS,
   KEEPSAKE_EVERY_MS,
   KEEPSAKE_FIRST_MS,
   KEEPSAKES_PER_PASS,
+  PictureCardsKey,
   SETTLE_EVERY_MS,
 } from "./module.js";
-export { cardNotes } from "./notes.js";
-export {
-  type OddsPart,
-  type OddsRarity,
-  type OddsSlot,
-  type OddsTable,
-  oddsTable,
-  shownPercents,
-} from "./odds.js";
+export { cardNotes, pictureNote } from "./notes.js";
 export {
   type CardPictureKind,
   PICTURE_KINDS,
@@ -123,6 +100,22 @@ export {
   PictureArtistKey,
   type PictureIdea,
 } from "./picture-artist.js";
+export {
+  type Luck,
+  type StarOdds,
+  type StarRules,
+  type Stars,
+  shownPercents,
+  starChances,
+  starOdds,
+} from "./picture-draw.js";
+export {
+  FaceSchema,
+  type InboxProblem,
+  PictureFiles,
+  type PictureImage,
+  PictureTitleSchema,
+} from "./picture-files.js";
 export {
   formProblems,
   PICTURE_FORM_GUIDE,
@@ -132,6 +125,27 @@ export {
   PictureFormSchema,
   picturePrompt,
 } from "./picture-prompt.js";
+export {
+  EXCHANGE_COPIES,
+  type Picture,
+  type PictureCopy,
+  type PicturePatch,
+  type PictureState,
+  PictureStore,
+} from "./picture-store.js";
+export {
+  canExchange,
+  type DrawRefusal,
+  type DrawResult,
+  type ExchangeResult,
+  type OwnedPicture,
+  type PictureCollection,
+  type PictureOdds,
+  PictureService,
+  type PictureServiceOptions,
+  SETTLE_GRACE_MS,
+  type SettleResult,
+} from "./pictures.js";
 export {
   type CardPortrait,
   CardPortraitKey,
@@ -150,12 +164,15 @@ export {
   type CardsCardRow,
   type CardsPartRow,
   cardsCard,
+  cardsCopy,
   cardsDex,
   cardsDrop,
   cardsKeepsake,
   cardsLegacy,
+  cardsLuck,
   cardsMilestone,
   cardsParts,
+  cardsPicture,
   cardsPity,
   cardsTally,
   cardsTitles,
@@ -163,38 +180,24 @@ export {
 } from "./schema.js";
 export { newSerial } from "./serial.js";
 export {
-  CARD_TEXTS,
   CardService,
   type CardServiceOptions,
-  type DailyOptions,
-  type DailyOrder,
-  type DailyQuote,
-  type DailyRefusal,
-  type DailyResult,
   type DexPart,
   type DexView,
-  type DropRefusal,
-  type DropResult,
   dayStart,
   type FreeResult,
-  refusalText,
-  SETTLE_GRACE_MS,
-  type SettleResult,
 } from "./service.js";
 export {
   CARD_KINDS,
-  CardCapError,
   type CardFace,
   type CardField,
   type CardKind,
   type CardRecord,
   type CardRelationship,
   CardStore,
-  type CardsDaySummary,
   type CardTitle,
   cardsTables,
   type DexEntry,
-  type DropRecord,
   FORGOTTEN_CLAIMER,
   type IssuedCard,
   type IssueInput,
@@ -202,9 +205,6 @@ export {
   KEEPSAKE_LINE_TRIES,
   milestoneTier,
   type PendingCard,
-  TALLIED_KINDS,
-  TALLY_KEPT_MS,
-  type TalliedKind,
 } from "./store.js";
 export {
   CARD_REASONS,

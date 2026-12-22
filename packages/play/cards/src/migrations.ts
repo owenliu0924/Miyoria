@@ -253,6 +253,70 @@ INSERT OR IGNORE INTO \`cards_milestone\` (\`person_id\`, \`tier_min\`, \`given_
 const SHORT_SKIRT_OFF = `UPDATE \`cards_parts\` SET \`enabled\` = 0 WHERE \`id\` = 'outfit.short_skirt';
 `;
 
+/**
+ * Migration 10: the pictures of her that are drawn as cards now, the copies people have, and how
+ * long since each person's last four and five stars. Made like migration 3: the new tables alone.
+ */
+const PICTURES = `CREATE TABLE \`cards_copy\` (
+	\`serial\` text PRIMARY KEY,
+	\`person_id\` text NOT NULL,
+	\`picture_id\` text,
+	\`stars\` integer NOT NULL,
+	\`state\` text NOT NULL,
+	\`idea\` text,
+	\`attempts\` integer DEFAULT 0 NOT NULL,
+	\`next_try_at\` integer,
+	\`last_error\` text,
+	\`price\` integer DEFAULT 0 NOT NULL,
+	\`place\` text,
+	\`created_at\` integer NOT NULL,
+	\`draw_key\` text,
+	CONSTRAINT "cards_copy_state_check" CHECK("state" = 'ready' AND "picture_id" IS NOT NULL OR "state" = 'drawing' AND "picture_id" IS NULL),
+	CONSTRAINT "cards_copy_price_check" CHECK("price" >= 0)
+) STRICT;
+
+CREATE TABLE \`cards_luck\` (
+	\`person_id\` text PRIMARY KEY,
+	\`since4\` integer DEFAULT 0 NOT NULL,
+	\`since5\` integer DEFAULT 0 NOT NULL,
+	CONSTRAINT "cards_luck_check" CHECK("since4" >= 0 AND "since5" >= 0)
+) STRICT;
+
+CREATE TABLE \`cards_picture\` (
+	\`id\` text PRIMARY KEY,
+	\`stars\` integer NOT NULL,
+	\`title\` text NOT NULL,
+	\`kind\` text NOT NULL,
+	\`happened_at\` text,
+	\`person_id\` text,
+	\`number\` integer NOT NULL,
+	\`file\` text NOT NULL,
+	\`face_x\` real DEFAULT 0.5 NOT NULL,
+	\`face_y\` real DEFAULT 0.35 NOT NULL,
+	\`state\` text NOT NULL,
+	\`form\` text DEFAULT '{}' NOT NULL,
+	\`created_at\` integer NOT NULL,
+	CONSTRAINT "cards_picture_stars_check" CHECK("stars" BETWEEN 3 AND 5),
+	CONSTRAINT "cards_picture_kind_check" CHECK("kind" IN ('daily', 'trip', 'moment', 'own')),
+	CONSTRAINT "cards_picture_state_check" CHECK("state" IN ('review', 'approved', 'retired')),
+	CONSTRAINT "cards_picture_face_check" CHECK("face_x" BETWEEN 0 AND 1 AND "face_y" BETWEEN 0 AND 1)
+) STRICT;
+
+CREATE INDEX \`cards_copy_person_idx\` ON \`cards_copy\` (\`person_id\`,\`created_at\`);
+
+CREATE INDEX \`cards_copy_state_idx\` ON \`cards_copy\` (\`state\`,\`created_at\`);
+
+CREATE INDEX \`cards_copy_picture_idx\` ON \`cards_copy\` (\`picture_id\`);
+
+CREATE UNIQUE INDEX \`cards_copy_key_idx\` ON \`cards_copy\` (\`person_id\`,\`draw_key\`);
+
+CREATE UNIQUE INDEX \`cards_picture_number_idx\` ON \`cards_picture\` (\`stars\`,\`number\`);
+
+CREATE INDEX \`cards_picture_state_idx\` ON \`cards_picture\` (\`state\`,\`stars\`);
+
+CREATE INDEX \`cards_picture_person_idx\` ON \`cards_picture\` (\`person_id\`);
+`;
+
 /** Her cards for each person, the catalogue they are drawn from, the pity, the dex, wishes, titles. */
 export const cardsSchema: PluginSchema = {
   plugin: "cards",
@@ -267,5 +331,6 @@ export const cardsSchema: PluginSchema = {
     { version: 7, name: "tally", sql: TALLY },
     { version: 8, name: "milestones", sql: MILESTONES },
     { version: 9, name: "short_skirt_off", sql: SHORT_SKIRT_OFF },
+    { version: 10, name: "pictures", sql: PICTURES },
   ],
 };

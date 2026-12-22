@@ -3,6 +3,9 @@
 // pity decided its rarity and which wished parts it has; completing a series of the dex is one
 // `cards.titled`. Her inbox hears of the ones worth a word (a rare card, the pity, a wish, a title).
 //
+// A picture card drawn is one `cards.picture_drawn`, and one `cards.picture_ready` more when it has
+// five stars and its picture, drawn afterwards, is done.
+//
 // About one person, so scoped to her DM with them (`dm`): a card is for the person it was given
 // to and never shown in a room. Kept a year (`long`) like the heart's evidence; the cards
 // themselves are kept in `cards_card`. The envelope's `person_id` is the card's person.
@@ -70,5 +73,46 @@ export const CardTitled = defineEvent({
   tier: "long",
 });
 
+/** A `cards.picture_drawn` payload: one copy of a picture drawn. */
+export const CardPictureDrawnSchema = z
+  .object({
+    /** `MYR-XXXX-XXXX-XXXX`. */
+    serial: z.string(),
+    person: z.string(),
+    stars: z.number().int().min(3).max(5),
+    /** `null`: five stars, its picture is drawn after this. */
+    picture: z.string().nullable(),
+    /** Fish coins it cost. */
+    price: z.number().int().nonnegative(),
+    /** A guarantee decided that it has more than three stars. */
+    guaranteed: z.boolean(),
+  })
+  .meta({ id: "EventsCardPictureDrawn" });
+export type CardPictureDrawnData = z.output<typeof CardPictureDrawnSchema>;
+
+/** A `cards.picture_ready` payload: a five-star copy got its picture. */
+export const CardPictureReadySchema = z
+  .object({ serial: z.string(), person: z.string(), picture: z.string() })
+  .meta({ id: "EventsCardPictureReady" });
+export type CardPictureReadyData = z.output<typeof CardPictureReadySchema>;
+
+/** One picture card drawn. */
+export const CardPictureDrawn = defineEvent({
+  type: "cards.picture_drawn",
+  v: 1,
+  data: CardPictureDrawnSchema,
+  scope: "dm",
+  tier: "long",
+});
+
+/** A five-star copy got its picture. */
+export const CardPictureReady = defineEvent({
+  type: "cards.picture_ready",
+  v: 1,
+  data: CardPictureReadySchema,
+  scope: "dm",
+  tier: "long",
+});
+
 /** The cards' log types. */
-export const CARDS_EVENTS = [CardDrawn, CardTitled] as const;
+export const CARDS_EVENTS = [CardDrawn, CardTitled, CardPictureDrawn, CardPictureReady] as const;

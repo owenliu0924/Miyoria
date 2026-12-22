@@ -1,13 +1,16 @@
-// Module `cards`: it provides `CardsKey` over the store's tables, pays through whatever wallet
-// `CardWalletKey` holds at the time, takes its numbers from `[modules.cards]`, and puts the heart's
-// relationship (words only) on the card.
+// Module `cards`: it provides `CardsKey` and `PictureCardsKey` over the store's tables, pays through
+// whatever wallet `CardWalletKey` holds at the time, takes its numbers from `[modules.cards]`, has
+// the five-star pictures drawn, and says where a card was drawn that its picture is done.
 
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ReplySinkKey } from "@miyoria/commands";
-import { heartTables, PeopleDirectoryKey } from "@miyoria/heart/person";
+import { heartTables } from "@miyoria/heart/person";
 import { LlmRouterKey } from "@miyoria/llm/llm";
 import { Supervisor } from "@miyoria/runtime/kernel";
 import { SqliteStore, StoreKey } from "@miyoria/store";
-import { EventLogKey, Events, type JsonObject } from "@miyoria/types";
+import { EventLogKey, type JsonObject } from "@miyoria/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CardFacesKey,
@@ -20,7 +23,10 @@ import {
   cardRelationship,
   cardsConfig,
   cardsTables,
-  expressionsFor,
+  PictureArtistKey,
+  PictureCardsKey,
+  PictureFiles,
+  PictureService,
 } from "../src/index.js";
 
 const T0 = Date.UTC(2026, 10, 17, 2, 0, 0);
@@ -40,15 +46,40 @@ afterEach(async () => {
   for (const f of cleanup.splice(0).reverse()) await f();
 });
 
-async function start(config: JsonObject | null = null, options: CardsModuleOptions = {}) {
+async function folder(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "cards-"));
+  cleanup.push(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+async function start(config: JsonObject = {}, options: CardsModuleOptions = {}) {
+  const pictures_dir = await folder();
   const store = await SqliteStore.open(":memory:", { plugins: [heartTables, cardsTables], clock });
   cleanup.push(() => store.close());
   const sup = new Supervisor();
   cleanup.push(() => sup.stopAll());
   sup.services.provide("app", StoreKey, store);
-  await sup.register(new CardsModule({ clock, ...options }), config, true);
+  await sup.register(new CardsModule({ clock, ...options }), { pictures_dir, ...config }, true);
   await sup.startAll();
-  return { store, sup };
+  /** Puts an approved picture in the pool. */
+  const add = (id: string, stars: 3 | 4) =>
+    store.plugin(cardsTables).pictures.add(
+      {
+        id,
+        file: `${id}.png`,
+        stars,
+        title: id,
+        kind: "daily",
+        happened_at: "2026-11-01",
+        person: null,
+        face_x: 0.5,
+        face_y: 0.35,
+        state: "approved",
+        form: {},
+      },
+      T0,
+    );
+  return { store, sup, add };
 }
 
 function walletWith(coins: number): CardWallet & { spent: number } {
@@ -63,12 +94,6 @@ function walletWith(coins: number): CardWallet & { spent: number } {
       this.spent += amount;
       return { ok: true, receipt: "r", balance: coins };
     },
-    foilPrice() {
-      return null;
-    },
-    async foil() {
-      return { ok: false, reason: "refused", message: "not on sale" };
-    },
     async refund() {
       return 0;
     },
@@ -76,25 +101,69 @@ function walletWith(coins: number): CardWallet & { spent: number } {
 }
 
 const payer = (person: string) => ({ person, account: { platform: "discord", id: person } });
-const face = async () => FACE;
 
 describe("module cards", () => {
-  it("provides the cards and charges through the wallet it finds", async () => {
-    const { sup } = await start({ price: 12, daily_cap: 2 });
-    const cards = sup.services.get(CardsKey);
-    expect(cards?.config).toMatchObject({ price: 12, daily_cap: 2, pity: 20 });
-    expect(await cards?.issueDaily(payer("p1"), face)).toEqual({ ok: false, reason: "no_wallet" });
+  it("draws a picture card through the wallet it finds", async () => {
+    const { sup, add } = await start({ draw_price: 12, draw_daily_cap: 2 });
+    add("nap", 3);
+    const cards = sup.services.get(PictureCardsKey);
+    expect(await cards?.draw(payer("p1"), "k1")).toMatchObject({ ok: false, reason: "no_wallet" });
     const wallet = walletWith(100);
     sup.services.provide("economy", CardWalletKey, wallet);
-    expect((await cards?.issueDaily(payer("p1"), face))?.ok).toBe(true);
-    expect((await cards?.issueDaily(payer("p1"), face))?.ok).toBe(true);
-    expect(await cards?.issueDaily(payer("p1"), face)).toEqual({
-      ok: false,
-      reason: "daily_cap",
-      cap: 2,
-    });
+    expect((await cards?.draw(payer("p1"), "k1"))?.ok).toBe(true);
+    expect((await cards?.draw(payer("p1"), "k2"))?.ok).toBe(true);
+    expect(await cards?.draw(payer("p1"), "k3")).toMatchObject({ ok: false, reason: "daily_cap" });
     expect(wallet.spent).toBe(24);
-    expect(cards?.odds().rarities.map((r) => r.shown)).toEqual(["70.00", "22.00", "7.00", "1.00"]);
+  });
+
+  it("has a five-star picture drawn, and says so where the card was drawn", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const { sup, store, add } = await start(
+      { draw_price: 0, star_weights: { s3: 0, s4: 0, s5: 1 } },
+      { draw: async () => png, drawEveryMs: 5 },
+    );
+    add("nap", 3);
+    const posted: { context: unknown; reply: unknown }[] = [];
+    sup.services.provide("discord", ReplySinkKey, {
+      platform: "discord",
+      sendDirect: async () => ({}) as never,
+      sendCard: async (context, reply) => {
+        posted.push({ context, reply });
+        return {} as never;
+      },
+    });
+    const mei = await store.people.upsertAccount({ platform: "discord", id: "123" }, "小美");
+    const cards = sup.services.get(PictureCardsKey);
+    const place = { platform: "discord", scope: "g1", channel: "c1", kind: "channel" as const };
+    const drawn = await cards?.draw(payer(mei), "k1", place);
+    expect(drawn).toMatchObject({ ok: true, copy: { stars: 5, picture: null } });
+    // Nobody to think of it yet: it waits.
+    await new Promise((r) => setTimeout(r, 30));
+    expect(cards?.view(mei).drawing).toHaveLength(1);
+    sup.services.provide("api", PictureArtistKey, {
+      think: async () => ({
+        title: "只給你看",
+        kind: "own",
+        form: {
+          style: "deluxe",
+          outfit: "maid",
+          action: "waves with one hand",
+          face: "smug",
+          place: "by the window",
+          props: [],
+          others: "none",
+          others_do: "",
+          light: "morning",
+          camera: "eye_level",
+        },
+      }),
+    });
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(cards?.view(mei).pictures[0]?.picture).toMatchObject({ title: "只給你看", number: 1 });
+    expect(posted[0]?.context).toEqual(place);
+    // Whose it is and that it is done, not what is on it.
+    expect(JSON.stringify(posted[0]?.reply)).toContain("<@123>");
+    expect(JSON.stringify(posted[0]?.reply)).not.toContain("只給你看");
   });
 
   it("gives back what a card never written was charged, once the economy is up", async () => {
@@ -120,7 +189,11 @@ describe("module cards", () => {
     const sup = new Supervisor();
     cleanup.push(() => sup.stopAll());
     sup.services.provide("app", StoreKey, store);
-    await sup.register(new CardsModule({ clock, settleEveryMs: 10 }), null, true);
+    await sup.register(
+      new CardsModule({ clock, settleEveryMs: 10 }),
+      { pictures_dir: await folder() },
+      true,
+    );
     await sup.startAll();
     // The economy is not up yet: the row waits for a later pass.
     await new Promise((r) => setTimeout(r, 40));
@@ -136,46 +209,34 @@ describe("module cards", () => {
     expect(refunds).toHaveLength(1);
   });
 
-  it("puts the heart's words on the card, and her expression follows them", async () => {
-    const { sup, store } = await start({ price: 0 });
-    const heart = store.plugin(heartTables).people;
-    heart.edit("p1", {}, { now: T0 });
-    heart.adminSet("p1", "bond", -80, { now: T0 });
-    const cards = sup.services.get(CardsKey);
-    const stranger = await cards?.issueDaily(payer("nobody"), face);
-    const disliked = await cards?.issueDaily(payer("p1"), face);
-    if (!stranger?.ok || !disliked?.ok) throw new Error("refused");
-    expect(stranger.issued.card.relationship.tier).toBe("陌生人");
-    expect(disliked.issued.card.relationship).toMatchObject({
-      tier: "很討厭",
-      tier_label: "很討厭",
-    });
-    expect(JSON.stringify(disliked.issued.card.relationship)).not.toContain("-80");
-    expect(expressionsFor("很討厭").map((e) => e.id)).toContain(disliked.issued.card.expression.id);
-  });
-
   it("puts a person's cards in the relationships data category: exported and wiped with it", async () => {
-    const { sup, store } = await start({ price: 0 });
+    const { sup, store, add } = await start({ draw_price: 0 }, { random: () => 0 });
+    add("nap", 3);
     const cards = sup.services.get(CardsKey);
-    await cards?.issueDaily(payer("p1"), face);
-    cards?.setWishlist("p1", ["pose.sway"]);
+    await cards?.issueMilestone("p1", { min: 15, label: "朋友" }, async () => ({
+      face: FACE,
+      relationship: cardRelationship(null),
+    }));
+    const pictures = sup.services.get(PictureCardsKey);
+    await pictures?.draw(payer("p1"), "k1");
     const exported = await store.profileData.export("p", ["relationships"]);
     expect(JSON.stringify(exported)).toContain("cards_card");
     const counts = await store.profileData.wipe("p", ["relationships"]);
-    expect(counts).toMatchObject({ cards_card: 1, cards_pity: 1, cards_wishlist: 1 });
+    expect(counts).toMatchObject({ cards_card: 1, cards_copy: 1, cards_luck: 1 });
     expect(cards?.cards("p1")).toEqual([]);
+    expect(pictures?.view("p1").pictures).toEqual([]);
+    // The pool is nobody's and stays.
+    expect(pictures?.list()).toHaveLength(1);
     // The catalogue is not anyone's data and stays.
     expect(cards?.catalogue().length).toBeGreaterThan(0);
   });
 
   it("writes her line on keepsake cards in the background, only with a model and the budget", async () => {
-    const { sup, store } = await start(null, { keepsakeFirstMs: 5, keepsakeEveryMs: 10 });
+    const { sup, store } = await start({}, { keepsakeFirstMs: 5, keepsakeEveryMs: 10 });
     const tables = store.plugin(cardsTables);
     const service = new CardService(tables, {
       config: cardsConfig(),
       clock,
-      wallet: () => null,
-      relationship: () => cardRelationship(null),
       migrated: () => true,
     });
     for (const p of ["p1", "p2"]) {
@@ -209,7 +270,7 @@ describe("module cards", () => {
   });
 
   it("leaves a charged card's serial through a wipe of the relationships, for the settling", async () => {
-    const { store } = await start({ price: 0 });
+    const { store } = await start();
     const tables = store.plugin(cardsTables);
     const mei = await store.people.upsertAccount({ platform: "discord", id: "a1" }, "小美");
     tables.reserve(mei, "daily:k1", "MYR-KEPT-0000-0001", T0 - 3 * 60_000);
@@ -218,9 +279,12 @@ describe("module cards", () => {
     expect(tables.pending()).toHaveLength(1);
     // The settling gives back what was charged under it, then the row goes.
     const refunds: string[] = [];
-    const service = new CardService(tables, {
+    const service = new PictureService(tables, {
       config: cardsConfig(),
       clock,
+      files: new PictureFiles(await folder()),
+      artist: () => null,
+      draw: async () => new Uint8Array(),
       wallet: () => ({
         ...walletWith(0),
         async refund(_p, key) {
@@ -228,7 +292,6 @@ describe("module cards", () => {
           return 30;
         },
       }),
-      relationship: () => cardRelationship(null),
       account: async () => ({ platform: "discord", id: "a1" }),
     });
     expect(await service.settlePending()).toMatchObject({ refunded: 1 });
@@ -302,66 +365,32 @@ describe("module cards", () => {
     expect(notes).toEqual([]);
   });
 
-  it("drops a card in a lively channel that opted in, counting nobody's lines but people's", async () => {
-    const posted: { context: unknown; reply: { card?: { blocks: unknown[] } } }[] = [];
-    const { sup, store } = await start({
-      drops: true,
-      drop_channels: ["c1"],
-      drop_chance: 1,
-      drop_delay_min_secs: 0,
-      drop_delay_max_secs: 0,
-    });
-    sup.services.provide("discord", ReplySinkKey, {
-      platform: "discord",
-      sendDirect: async () => ({}) as never,
-      sendCard: async (context, reply) => {
-        posted.push({ context, reply });
-        return {} as never;
-      },
-    });
-    sup.services.provide("heart", PeopleDirectoryKey, {
-      isSelf: (a: { id: string }) => a.id === "her",
-      isBot: (a: { id: string }) => a.id === "bot",
-    } as never);
-    const context = { platform: "discord", scope: "g1", channel: "c1", kind: "channel" };
-    const say = (id: string, n: number) =>
-      sup.bus.publish("discord", Events.PlatformMessageCreated, {
-        id: { context, id: `m${n}` },
-        author: { account: { platform: "discord", id }, display_name: id, is_bot: false },
-        text: "hi",
-        mentions_self: false,
-        reply_to_self: false,
-        attachments: [],
-        ts: "2026-11-17T02:00:00.000Z",
-      } as never);
-    // Her lines and a bot's do not make a channel lively.
-    for (let i = 0; i < 30; i++) say(["her", "bot", "a"][i % 3] as string, i);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(posted).toEqual([]);
-    for (let i = 0; i < 20; i++) say(["a", "b", "c"][i % 3] as string, 100 + i);
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0]?.context).toEqual(context);
-    expect(JSON.stringify(posted[0]?.reply)).toContain("mi:cards:drop:");
-    expect(store.plugin(cardsTables).dropsSince("discord:g1:c1", 0).count).toBe(1);
-  });
-
-  it("tells her of a rare card as a note she may react to, and not of an ordinary one", async () => {
+  it("tells her of a four-star card as a note she may react to, and not of a three-star one", async () => {
     const notes: { source: string; silent: boolean; summary: string; attention_key: string }[] = [];
     const log = { observe: (o: (typeof notes)[number]) => notes.push(o) };
-    // The last of every pick: an SSR card.
-    const { sup } = await start({ price: 0 }, { random: () => 0.999_999 });
+    const rolls = [0, 0, 0.8, 0];
+    const { sup, store, add } = await start(
+      { draw_price: 0 },
+      { random: () => rolls.shift() ?? 0 },
+    );
+    add("nap", 3);
+    add("party", 4);
     sup.services.provide("facts", EventLogKey, log as never);
-    const cards = sup.services.get(CardsKey);
-    const rare = await cards?.issueDaily(payer("p1"), face);
+    const mei = await store.people.upsertAccount({ platform: "discord", id: "a1" }, "小美");
+    const cards = sup.services.get(PictureCardsKey);
+    await cards?.draw(payer(mei), "k1");
+    const rare = await cards?.draw(payer(mei), "k2");
     if (!rare?.ok) throw new Error("refused");
-    expect(rare.issued.card.rarity).toBe("SSR");
-    expect(notes).toEqual([
-      expect.objectContaining({
-        source: "cards.drawn",
-        silent: false,
-        attention_key: `cards:${rare.issued.card.serial}`,
-        summary: expect.stringMatching(/^小明 自己抽卡,抽到一張 SSR 的卡.*不是你抽的/),
-      }),
-    ]);
+    expect(rare.copy.stars).toBe(4);
+    await vi.waitFor(() =>
+      expect(notes).toEqual([
+        expect.objectContaining({
+          source: "cards.drawn",
+          silent: false,
+          attention_key: `cards:${rare.copy.serial}`,
+          summary: expect.stringMatching(/^小美 自己抽卡,抽到四星的「party」.*不是你抽的/),
+        }),
+      ]),
+    );
   });
 });

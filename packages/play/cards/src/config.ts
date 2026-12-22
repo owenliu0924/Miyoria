@@ -1,64 +1,92 @@
-// `[modules.cards]` (docs/archive/design/v5-play.md §2, §6.2, §8): the price of a daily card, how many a
-// person may buy a day, the pity and the rarity weights, and the cards she drops in a channel (off
-// by default). Every field has a default. The weights are the public odds (`odds.ts` prints them):
-// changing them is a config change, and a config revision is the record cards.md §2.3 asks for.
+// `[modules.cards]`: what a draw of a picture card costs, how many a person may draw a day, how
+// likely each number of stars is and what is guaranteed, where the pictures are and what draws
+// them, and how the older cards look. Every field has a default. The star weights are the public
+// odds, so changing them is a config change and the config's revision is the record of it.
 
 import { setting, settingGroups } from "@miyoria/runtime/kernel";
 import { z } from "zod";
 import type { DrawRules } from "./draw.js";
-import { DROP_CONFIG } from "./drop-config.js";
+import type { StarRules } from "./picture-draw.js";
 
 const weight = () => z.number().nonnegative();
 
 /**
  * ```toml
  * [modules.cards]
- * price = 30
- * daily_cap = 5
- * pity = 20
- * rarity_weights = { N = 70, R = 22, SR = 7, SSR = 1 }
+ * draw_price = 15
+ * draw_daily_cap = 5
+ * star_weights = { s3 = 75, s4 = 20, s5 = 5 }
+ * pictures_dir = "data/cards/pictures"
  * portrait = "live2d"
  * portrait_model = "C:/.../Live2DModels/DeepSeek-chan/大肥鱼.model3.json"
  * ```
  */
 export const CardsConfigSchema = z
   .object({
-    /** Her local time zone as a UTC offset: what a "day" is for the daily cap (the heart's). */
+    /** Her local time zone as a UTC offset: what a "day" is for the draws (the heart's). */
     utc_offset_minutes: z
       .number()
       .int()
       .min(-720)
       .max(840)
       .default(8 * 60),
-    /** Fish coins per daily card; the first card of the day costs the same (owner, 2026-11-14). */
-    price: z
+    /** Fish coins per draw. */
+    draw_price: z
       .number()
       .int()
       .nonnegative()
-      .default(30)
-      .meta(setting({ kind: "coins", label: "一張的價格", group: "daily" })),
-    /** Daily cards one person may get per local day. */
-    daily_cap: z
+      .default(15)
+      .meta(setting({ kind: "coins", label: "抽一次的價格", group: "draw" })),
+    /** Draws one person has per local day. */
+    draw_daily_cap: z
       .number()
       .int()
       .positive()
       .default(5)
-      .meta(setting({ kind: "number", label: "每人每天幾張", group: "daily" })),
-    /** Cards in a row without an SR-or-better part after which the next one is guaranteed one. */
-    pity: z
+      .meta(setting({ kind: "number", label: "每人每天幾抽", group: "draw" })),
+    /** The chance of each number of stars, as weights (they need not sum to 100). */
+    star_weights: z
+      .object({
+        s3: weight().default(75),
+        s4: weight().default(20),
+        s5: weight().default(5),
+      })
+      .refine((w) => w.s3 + w.s4 + w.s5 > 0, { message: "at least one weight must be above 0" })
+      .prefault({}),
+    guarantee4: z
       .number()
       .int()
-      .positive()
-      .default(20)
+      .min(2)
+      .default(10)
       .meta(
         setting({
           kind: "number",
-          label: "保底",
-          help: "連續這麼多張沒有 SR 以上,下一張保證有",
-          group: "daily",
+          label: "四星保底",
+          help: "這麼多抽以內一定有四星以上;還沒有四星的圖時先等著",
+          group: "draw",
         }),
       ),
-    /** The chance of each rarity, as weights (they need not sum to 100). */
+    guarantee5: z
+      .number()
+      .int()
+      .min(2)
+      .default(30)
+      .meta(
+        setting({
+          kind: "number",
+          label: "五星保底",
+          help: "這麼多抽以內一定有五星",
+          group: "draw",
+        }),
+      ),
+    /**
+     * Where the pictures are, relative to the working folder; one dropped into its `inbox/` with a
+     * `.json` of the same name is brought in for the owner to look at.
+     */
+    pictures_dir: z.string().min(1).default("data/cards/pictures"),
+    /** The drawing service (`services/draw`) that draws the five-star pictures. */
+    draw_url: z.url().default("http://127.0.0.1:8786"),
+    /** The chance of each rarity of a relationship card, as weights. */
     rarity_weights: z
       .object({
         N: weight().default(70),
@@ -71,7 +99,7 @@ export const CardsConfigSchema = z
       })
       .prefault({}),
     /**
-     * Her picture on a daily card (cards.md §6): `live2d` renders it from her model by what was drawn
+     * Her picture on a relationship card (cards.md §6): `live2d` renders it from her model by what was drawn
      * and falls back to the fixed portraits whenever it cannot; `fixed` always uses those.
      */
     portrait: z.enum(["live2d", "fixed"]).default("live2d"),
@@ -90,15 +118,8 @@ export const CardsConfigSchema = z
     portrait_browser: z.enum(["msedge", "chrome"]).default("msedge"),
     /** Longest wait for one picture. */
     portrait_timeout_secs: z.number().positive().max(600).default(30),
-    // The cards she drops in a channel (§6.2), off by default.
-    ...DROP_CONFIG,
   })
-  .meta(
-    settingGroups([
-      { id: "daily", label: "每日卡" },
-      { id: "drops", label: "掉落" },
-    ]),
-  );
+  .meta(settingGroups([{ id: "draw", label: "抽卡" }]));
 
 export type CardsConfig = z.output<typeof CardsConfigSchema>;
 
@@ -107,7 +128,15 @@ export function cardsConfig(overrides: Partial<CardsConfig> = {}): CardsConfig {
   return { ...CardsConfigSchema.parse({}), ...overrides };
 }
 
-/** The draw's part of the config. */
-export function drawRules(config: Pick<CardsConfig, "rarity_weights" | "pity">): DrawRules {
-  return { weights: config.rarity_weights, pity: config.pity };
+/** The relationship cards' part of the config. */
+export function drawRules(config: Pick<CardsConfig, "rarity_weights">): DrawRules {
+  return { weights: config.rarity_weights };
+}
+
+/** The picture draw's part of the config. */
+export function starRules(
+  config: Pick<CardsConfig, "star_weights" | "guarantee4" | "guarantee5">,
+): StarRules {
+  const { star_weights: weights, guarantee4, guarantee5 } = config;
+  return { weights, guarantee4, guarantee5 };
 }

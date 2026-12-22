@@ -4,9 +4,11 @@
 
 import {
   type ApiOutputs,
+  type CardPicture,
   contract,
   FeedItemSchema,
   FeedRequestSchema,
+  type IssuedCard,
   routeMeta,
 } from "@miyoria/contracts/api";
 import { FEED_ITEMS, MAX_FEED_COUNT } from "@miyoria/economy";
@@ -57,14 +59,6 @@ const CASES: Case[] = [
     audience: "member",
     request: { json: { query: "a song" } },
   },
-  { name: "member.cards", method: "GET", path: "/api/member/card", audience: "member" },
-  {
-    name: "member.issueCard",
-    method: "POST",
-    path: "/api/member/card",
-    audience: "member",
-    request: { json: {} },
-  },
   { name: "wallet.view", method: "GET", path: "/api/member/wallet", audience: "member" },
   post("wallet.checkin", "/api/member/checkin", {}),
   post("wallet.feed", "/api/member/feed", { item: "rice" }),
@@ -83,16 +77,6 @@ const CASES: Case[] = [
   { name: "cards.mine", method: "GET", path: "/api/member/cards", audience: "member" },
   { name: "cards.one", method: "GET", path: "/api/member/card/MYR-0", audience: "member" },
   { name: "cards.dex", method: "GET", path: "/api/member/cards/dex", audience: "member" },
-  { name: "cards.pity", method: "GET", path: "/api/member/cards/pity", audience: "member" },
-  { name: "cards.wishlist", method: "GET", path: "/api/member/cards/wishlist", audience: "member" },
-  {
-    name: "cards.setWishlist",
-    method: "PUT",
-    path: "/api/member/cards/wishlist",
-    audience: "member",
-    request: { json: { parts: ["hand.cat"] } },
-  },
-  { name: "cards.odds", method: "GET", path: "/api/public/cards/odds", audience: "public" },
   {
     name: "cards.setTitle",
     method: "PUT",
@@ -106,6 +90,10 @@ const CASES: Case[] = [
     path: "/api/member/cards/catalogue",
     audience: "member",
   },
+  { name: "pictures.mine", method: "GET", path: "/api/member/pictures", audience: "member" },
+  post("pictures.draw", "/api/member/pictures/draw", { key: "key-00001" }),
+  post("pictures.exchange", "/api/member/pictures/exchange", { picture: "a", want: "b" }),
+  { name: "pictures.odds", method: "GET", path: "/api/public/pictures/odds", audience: "public" },
 ];
 
 /** The member routes that never counted against the member's rate limit. */
@@ -133,11 +121,27 @@ const CARD = {
   rarity: "SR",
   parts: [{ id: "hand.cat", slot: "hand", name: "貓", rarity: "SR" }],
   expression: "微笑",
-} satisfies ApiOutputs["member"]["issueCard"];
+} satisfies IssuedCard;
 
 const PART = { id: "hand.cat", slot: "hand", name: "貓", rarity: "SR" } as const;
-const PITY = { since: 3, pity: 30, until: 27 } satisfies ApiOutputs["cards"]["pity"];
-const CHANCE = { percent: 100, shown: "100.00" };
+const PICTURE = {
+  id: "p1",
+  stars: 3,
+  title: "午睡",
+  kind: "daily",
+  number: 1,
+  happened_at: null,
+  face_x: 0.5,
+  face_y: 0.35,
+} satisfies CardPicture;
+const DRAWN = {
+  serial: "MYR-AAAA-BBBB-CCCC",
+  stars: 3,
+  picture: PICTURE,
+  charged: 15,
+  balance: 5,
+} satisfies ApiOutputs["pictures"]["draw"];
+const STARS = [{ stars: 3 as const, percent: 100, shown: "100.00" }];
 
 const WORDS = {
   call_name: null,
@@ -201,14 +205,6 @@ const ANSWERS = {
     unverified: 0,
   } satisfies ApiOutputs["member"]["forget"],
   "member.requestSong": { accepted: true } satisfies ApiOutputs["member"]["requestSong"],
-  "member.cards": {
-    latest: CARD,
-    today: 1,
-    per_day: 5,
-    prices: { card: 30, foil: null },
-    balance: 12,
-    pity: PITY,
-  } satisfies ApiOutputs["member"]["cards"],
   "wallet.view": {
     currency: "魚幣",
     balance: 1,
@@ -290,7 +286,6 @@ const ANSWERS = {
     ],
     default: "s1",
   } satisfies ApiOutputs["member"]["spaces"],
-  "member.issueCard": CARD,
   "cards.mine": {
     cards: [{ ...CARD, price: 30, pity_hit: false, wished: ["hand.cat"], portrait: "live" }],
   } satisfies ApiOutputs["cards"]["mine"],
@@ -318,25 +313,6 @@ const ANSWERS = {
       ],
     },
   } satisfies ApiOutputs["cards"]["dex"],
-  "cards.pity": PITY,
-  "cards.wishlist": { parts: [PART], max: 3 } satisfies ApiOutputs["cards"]["wishlist"],
-  "cards.setWishlist": { parts: [PART], max: 3 } satisfies ApiOutputs["cards"]["setWishlist"],
-  "cards.odds": {
-    rarities: [{ ...CHANCE, rarity: "N" }],
-    pity: { after: 30, rarities: [{ ...CHANCE, rarity: "SR" }] },
-    slots: [
-      {
-        slot: "hand",
-        name: "手上",
-        parts: [
-          { ...CHANCE, id: "hand.cat", name: "貓", rarity: "SR", series: null, series_name: null },
-        ],
-        empty: null,
-      },
-    ],
-    price: 30,
-    per_day: 5,
-  } satisfies ApiOutputs["cards"]["odds"],
   "cards.setTitle": {
     series: "glasses",
     title: "眼鏡控",
@@ -352,11 +328,32 @@ const ANSWERS = {
         drop_only: false,
         blank: false,
         enabled: true,
-        wishable: true,
       },
     ],
     series: [{ id: "cats", name: "貓咪系列", title: "貓奴" }],
   } satisfies ApiOutputs["cards"]["catalogue"],
+  "pictures.mine": {
+    open: true,
+    price: 15,
+    per_day: 5,
+    left: 4,
+    to4: null,
+    to5: 29,
+    balance: null,
+    pictures: [{ ...PICTURE, count: 1, last_at: "2026-12-22T03:00:00.000Z" }],
+    drawing: [{ serial: "MYR-AAAA-BBBB-CCCC", created_at: "2026-12-22T03:00:00.000Z" }],
+    slots: [{ id: "p2", stars: 3, kind: "trip", number: 2, owned: false }],
+  } satisfies ApiOutputs["pictures"]["mine"],
+  "pictures.draw": DRAWN,
+  "pictures.exchange": DRAWN,
+  "pictures.odds": {
+    open: true,
+    price: 15,
+    per_day: 5,
+    stars: STARS,
+    guarantee4: { within: 10, stars: STARS },
+    guarantee5: { within: 30 },
+  } satisfies ApiOutputs["pictures"]["odds"],
 } as const;
 
 /** `value` with an extra field at the top and in every object and array of objects below. */
@@ -412,6 +409,7 @@ describe("the answers", () => {
     public: contract.public,
     member: contract.member,
     cards: contract.cards,
+    pictures: contract.pictures,
     wallet: contract.wallet,
     agency: contract.agency,
     fortune: contract.fortune,
@@ -429,8 +427,6 @@ describe("the answers", () => {
       me: os.member.me.handler(answer("member.me")),
       forget: os.member.forget.handler(answer("member.forget")),
       requestSong: os.member.requestSong.handler(answer("member.requestSong")),
-      cards: os.member.cards.handler(answer("member.cards")),
-      issueCard: os.member.issueCard.handler(answer("member.issueCard")),
       pat: os.member.pat.handler(answer("member.pat")),
       spaces: os.member.spaces.handler(answer("member.spaces")),
     },
@@ -438,12 +434,14 @@ describe("the answers", () => {
       mine: os.cards.mine.handler(answer("cards.mine")),
       one: os.cards.one.handler(answer("cards.one")),
       dex: os.cards.dex.handler(answer("cards.dex")),
-      pity: os.cards.pity.handler(answer("cards.pity")),
-      wishlist: os.cards.wishlist.handler(answer("cards.wishlist")),
-      setWishlist: os.cards.setWishlist.handler(answer("cards.setWishlist")),
-      odds: os.cards.odds.handler(answer("cards.odds")),
       setTitle: os.cards.setTitle.handler(answer("cards.setTitle")),
       catalogue: os.cards.catalogue.handler(answer("cards.catalogue")),
+    },
+    pictures: {
+      mine: os.pictures.mine.handler(answer("pictures.mine")),
+      draw: os.pictures.draw.handler(answer("pictures.draw")),
+      exchange: os.pictures.exchange.handler(answer("pictures.exchange")),
+      odds: os.pictures.odds.handler(answer("pictures.odds")),
     },
     wallet: {
       view: os.wallet.view.handler(answer("wallet.view")),

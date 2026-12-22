@@ -1,5 +1,5 @@
 // Picture messages in replies (docs/archive/design/v5-play.md §11.5): `pictureParts`, and `/me card`'s dex
-// and odds with their pictures over the same text, and the text alone without one.
+// with its picture over the same text, and the text alone without one.
 
 import { ServiceRegistry } from "@miyoria/runtime/kernel";
 import {
@@ -45,13 +45,6 @@ class FakePictures implements Pictures {
 }
 
 const KEEPSAKES = {
-  cardOdds: async () => ({
-    rarities: [{ rarity: "N", shown: "100.00" }],
-    pity_after: null,
-    price: 30,
-    per_day: 3,
-    slots: [],
-  }),
   cardBook: async () => ({
     ok: true as const,
     value: {
@@ -59,8 +52,6 @@ const KEEPSAKES = {
       parts: { owned: 1, total: 2 },
       titles: [],
       legacy: [],
-      pity: { since: 0, pity: 10, until: 10 },
-      wishlist: [],
     },
     charged: 0,
     balance: null,
@@ -101,8 +92,8 @@ describe("pictureParts", () => {
   });
 });
 
-describe("/me card's dex and odds pictures", () => {
-  it("put the picture over the same text", async () => {
+describe("/me card's dex picture", () => {
+  it("puts the picture over the same text", async () => {
     const pictures = new FakePictures(true);
     const run = setup(pictures);
     const dex = await run("圖鑑");
@@ -113,19 +104,16 @@ describe("/me card's dex and odds pictures", () => {
     });
     expect(dex.files?.[0]?.name).toBe("miyoria-dex.png");
     expect(dex.text).toContain("收集到 1 / 2 種部件。");
-    const odds = await run("機率");
-    expect(odds.card?.blocks[0]).toMatchObject({ type: "image", name: "miyoria-odds.png" });
-    expect(pictures.asked.map((a) => a.kind)).toEqual(["dex", "odds"]);
+    expect(pictures.asked.map((a) => a.kind)).toEqual(["dex"]);
     expect(pictures.asked[0]?.who.name).toBe("小魚乾");
   });
 
-  it("are the text alone without a picture", async () => {
+  it("is the text alone without a picture", async () => {
     for (const pictures of [null, new FakePictures(false)]) {
       const run = setup(pictures);
       const dex = await run("圖鑑");
       expect(dex.files).toBeUndefined();
       expect(dex.card?.blocks[0]?.type).toBe("text");
-      expect((await run("機率")).files).toBeUndefined();
     }
   });
 });

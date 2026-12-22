@@ -108,13 +108,16 @@ export interface WeekPictureData {
   /** Songs they asked for this week, newest first, and how many. */
   songs: { title: string; artist: string | null }[];
   song_count: number;
-  /** Cards they got this week by rarity (`N`, `R`, `SR`, `SSR`, or `其他` for older cards). */
+  /**
+   * Cards they got this week: picture cards by stars (`三星`...), the others by rarity (`N`, `R`,
+   * `SR`, `SSR`, or `其他` for older cards).
+   */
   cards: { rarity: string; count: number }[];
   /** Coins this week; `null` without a wallet. */
   coins: { currency: string; earned: number; spent: number } | null;
 }
 
-/** Someone's card dex: series, parts, cards by rarity, the pity. */
+/** Someone's card dex: series, parts, cards by rarity. */
 export interface DexPictureData {
   name: string;
   parts: { owned: number; total: number };
@@ -122,20 +125,6 @@ export interface DexPictureData {
   /** Cards they have by rarity, lowest first. */
   rarities: { rarity: string; count: number }[];
   titles: string[];
-  /** Cards in a row without SR or better, and how many until the next is guaranteed one. */
-  pity: { since: number; pity: number; until: number } | null;
-}
-
-/** The public odds of a daily card. */
-export interface OddsPictureData {
-  currency: string;
-  price: number;
-  per_day: number;
-  /** After this many cards without SR or better the next one is; `null`: no pity. */
-  pity_after: number | null;
-  /** `shown` is a percentage with two decimals, without the sign (`"12.50"`). */
-  rarities: { rarity: string; shown: string }[];
-  slots: { name: string; parts: { name: string; rarity: string; shown: string }[] }[];
 }
 
 /**
@@ -189,7 +178,6 @@ export interface PictureDataMap {
   profile: ProfilePictureData;
   week: WeekPictureData;
   dex: DexPictureData;
-  odds: OddsPictureData;
   lottery: LotteryPictureData;
   gift: GiftPictureData;
 }
@@ -197,7 +185,7 @@ export interface PictureDataMap {
 export type PictureKind = keyof PictureDataMap;
 
 /** The pictures of a member that the api puts together from their page's data. */
-export type MemberPictureKind = "profile" | "wallet" | "week" | "dex" | "odds";
+export type MemberPictureKind = "profile" | "wallet" | "week" | "dex";
 
 /** A drawn picture, ready to attach. */
 export interface PictureFile {
@@ -228,8 +216,7 @@ export interface Pictures {
   /** Draws `kind` from data the caller put together. `null` when it cannot; never throws. */
   render<K extends PictureKind>(kind: K, data: PictureDataMap[K]): Promise<PictureFile | null>;
   /**
-   * A member's own picture, from what their member page shows them (`odds` is the same for
-   * everyone). `null` for someone she does not know or will not show, or with nothing to put
+   * A member's own picture, from what their member page shows them. `null` for someone she does not know or will not show, or with nothing to put
    * together; `file` is `null` when only the drawing failed, or when `draw: false` asked for the
    * summary alone (a panel's status line). Never throws.
    */

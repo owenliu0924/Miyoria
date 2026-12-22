@@ -154,8 +154,6 @@ describe("everything people write is judged", () => {
       "packages/memory/world/src/module.ts",
       // Lines for the stream's picture, screened one by one (its own test); nothing she reads.
       "packages/live/src/chat.ts",
-      // How lively a channel is, for a card drop: who wrote and when, never what.
-      "packages/play/cards/src/drops.ts",
     ];
     expect(readers.filter((f) => !counting.includes(f))).toEqual(
       ["packages/brain/agent/src/runtime.ts", "packages/memory/facts/src/bus.ts"].sort(),

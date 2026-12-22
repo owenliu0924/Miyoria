@@ -9,7 +9,6 @@ import type {
   DexPictureData,
   LotteryPictureData,
   MemberProfilePicture,
-  OddsPictureData,
   PictureDataMap,
   PictureKind,
   ProfilePictureData,
@@ -65,6 +64,9 @@ const RARITY_COLORS: Readonly<Record<string, string>> = {
   R: T.chart3,
   SR: T.chart2,
   SSR: T.chart1,
+  三星: T.chart3,
+  四星: T.chart2,
+  五星: T.chart1,
 };
 const rarityColor = (r: string): string => RARITY_COLORS[r] ?? T.chartFaint;
 
@@ -342,10 +344,6 @@ export const dexPicture: Template<DexPictureData> = (d) => {
     { label: "部件", value: `${num(d.parts.owned)} / ${num(d.parts.total)}` },
     { label: "卡", value: num(cards), unit: "張" },
     { label: "完成的系列", value: `${done} / ${d.series.length}` },
-    {
-      label: "保底",
-      value: d.pity === null ? "—" : d.pity.until === 0 ? "下一張" : `再 ${num(d.pity.until)} 張`,
-    },
   ]);
   y += SPACE.stage - 8;
   y = blockTitle(c, y, "系列");
@@ -375,47 +373,7 @@ export const dexPicture: Template<DexPictureData> = (d) => {
     y = blockTitle(c, y, "稱號");
     y = paragraph(c, y, d.titles.join("、"), 2);
   }
-  const alt = `${d.name}的圖鑑：部件 ${num(d.parts.owned)} / ${num(d.parts.total)}；${d.series.map((s) => `${s.name} ${s.owned} / ${s.total}`).join("、") || "還沒有系列"}；${num(cards)} 張卡（${d.rarities.map((r) => `${r.rarity} ${r.count}`).join("、")}）${d.pity === null ? "" : d.pity.until === 0 ? "；下一張保證 SR 以上" : `；再 ${d.pity.until} 張保證 SR 以上`}。`;
-  return { drawn: finish(c, y), alt };
-};
-
-// ---- the odds -------------------------------------------------------------------------------
-
-const pct = (shown: string): string => (shown.endsWith("%") ? shown : `${shown}%`);
-const pctValue = (shown: string): number => Number.parseFloat(shown) || 0;
-
-export const oddsPicture: Template<OddsPictureData> = (d) => {
-  const { canvas: c, top } = page("機率表", "每日卡", null);
-  let y = facts(c, top, [
-    { label: "一張", value: num(d.price), unit: d.currency },
-    { label: "一天", value: num(d.per_day), unit: "張" },
-    { label: "保底", value: d.pity_after === null ? "沒有" : `連續 ${num(d.pity_after)} 張` },
-  ]);
-  const valueWidth = 56;
-  y += SPACE.stage - 8;
-  y = blockTitle(c, y, "稀有度");
-  y = barList(
-    c,
-    y,
-    d.rarities.map((r) => ({ label: "", value: pctValue(r.shown), shown: pct(r.shown), rarity: r.rarity })),
-    SECONDARY_LINE,
-    { max: Math.max(...d.rarities.map((r) => pctValue(r.shown)), 0), labelShare: 0.1, valueWidth },
-  );
-  for (const slot of d.slots) {
-    y += SPACE.stage - 8;
-    y = blockTitle(c, y, slot.name);
-    y =
-      slot.parts.length === 0
-        ? plainLine(c, y, "沒有部件")
-        : barList(
-            c,
-            y,
-            slot.parts.map((p) => ({ label: p.name, value: pctValue(p.shown), shown: pct(p.shown), rarity: p.rarity })),
-            SECONDARY_LINE,
-            { max: Math.max(...slot.parts.map((p) => pctValue(p.shown))), labelShare: 0.42, valueWidth },
-          );
-  }
-  const alt = `每日卡的機率：一張 ${num(d.price)} ${d.currency}，一天最多 ${num(d.per_day)} 張；${d.rarities.map((r) => `${r.rarity} ${pct(r.shown)}`).join("、")}${d.pity_after === null ? "" : `；連續 ${d.pity_after} 張沒有 SR 以上，下一張保證有`}。`;
+  const alt = `${d.name}的圖鑑：部件 ${num(d.parts.owned)} / ${num(d.parts.total)}；${d.series.map((s) => `${s.name} ${s.owned} / ${s.total}`).join("、") || "還沒有系列"}；${num(cards)} 張卡（${d.rarities.map((r) => `${r.rarity} ${r.count}`).join("、")}）。`;
   return { drawn: finish(c, y), alt };
 };
 
@@ -483,7 +441,6 @@ export const TEMPLATES: { readonly [K in PictureKind]: Template<PictureDataMap[K
   profile: profilePicture,
   week: weekPicture,
   dex: dexPicture,
-  odds: oddsPicture,
   lottery: lotteryPicture,
   gift: giftPicture,
 };

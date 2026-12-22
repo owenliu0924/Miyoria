@@ -13,11 +13,16 @@
 // - `cards_titles`: per person, the series they completed and the title it gave; private unless
 //   they make it public.
 // - `cards_tally`: what the day's limits count, kept apart from the cards so a forget resets none.
+// - `cards_picture`, `cards_copy`, `cards_luck`: the pictures of her that are drawn now
+//   (`pictures.ts`), who has a copy of which, and how long since a person's last four and five
+//   stars. Nothing new is written to `cards_pity`, `cards_wishlist` or `cards_drop`: the daily card,
+//   its wishes and the cards dropped in a channel are no longer given.
 //
 // No foreign key to `persons`, like the heart's tables: forgetting a person deletes their rows
 // through the plugin's hook (`store.ts`).
 
 import { accounts, micros } from "@miyoria/store";
+import type { ContextKey, JsonValue } from "@miyoria/types";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -30,6 +35,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { DrawSnapshot } from "./draw.js";
+import type { CardPictureKind, PictureIdea } from "./picture-artist.js";
 
 export const cardsParts = sqliteTable(
   "cards_parts",
@@ -265,5 +271,97 @@ export const cardsMilestone = sqliteTable(
   (t) => [primaryKey({ name: "cards_milestone_pk", columns: [t.person_id, t.tier_min] })],
 );
 
+/**
+ * A picture of her that cards show: three and four stars are the pool everyone draws from once the
+ * owner approved them, five stars belong to one person (`person_id`).
+ */
+export const cardsPicture = sqliteTable(
+  "cards_picture",
+  {
+    id: text().primaryKey(),
+    stars: integer().notNull(),
+    title: text().notNull(),
+    kind: text().$type<CardPictureKind>().notNull(),
+    /** The day it happened (`2026-12-20`); `null`: no particular day. */
+    happened_at: text(),
+    /** Whose own picture it is; `null`: one of the pool. */
+    person_id: text(),
+    /** Its number among the pictures of its stars (the "No.03" on the card). */
+    number: integer().notNull(),
+    /** Its file, relative to the pictures' folder. */
+    file: text().notNull(),
+    /** The centre of her face, 0 to 1 from the left and the top. */
+    face_x: real().notNull().default(0.5),
+    face_y: real().notNull().default(0.35),
+    state: text().$type<"review" | "approved" | "retired">().notNull(),
+    /** What it was drawn from. */
+    form: text({ mode: "json" }).$type<JsonValue>().notNull().default({}),
+    created_at: micros().notNull(),
+  },
+  (t) => [
+    uniqueIndex("cards_picture_number_idx").on(t.stars, t.number),
+    index("cards_picture_state_idx").on(t.state, t.stars),
+    index("cards_picture_person_idx").on(t.person_id),
+    check("cards_picture_stars_check", sql`${t.stars} BETWEEN 3 AND 5`),
+    check("cards_picture_kind_check", sql`${t.kind} IN ('daily', 'trip', 'moment', 'own')`),
+    check("cards_picture_state_check", sql`${t.state} IN ('review', 'approved', 'retired')`),
+    check(
+      "cards_picture_face_check",
+      sql`${t.face_x} BETWEEN 0 AND 1 AND ${t.face_y} BETWEEN 0 AND 1`,
+    ),
+  ],
+);
+
+/** One copy of a picture somebody has. A five-star copy is theirs before its picture is drawn. */
+export const cardsCopy = sqliteTable(
+  "cards_copy",
+  {
+    /** `MYR-XXXX-XXXX-XXXX`; a drawn copy is charged under it. */
+    serial: text().primaryKey(),
+    person_id: text().notNull(),
+    /** `null` while it is being drawn. */
+    picture_id: text(),
+    stars: integer().notNull(),
+    state: text().$type<"ready" | "drawing">().notNull(),
+    /** What she thought of for it, kept until it is drawn. */
+    idea: text({ mode: "json" }).$type<PictureIdea>(),
+    /** Tries to draw it that failed, and when the next one is. */
+    attempts: integer().notNull().default(0),
+    next_try_at: micros(),
+    last_error: text(),
+    /** Coins it cost; 0 for one they exchanged. */
+    price: integer().notNull().default(0),
+    /** Where it was drawn, to say there that its picture is done. */
+    place: text({ mode: "json" }).$type<ContextKey>(),
+    created_at: micros().notNull(),
+    /** The request's key, once per person: asked again, the answer is this copy. */
+    draw_key: text(),
+  },
+  (t) => [
+    index("cards_copy_person_idx").on(t.person_id, t.created_at),
+    index("cards_copy_state_idx").on(t.state, t.created_at),
+    index("cards_copy_picture_idx").on(t.picture_id),
+    uniqueIndex("cards_copy_key_idx").on(t.person_id, t.draw_key),
+    check(
+      "cards_copy_state_check",
+      sql`${t.state} = 'ready' AND ${t.picture_id} IS NOT NULL OR ${t.state} = 'drawing' AND ${t.picture_id} IS NULL`,
+    ),
+    check("cards_copy_price_check", sql`${t.price} >= 0`),
+  ],
+);
+
+/** Draws in a row without four stars or better, and without five. */
+export const cardsLuck = sqliteTable(
+  "cards_luck",
+  {
+    person_id: text().primaryKey(),
+    since4: integer().notNull().default(0),
+    since5: integer().notNull().default(0),
+  },
+  (t) => [check("cards_luck_check", sql`${t.since4} >= 0 AND ${t.since5} >= 0`)],
+);
+
+export type CardsPictureRow = typeof cardsPicture.$inferSelect;
+export type CardsCopyRow = typeof cardsCopy.$inferSelect;
 export type CardsCardRow = typeof cardsCard.$inferSelect;
 export type CardsPartRow = typeof cardsParts.$inferSelect;

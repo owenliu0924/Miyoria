@@ -1,5 +1,5 @@
-// The draw: the rarity distribution over a seeded run, a card's rarity is its rarest part's, the
-// pity, drop-only parts, and the expression decided by the relationship, never by the rarity.
+// The draw: the rarity distribution over a seeded run, a card's rarity is its rarest part's,
+// drop-only parts, and the expression decided by the relationship, never by the rarity.
 
 import { RELATIONSHIP_LABELS } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
@@ -9,10 +9,7 @@ import {
   drawRules,
   EXPRESSIONS,
   expressionsFor,
-  nextSince,
   type Part,
-  pityApplies,
-  pityView,
   portraitPose,
   RARITIES,
   type Rarity,
@@ -20,7 +17,6 @@ import {
   rarityRank,
   SEED_PARTS,
   seededRandom,
-  wishedOn,
 } from "../src/index.js";
 
 const rules = drawRules(cardsConfig());
@@ -37,9 +33,7 @@ describe("the rarity", () => {
     const random = seededRandom(20261117);
     const rarities: Rarity[] = [];
     for (let i = 0; i < RUNS; i++) {
-      rarities.push(
-        drawCard({ catalogue: SEED_PARTS, rules, since: 0, tier: "朋友", random }).rarity,
-      );
+      rarities.push(drawCard({ catalogue: SEED_PARTS, rules, tier: "朋友", random }).rarity);
     }
     const seen = count(rarities);
     const expected: Record<Rarity, number> = { N: 0.7, R: 0.22, SR: 0.07, SSR: 0.01 };
@@ -54,7 +48,7 @@ describe("the rarity", () => {
   it("is the rarity of the card's rarest part, and every slot is filled", () => {
     const random = seededRandom(7);
     for (let i = 0; i < 5_000; i++) {
-      const card = drawCard({ catalogue: SEED_PARTS, rules, since: 0, tier: "認識", random });
+      const card = drawCard({ catalogue: SEED_PARTS, rules, tier: "認識", random });
       const rarest = Math.max(...card.parts.map((p) => rarityRank(p.rarity)));
       expect(rarest).toBe(rarityRank(card.rarity));
       expect(card.parts.map((p) => p.slot)).toEqual([
@@ -74,7 +68,7 @@ describe("the rarity", () => {
     );
     const random = seededRandom(99);
     for (let i = 0; i < 20_000; i++) {
-      const card = drawCard({ catalogue, rules, since: 0, tier: "朋友", random });
+      const card = drawCard({ catalogue, rules, tier: "朋友", random });
       for (const p of card.parts) {
         expect(p.id).not.toBe("background.fireworks");
         expect(p.id).not.toBe("background.aurora");
@@ -95,14 +89,12 @@ describe("the rarity", () => {
     const a = drawCard({
       catalogue: SEED_PARTS,
       rules,
-      since: 0,
       tier: "朋友",
       random: seededRandom(5),
     });
     const b = drawCard({
       catalogue: SEED_PARTS,
       rules,
-      since: 0,
       tier: "朋友",
       random: seededRandom(5),
     });
@@ -112,49 +104,8 @@ describe("the rarity", () => {
   it("refuses a catalogue with nothing to draw", () => {
     const off = SEED_PARTS.map((p) => ({ ...p, enabled: false }));
     expect(() =>
-      drawCard({ catalogue: off, rules, since: 0, tier: "朋友", random: seededRandom(1) }),
+      drawCard({ catalogue: off, rules, tier: "朋友", random: seededRandom(1) }),
     ).toThrow(/nothing to draw/);
-  });
-});
-
-describe("the pity", () => {
-  it("guarantees SR or better after 20 cards in a row without", () => {
-    const random = seededRandom(3);
-    for (let i = 0; i < 2_000; i++) {
-      const card = drawCard({ catalogue: SEED_PARTS, rules, since: 20, tier: "朋友", random });
-      expect(["SR", "SSR"]).toContain(card.rarity);
-      expect(card.pity_hit).toBe(true);
-    }
-    expect(pityApplies(SEED_PARTS, rules, 19)).toBe(false);
-    // A random source that always says "the most common": N without the pity.
-    const card = drawCard({
-      catalogue: SEED_PARTS,
-      rules,
-      since: 19,
-      tier: "朋友",
-      random: () => 0,
-    });
-    expect(card).toMatchObject({ rarity: "N", pity_hit: false });
-  });
-
-  it("splits the guaranteed card between SR and SSR by their weights", () => {
-    const random = seededRandom(11);
-    const rarities: Rarity[] = [];
-    for (let i = 0; i < 40_000; i++) {
-      rarities.push(
-        drawCard({ catalogue: SEED_PARTS, rules, since: 25, tier: "朋友", random }).rarity,
-      );
-    }
-    expect((count(rarities).get("SSR") ?? 0) / 40_000).toBeCloseTo(1 / 8, 1);
-  });
-
-  it("counts cards since the last SR or better", () => {
-    expect(nextSince(0, "N")).toBe(1);
-    expect(nextSince(19, "R")).toBe(20);
-    expect(nextSince(20, "SR")).toBe(0);
-    expect(nextSince(4, "SSR")).toBe(0);
-    expect(pityView(17, 20)).toEqual({ since: 17, pity: 20, until: 3 });
-    expect(pityView(20, 20).until).toBe(0);
   });
 });
 
@@ -164,11 +115,9 @@ describe("the expression", () => {
     for (const tier of RELATIONSHIP_LABELS) {
       const allowed = new Set(expressionsFor(tier).map((e) => e.id));
       for (let i = 0; i < 300; i++) {
-        // Under the pity too: a rarer card buys no other face.
         const card = drawCard({
           catalogue: SEED_PARTS,
           rules,
-          since: i % 2 === 0 ? 0 : 20,
           tier,
           random,
         });
@@ -185,23 +134,6 @@ describe("the expression", () => {
       if (negative) expect(ids).not.toContain(EXPRESSIONS.heart_eyes.id);
     }
     expect(expressionsFor("not a tier")).toEqual(expressionsFor("陌生人"));
-  });
-});
-
-describe("the wishlist", () => {
-  it("is matched after the draw, in the wishlist's order", () => {
-    const card = drawCard({
-      catalogue: SEED_PARTS,
-      rules,
-      since: 0,
-      tier: "朋友",
-      random: () => 0,
-    });
-    const ids = card.parts.map((p) => p.id);
-    expect(wishedOn(card, ["pose.sway", ids[3] as string, ids[1] as string])).toEqual([
-      ids[3],
-      ids[1],
-    ]);
   });
 });
 

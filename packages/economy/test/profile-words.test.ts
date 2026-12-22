@@ -143,7 +143,7 @@ describe("the profile's words", () => {
     expect(all).toContain("**120 貝殼**");
     expect(all).toContain("簽到了，+10 貝殼");
     expect(specs).toContain("用貝殼餵牠一碗飯，或自己取名送牠一樣東西");
-    expect(specs).toContain("牠給你的每日卡：今天還沒有就發一張（要花貝殼），有了就看今天的");
+    expect(specs).toContain("抽一張牠的圖（要花貝殼）；今天抽過了就看最新的一張");
     // The transfer keeps its small print, in the profile's words.
     const give = replies.find((r) => r.startsWith("me give:")) ?? "";
     expect(give).toContain(`-# ${transferSmallPrint("貝殼")}`);
@@ -170,8 +170,7 @@ describe("the profile's words", () => {
       "花魚幣在她直播的畫面上發一則彈幕（從右邊飄過的短句）",
       "看她的房間大家湊到哪了，或出魚幣一起佈置",
       "出多少魚幣",
-      "她給你的每日卡：今天還沒有就發一張（要花魚幣），有了就看今天的",
-      "新卡做成閃卡（要多花魚幣）",
+      "抽一張她的圖（要花魚幣）；今天抽過了就看最新的一張",
     ])
       expect(specs.split("\n"), line).toContain(line);
     expect(TRANSFER_SMALL_PRINT).toBe(

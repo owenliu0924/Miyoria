@@ -6,7 +6,7 @@
 // shown as it is, never an exception, so the same words reach the web page and the command. The
 // views are the parts of `IssuedCard` / `IssuedFortune` a chat reply can use.
 
-import type { AccountRef } from "./platform.js";
+import type { AccountRef, ContextKey } from "./platform.js";
 import { serviceKey } from "./service-key.js";
 
 /** Who is asking: the account and the name and picture it has now. */
@@ -61,7 +61,7 @@ export interface KeepsakeCard {
   stamp: string | null;
   fields: KeepsakeField[];
   foil: boolean;
-  /** A daily card's rarity; `null` on an older member card. */
+  /** Its rarity; `null` on an older member card. */
   rarity: string | null;
   /** The names of the parts drawn onto it; empty on an older card. */
   parts: string[];
@@ -71,25 +71,39 @@ export interface KeepsakeCard {
   kind?: string;
 }
 
-/** Today's cards of someone. */
-export interface KeepsakeCards {
-  /** Their newest card that is not voided. */
-  latest: KeepsakeCard | null;
-  /** Daily cards issued today (the local day). */
-  today: number;
+/** A picture card of someone, as a chat reply shows it. */
+export interface KeepsakePicture {
+  /** The copy's `MYR-XXXX-XXXX-XXXX`. */
+  serial: string;
+  stars: 3 | 4 | 5;
+  /** The picture; `null` while she is still drawing it (five stars). */
+  picture: {
+    title: string;
+    /** Its number among the pictures of its stars. */
+    number: number;
+    /** The day it happened (`YYYY-MM-DD`), on a picture of one. */
+    happened_at: string | null;
+  } | null;
+}
+
+/** The picture cards of someone, today. */
+export interface KeepsakePictures {
+  /** Whether there is anything to draw now. */
+  open: boolean;
+  price: number;
   per_day: number;
-  /** What a daily card and a foil finish on it cost now; `null` when it is not on offer. */
-  prices: { card: number | null; foil: number | null };
-  /** Cards in a row without SR or better, and how many until the next is guaranteed one. */
-  pity: { since: number; pity: number; until: number } | null;
+  /** Draws left today. */
+  left: number;
+  /** Their newest copy. */
+  latest: KeepsakePicture | null;
   /**
    * The keepsake card she gave them just now, the first time they looked (they were here before
-   * the cards); absent otherwise. Shown before anything is issued.
+   * the cards); absent otherwise. Shown before anything is drawn.
    */
   keepsake?: KeepsakeCard;
 }
 
-/** A person's card book: their dex by series, titles, the old collectibles, the pity, wishes. */
+/** A person's relationship cards: their dex by series, titles, the old collectibles. */
 export interface KeepsakeCardBook {
   series: { name: string; owned: number; total: number; title: string; complete: boolean }[];
   /** Parts collected, of every part a card can have. */
@@ -97,26 +111,18 @@ export interface KeepsakeCardBook {
   titles: string[];
   /** The closed series 舊收藏: the old collectibles, by name with how many. */
   legacy: { name: string; count: number }[];
-  pity: { since: number; pity: number; until: number };
-  /** The names of the wished parts. */
-  wishlist: string[];
 }
 
-/** The public odds, as a chat reply prints them. */
+/** The public odds of a draw, as a chat reply prints them. */
 export interface KeepsakeOdds {
-  rarities: { rarity: string; shown: string }[];
-  /** After this many cards without SR or better the next one is; `null`: no pity. */
-  pity_after: number | null;
   price: number;
   per_day: number;
-  /** Each slot's parts: name, rarity and chance. */
-  slots: { name: string; parts: { name: string; rarity: string; shown: string }[] }[];
-}
-
-/** What a new card is issued with (a chosen picture stays on the member page). */
-export interface KeepsakeCardOrder {
-  /** A foil finish, paid (`card_foil`). */
-  foil?: boolean;
+  /** `shown` is a percentage with two decimals, without the sign (`"12.50"`). */
+  stars: { stars: number; shown: string }[];
+  /** Within this many draws one has four stars or more; `null`: there are no four-star pictures. */
+  guarantee4: number | null;
+  /** Within this many draws one has five stars. */
+  guarantee5: number;
 }
 
 export interface Keepsakes {
@@ -127,27 +133,23 @@ export interface Keepsakes {
    * same slip and charges nothing. `key` names this one attempt (an interaction id).
    */
   drawFortune(who: KeepsakeWho, key: string): Promise<KeepsakeResult<KeepsakeFortune>>;
-  cardsToday(account: AccountRef): Promise<KeepsakeCards>;
-  /** A card of what she thinks of them now (no chosen picture; foil when ordered and paid). */
-  issueCard(
+  /** Their picture cards: what a draw costs, how many are left, and the newest. */
+  pictures(account: AccountRef): Promise<KeepsakePictures>;
+  /**
+   * Draws a picture card, paid. `place` is where it was asked for: a five-star one is told of there
+   * once it is drawn.
+   */
+  drawPicture(
     who: KeepsakeWho,
     key: string,
-    order?: KeepsakeCardOrder,
-  ): Promise<KeepsakeResult<KeepsakeCard>>;
-  /** Their dex, titles, old collectibles, pity and wishlist. */
+    place: ContextKey | null,
+  ): Promise<KeepsakeResult<KeepsakePicture>>;
+  /** The picture of their copy `serial`; `null` when it is not theirs or not there. Never throws. */
+  pictureImage(account: AccountRef, serial: string): Promise<KeepsakeCardImage | null>;
+  /** Their dex, titles and old collectibles. */
   cardBook(account: AccountRef): Promise<KeepsakeResult<KeepsakeCardBook>>;
-  /** The public odds of a daily card; `null` without the cards. */
+  /** The public odds of a draw; `null` without the cards. */
   cardOdds(): Promise<KeepsakeOdds | null>;
-  /**
-   * Replaces their wishlist with the parts named (by name or id, at most three; none clears it).
-   * Answers the names now on it.
-   */
-  setCardWishlist(who: KeepsakeWho, parts: readonly string[]): Promise<KeepsakeResult<string[]>>;
-  /**
-   * Picks up the card she dropped in a channel as `drop` (its button): theirs if they are the
-   * first, within the day's limit; free. Asked again by whoever got it, the same card.
-   */
-  claimDrop?(who: KeepsakeWho, drop: string): Promise<KeepsakeResult<KeepsakeCard>>;
   /**
    * The picture of the card `serial`, the whole card as a PNG: the same one its link preview shows
    * (her rendered picture when there is one, the fixed portrait otherwise). `null` for a card it
@@ -156,7 +158,7 @@ export interface Keepsakes {
   cardImage?(serial: string): Promise<KeepsakeCardImage | null>;
 }
 
-/** A card drawn as a picture. */
+/** A card as an image. */
 export interface KeepsakeCardImage {
   /** A file name for the attachment. */
   name: string;
