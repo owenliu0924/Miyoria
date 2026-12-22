@@ -165,7 +165,7 @@ const PER_DAY = {
 /** How a paid thing reads in the shop and the ledger, and its shop kind. */
 export const PAID_NAME: Readonly<Record<PaidItem, { label: string; kind: ShopItem["kind"] }>> = {
   card_foil: { label: "閃卡加工", kind: "card" },
-  screen_message: { label: "留言上大螢幕", kind: "stream" },
+  screen_message: { label: "直播醒目留言", kind: "stream" },
   fortune: { label: "今日籤詩", kind: "fortune" },
 };
 
@@ -1320,16 +1320,21 @@ export class EconomyService implements Economy {
     if (!("entry" in spent)) return spent;
     if (spent.fresh) {
       const name = plainName(who.name);
-      this.#d.publish(Events.EconomyScreen, screenEvent(name, body));
-      // Silent: she may read it out when free, and a song is not interrupted.
-      this.#perceive(who, spent.entry, `${safeName(who.name)}把一則留言放上了大螢幕:「${body}」`);
+      this.#d.publish(Events.EconomyScreen, screenEvent(name, body, price));
+      // They paid for her to answer, so this one asks for the mic. A song is not interrupted.
+      this.#perceive(
+        who,
+        spent.entry,
+        `${safeName(who.name)}花了 ${price} ${this.#d.config.currency}送你一則付費留言,正在等你唸出來並回應:「${body}」`,
+        true,
+      );
       this.#audit(who, "economy.screen_message", { charged: price, chars: [...body].length });
     }
     return {
       accepted: true,
       charged: -spent.entry.delta,
       balance: spent.balance,
-      message: "留言上螢幕了,她看得到",
+      message: "留言上直播了,她會回你",
     };
   }
 
@@ -1491,8 +1496,11 @@ export class EconomyService implements Economy {
     this.#d.publish(Events.EconomyGift, gift);
   }
 
-  /** Something she knows from now on, silently (her working context, as data). */
-  #perceive(who: Member, entry: CoinEntry, summary: string): boolean {
+  /**
+   * Something she knows from now on (her working context, as data): silently, or with `answer` as
+   * something she is asked to speak up about.
+   */
+  #perceive(who: Member, entry: CoinEntry, summary: string, answer = false): boolean {
     return this.#tell(
       who,
       `economy.${entry.reason}`,
@@ -1500,6 +1508,7 @@ export class EconomyService implements Economy {
       summary,
       "economy",
       MAX_CONTEXT_ENTRIES,
+      answer,
     );
   }
 
@@ -1510,6 +1519,7 @@ export class EconomyService implements Economy {
     summary: string,
     writer: string,
     max: number,
+    answer = false,
   ): boolean {
     const log = this.#d.services.get(EventLogKey);
     if (!log) return false;
@@ -1518,12 +1528,13 @@ export class EconomyService implements Economy {
       log.observe(
         {
           source,
-          silent: true,
+          silent: !answer,
           salience: "notable",
           attention_key: key,
           revision: 1,
           summary,
-          addressed_to_her: true,
+          // One that asks for the mic goes through the Arbiter, which leaves addressed ones alone.
+          addressed_to_her: !answer,
           from: handle,
           context: null,
         },

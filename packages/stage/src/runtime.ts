@@ -446,6 +446,12 @@ class Stage {
       case "screen":
         this.#overlay.screen(msg);
         return;
+      case "chat":
+        this.#overlay.chat(msg);
+        return;
+      case "chat_focus":
+        this.#overlay.chatFocus(msg.line);
+        return;
       case "danmaku":
         this.#overlay.danmaku(msg);
         return;

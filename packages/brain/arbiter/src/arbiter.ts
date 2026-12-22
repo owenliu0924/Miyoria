@@ -653,6 +653,11 @@ export class ArbiterCore implements Arbiter {
     }
     const context = impulse.target.context;
     if (context === null) return null;
+    // Someone waits for this one (a paid message), but a song is not talked over: after it.
+    if (impulse.claim === "reply" && floor.budget(context).performing) {
+      const retryAt = this.#now() + this.#cfg.retry_ms;
+      return { reason: "busy", detail: "你正在唱歌,唱完再回", retryAt, defer: true, quiet };
+    }
     const start =
       isSelfInitiated(impulse.source) && isSelfTalk(impulse)
         ? this.#startFacts(this.#placeOf(impulse), facts)

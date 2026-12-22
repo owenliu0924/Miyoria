@@ -1,5 +1,6 @@
 // The live page's feed and head-pats (module `live`, docs/archive/design/v4-plan.md §9.2).
 
+export { CHAT_TOPICS, type ChatNews, type ChatOptions, chatText, LiveChatLines } from "./chat.js";
 export {
   type LiveConfig,
   LiveConfigSchema,

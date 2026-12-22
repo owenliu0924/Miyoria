@@ -532,10 +532,10 @@ function mePages(policyUrl: string | null, her: Character, coin: string): PanelP
         },
         {
           id: "screen",
-          label: "留言上大螢幕",
+          label: "直播醒目留言",
           path: "me screen",
           ask: {
-            title: "留言上大螢幕",
+            title: "直播醒目留言",
             fields: [field("text", "留言（60 字內）", { maxLength: 60 })],
           },
         },

@@ -59,6 +59,8 @@ export {
   GateDecision,
   ImagegenJob,
   KnowledgeChanged,
+  LiveChat,
+  LiveChatFocus,
   LiveTouch,
   LlmBudget,
   LlmCall,

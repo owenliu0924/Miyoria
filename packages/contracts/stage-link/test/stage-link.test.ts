@@ -45,7 +45,9 @@ const coreMessages: CoreMessageIn[] = [
   { type: "gaze", target: "chat" },
   { type: "avatar_expression", expression: "heart", seconds: 5, id: 4 },
   { type: "gift", name: "Mia", item: "bowl", count: 3, label: "a bowl" },
-  { type: "screen", name: "Mia", text: "hi" },
+  { type: "screen", name: "Mia", text: "hi", price: 30 },
+  { type: "chat", id: "m1", name: "Mia", text: "hi", via: "text" },
+  { type: "chat_focus", line: "m1" },
   {
     type: "danmaku",
     id: "01J",

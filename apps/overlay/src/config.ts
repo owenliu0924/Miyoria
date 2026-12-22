@@ -1,14 +1,13 @@
 // Overlay settings from the query string, e.g.
-//   /overlay/?show=subtitles,queue&cps=16&scale=1.1&ws=ws://192.168.1.20:7884/overlay/ws
+//   /overlay/?show=subtitles,chat&cps=16&scale=1.1&ws=ws://192.168.1.20:7884/overlay/ws
 //   /overlay/?layer=backdrop&layout=sing   (the background under the scene's sources)
 //   /overlay/?danmaku_band=0.04-0.30       (where the danmaku lanes run, fractions of the frame height)
 import { DEFAULT_CPS } from "./typewriter.js";
 
 export const SECTIONS = [
   "subtitles",
-  "emotion",
-  "status",
-  "queue",
+  "live",
+  "chat",
   "wave",
   "activity",
   "gifts",

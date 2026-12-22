@@ -43,6 +43,15 @@ describe("screen messages", () => {
     }
   });
 
+  it("carries what it cost, and leaves out a price that is none", () => {
+    const f = new Forwarder(false);
+    const msg = { name: "Owen", text: "加油", price: 30 };
+    expect(f.onEvent(ev(Events.EconomyScreen, msg))).toStrictEqual([{ type: "screen", ...msg }]);
+    expect(f.onEvent(ev(Events.EconomyScreen, { ...msg, price: 0 }))).toStrictEqual([
+      { type: "screen", name: "Owen", text: "加油" },
+    ]);
+  });
+
   it("the hub sends the card to every client and keeps none for a late one", () => {
     const hub = new OverlayHub();
     const seen: unknown[] = [];
@@ -50,5 +59,31 @@ describe("screen messages", () => {
     hub.screen({ type: "screen", name: "Owen", text: "加油" });
     expect(seen).toEqual([{ type: "screen", name: "Owen", text: "加油" }]);
     expect(hub.initial().some((t) => t.includes('"screen"'))).toBe(false);
+  });
+});
+
+describe("the chat", () => {
+  const line = { id: "m1", name: "Mia", text: "嗨", via: "voice" } as const;
+
+  it("is forwarded line by line, and so is the line she is answering, or none", () => {
+    const f = new Forwarder(false);
+    expect(f.onEvent(ev(Events.LiveChat, line))).toStrictEqual([{ type: "chat", ...line }]);
+    for (const id of ["m1", null]) {
+      const [msg] = f.onEvent(ev(Events.LiveChatFocus, { id }));
+      expect(msg).toStrictEqual({ type: "chat_focus", line: id });
+      // A null survives the link: it takes the mark off.
+      expect(parseCoreMessage(msg)).toStrictEqual({ type: "chat_focus", line: id });
+    }
+  });
+
+  it("a page that loads late gets the last lines, not the mark", () => {
+    const hub = new OverlayHub();
+    for (let i = 0; i < 20; i++) hub.chat({ type: "chat", ...line, id: `m${i}` });
+    hub.chatFocus("m19");
+    const kept = hub.initial().map((t) => JSON.parse(t) as { type: string; id?: string });
+    const chat = kept.filter((m) => m.type === "chat");
+    expect(chat).toHaveLength(8);
+    expect(chat.at(-1)?.id).toBe("m19");
+    expect(kept.some((m) => m.type === "chat_focus")).toBe(false);
   });
 });

@@ -527,7 +527,7 @@ function register(registry: CommandRegistry, handler: Handler): void {
     { components: boardRoutes },
   );
   registry.register(
-    commandSpec("me screen", `花${coin}在直播大螢幕上留一則短留言（60 字內）`, {
+    commandSpec("me screen", `花${coin}在直播聊天室留一則醒目留言，她會回你（60 字內）`, {
       args: [argSpec("text", "留言", ArgKind.string)],
       permission: WALLET_NODE,
     }),

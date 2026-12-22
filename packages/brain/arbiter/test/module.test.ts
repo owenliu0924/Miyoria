@@ -3,6 +3,8 @@ import { Supervisor } from "@miyoria/runtime/kernel";
 import { MemorySettingsStore, SettingsStoreKey } from "@miyoria/store";
 import {
   type AccountRef,
+  type ActivityManager,
+  ActivityManagerKey,
   type AffectState,
   AffectStateKey,
   type AnyEventDefinition,
@@ -197,6 +199,36 @@ describe("the Floor's module", () => {
     r.log.observe(observation("notable", "pat:2"));
     await vi.advanceTimersByTimeAsync(10);
     expect(r.host.opened.map((i) => i.attention?.key)).toEqual(["pat:2"]);
+    await r.sup.stopAll();
+  });
+
+  it("a paid message always asks for the mic, each its own, and waits for a song to end", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+    const r = await floorRig();
+    const paid = (key: string) =>
+      r.log.observe({
+        source: "economy.screen_message",
+        silent: false,
+        salience: "notable",
+        attention_key: key,
+        revision: 1,
+        summary: key,
+        addressed_to_her: false,
+        from: null,
+        context: voiceCtx("v1"),
+      });
+    let activity: object = { type: "singing", phase: "running" };
+    r.sup.services.provide("app", ActivityManagerKey, {
+      snapshot: () => ({ activity }),
+    } as unknown as ActivityManager);
+    paid("economy:1");
+    paid("economy:2");
+    await vi.advanceTimersByTimeAsync(3 * MIN);
+    expect(r.host.opened).toEqual([]);
+    activity = { type: "idle" };
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(r.host.opened.map((i) => i.attention?.key).sort()).toEqual(["economy:1", "economy:2"]);
     await r.sup.stopAll();
   });
 

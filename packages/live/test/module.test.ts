@@ -1,5 +1,5 @@
 // Module `live` on a real supervisor and bus: it serves the feed, writes pat Observations to the
-// EventLog and nothing else, and publishes nothing.
+// EventLog and nothing else. The chat of the listed channels goes out on the bus.
 
 import { EventBus, ServiceRegistry, Supervisor } from "@miyoria/runtime/kernel";
 import { PeopleStoreKey } from "@miyoria/store";
@@ -79,6 +79,32 @@ describe("module live", () => {
     expect(await feed.pat({ account: { platform: "discord", id: "1" }, name: "x" })).toEqual({
       status: "closed",
     });
+  });
+
+  it("puts what people say in a listed channel on the stream, unless the chat is off", async () => {
+    const say = (channel: string) => ({
+      id: { context: { ...OPEN, channel }, id: `m-${channel}` },
+      author: {
+        account: { platform: "discord" as const, id: "9" },
+        display_name: "Mia",
+        is_bot: false,
+      },
+      text: "晚安",
+    });
+    for (const [config, lines] of [
+      [{ channels: ["100"] }, ["m-100"]],
+      [{ channels: ["100"], chat: false }, []],
+      [{}, []],
+    ] as const) {
+      const { bus, published } = await boot({ ...config } as JsonObject);
+      for (const channel of ["100", "200"]) {
+        bus.publish("discord", Events.PlatformMessageCreated, say(channel) as never);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const chat = published.filter((e) => e.type === Events.LiveChat.type);
+      expect(chat.map((e) => (e.data as { id: string }).id)).toEqual(lines);
+      await sup?.stopAll();
+    }
   });
 
   it("writes a batch of pats to her working context as data, and publishes nothing", async () => {

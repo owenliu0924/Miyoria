@@ -34,7 +34,9 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 | `beat` | `song`, `bpm`, `times_ms`, `offset_ms` | 她唱的歌的節拍:`times_ms` 是每一拍離歌開頭幾毫秒(排好序),`offset_ms` 是送出時歌已經唱了多久;Stage 每拍讓她點一下頭、身體換一邊擺(`[stage.motion] beat_nod_deg` / `beat_sway_deg`)。歌結束時送空的 `times_ms`;最後一拍過後兩秒也會自己停。沒有 `id`、不回覆 |
 | `notice` | `text` | overlay 的一行狀態(`""` 清掉)。她的語音因為要做歌暫停時是「準備歌曲中…」(來自 `speech.pause`)。新的 overlay 改用 `activity` 顯示這段時間,`notice` 留給舊版 Stage / overlay;新 overlay 只在沒有 `activity` 時才把它顯示在活動膠囊裡 |
 | `clip` | `reason`, `id?` | 存一段精華:Stage 叫 OBS 存 replay buffer(直播最後幾十秒,長度和資料夾在 OBS 設定),在檔案旁邊寫 `<檔名>.json`(`reason`、`at`)。成功時回 `status`,並另外送 `clip_saved`;OBS 沒存到(replay buffer 沒開)回 `error`。Core 在直播中、唱完歌 / 她情緒很強 / 聊天室突然很多訊息時送(`[modules."stage.link".highlights]`) |
-| `activity` | `kind`, `label`, `detail`, `progress`, `elapsed_ms`, `duration_ms`, `secondary?` | 她現在在做什麼(overlay 左下的活動膠囊,見下面「活動」)。`kind`:`thinking` / `synthesizing` / `tool` / `song_prepare` / `singing`,`null` = 隱藏(其他欄位為空);`secondary`(可省略,舊版不會送、也不會讀)是旁邊的小第二行 `{label, detail, progress}`:準備中的歌(`progress` 為 `null` 是在等,不畫條);`label` 是短的中文狀態(≤ 40);`detail` 是歌名(已跳脫、≤ 49 字)或 `null`;`progress` 0..1 或 `null`(不確定);唱歌時 `elapsed_ms`(送出時唱到哪)與 `duration_ms`(歌多長),進度由收到的一方自己的時鐘推進 |
+| `activity` | `kind`, `label`, `detail`, `progress`, `elapsed_ms`, `duration_ms`, `secondary?` | 她現在在做什麼(overlay 上的活動,見下面「活動」)。`kind`:`thinking` / `synthesizing` / `tool` / `song_prepare` / `singing`,`null` = 隱藏(其他欄位為空);`secondary`(可省略,舊版不會送、也不會讀)是旁邊的小第二行 `{label, detail, progress}`:準備中的歌(`progress` 為 `null` 是在等,不畫條);`label` 是短的中文狀態(≤ 40);`detail` 是歌名(已跳脫、≤ 49 字)或 `null`;`progress` 0..1 或 `null`(不確定);唱歌時 `elapsed_ms`(送出時唱到哪)與 `duration_ms`(歌多長),進度由收到的一方自己的時鐘推進 |
+| `chat` | `id`, `name`, `text`, `via`(`text` / `voice`) | 有人在公開頻道對她說的一句(`live.chat`),直播聊天室的一行。Stage 留最後 8 句給新開的頁面 |
+| `chat_focus` | `line`(某句的 `id`,或 `null`) | 她正在回聊天室的哪一句(`live.chat.focus`);`null` 是回完了。overlay 收到的欄位叫 `id` |
 | `touch` | `x`, `y`(0..1,畫面左上為原點), `part`(`head` / `face` / `body` / `screen`) | 觀眾在網站摸了直播畫面(`live.touch`)。overlay 在 (x·寬, y·高) 畫手印和愛心(每秒最多送 8 個、不重送給新連線);頭 / 臉 / 身體讓她小小反應(`[stage.touch]`,`screen` 不反應),見 `miyoria.example.toml` 的 stage 區 |
 | `danmaku` | `id`, `name`(string / null), `text`, `max_on_screen`, `queue_max`, `max_wait_ms` | 一則付費彈幕(`economy.danmaku`,[v5-play.md](../archive/design/v5-play.md) §11.6):從 overlay 右邊飄到左邊。`name` 是 `null` 表示不顯示名字;三個上限是 owner 的設定,每一則都帶。Stage 對每一則回一次 `danmaku_done`。只送給 hello 帶 `danmaku` 能力的 Stage;送不出去時 Core 自己當成 `no_overlay` |
 | `danmaku_clear` | | 把 overlay 上的彈幕全部拿掉;還在排隊的回 `danmaku_done`(`cleared`) |
@@ -60,7 +62,7 @@ Stage 節點(`miyoria stage`,跑在直播機)和 Core 的 `stage.link` 模組之
 {"type":"activity","kind":null,"label":"","detail":null,"progress":null,"elapsed_ms":null,"duration_ms":null}
 ```
 
-`song_video`、`activity`、`beat`、`clip` / `clip_saved`、`danmaku` / `danmaku_clear` / `danmaku_done` 是 v1 之後加的:舊版 Stage 不認得它們(記 debug log、略過),協定版本仍是 1。
+`song_video`、`activity`、`beat`、`clip` / `clip_saved`、`danmaku` / `danmaku_clear` / `danmaku_done`、`chat` / `chat_focus`、`screen` 的 `price` 是 v1 之後加的:舊版 Stage 不認得它們(記 debug log、略過),協定版本仍是 1。
 
 **活動(`activity`,Core 端)**:由 `stage.link` 從匯流排事件算出來。主線(她現在在做的事)優先順序由高到低:
 

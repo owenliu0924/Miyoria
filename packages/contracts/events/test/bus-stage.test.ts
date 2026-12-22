@@ -16,6 +16,8 @@ describe("tiers and default scopes", () => {
     ["stage.error", "owner", "short"],
     ["stage.clip", "owner", "short"],
     ["live.touch", "public", "ambient"],
+    ["live.chat", "public", "ambient"],
+    ["live.chat.focus", "public", "ambient"],
   ])("%s: scope %s, tier %s", (type, scope, tier) => {
     expect(registry.defaults(type)).toEqual({ scope, tier });
   });

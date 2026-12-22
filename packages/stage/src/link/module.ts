@@ -35,6 +35,8 @@ import { registerStreamCommands, unregisterStreamCommands } from "./commands.js"
 import { MAX_MESSAGE } from "./conn.js";
 import { type GoLiveState, SceneDirector } from "./director.js";
 import {
+  CHAT_FOCUS_TOPIC,
+  CHAT_TOPIC,
   DANMAKU_CLEAR_TOPIC,
   DANMAKU_TOPIC,
   danmakuMessage,
@@ -259,6 +261,8 @@ export class StageLinkModule implements Module {
       GIFT_TOPIC,
       TOUCH_TOPIC,
       SCREEN_TOPIC,
+      CHAT_TOPIC,
+      CHAT_FOCUS_TOPIC,
       DANMAKU_TOPIC,
       DANMAKU_CLEAR_TOPIC,
       Events.SingCue.type,

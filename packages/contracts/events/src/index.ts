@@ -490,6 +490,15 @@ export {
   SongPrepareSchema,
 } from "./sing.js";
 export {
+  LIVE_CHAT_ID_MAX,
+  LIVE_CHAT_NAME_MAX,
+  LIVE_CHAT_TEXT_MAX,
+  LiveChat,
+  type LiveChatData,
+  LiveChatFocus,
+  type LiveChatFocusData,
+  LiveChatFocusSchema,
+  LiveChatSchema,
   LivePartSchema,
   LiveTouch,
   type LiveTouchData,

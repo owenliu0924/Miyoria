@@ -19,6 +19,7 @@ import {
   SocialSignalsKey,
   sameAccount,
 } from "@miyoria/types";
+import { CHAT_TOPICS, LiveChatLines } from "./chat.js";
 import { LiveConfigSchema } from "./config.js";
 import { LIVE_TOPICS, LiveState } from "./feed.js";
 import { PAT_BUCKET, PatDesk, type PatWho } from "./pats.js";
@@ -64,9 +65,9 @@ export async function whoPats(ctx: ModuleContext, by: LivePatter): Promise<PatWh
  * Module `live`: the feed of the live page (docs/archive/design/v4-plan.md §9.2) and its head-pats.
  * Provides `LiveFeedKey`, which the api serves at `GET /api/public/live` and
  * `POST /api/member/live/pat`. Reads the bus and her body state; writes only pat Observations
- * (with `pats = true`). Its only publication is `live.touch` (`{ x, y, part }`,
- * no names) for each accepted pat that came with a spot on the picture, for the stage to draw a
- * hand there; being watched changes nothing about her. With `[modules.live.video]` it also asks
+ * (with `pats = true`). It publishes `live.touch` (`{ x, y, part }`, no names) for each accepted
+ * pat that came with a spot on the picture, for the stage to draw a hand there, and the stream's
+ * chat (`live.chat`, `live.chat.focus`; chat.ts); being watched changes nothing about her. With `[modules.live.video]` it also asks
  * MediaMTX whether OBS is publishing, so the page can show the picture.
  */
 export class LiveModule implements Module {
@@ -203,6 +204,21 @@ export class LiveModule implements Module {
         state.onEvent(env, now());
       }
     });
+    if (config.chat && config.channels.length > 0) {
+      const chat = new LiveChatLines({
+        channels: config.channels,
+        voice: config.chat_voice,
+        moderate: screen.moderate,
+      });
+      const lines = ctx.subscribe(CHAT_TOPICS);
+      ctx.spawn("chat", async () => {
+        for await (const env of lines) {
+          const news = chat.onEvent(env);
+          if (news?.kind === "line") ctx.publish(Events.LiveChat, news.line);
+          else if (news !== null) ctx.publish(Events.LiveChatFocus, news.focus);
+        }
+      });
+    }
     if (videoOn) {
       ctx.log.info({ hls: videoConfig.hls }, "live page: video is on, watching MediaMTX");
       ctx.spawn("video", async (signal) => {

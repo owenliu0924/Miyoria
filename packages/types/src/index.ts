@@ -703,8 +703,13 @@ export {
   type KeepsakeWho,
 } from "./keepsakes.js";
 export {
+  LIVE_CHAT_ID_MAX,
+  LIVE_CHAT_NAME_MAX,
+  LIVE_CHAT_TEXT_MAX,
   type LiveActivity,
   type LiveActivityKind,
+  type LiveChatData,
+  type LiveChatFocusData,
   type LiveEmotion,
   type LiveEvent,
   type LiveFeed,

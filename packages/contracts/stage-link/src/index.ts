@@ -47,6 +47,10 @@ export const GIFT_COUNT_MAX = 99;
 /** Longest payer name / message a screen card takes (code units). */
 export const SCREEN_NAME_MAX = 32;
 export const SCREEN_TEXT_MAX = 200;
+/** Longest id, name and line of the chat (`live.chat` has the same limits). */
+export const CHAT_ID_MAX = 64;
+export const CHAT_NAME_MAX = 32;
+export const CHAT_TEXT_MAX = 120;
 
 /** Longest danmaku id / sender name / text (code units). */
 export const DANMAKU_ID_MAX = 64;
@@ -329,8 +333,25 @@ export const StageLinkScreenMessageSchema = z
     type: z.literal("screen"),
     name: z.string().max(SCREEN_NAME_MAX),
     text: z.string().max(SCREEN_TEXT_MAX),
+    price: z.number().int().positive().optional(),
   })
   .meta({ id: "StageLinkScreenMessage" });
+
+/** A line of the chat (`live.chat`): what someone said to her in a listed channel. */
+export const StageLinkChatMessageSchema = z
+  .object({
+    type: z.literal("chat"),
+    id: z.string().min(1).max(CHAT_ID_MAX),
+    name: z.string().min(1).max(CHAT_NAME_MAX),
+    text: z.string().min(1).max(CHAT_TEXT_MAX),
+    via: z.enum(["text", "voice"]),
+  })
+  .meta({ id: "StageLinkChatMessage" });
+
+/** The chat line she is answering (`live.chat.focus`): its `id`, or `null`. */
+export const StageLinkChatFocusMessageSchema = z
+  .object({ type: z.literal("chat_focus"), line: z.string().min(1).max(CHAT_ID_MAX).nullable() })
+  .meta({ id: "StageLinkChatFocusMessage" });
 
 /**
  * A paid danmaku line (`economy.danmaku`): it crosses the overlay from right to left in a lane.
@@ -473,6 +494,8 @@ export const StageLinkCoreMessageSchema = z
     StageLinkAvatarExpressionMessageSchema,
     StageLinkGiftMessageSchema,
     StageLinkScreenMessageSchema,
+    StageLinkChatMessageSchema,
+    StageLinkChatFocusMessageSchema,
     StageLinkDanmakuMessageSchema,
     StageLinkDanmakuClearMessageSchema,
     StageLinkTouchMessageSchema,

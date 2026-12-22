@@ -68,9 +68,12 @@ const USUAL_TALK = 0.5;
  * Writers of observations that may ask for the mic (§6). Everything else she only knows (a
  * greeting or an overdue promise is her own start: the new runner's). Pats from the live page
  * only claim when `[modules.live] pat_salience = "notable"`: an ambient batch is written silent
- * and never gets here.
+ * and never gets here. A paid message on the stream always does: someone paid for the answer.
  */
-const CLAIMING = /^live\.pat$/;
+const CLAIMING = /^(?:live\.pat|economy\.screen_message)$/;
+const PAID_MESSAGE = "economy.screen_message";
+/** How long a paid message waits for her: longer than a song. */
+const PAID_TTL_MS = 10 * MINUTE_MS;
 
 /** The stored state; a `producers` key written before is no longer read. */
 const StateSchema = z.object({
@@ -293,6 +296,7 @@ class Runner {
     if (context === null) return null;
     const now = this.clock.now();
     const urgent = o.salience === "urgent";
+    const paid = o.source === PAID_MESSAGE;
     return newImpulse(
       {
         // Not her own start: the reason lets it past the Arbiter's own-start refusal, and it is
@@ -300,13 +304,14 @@ class Runner {
         source: "world",
         priority: "request",
         context,
-        ttlMs: this.core.config.impulse_ttl_secs * 1000,
+        ttlMs: paid ? PAID_TTL_MS : this.core.config.impulse_ttl_secs * 1000,
         why: o.source,
         hint: o.summary,
         reason: OBSERVATION_REASON,
         attention: { key: o.attention_key, repeat_after_ms: 0, revision: o.revision },
-        claim: urgent ? "urgent" : "notable",
-        coalesce_key: urgent ? null : `floor:${contextKeyString(context)}`,
+        // A paid message is owed an answer, each its own: outside her budget, like a reply.
+        claim: paid ? "reply" : urgent ? "urgent" : "notable",
+        coalesce_key: urgent || paid ? null : `floor:${contextKeyString(context)}`,
       },
       now,
     );

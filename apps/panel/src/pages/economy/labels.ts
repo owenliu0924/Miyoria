@@ -21,7 +21,7 @@ export const SPEND_REASON_LABEL: Record<string, string> = {
   feed: "餵她",
   letter: "寫信給她",
   expression: "送她表情",
-  screen_message: "留言上大螢幕",
+  screen_message: "直播醒目留言",
   dedication: "歌曲獻詞",
   transfer_fee: "轉帳手續費",
   bet: "押預測",

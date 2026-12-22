@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   type Action,
   initialState,
-  MAX_QUEUE_ITEMS,
   MAX_SCREEN_CARDS,
   type OverlayState,
   parseMessage,
-  parseQueueItem,
   reduce,
   shownActivity,
 } from "../src/feed.js";
@@ -107,42 +105,17 @@ describe("parseMessage", () => {
     });
   });
 
-  it("parses queue items given as strings or objects, skipping junk, capped", () => {
-    const m = parseMessage(
-      JSON.stringify({
-        type: "queue",
-        items: ["夜に駆ける", { title: "アイドル", user: "阿翔" }, { text: "x", by: "" }, 5, null, {}, "  "],
-      }),
-    );
-    expect(m).toEqual({
-      type: "queue",
-      items: [
-        { title: "夜に駆ける", by: null },
-        { title: "アイドル", by: "阿翔" },
-        { title: "x", by: null },
-      ],
-    });
-    const many = parseMessage(JSON.stringify({ type: "queue", items: Array.from({ length: 40 }, (_, i) => `s${i}`) }));
-    expect(many && many.type === "queue" && many.items.length).toBe(MAX_QUEUE_ITEMS);
-    expect(parseMessage('{"type":"queue","items":"nope"}')).toBeNull();
-  });
-
   it("returns null (never throws) for garbage", () => {
     for (const bad of ["", "not json", "[]", "null", "42", '{"type":"nope"}', '{"text":"x"}', '{"type":"subtitle","text":5}']) {
       expect(parseMessage(bad), bad).toBeNull();
     }
-  });
-
-  it("parseQueueItem prefers title over text and truncates long titles", () => {
-    expect(parseQueueItem({ text: "b", title: "a" })).toEqual({ title: "a", by: null });
-    expect(parseQueueItem({ title: "x".repeat(500) })?.title.length).toBe(160);
   });
 });
 
 describe("reduce", () => {
   it("starts empty and offline", () => {
     expect(initialState()).toEqual({
-      connected: false, speaking: false, subtitleSeq: 0, subtitle: null, emotion: null, status: null, queue: [], notice: null, activity: null, gift: null, screens: [], screenSeq: 0,
+      connected: false, speaking: false, subtitleSeq: 0, subtitle: null, emotion: null, status: null, notice: null, activity: null, gift: null, screens: [], screenSeq: 0,
     });
   });
 
@@ -179,17 +152,14 @@ describe("reduce", () => {
     expect(run([sub("t1", "你好"), sub("t2", "")]).subtitle).toEqual({ turn: "t2", text: "", final: false });
   });
 
-  it("keeps emotion, status and queue as the latest message", () => {
+  it("keeps emotion and status as the latest message", () => {
     const s = run([
       { type: "emotion", name: "happy", intensity: 1 },
       { type: "emotion", name: "sad", intensity: 0.4 },
       { type: "status", status: { core: true, vts: true, obs: false, scene: "Chat", streaming: false } },
-      { type: "queue", items: [{ title: "a", by: null }] },
-      { type: "queue", items: [] },
     ]);
     expect(s.emotion).toEqual({ name: "sad", intensity: 0.4 });
     expect(s.status?.scene).toBe("Chat");
-    expect(s.queue).toEqual([]);
   });
 
   it("tracks speaking, and a dropped connection stops it", () => {

@@ -86,12 +86,11 @@ describe("parseConfig", () => {
     const c = parseConfig("", loc);
     expect([...c.show].sort()).toEqual([
       "activity",
+      "chat",
       "danmaku",
-      "emotion",
       "gifts",
-      "queue",
+      "live",
       "screen",
-      "status",
       "subtitles",
       "touches",
       "wave",
@@ -101,10 +100,10 @@ describe("parseConfig", () => {
   });
 
   it("show= selects sections, ignoring unknown names and falling back when none are valid", () => {
-    expect([...parseConfig("?show=subtitles,queue", loc).show]).toEqual(["subtitles", "queue"]);
-    expect([...parseConfig("?show=Subtitles,%20EMOTION,bogus", loc).show]).toEqual(["subtitles", "emotion"]);
-    expect(parseConfig("?show=bogus", loc).show.size).toBe(10);
-    expect(parseConfig("?show=", loc).show.size).toBe(10);
+    expect([...parseConfig("?show=subtitles,chat", loc).show]).toEqual(["subtitles", "chat"]);
+    expect([...parseConfig("?show=Subtitles,%20LIVE,bogus", loc).show]).toEqual(["subtitles", "live"]);
+    expect(parseConfig("?show=bogus", loc).show.size).toBe(9);
+    expect(parseConfig("?show=", loc).show.size).toBe(9);
     expect([...parseConfig("?show=subtitles,danmaku", loc).show]).toEqual(["subtitles", "danmaku"]);
   });
 

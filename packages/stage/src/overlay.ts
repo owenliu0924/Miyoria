@@ -27,6 +27,9 @@ function frame(msg: OverlayMessage): string {
 /** Messages an overlay client may lag behind before it is dropped (like a broadcast of 256). */
 const MAX_BUFFERED = 1 << 20;
 
+/** Chat lines a new client gets. */
+const CHAT_KEPT = 8;
+
 interface Snapshot {
   status: string | null;
   subtitle: string | null;
@@ -53,6 +56,7 @@ export class OverlayHub {
   readonly #gifts = new GiftMerger();
   readonly #touches = new TouchThrottle();
   readonly #danmaku: DanmakuRelay;
+  readonly #chat: string[] = [];
   #nextPage = 0;
   #giftTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -132,8 +136,22 @@ export class OverlayHub {
    * clients (a card that was due while nobody watched is not worth showing late).
    */
   screen(card: Extract<CoreMessage, { type: "screen" }>): void {
-    const { name, text } = card;
-    this.#send(frame({ type: "screen", name, text }));
+    const { name, text, price } = card;
+    this.#send(frame({ type: "screen", name, text, ...(price === undefined ? {} : { price }) }));
+  }
+
+  /** A line of the chat. The last few are kept, so a page that (re)loads is not empty. */
+  chat(line: Extract<CoreMessage, { type: "chat" }>): void {
+    const { id, name, text, via } = line;
+    const v = frame({ type: "chat", id, name, text, via });
+    this.#chat.push(v);
+    if (this.#chat.length > CHAT_KEPT) this.#chat.shift();
+    this.#send(v);
+  }
+
+  /** The chat line she is answering (`null`: none). Not kept: it is over in a moment. */
+  chatFocus(id: string | null): void {
+    this.#send(frame({ type: "chat_focus", id }));
   }
 
   // ---- danmaku ------------------------------------------------------------------------------
@@ -231,10 +249,11 @@ export class OverlayHub {
     this.#send(v);
   }
 
-  /** The snapshot for a new client: status, emotion, subtitle, notice, activity (those that exist). */
+  /** The snapshot for a new client: status, emotion, subtitle, notice, the chat's last lines, activity (those that exist). */
   initial(): string[] {
     const s = this.#snapshot;
     const out = [s.status, s.emotion, s.subtitle, s.notice].filter((v): v is string => v !== null);
+    out.push(...this.#chat);
     const gift = this.#gifts.current(this.#now());
     if (gift !== null) out.push(frame({ type: "gift", text: gift }));
     if (s.activity !== null) {

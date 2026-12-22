@@ -396,7 +396,7 @@ describe("wallet commands", () => {
       ["餵一碗", "me feed", { item: "rice" }],
       ["餵鋼盆", "me feed", { item: "big_bowl" }],
       ["送她別的", "me feed", undefined],
-      ["留言上大螢幕", "me screen", undefined],
+      ["直播醒目留言", "me screen", undefined],
       ["發彈幕", "me danmaku", undefined],
       ["轉給別人", "me give", undefined],
       ["排行榜", "me board", undefined],

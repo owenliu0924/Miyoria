@@ -84,7 +84,33 @@ export const LiveConfigSchema = z
           multiple: true,
           ref: "id",
           label: "顯示的頻道",
-          help: "這些頻道裡的話會出現在直播頁上,任何人都看得到;沒選就只顯示她在哪、在做什麼",
+          help: "這些頻道裡的話會出現在直播頁和直播畫面的聊天室,任何人都看得到;沒選就只顯示她在哪、在做什麼",
+          group: "page",
+        }),
+      ),
+    /**
+     * What people say in `channels` is shown on the stream as a chat, with their display names.
+     * `chat_voice`: what they say out loud in a listed voice channel too, as it was transcribed.
+     */
+    chat: z
+      .boolean()
+      .default(true)
+      .meta(
+        setting({
+          kind: "switch",
+          label: "直播聊天室",
+          help: "大家在「顯示的頻道」裡說的話會帶著名字出現在直播畫面上",
+          group: "page",
+        }),
+      ),
+    chat_voice: z
+      .boolean()
+      .default(true)
+      .meta(
+        setting({
+          kind: "switch",
+          label: "聊天室也放語音說的話",
+          help: "語音頻道要列在「顯示的頻道」裡,而且語音辨識要開著",
           group: "page",
         }),
       ),

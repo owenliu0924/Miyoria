@@ -92,19 +92,6 @@ describe("parseMessage, every message type", () => {
     });
   });
 
-  it("queue (sent by the demo only)", () => {
-    expect(parseMessage(frame({ type: "queue", items: ["a", { title: "b", by: "c" }, 5, ""] }))).toStrictEqual({
-      type: "queue",
-      items: [
-        { title: "a", by: null },
-        { title: "b", by: "c" },
-      ],
-    });
-    expect(parseMessage(frame({ type: "queue", items: [] }))).toStrictEqual({ type: "queue", items: [] });
-    expect(parseMessage(frame({ type: "queue", items: "no" }))).toBeNull();
-    expect(parseMessage(frame({ type: "queue" }))).toBeNull();
-  });
-
   it("levels", () => {
     expect(parseMessage(frame({ type: "levels", rms: 0.25, bands: [0.1, 0.2] }))).toStrictEqual({
       type: "levels",

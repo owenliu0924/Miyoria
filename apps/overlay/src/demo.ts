@@ -1,8 +1,8 @@
 // Scripted feed for `?demo=1`: lets the overlay be designed, previewed in OBS and screenshotted
 // without the Stage. It speaks the same messages the Stage sends, and walks through every activity
-// (thinking, getting a line ready, preparing a song stage by stage, singing it) and queue change,
-// with danmaku lines crossing the top (bursts larger than the lanes, so some wait and some drop).
-import type { Activity, FeedMessage, QueueItem } from "./feed.js";
+// (thinking, getting a line ready, preparing a song stage by stage, singing it), with a
+// chat and danmaku lines crossing the top (bursts larger than the lanes, so some wait and some drop).
+import type { Activity, FeedMessage } from "./feed.js";
 
 interface Line {
   emotion: string;
@@ -30,11 +30,16 @@ const PREPARE: [label: string, upTo: number, seconds: number][] = [
 const SONG_SECONDS = 22;
 const LYRICS = ["沈むように溶けてゆくように", "二人だけの空が広がる夜に", ""];
 
-/** Requests that join the queue over time. */
-const LATER: QueueItem[] = [
-  { title: "アイドル", by: "Mia" },
-  { title: "聊聊最近看的動畫", by: "小明" },
-  { title: "講一個鬼故事", by: "阿翔" },
+/** What people say to her in the chat, and whether out loud. */
+const CHAT: [name: string, text: string, voice?: boolean][] = [
+  ["Kai", "來了來了"],
+  ["阿翔", "早安,今天怎麼這麼早開"],
+  ["Mia", "外面在下雪欸,妳不冷嗎"],
+  ["阿翔", "她有尾巴可以蓋"],
+  ["Kai", "等等,她上次一餐吃了五碗耶", true],
+  ["小明", "那妳要不要自己去賺錢"],
+  ["Mia", "可以點一首歌嗎?想聽慢一點的,最近上班上到有點累,想聽完就去睡覺了"],
+  ["一隻路過的貓", "第一次來,她平常都這樣講話嗎", true],
 ];
 
 /** Paid danmaku lines (at most 30 characters, like the default limit). */
@@ -96,19 +101,21 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     emit({ type: "levels", rms, bands });
   }, 1000 / 60);
 
-  let queue: QueueItem[] = [
-    { title: SONGS[0] as string, by: "小明" },
-    { title: "聊聊週末去哪裡", by: "阿翔" },
-    { title: "聊聊今天的天氣", by: "Mia" },
-  ];
-  const setQueue = (items: QueueItem[]) => {
-    queue = items;
-    emit({ type: "queue", items });
+  let said = 0;
+  /** Someone says the next line of the chat; its id. */
+  const chat = (): string => {
+    const [name, text, voice] = CHAT[said % CHAT.length] as (typeof CHAT)[number];
+    said += 1;
+    const id = `demo-chat-${said}`;
+    emit({ type: "chat", id, name, text, via: voice ? "voice" : "text" });
+    return id;
   };
   const status = (scene: string) =>
     emit({ type: "status", status: { core: true, vts: true, obs: true, scene, streaming: true } });
 
   const speak = async (turn: string, line: Line) => {
+    // Someone says something, she answers it.
+    emit({ type: "chat_focus", id: chat() });
     // Her turn: thinking, then the line at TTS, then she speaks (the capsule goes away).
     // A song prepared in the background shows beside her, never in place of what she does.
     const side = { label: "準備歌曲", detail: SONGS[1] as string, progress: Math.min(0.85, 0.25 + (turn.length % 5) * 0.12) };
@@ -131,6 +138,7 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     talking = false;
     emit({ type: "levels", rms: 0, bands: null });
     emit({ type: "speaking", state: "stopped" });
+    emit({ type: "chat_focus", id: null });
   };
 
   const sing = async (n: number) => {
@@ -149,9 +157,8 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     }
     activity(null);
     await wait(1200);
-    // She sings it: the scene changes, the request leaves the queue, the bar runs on its own.
+    // She sings it: the scene changes, the bar runs on its own.
     status("唱歌");
-    setQueue(queue.filter((q) => q.title !== song));
     activity({ kind: "singing", label: "正在唱", detail: song, progress: null, elapsedMs: 0, durationMs: SONG_SECONDS * 1000 });
     emit({ type: "emotion", name: "happy", intensity: 0.8 });
     emit({ type: "speaking", state: "started" });
@@ -165,9 +172,6 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
     emit({ type: "speaking", state: "stopped" });
     activity(null);
     status("聊天");
-    // A request jumps the line, the next song is asked for, and the list reorders.
-    const next = LATER[(n - 1) % LATER.length] as QueueItem;
-    setQueue([next, ...queue, { title: SONGS[n % SONGS.length] as string, by: "Mia" }]);
   };
 
   // Viewers touching the stream: now and then a little burst around her head, face and body, and
@@ -216,7 +220,7 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
 
   void (async () => {
     status("聊天");
-    setQueue(queue);
+    for (let i = 0; i < 4; i++) chat();
     await wait(600);
     for (let turn = 1; !stopped; turn++) {
       const line = LINES[(turn - 1) % LINES.length] as Line;
@@ -224,12 +228,13 @@ export function startDemo(emit: (m: FeedMessage) => void): () => void {
       // The Stage merges gifts; the demo just shows a plain and a merged line in turn.
       emit({ type: "gift", text: turn % 2 === 1 ? "Owen 餵了她一碗白飯" : "Owen 和另外 3 人餵了她 5 碗白飯" });
       await wait(2600);
+      chat();
       emit({ type: "gift", text: null });
       // A paid message every other round, two on the others (they queue, one at a time).
-      if (turn % 2 === 1) emit({ type: "screen", name: "Mia", text: "今天的直播也太棒了吧" });
+      if (turn % 2 === 1) emit({ type: "screen", name: "小明", text: "這是妳今天的白飯錢,省著點花", price: 30 });
       else {
-        emit({ type: "screen", name: "Owen", text: "給正在加班的你" });
-        emit({ type: "screen", name: "Kai", text: "晚安大家,明天見" });
+        emit({ type: "screen", name: "Owen", text: "給正在加班的你", price: 30 });
+        emit({ type: "screen", name: "Kai", text: "晚安大家,明天見", price: 30 });
       }
       if (turn % 2 === 0 && !stopped) {
         await sing(turn / 2);

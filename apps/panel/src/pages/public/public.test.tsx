@@ -96,7 +96,7 @@ const WALLET: WalletView = {
     { id: "frame:sakura", kind: "frame", label: "櫻花", price: 100, available: true, why: null },
     { id: "frame:abyss", kind: "frame", label: "深海", price: 150, available: true, why: null },
     { id: "frame:gold", kind: "frame", label: "金框", price: 300, available: true, why: null },
-    { id: "screen_message", kind: "stream", label: "留言上大螢幕", price: 30, available: true, why: null },
+    { id: "screen_message", kind: "stream", label: "直播醒目留言", price: 30, available: true, why: null },
     { id: "fortune", kind: "fortune", label: "今日籤詩", price: 10, available: true, why: null },
   ],
   frames: { owned: ["sakura"], selected: null },
@@ -858,7 +858,7 @@ describe("the newer places to spend", () => {
     const { posts, keys } = core({ member: USER });
     renderApp("/me/gifts");
     const shop = await screen.findByRole("region", { name: "商店" });
-    const box = await within(shop).findByLabelText("留言上大螢幕");
+    const box = await within(shop).findByLabelText("直播醒目留言");
     const send = within(shop).getByRole("button", { name: /送上螢幕/ });
     expect(send).toBeDisabled();
     await userEvent.click(box);
@@ -880,7 +880,7 @@ describe("the newer places to spend", () => {
     core({ member: USER, screen: { status: 409, body: { error: "她現在沒有開台" } } });
     renderApp("/me/gifts");
     const shop = await screen.findByRole("region", { name: "商店" });
-    const box = await within(shop).findByLabelText("留言上大螢幕");
+    const box = await within(shop).findByLabelText("直播醒目留言");
     await userEvent.type(box, "晚安");
     await userEvent.click(within(shop).getByRole("button", { name: /送上螢幕/ }));
     expect(await screen.findByText(/她現在沒有開台/)).toBeInTheDocument();
