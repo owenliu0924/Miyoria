@@ -2392,8 +2392,8 @@ describe("the picture cards", () => {
     expect((await r.get("/api/member/pictures", cookie)).body).toMatchObject({
       open: false,
       price: 15,
-      per_day: 5,
-      left: 5,
+      per_day: null,
+      left: null,
       to4: null,
       to5: 30,
       balance: 0,
@@ -2436,7 +2436,7 @@ describe("the picture cards", () => {
     expect((await draw(r, cookie, "key-00002")).status).toBe(402);
     const page = await r.get("/api/member/pictures", cookie);
     expect(page.body).toMatchObject({
-      left: 4,
+      left: null,
       to4: 9,
       to5: 29,
       balance: 5,
@@ -2565,7 +2565,7 @@ describe("the picture cards", () => {
     const { serial } = bought.body as { serial: string };
     expect((await r.post(`${path}/buy`, alice, {})).body).toMatchObject({ serial, charged: 0 });
     const page = await r.get("/api/member/pictures", alice);
-    expect(page.body).toMatchObject({ left: 5, drawing: [{ serial, stars: 0 }] });
+    expect(page.body).toMatchObject({ left: null, drawing: [{ serial, stars: 0 }] });
     // What it shows is said once it is drawn.
     expect(page.text + (await r.get(path, alice)).text).not.toContain("SECRET");
     await add(r, "mine", 5, { kind: "own", person });
@@ -2639,7 +2639,7 @@ describe("the picture cards", () => {
     });
     const serial = drawn.ok ? drawn.value.serial : "";
     expect(await keepsakes.pictures(who.account)).toMatchObject({
-      left: 4,
+      left: null,
       balance: 0,
       latest: { serial },
     });
