@@ -1367,7 +1367,8 @@
       "enum": [
         "chatting",
         "singing",
-        "browse"
+        "browse",
+        "game"
       ]
     },
     "EventsCardDrawn": {
@@ -2720,6 +2721,112 @@
       "required": [
         "id",
         "ts"
+      ]
+    },
+    "EventsGamePlay": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "loading",
+            "playing"
+          ]
+        },
+        "stars": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accuracy": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "combo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max_combo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "miss": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "title",
+        "phase",
+        "stars",
+        "elapsed_ms",
+        "duration_ms",
+        "accuracy",
+        "combo",
+        "max_combo",
+        "miss"
+      ]
+    },
+    "EventsGameStatus": {
+      "type": "object",
+      "properties": {
+        "game": {
+          "type": "string",
+          "enum": [
+            "osu"
+          ]
+        },
+        "play": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EventsGamePlay"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "game",
+        "play"
       ]
     },
     "EventsGateDecision": {

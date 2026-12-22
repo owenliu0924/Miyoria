@@ -487,6 +487,12 @@ export {
   SongPrepareSchema,
 } from "./sing.js";
 export {
+  GAME_TITLE_MAX,
+  type GamePlayData,
+  GamePlaySchema,
+  GameStatus,
+  type GameStatusData,
+  GameStatusSchema,
   LIVE_CHAT_ID_MAX,
   LIVE_CHAT_NAME_MAX,
   LIVE_CHAT_TEXT_MAX,

@@ -1503,13 +1503,13 @@
     },
     {
       "name": "stage_scene",
-      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
+      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、game(遊戲)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
-            "description": "場景用途,例如 chat、brb、starting、ending、sing、browse"
+            "description": "場景用途,例如 chat、brb、starting、ending、sing、game、browse"
           },
           "name": {
             "type": "string",
@@ -3344,13 +3344,13 @@
     },
     {
       "name": "stage_scene",
-      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。",
+      "description": "切換直播畫面(OBS)的場景。通常用 role 指定用途:chat(聊天)、brb(暫離)、starting(開場)、ending(結尾)、sing(唱歌)、game(遊戲)、browse(逛網路);也可以用 name 指定直播機回報的場景名稱。開台、玩遊戲、暫離時導演會自動切換,只有你自己想換時才用。",
       "parameters": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
-            "description": "場景用途,例如 chat、brb、starting、ending、sing、browse"
+            "description": "場景用途,例如 chat、brb、starting、ending、sing、game、browse"
           },
           "name": {
             "type": "string",

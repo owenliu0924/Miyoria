@@ -92,6 +92,27 @@ export const OverlayChatFocusMessageSchema = z
   .object({ type: z.literal("chat_focus"), id: z.string().nullable() })
   .meta({ id: "OverlayChatFocusMessage" });
 
+/** How the game she plays goes (`game.status`), about once a second; `play` `null`: she stopped. */
+export const OverlayGameMessageSchema = z
+  .object({
+    type: z.literal("game"),
+    play: z
+      .object({
+        title: z.string(),
+        phase: z.enum(["loading", "playing"]),
+        stars: z.number().nullable(),
+        elapsed_ms: z.number(),
+        duration_ms: z.number().nullable(),
+        /** 0..1; `null` before the first hit. */
+        accuracy: z.number().nullable(),
+        combo: z.number(),
+        max_combo: z.number(),
+        miss: z.number(),
+      })
+      .nullable(),
+  })
+  .meta({ id: "OverlayGameMessage" });
+
 /**
  * A paid danmaku line: it enters from the right and crosses the screen in a lane. `name` is the
  * sender's display name, `null` when names are hidden. The limits come with every line (the owner
@@ -172,6 +193,7 @@ export const OverlayMessageSchema = z
     OverlayScreenMessageSchema,
     OverlayChatMessageSchema,
     OverlayChatFocusMessageSchema,
+    OverlayGameMessageSchema,
     OverlayDanmakuMessageSchema,
     OverlayDanmakuClearMessageSchema,
     OverlayTouchMessageSchema,

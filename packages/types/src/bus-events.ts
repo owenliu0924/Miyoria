@@ -56,6 +56,7 @@ export {
   EvalRun,
   ExtensionEvent,
   FeedbackSignal,
+  GameStatus,
   GateDecision,
   ImagegenJob,
   KnowledgeChanged,

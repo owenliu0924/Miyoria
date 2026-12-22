@@ -37,6 +37,7 @@
 | **Lyrics worker** | `workers/lyrics`(Python),hostd 啟動 | 跟 Core 同一台 | `8007`(只有翻唱 worker 在**沒有加入**的電腦時才用,見 [§4](#推論-worker)) |
 | **MediaMTX** | `workers/mediamtx`,hostd 啟動(只有 Windows);`mediamtx.exe` 要自己放,見 [§4](#mediamtx) | 直播機 | `1935` RTMP、`8888` LL-HLS、`9997` API(選用:`[modules.live.video]`) |
 | **ComfyUI** | 自己跑,給 `packages/workspace/imagegen` 用;hostd 不啟動它 | 有 GPU 的機器 | `8188`(`[modules.imagegen]` 的 `url`,沒有預設值,要寫才會用) |
+| **osu** | [osu-rl](https://github.com/SQL1024-sql/osu-rl) 的測試模式,另外下載的程式,hostd 啟動(只有 Windows);見 [§4](#她打-osu) | 直播機(遊戲畫面要被 OBS 擷取) | `8780`(選用:`[modules.osu]`) |
 | **fake worker** | `workers/fake`(沒有 GPU 測試用,手動跑) | 任何機器 | `8000`(`PORT` 可改) |
 | **Stage** | `miyoria up`(hostd 啟動)或 `miyoria stage`(前景);原生,不放 Docker | 直播機 | 主動連 Core 的 7882;本機 `7883` 嘴型音量(`/levels`)、`7884` overlay;另外連 VTube Studio 的 API(預設 `8001`,不是 Stage 開的埠) |
 
@@ -555,6 +556,23 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 - **頻道選擇器**:列出她在的伺服器的文字頻道(依伺服器和分類),她看不到或不能發言的顯示但不能選;資料來自 Discord bot 連線時的快取,沒連上時清單是空的(已存的頻道仍顯示 id)。
 
 **權限改了就重新登入**:一個人的角色改了以後,他已登入的面板會在下一個請求時重新判斷:原本是會員、現在能進管理面板,或原本是管理、現在不能了,那個登入就失效,要重新登入拿到對的身分(經面板改的立刻生效;在 Discord 用指令改的,最晚 `[modules.api.discord_oauth] recheck_secs` 秒後)。
+
+### 她打 osu!
+
+選用,只在 Windows、有 NVIDIA 顯示卡的直播機上跑。
+
+1. 照 [osu-rl](https://github.com/SQL1024-sql/osu-rl) 的說明裝好它的 `.venv`、權重和離線版遊戲,先自己開一次測試模式確定打得動。只用離線版:不要登入帳號,也不要拿它連官方伺服器。
+2. `host.toml` 加上服務,`python` 指到它裡面的 `.venv`:
+
+   ```toml
+   [services.osu]
+   python = "C:/路徑/osu-rl/.venv"
+   ```
+
+3. `miyoria.toml` 寫 `[modules.osu] enabled = true`,`miyoria up osu`,再重啟 Core。
+4. `miyoria stage obs-setup` 會多建一個「遊戲」場景(遊戲畫面連聲音一起擷取)。
+
+打的時候遊戲會蓋住整個螢幕;沒圖打 `close_after_s` 秒後她會把視窗關掉,下一張再自動打開。測試模式沒開時,她會說 osu! 的程式沒開。
 
 ### 上網查資料
 

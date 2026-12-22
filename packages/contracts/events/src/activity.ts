@@ -24,7 +24,7 @@ export const ActivityResourceSchema = z
 
 /** What she can be busy with besides nothing. */
 export const BusyActivityTypeSchema = z
-  .enum(["chatting", "singing", "browse"])
+  .enum(["chatting", "singing", "browse", "game"])
   .meta({ id: "EventsBusyActivityType" });
 
 export const ActivityPhaseSchema = z
@@ -86,7 +86,7 @@ export const HerActivitySchema = z
     z.object({ type: z.literal("idle"), since: TimestampSchema }),
     z.object({
       type: BusyActivityTypeSchema,
-      /** The song or the site she reads; `null` for `chatting`. */
+      /** The song, the site she reads or the map she plays; `null` for `chatting`. */
       target: z.string().nullable(),
       phase: ActivityPhaseSchema,
       /** The transition in flight, or the one that failed. */

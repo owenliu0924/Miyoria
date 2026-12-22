@@ -33,6 +33,7 @@ export const FACT_TOPICS = [
   GOLIVE_TOPIC,
   STAGE_STATUS_TOPIC,
   Events.SingCue.type,
+  Events.GameStatus.type,
   Events.AgentTurnStarted.type,
   Events.AgentTurnCompleted.type,
 ] as const;
@@ -75,6 +76,8 @@ export class Facts {
   readonly goliveLast = new Map<string, GoLiveState>();
   stage: StageFact = { connected: false, obs: false, streaming: false, scene: null };
   song: string | null = null;
+  /** The map she plays (`game.status`). */
+  game: string | null = null;
   readonly #turns = new Map<TurnId, "running" | "done">();
 
   /** Applies one event; returns whether a fact changed. */
@@ -98,6 +101,12 @@ export class Facts {
     }
     if (is(Events.AgentTurnCompleted, env)) {
       this.#turn(env.data.turn, "done");
+      return true;
+    }
+    if (is(Events.GameStatus, env)) {
+      const game = env.data.play?.title ?? null;
+      if (game === this.game) return false;
+      this.game = game;
       return true;
     }
     return this.#custom(env.type, env.data);

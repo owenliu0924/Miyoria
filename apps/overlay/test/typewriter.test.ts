@@ -88,6 +88,7 @@ describe("parseConfig", () => {
       "activity",
       "chat",
       "danmaku",
+      "game",
       "gifts",
       "live",
       "screen",
@@ -102,8 +103,8 @@ describe("parseConfig", () => {
   it("show= selects sections, ignoring unknown names and falling back when none are valid", () => {
     expect([...parseConfig("?show=subtitles,chat", loc).show]).toEqual(["subtitles", "chat"]);
     expect([...parseConfig("?show=Subtitles,%20LIVE,bogus", loc).show]).toEqual(["subtitles", "live"]);
-    expect(parseConfig("?show=bogus", loc).show.size).toBe(9);
-    expect(parseConfig("?show=", loc).show.size).toBe(9);
+    expect(parseConfig("?show=bogus", loc).show.size).toBe(10);
+    expect(parseConfig("?show=", loc).show.size).toBe(10);
     expect([...parseConfig("?show=subtitles,danmaku", loc).show]).toEqual(["subtitles", "danmaku"]);
   });
 

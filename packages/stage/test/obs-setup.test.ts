@@ -228,7 +228,7 @@ class FakeObs implements ObsAdmin {
     );
   }
 
-  async snapshot(frame: string): Promise<ObsSnapshot> {
+  async snapshot(frames: readonly string[]): Promise<ObsSnapshot> {
     return {
       base: this.base,
       scenes: [...this.scenes.keys()],
@@ -239,7 +239,7 @@ class FakeObs implements ObsAdmin {
           list.map(({ id, source, enabled }) => ({ id, source, enabled })),
         ]),
       ),
-      filters: { [frame]: [...(this.filters.get(frame)?.keys() ?? [])] },
+      filters: Object.fromEntries(frames.map((f) => [f, [...(this.filters.get(f)?.keys() ?? [])]])),
     };
   }
   async createScene(scene: string) {
@@ -296,12 +296,15 @@ const OPTIONS: ObsSetupOptions = {
   overlayUrl: "http://127.0.0.1:7884/overlay/",
   videoSource: "Miyoria 歌曲影片",
   maskPath: "/data/stage/mask-video-rounded.png",
-  scenes: { sing: "唱歌", chat: "聊天" },
+  scenes: { sing: "唱歌", chat: "聊天", game: "遊戲" },
   relayout: false,
 };
 
 async function run(obs: FakeObs, options: Partial<ObsSetupOptions> = {}) {
-  const steps = planObsSetup(await obs.snapshot(SOURCES.frame), { ...OPTIONS, ...options });
+  const steps = planObsSetup(await obs.snapshot([SOURCES.frame, SOURCES.gameFrame]), {
+    ...OPTIONS,
+    ...options,
+  });
   const written: string[] = [];
   await applyObsSetup(
     obs,
@@ -333,6 +336,14 @@ describe("obs-setup", () => {
       SOURCES.overlaySing,
     ]);
     expect(obs.order("聊天")).toEqual([SOURCES.backdrop, SOURCES.model, SOURCES.overlay]);
+    expect(obs.order("遊戲")).toEqual([
+      SOURCES.backdropGame,
+      SOURCES.gameFrame,
+      SOURCES.model,
+      SOURCES.overlayGame,
+    ]);
+    expect(obs.order(SOURCES.gameFrame)).toEqual([SOURCES.game]);
+    expect(obs.filters.get(SOURCES.gameFrame)?.has("圓角")).toBe(true);
     expect(obs.transform("唱歌", SOURCES.frame)).toMatchObject({
       positionX: 48,
       positionY: 48,
@@ -637,7 +648,9 @@ describe("obs-setup's own scene collection and profile", () => {
     expect(report.layoutUnknown).toBe(false);
     expect(report.steps.flatMap((s) => (s.op === "create_scene" ? [s.scene] : []))).toEqual([
       SOURCES.frame,
+      SOURCES.gameFrame,
       "唱歌",
+      "遊戲",
       "聊天",
     ]);
     expect(report.steps.at(-1)).toEqual({ op: "program", scene: "聊天" });

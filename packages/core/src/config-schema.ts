@@ -54,6 +54,7 @@ import { EmbeddingConfigSchema, MemoryConfigSchema, MemoryModule } from "@miyori
 import { WorldConfigSchema, WorldModule } from "@miyoria/memory/world";
 import { CardsConfigSchema, CardsModule } from "@miyoria/play/cards";
 import { MarketConfigSchema, MarketModule } from "@miyoria/play/market";
+import { OsuConfigSchema, OsuModule } from "@miyoria/play/osu";
 import { QueueConfigSchema, QueueModule } from "@miyoria/play/queue";
 import {
   ExtensionsModule,
@@ -136,6 +137,7 @@ export const MODULE_CONFIG_SCHEMAS: ReadonlyMap<string, ConfigSchema | null> = n
   [ConversationModule.ID, ConversationConfigSchema],
   [ReflectModule.ID, ReflectConfigSchema],
   [QueueModule.ID, QueueConfigSchema],
+  [OsuModule.ID, OsuConfigSchema],
   [SingModule.ID, SingConfigSchema],
   [McpModule.ID, null],
   [StageLinkModule.ID, StageLinkConfigSchema],

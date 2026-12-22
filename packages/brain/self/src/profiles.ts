@@ -106,6 +106,9 @@ export const VOICE_TOOLS: ReadonlySet<string> = new Set([
   "sing_request",
   "sing_start",
   "sing_stop",
+  "osu_find",
+  "osu_play",
+  "osu_stop",
   "stream_start",
   "stream_stop",
 ]);

@@ -232,6 +232,41 @@ describe("the Floor's module", () => {
     await r.sup.stopAll();
   });
 
+  it("the moments of her game always ask for the mic, and only while they are fresh", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+    const r = await floorRig();
+    const activity: object = { type: "singing", phase: "running" };
+    let singing = false;
+    r.sup.services.provide("app", ActivityManagerKey, {
+      snapshot: () => ({ activity: singing ? activity : { type: "idle" } }),
+    } as unknown as ActivityManager);
+    const moment = (revision: number) =>
+      r.log.observe({
+        source: "play.osu",
+        silent: false,
+        salience: "notable",
+        attention_key: "osu:play",
+        revision,
+        summary: `${revision}`,
+        addressed_to_her: false,
+        from: null,
+        context: voiceCtx("v1"),
+      });
+    for (let i = 1; i <= 8; i++) {
+      moment(i);
+      await vi.advanceTimersByTimeAsync(15_000);
+    }
+    expect(r.host.opened).toHaveLength(8);
+    singing = true;
+    moment(9);
+    await vi.advanceTimersByTimeAsync(20_000);
+    singing = false;
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(r.host.opened).toHaveLength(8);
+    await r.sup.stopAll();
+  });
+
   it("an act impulse has nothing to run it: only a turn acts", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(T0);

@@ -8,7 +8,7 @@
 
 ## 現在的狀態
 
-整套服務 2026-12-22 重新開起來了(語音辨識和語音合成還沒開)。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、電子遊戲、派對遊戲,還有餵食卡片的修正)大多還沒有在線上試過,要試的在 [BACKLOG.md](BACKLOG.md) 的「要在線上試的」。
+整套服務 2026-12-22 重新開起來了(語音辨識和語音合成還沒開)。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、拍賣和下注、舊的電子遊戲、派對遊戲、每個成員自己的資料夾;加上直播畫面的聊天室;還有餵食卡片的修正)大多還沒有在線上試過,要試的在 [BACKLOG.md](BACKLOG.md) 的「要在線上試的」。
 
 ## 她有哪些部分
 
@@ -21,6 +21,7 @@
 | 語音 | 聽、講、被打斷 | 上線用過;太慢(11 月量到從對方講完到她出聲,中位數 6 秒) | `packages/voice`、`apps/voice-node`、`workers/asr`、`workers/tts` |
 | 唱歌 | 點歌、用她的聲音翻唱 | 上線用過;要有顯卡的電腦 | `packages/sing`、`workers/sing` |
 | 開台 | Live2D、OBS、字幕、Discord Go Live | 上線用過 | `packages/stage`、`apps/overlay`、`packages/live` |
+| osu! | 自己挑圖、接受點圖,邊打邊講;直播有遊戲版面 | 程式寫好了,真的打過圖;還沒跟她的聲音一起試過 | `packages/play/osu`、`services/osu` |
 | 記憶 | 記得人、記得發生過的事、每晚反思 | 上線用過 | `packages/memory` |
 | 心 | 心情、和每個人的羈絆 | 上線用過 | `packages/heart` |
 | 做事 | 上網查、寫檔案、跑程式、做網頁(做好的放到一個連結上給人看);誰開口都可以,做不做她自己決定 | 上網和檔案上線過;跑程式要一台有 Docker 的電腦,還沒接上 | `packages/workspace`、`packages/brain/selfhost` |
@@ -35,7 +36,7 @@
 拿掉之前學到的都寫下來了,以後要重做先看。
 
 - 線上唱 K:[archive/karaoke.md](archive/karaoke.md)
-- 她玩電子遊戲(Minecraft、Neuro SDK、osu!):[archive/games.md](archive/games.md)
+- 以前的電子遊戲(Minecraft、Neuro SDK、舊的 osu! 擴充):[archive/games.md](archive/games.md)
 - 派對遊戲(猜歌、海龜湯):[archive/party.md](archive/party.md)
 - 交易所:[archive/design/exchange.md](archive/design/exchange.md)
 - 看朋友的直播、Threads:沒有另外寫經驗

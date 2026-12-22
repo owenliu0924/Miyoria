@@ -356,12 +356,17 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
             : { code: "precondition", detail: "網路搜尋沒有啟用,沒辦法逛網路" };
         case "singing":
           return { code: "invalid", detail: "唱歌要用點歌,不是在這裡開始" };
+        case "game":
+          return { code: "invalid", detail: "打 osu! 要用 osu_play,不是在這裡開始" };
         case "chatting":
           return null;
       }
     }
     if (request.type === "stop" && request.activity === "singing") {
       return { code: "invalid", detail: "停止唱歌要用點歌的停止" };
+    }
+    if (request.type === "stop" && request.activity === "game") {
+      return { code: "invalid", detail: "停止打 osu! 要用 osu_stop" };
     }
     if (request.type === "scene_override" && request.scene.trim() === "") {
       return { code: "invalid", detail: "沒有場景名稱" };
@@ -1446,6 +1451,17 @@ export class ActivityService implements ActivityManager, ActivityRouter, TaskSte
       return {
         type: "singing",
         target: this.facts.song,
+        phase: "running",
+        task: null,
+        failure: null,
+        since,
+      };
+    }
+    if (this.facts.game !== null) {
+      const since = this.#stable("activity", `game:${this.facts.game}`);
+      return {
+        type: "game",
+        target: this.facts.game,
         phase: "running",
         task: null,
         failure: null,

@@ -691,7 +691,13 @@ registry.register(
 
 ### 12.3 遊戲
 
-她玩電子遊戲(Game Adapter、Minecraft / Neuro / osu! 擴充、遊戲導演)已經拿掉;留下的經驗見 [archive/games.md](archive/games.md)。Discord 上的派對遊戲(海龜湯、猜歌)之後也拿掉了,見 [archive/party.md](archive/party.md)。
+**osu!**(模組 `osu`,`packages/play/osu`,預設關):她用 [osu-rl](https://github.com/SQL1024-sql/osu-rl) 的測試模式打,那是另一個程式,只看畫面、只在離線版遊戲裡打,不登入、不送成績。Core 這邊只管打哪張和怎麼跟她說:
+
+- **選圖**:`osu_find`、`osu_play`、`osu_stop`。她自己挑,或成員叫她打(歌名、osu.ppy.sh 連結、圖的 id);找圖用 osu.direct 的 API。不在語音也沒在直播、或正在唱歌時不開始;打的時候,自動輪到的歌會等她打完。
+- **邊打邊講**:每秒問一次測試模式打得怎樣,值得一提的時刻(開始、長連擊、斷連擊、打完,平常每 `talk_every_s` 秒一次)寫成 Observation `play.osu`,仲裁當成回覆處理,不佔她主動開口的額度,晚了 8 秒就不講。
+- **畫面**:匯流排的 `game.status` 讓活動變成 `game`,場景導演切到 `game` 用途的場景;overlay 的 `&layout=game` 在遊戲下面顯示歌名、準度、連擊和進度。
+
+以前她玩電子遊戲的那一套(Game Adapter、Minecraft / Neuro / osu! 擴充、遊戲導演)已經拿掉;留下的經驗見 [archive/games.md](archive/games.md)。Discord 上的派對遊戲(海龜湯、猜歌)之後也拿掉了,見 [archive/party.md](archive/party.md)。
 
 ---
 
@@ -877,7 +883,7 @@ miyoria/
 │  ├─ brain/                  # self(一次 run 的跑者)、selfhost(文字 / 語音 / 主動發話)、agent(輸入檢查、人設、嘴)、arbiter、activity、directive、report
 │  ├─ heart/                  # mind(目標、想法日誌、日常、提醒)、self(慾望、情緒、方針)、person(對每個人的數字與話)
 │  ├─ memory/                 # memory、facts(事件紀錄)、transcript、notes、learning(反思與學習)、world(感知)
-│  ├─ play/                   # queue、cards、market(karaoke、exchange 只剩舊資料表的 store plugin)
+│  ├─ play/                   # queue、cards、market、osu(karaoke、exchange 只剩舊資料表的 store plugin)
 │  ├─ workspace/              # sandbox、skills、web、imagegen
 │  ├─ plugin-host/            # ext-host(擴充宿主、JSON-RPC、manifest)、mcp
 │  ├─ voice/                  # voice(voice link、VAD、斷句、barge-in)、speech(ASR / TTS 介面與供應者)
@@ -905,7 +911,7 @@ miyoria/
 │  └─ card-studio/            # 把 Live2D 模型畫成卡片的 PNG
 ├─ extensions/
 │  └─ examples/               # 範例擴充
-├─ services/                  # hostd 管的外部程式的 service.toml:comfyui、obs、vtube-studio
+├─ services/                  # hostd 管的外部程式的 service.toml:comfyui、obs、osu、vtube-studio
 ├─ workers/                   # 第三方推論服務(Python):asr、tts、turn、sing、lyrics、mediamtx、voices
 ├─ profiles/deepseek-chan/    # 第一個角色
 ├─ deploy/                    # Dockerfile.core、compose

@@ -108,6 +108,21 @@ describe("scene rule", () => {
     expect(scene(snap({ activity: BROWSE, override }), T0 + 61_000)).toBe("Web");
   });
 
+  it("a game takes its scene, or chat without one, and is never away", async () => {
+    const game = { ...BROWSE, type: "game" as const, target: "A - B" };
+    const sceneFor = async (over: Record<string, string>) => {
+      const cfg = config({ roles: over });
+      const r = await roles(cfg);
+      const facts = factsOf(snap({ activity: game, broadcast: LIVE }), T0 + 31_000);
+      return pickScene(
+        sceneWants(facts, MEMORY, cfg, (x) => r.roleOf(x), T0 + 31_000),
+        (role) => r.resolve(role),
+      )?.scene;
+    };
+    expect(await sceneFor({ game: "Camera" })).toBe("Camera");
+    expect(await sceneFor({})).toBe("Just Chatting");
+  });
+
   it("web browsing takes the browse scene, the old threads scene, or chat, in that order", async () => {
     const sceneFor = async (
       activity: ActivitySnapshot["activity"],

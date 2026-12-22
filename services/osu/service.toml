@@ -1,0 +1,27 @@
+# osu-rl's test mode: the program that plays osu! for Core's osu module, from the picture alone, in
+# an offline build of the game (docs/OPERATIONS.md). It is a project of its own, beside this one:
+# `[services.osu] python` in host.toml names the .venv inside it.
+name = "osu"
+kind = "worker"
+platforms = ["win32"]
+summary = "她打 osu! 的程式(osu-rl 測試模式,離線版遊戲)"
+
+[install]
+runtime = "python"
+
+# Port 8780 is test mode's own setting; it listens on 127.0.0.1 only.
+[run]
+command = ["{python}", "-u", "{service}/run.py"]
+port = 8780
+env = { PYTHONIOENCODING = "utf-8" }
+
+[run.health]
+http = "/api/state"
+
+# The model and the game hold video memory hostd must leave free.
+[gpu]
+policy = "reserve"
+
+# One machine has the game and the screen it is played on.
+[routing]
+class = "single"

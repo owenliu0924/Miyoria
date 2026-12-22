@@ -11,6 +11,9 @@
 import type { LiveTouchData } from "@miyoria/contracts/events";
 
 export {
+  GAME_TITLE_MAX,
+  type GamePlayData,
+  type GameStatusData,
   LIVE_CHAT_ID_MAX,
   LIVE_CHAT_NAME_MAX,
   LIVE_CHAT_TEXT_MAX,

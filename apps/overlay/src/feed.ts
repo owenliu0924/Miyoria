@@ -18,6 +18,7 @@
 //                                               a paid message; not merged, queued here
 //   {"type":"chat","id":"…","name":"Mia","text":"…","via":"text"|"voice"}
 //                                               what someone said to her (src/chat.ts)
+//   {"type":"game","play":{…}|null}            how the game she plays goes
 //   {"type":"chat_focus","id":"…"|null}         the chat line she is answering
 //   {"type":"touch","x":0..1,"y":0..1,"part":"head"|"face"|"body"|"screen"}
 //                                               a viewer touched the stream; drawn at (x·W, y·H), not kept in state
@@ -137,6 +138,8 @@ interface Parsed {
   chat: Wire<"chat">;
   /** The chat line she is answering. */
   chat_focus: Wire<"chat_focus">;
+  /** How her game goes (src/game-view.ts); `null`: she stopped. */
+  game: Wire<"game">;
   /** A viewer's touch on the picture: drawn once by the view, never part of the reduced state. */
   touch: Wire<"touch">;
   /** A paid line for the danmaku layer (src/danmaku.ts), never part of the reduced state. */
@@ -287,6 +290,7 @@ const PARSERS: { [K in OverlayMessage["type"]]: (raw: Raw) => Parsed[K] | null }
   chat_focus(raw) {
     return { type: "chat_focus", id: nonEmpty(raw.id) };
   },
+  game: parseGame,
   touch(raw) {
     const touch = parseTouch(raw);
     return touch === null ? null : { type: "touch", ...touch };
@@ -331,6 +335,30 @@ export function parseMessage(text: string): FeedMessage | null {
   const type = raw.type;
   if (typeof type !== "string" || !Object.hasOwn(PARSERS, type)) return null;
   return (PARSERS[type as OverlayMessage["type"]] as (raw: Raw) => FeedMessage | null)(raw);
+}
+
+/** `game` frame; numbers that make no sense fall back to nothing shown for them. */
+function parseGame(raw: Raw): Parsed["game"] | null {
+  if (raw.play === null) return { type: "game", play: null };
+  if (!isRecord(raw.play)) return null;
+  const p = raw.play;
+  const title = nonEmpty(p.title);
+  if (!title) return null;
+  const count = (v: unknown): number => within(v, 0, 1e6) ?? 0;
+  return {
+    type: "game",
+    play: {
+      title: title.slice(0, MAX_TITLE),
+      phase: p.phase === "loading" ? "loading" : "playing",
+      stars: within(p.stars, 0, 99),
+      elapsed_ms: within(p.elapsed_ms, 0, MAX_DAY_MS) ?? 0,
+      duration_ms: within(p.duration_ms, 1, MAX_DAY_MS),
+      accuracy: within(p.accuracy, 0, 1),
+      combo: count(p.combo),
+      max_combo: count(p.max_combo),
+      miss: count(p.miss),
+    },
+  };
 }
 
 /** `activity` frame (contract) in, the overlay's `Activity` (camelCase) out. */
@@ -434,6 +462,7 @@ export function reduce(state: OverlayState, action: Action): OverlayState {
     case "chat_focus":
     case "danmaku":
     case "danmaku_clear":
+    case "game":
       return state;
   }
 }

@@ -37,6 +37,8 @@ interface Snapshot {
   notice: string | null;
   /** The activity shown (not the hidden one), and when it was sent. */
   activity: { activity: Activity; at: number } | null;
+  /** The game she plays. */
+  game: string | null;
 }
 
 /**
@@ -51,6 +53,7 @@ export class OverlayHub {
     emotion: null,
     notice: null,
     activity: null,
+    game: null,
   };
   readonly #now: () => number;
   readonly #gifts = new GiftMerger();
@@ -100,6 +103,7 @@ export class OverlayHub {
 
   /** Hides the activity line and the notice if they show anything (Core went away). */
   clearActivity(): void {
+    if (this.#snapshot.game !== null) this.game(null);
     if (this.#snapshot.notice !== null) this.notice("");
     if (this.#snapshot.activity === null) return;
     this.activity({
@@ -152,6 +156,13 @@ export class OverlayHub {
   /** The chat line she is answering (`null`: none). Not kept: it is over in a moment. */
   chatFocus(id: string | null): void {
     this.#send(frame({ type: "chat_focus", id }));
+  }
+
+  /** How her game goes (`null`: she stopped). Kept, so a page that (re)loads shows it at once. */
+  game(play: Extract<CoreMessage, { type: "game" }>["play"]): void {
+    const v = frame({ type: "game", play });
+    this.#snapshot.game = play === null ? null : v;
+    this.#send(v);
   }
 
   // ---- danmaku ------------------------------------------------------------------------------
@@ -254,6 +265,7 @@ export class OverlayHub {
     const s = this.#snapshot;
     const out = [s.status, s.emotion, s.subtitle, s.notice].filter((v): v is string => v !== null);
     out.push(...this.#chat);
+    if (s.game !== null) out.push(s.game);
     const gift = this.#gifts.current(this.#now());
     if (gift !== null) out.push(frame({ type: "gift", text: gift }));
     if (s.activity !== null) {

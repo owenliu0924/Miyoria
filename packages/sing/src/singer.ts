@@ -47,6 +47,7 @@ import { errorMessage, getLogger, type ModuleContext } from "@miyoria/runtime/ke
 import { PeopleStoreKey, SettingsStoreKey } from "@miyoria/store";
 import {
   type AccountRef,
+  ActivityManagerKey,
   type ArbiterDecision,
   ArbiterKey,
   type BusEvent,
@@ -61,6 +62,7 @@ import {
   type PersonId,
   PlacesKey,
   type PlaybackState,
+  runningActivity,
   type SetlistLine,
   type SongCue,
   type SongPrepare,
@@ -1000,7 +1002,7 @@ export class Singer implements VoiceFloor, SpeechPause {
    * whose requester left the channel is passed over until they are back (`waitsForRequester`).
    */
   #autoStart(): void {
-    if (this.#playing || this.#closed) return;
+    if (this.#playing || this.#closed || this.#gaming()) return;
     // A song of another server waits until she is in voice there (phase 6).
     const next = this.list
       .ready()
@@ -1021,6 +1023,12 @@ export class Singer implements VoiceFloor, SpeechPause {
       next,
     );
     this.#begin(next, where.scope, null, this.cfg.opening_window_ms, announcement);
+  }
+
+  /** She plays a game: songs wait for its end (`tick` looks again). */
+  #gaming(): boolean {
+    const activity = this.ctx.services.get(ActivityManagerKey)?.snapshot();
+    return activity !== undefined && runningActivity(activity)?.type === "game";
   }
 
   /** Periodic work: reminders and songs that should start on their own. */
@@ -1044,6 +1052,7 @@ export class Singer implements VoiceFloor, SpeechPause {
    */
   play(no: SongNo | null, context: ContextKey | null, turn: TurnId | null): SongEntry {
     if (this.#playing) throw new SingError(`already singing ${songLabel(this.#playing.entry)}`);
+    if (this.#gaming()) throw new SingError("she is playing osu!; sing when the map is over");
     // Without a number: the first ready song of the server she would sing in.
     const here = context?.scope ?? this.voiceContext()?.scope ?? null;
     const ready = this.list.ready();

@@ -1,4 +1,4 @@
-// Scene roles: what each OBS scene is for (chat, brb, starting, ending, sing, browse, or a role the
+// Scene roles: what each OBS scene is for (chat, brb, starting, ending, sing, game, browse, or a role the
 // owner adds), so the scene director and her `stage_scene` tool can ask for "the sing scene" instead
 // of a name only the owner knows.
 //
@@ -23,7 +23,15 @@ import { type SceneTransition, TRANSITION_MAX_MS } from "../protocol.js";
 const log = getLogger("stage.scenes");
 
 /** Roles every setup has; the owner can add more in config. */
-export const BUILTIN_ROLES = ["chat", "brb", "starting", "ending", "sing", "browse"] as const;
+export const BUILTIN_ROLES = [
+  "chat",
+  "brb",
+  "starting",
+  "ending",
+  "sing",
+  "game",
+  "browse",
+] as const;
 export type BuiltinRole = (typeof BUILTIN_ROLES)[number];
 
 /** Panel / prompt labels of the built-in roles. */
@@ -33,6 +41,7 @@ export const ROLE_LABELS: Readonly<Record<BuiltinRole, string>> = {
   starting: "開場",
   ending: "結尾",
   sing: "唱歌",
+  game: "遊戲",
   browse: "逛網路",
 };
 
@@ -139,6 +148,7 @@ const HINTS: readonly [BuiltinRole, RegExp][] = [
   ["ending", /\bend\b|ending|outro|\bbye|goodbye|結束|結尾|下播|收看|再見|晚安/i],
   ["brb", /brb|be ?right ?back|afk|away|break|pause|暫離|休息|離開|稍等|馬上回來/i],
   ["sing", /\bsing|song|karaoke|music ?video|\bmv\b|唱歌|歌回|歌枠|點歌|卡拉/i],
+  ["game", /\bgam(?:e|ing)|\bosu|遊戲|打歌/i],
   ["browse", /brows|web ?page|threads|瀏覽|網頁|逛網|上網/i],
   ["chat", /chat|talk|just ?chatting|main|雜談|聊天|閒聊|主畫面|主場景/i],
 ];

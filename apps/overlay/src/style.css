@@ -322,8 +322,8 @@ body {
   overflow: hidden;
 }
 
-/* Over the song video only, in its top third: the lines never cross her on the right. */
-[data-layout="sing"] .danmaku {
+/* Over the song video or the game only, in its top third: the lines never cross her on the right. */
+:is([data-layout="sing"], [data-layout="game"]) .danmaku {
   left: var(--pad);
   right: auto;
   width: var(--video-w);
@@ -714,6 +714,164 @@ body {
   transform-origin: 0 0;
 }
 
+/* ── game layout (the game top left, how it goes under it, the chat above her) ── */
+
+[data-layout="game"] {
+  --strip-w: 74rem;
+  --side: 18rem;
+}
+
+/* The map's progress runs along the game's bottom edge; the words are bare text under it. */
+.game {
+  position: absolute;
+  top: calc(var(--pad) + var(--video-h));
+  left: var(--pad);
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 2.4rem;
+  width: var(--strip-w);
+  padding-top: 1.15rem;
+  text-shadow: var(--on-picture);
+  transition: opacity var(--t-enter) var(--ease-out);
+}
+
+.game.is-out {
+  opacity: 0;
+  transition-duration: var(--t-exit);
+}
+
+.game__track {
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  right: 0;
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.2);
+}
+
+/* One figure a second comes in, so the bar moves for a second. */
+.game__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+
+.game__what {
+  flex: 1;
+  min-width: 0;
+}
+
+.game__title {
+  overflow: hidden;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game__about {
+  color: oklch(0.88 0.02 250);
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.game__figure {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  min-width: 4.2rem;
+}
+
+.game__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.game__label {
+  color: oklch(0.88 0.02 250);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* Two lines of her words under the numbers, clear of her on the right. */
+[data-layout="game"] .subtitle {
+  left: var(--pad);
+  bottom: 1.1rem;
+  width: var(--strip-w);
+}
+
+[data-layout="game"] .subtitle__clip {
+  max-height: calc(2.05rem * 1.3 * 2);
+  padding: 0 1rem;
+  margin: 0 -1rem;
+}
+
+[data-layout="game"] .subtitle__text {
+  font-size: 2.05rem;
+  line-height: 1.3;
+}
+
+/* What she does is on the picture; the live mark stands over it. */
+[data-layout="game"] .activity-dock {
+  display: none;
+}
+
+[data-layout="game"] .live {
+  top: calc(var(--pad) + 1rem);
+  left: calc(var(--pad) + 1rem);
+}
+
+[data-layout="game"] .chat {
+  top: var(--pad);
+  left: calc(var(--pad) + var(--video-w) + 1.25rem);
+  width: var(--side);
+  height: 27rem;
+  border-radius: 1.1rem;
+}
+
+[data-layout="game"] .chat__title {
+  padding: 0.8rem 1.1rem 0.3rem;
+  font-size: 1.1rem;
+}
+
+[data-layout="game"] .chat__clip {
+  padding: 0 0.4rem 0.6rem;
+}
+
+/* Too narrow for the round pictures: the name in its colour says who it is. */
+[data-layout="game"] .chat__item--line {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.35rem 0.7rem;
+}
+
+[data-layout="game"] .chat__avatar,
+[data-layout="game"] .chat__via,
+[data-layout="game"] .chat__answer {
+  display: none;
+}
+
+[data-layout="game"] .chat__who {
+  font-size: 1rem;
+}
+
+[data-layout="game"] .chat__text {
+  font-size: 1.25rem;
+}
+
+[data-layout="game"] .chat__item--gift {
+  font-size: 1.1rem;
+}
+
 /* ── top line of the chat layout: 直播中, and what she is doing ────────── */
 
 .live {
@@ -994,7 +1152,7 @@ body {
 }
 
 /* An even tint, so the video, her model and the plates stand out on the picture. */
-[data-layout="sing"] .backdrop__shade {
+:is([data-layout="sing"], [data-layout="game"]) .backdrop__shade {
   background: rgb(8 8 10 / 0.42);
 }
 

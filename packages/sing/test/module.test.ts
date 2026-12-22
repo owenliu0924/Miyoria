@@ -13,6 +13,7 @@ import { Supervisor } from "@miyoria/runtime/kernel";
 import { MemorySettingsStore, SettingsStoreKey } from "@miyoria/store";
 import {
   type AccountRef,
+  ActivityManagerKey,
   type AnyEventDefinition,
   type Arbiter,
   ArbiterKey,
@@ -1244,6 +1245,23 @@ describe("sing module", () => {
       await playback(h, "t", "finished");
       await settle(400);
       expect(h.voice.plays).toHaveLength(1);
+    });
+
+    it("does not start over a game she plays, and starts once it is over", async () => {
+      h = await Harness.create();
+      await h.join();
+      let type = "game";
+      h.sup.services.provide("activity", ActivityManagerKey, {
+        snapshot: () => ({ activity: { type, phase: "running", target: "x" } }),
+      } as never);
+      h.worker.cacheHit = true;
+      await h.command("queue song request", { song: "Cached" });
+      await settle(3000);
+      const announced = () => h.events.some((e) => e.type === Events.ArbiterImpulse.type);
+      expect(announced()).toBe(false);
+      type = "idle";
+      await settle(3000);
+      expect(announced()).toBe(true);
     });
 
     it("waits for it behind an answer of hers, and for what it says", async () => {

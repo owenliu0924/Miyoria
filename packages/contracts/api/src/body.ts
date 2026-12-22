@@ -32,7 +32,7 @@ export const ActivityResourceSchema = z
 export type ActivityResource = z.output<typeof ActivityResourceSchema>;
 
 export const ActivityTypeSchema = z
-  .enum(["idle", "chatting", "singing", "browse"])
+  .enum(["idle", "chatting", "singing", "browse", "game"])
   .meta({ id: "ApiActivityType" });
 export type ActivityType = z.output<typeof ActivityTypeSchema>;
 
@@ -98,7 +98,7 @@ export const HerActivitySchema = z
   .discriminatedUnion("type", [
     z.object({ type: z.literal("idle"), since: TimestampSchema }),
     z.object({
-      type: z.enum(["chatting", "singing", "browse"]),
+      type: z.enum(["chatting", "singing", "browse", "game"]),
       /** The song id or site; `null` for chatting. */
       target: z.string().nullable(),
       phase: ActivityPhaseSchema,
@@ -138,7 +138,7 @@ export const ActivitySnapshotSchema = z
   .meta({ id: "ApiActivitySnapshot" });
 export type ActivitySnapshot = z.output<typeof ActivitySnapshotSchema>;
 
-const StartableActivitySchema = z.enum(["chatting", "singing", "browse"]);
+const StartableActivitySchema = z.enum(["chatting", "singing", "browse", "game"]);
 
 /** A transition request. */
 export const ActivityRequestSchema = z

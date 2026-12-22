@@ -703,6 +703,9 @@ export {
   type KeepsakeWho,
 } from "./keepsakes.js";
 export {
+  GAME_TITLE_MAX,
+  type GamePlayData,
+  type GameStatusData,
   LIVE_CHAT_ID_MAX,
   LIVE_CHAT_NAME_MAX,
   LIVE_CHAT_TEXT_MAX,

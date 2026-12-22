@@ -57,6 +57,7 @@ export {
   GateDecision,
   ImagegenJob,
   KnowledgeChanged,
+  GameStatus,
   LiveChat,
   LiveChatFocus,
   LiveTouch,

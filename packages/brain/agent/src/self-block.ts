@@ -240,7 +240,12 @@ export function activityBlock(src: SelfSources): string {
   if (a.type === "idle" || a.type === "chatting") {
     doing = "沒有在做別的事";
   } else {
-    const what = a.type === "singing" ? `唱${a.target ?? "歌"}` : `逛 ${a.target ?? "網站"}`;
+    const what =
+      a.type === "singing"
+        ? `唱${a.target ?? "歌"}`
+        : a.type === "game"
+          ? `打 osu!(${short(a.target ?? "", 80)})`
+          : `逛 ${a.target ?? "網站"}`;
     doing =
       a.phase === "running"
         ? `正在${what}`

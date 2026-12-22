@@ -35,6 +35,7 @@ export const MODULE_IDS: readonly string[] = [
   "economy",
   "cards",
   "market",
+  "osu",
   "web",
   "http_tools",
   "sandbox",
@@ -75,9 +76,9 @@ export const REQUIRED_MODULES: readonly string[] = Object.keys(REQUIRED_MODULE_R
 /**
  * Modules that are off unless their section says `enabled = true` (a missing section or a
  * missing `enabled` key means disabled): high-risk ones, and ones that need a server of their own
- * (`imagegen` needs ComfyUI).
+ * (`imagegen` needs ComfyUI, `osu` osu-rl's test mode).
  */
-export const OPT_IN_MODULES: readonly string[] = ["sandbox", "imagegen", "report"];
+export const OPT_IN_MODULES: readonly string[] = ["sandbox", "imagegen", "report", "osu"];
 
 /** Whether the config file enables module `id` (`OPT_IN_MODULES` need `enabled = true`). */
 export function moduleEnabled(config: Config, id: string): boolean {

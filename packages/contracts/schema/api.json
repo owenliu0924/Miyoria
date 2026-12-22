@@ -147,7 +147,8 @@
               "enum": [
                 "chatting",
                 "singing",
-                "browse"
+                "browse",
+                "game"
               ]
             },
             "target": {
@@ -184,7 +185,8 @@
                   "enum": [
                     "chatting",
                     "singing",
-                    "browse"
+                    "browse",
+                    "game"
                   ]
                 },
                 {
@@ -371,7 +373,8 @@
         "idle",
         "chatting",
         "singing",
-        "browse"
+        "browse",
+        "game"
       ]
     },
     "ApiActivityView": {
@@ -6227,7 +6230,8 @@
               "enum": [
                 "chatting",
                 "singing",
-                "browse"
+                "browse",
+                "game"
               ]
             },
             "target": {

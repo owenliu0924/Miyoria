@@ -21,6 +21,8 @@ export interface SceneFacts {
    */
   browsing: boolean;
   singing: boolean;
+  /** She plays a game: its picture belongs on the stream. */
+  gaming: boolean;
   /** Her timed override (`stage.scene`), `null` when none or expired. */
   override: { scene: string; until: number } | null;
 }
@@ -55,6 +57,7 @@ export const NO_FACTS: SceneFacts = {
   inVoice: false,
   browsing: false,
   singing: false,
+  gaming: false,
   override: null,
 };
 
@@ -75,19 +78,20 @@ export function factsOf(input: SceneRuleInput, now: number): SceneFacts {
     // Web browsing shows its scene while it runs; starting it is still chat.
     browsing: running && a.type === "browse",
     singing: running && a.type === "singing",
+    gaming: running && a.type === "game",
     override:
       input.override !== null && until > now ? { scene: input.override.scene, until } : null,
   };
 }
 
-/** Live, not browsing or singing, and nobody talked for `brb_after_ms` (or she left voice). */
+/** Live, not browsing, singing or playing, and nobody talked for `brb_after_ms` (or she left voice). */
 export function away(
   facts: SceneFacts,
   memory: SceneMemory,
   config: ScenesConfig,
   now: number,
 ): boolean {
-  if (!facts.live || facts.browsing || facts.singing) return false;
+  if (!facts.live || facts.browsing || facts.singing || facts.gaming) return false;
   if (config.brb_on_voice_leave && memory.voiceThisLive && !facts.inVoice) return true;
   const after = config.brb_after_ms;
   return after > 0 && now - memory.lastActivity >= after;
@@ -120,6 +124,7 @@ export function sceneWants(
     out.push({ role: roleOf(scene), scene, why: "唱完歌,回到原本的畫面", urgent: true });
   }
   if (facts.singing) out.push({ role: "sing", why: "唱歌", urgent: true });
+  if (facts.gaming) out.push({ role: "game", why: "打遊戲", urgent: true });
   if (live && facts.liveSince !== null && now < facts.liveSince + config.starting_ms) {
     out.push({ role: "starting", why: "開台", urgent: true });
   }
