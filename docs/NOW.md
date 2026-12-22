@@ -22,7 +22,7 @@
 | 唱歌 | 點歌、用她的聲音翻唱 | 上線用過;要有顯卡的電腦 | `packages/sing`、`workers/sing` |
 | 開台 | Live2D、OBS、字幕、Discord Go Live | 上線用過 | `packages/stage`、`apps/overlay`、`packages/live` |
 | osu! | 自己挑圖、接受點圖,邊打邊講;直播有遊戲版面 | 上線用過(直播看得到她打);還沒跟她的聲音一起試過 | `packages/play/osu`、`services/osu` |
-| 她的雪原 | 她住在雪地中間的小木屋,有空就自己出去走;走到哪、碰到什麼由程式算,走不走、說什麼是她決定。朋友可以送她一樣東西帶上路,之後留在她家 | 程式寫好了,還沒有在線上用過 | `packages/play/journey`、`packages/api/src/journey-*` |
+| 她的雪原 | 她住在雪地中間的小木屋,有空就自己出去走;走到哪、碰到什麼由程式算,走不走、說什麼是她決定。朋友用魚幣送她、她收下的東西放在她家,出門時她會帶幾樣上路 | 程式寫好了,還沒有在線上用過 | `packages/play/journey`、`packages/api/src/journey-*` |
 | 記憶 | 記得人、記得發生過的事、每晚反思 | 上線用過 | `packages/memory` |
 | 心 | 心情、和每個人的羈絆 | 上線用過 | `packages/heart` |
 | 做事 | 上網查、寫檔案、跑程式、做網頁(做好的放到一個連結上給人看);誰開口都可以,做不做她自己決定 | 上網和檔案上線過;跑程式要一台有 Docker 的電腦,還沒接上 | `packages/workspace`、`packages/brain/selfhost` |
