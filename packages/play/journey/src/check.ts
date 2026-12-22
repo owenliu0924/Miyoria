@@ -26,12 +26,16 @@ export interface Allowed {
   found: readonly Find[];
   /** Every distance of the state, in kilometres. */
   distances: readonly number[];
+  /** What she has with her or at home, as it is told to her. */
+  things: readonly string[];
 }
 
 /** What is wrong with `text`, for her to write it again; empty: nothing. */
-export function worldProblems(text: string, { found, distances }: Allowed): string[] {
+export function worldProblems(text: string, { found, distances, things }: Allowed): string[] {
   const out: string[] = [];
-  for (const [, said = ""] of text.matchAll(DISTANCE)) {
+  // People name what they give her, and she may call it that.
+  const rest = things.reduce((t, name) => t.replaceAll(name, " "), text);
+  for (const [, said = ""] of rest.matchAll(DISTANCE)) {
     const km = /^\d/.test(said) ? Number(said) : chinese(said);
     if (!distances.some((d) => Math.abs(d - km) < 1)) {
       out.push("距離只能用材料裡寫的");
@@ -41,7 +45,7 @@ export function worldProblems(text: string, { found, distances }: Allowed): stri
   const seen = found.flatMap((f) => [f.title, f.look, ...f.words]).join("\n");
   const ids = new Set(found.map((f) => f.id));
   const ahead = FINDS.filter((f) => !ids.has(f.id)).flatMap((f) => f.words);
-  if (PLACES.test(text) || ahead.some((w) => text.includes(w) && !seen.includes(w))) {
+  if (PLACES.test(rest) || ahead.some((w) => rest.includes(w) && !seen.includes(w))) {
     out.push("只能寫材料裡有的東西和地方,不要多出別的");
   }
   return out;

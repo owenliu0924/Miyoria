@@ -1,11 +1,10 @@
 // Her world: the one snowfield she walks in when she is free, the same for everybody. There is one
-// of her, in one place; a person's own part is the one thing they gave her for this trip.
+// of her, in one place. What people give her comes by the ordinary gifts (`gifts.ts`): the objects she
+// took are in her house, and some go along when she sets out.
 //
 // * Public: `GET /api/public/journey`: where she is, what she found, her diary, what she carries and
 //   what is in her house.
-// * Member: `GET /api/member/journey` (the same, with whose gift is the asker's and whether they may
-//   give one), `POST /api/member/journey/gift` `{ id }` (free, once per person per trip; `409` when
-//   it cannot be given now, `404` for a thing that is not on the list).
+// * Member: `GET /api/member/journey` (the same, with which things the asker gave).
 //
 // A thing she has not found yet is never sent: `unknown` only says how many are left. Without the
 // journey module these are a `503`.
@@ -29,12 +28,12 @@ export const JourneyFindSchema = z
   .meta({ id: "ApiJourneyFind" });
 export type JourneyFind = z.output<typeof JourneyFindSchema>;
 
-/** A thing in her house: given for the road and brought home, or a present she kept. */
+/** A thing in her house: a present she took. */
 export const JourneyHomeThingSchema = z
   .object({
     id: z.string(),
     name: z.string(),
-    /** When it came to her house. */
+    /** When she took it. */
     at: z.string(),
     /** Who gave it, by the public gift list's rule; `null`: they are not to be named. */
     by: z.string().nullable(),
@@ -75,44 +74,19 @@ export const JourneySchema = z
     unknown: z.number().int(),
     /** Her last diary lines, newest first, at most 5. */
     diary: z.array(z.object({ day: z.string(), text: z.string() })),
-    /** What she carries. Who gave it is only ever told as `yours`. */
+    /** What she has with her, of the things from her house. Who gave it is only told as `yours`. */
     carrying: z.array(z.object({ id: z.string(), name: z.string(), yours: z.boolean() })),
-    /** What is in her house, newest first: things people gave her stay there for good. */
+    /** What is in her house now, newest first; what she carries is not in it meanwhile. */
     home: z.array(JourneyHomeThingSchema),
   })
   .meta({ id: "ApiJourney" });
 export type Journey = z.output<typeof JourneySchema>;
 
-/** Whether the asker may give her something for the road, and what there is to give. */
-export const JourneyGiftSchema = z
-  .object({
-    can: z.boolean(),
-    /** Why not, to show as it is. */
-    why: z.string().nullable(),
-    things: z.array(z.object({ id: z.string(), name: z.string() })),
-  })
-  .meta({ id: "ApiJourneyGift" });
-export type JourneyGift = z.output<typeof JourneyGiftSchema>;
-
-/** `GET /api/member/journey`. */
-export const MemberJourneySchema = JourneySchema.extend({ gift: JourneyGiftSchema }).meta({
-  id: "ApiMemberJourney",
-});
-export type MemberJourney = z.output<typeof MemberJourneySchema>;
-
-export const JourneyGiftRequestSchema = z
-  .strictObject({ id: z.string().min(1).max(40) })
-  .meta({ id: "ApiJourneyGiftRequest" });
-export type JourneyGiftRequest = z.input<typeof JourneyGiftRequestSchema>;
-
-const member = () => route.meta({ audience: "member", permission: null, limited: true });
-
 export const journey = {
-  mine: member().route({ method: "GET", path: "/api/member/journey" }).output(MemberJourneySchema),
-  gift: member()
-    .route({ method: "POST", path: "/api/member/journey/gift" })
-    .input(z.object({ body: JourneyGiftRequestSchema }))
-    .output(MemberJourneySchema),
+  mine: route
+    .meta({ audience: "member", permission: null, limited: true })
+    .route({ method: "GET", path: "/api/member/journey" })
+    .output(JourneySchema),
 };
 
 export const journeyPublic = {

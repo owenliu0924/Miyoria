@@ -1,8 +1,8 @@
-// Her world's routes over the real journey: what everybody sees, whose gift is whose and who is named
-// for one, her drawing of a find, and that giving is refused in words.
+// Her world's routes over the real journey: what everybody sees, what is with her and what
+// in her house, whose it was, and her drawing of a find.
 
-import { contract, type Journey, type MemberJourney, routeMeta } from "@miyoria/contracts/api";
-import { EconomyKey, FreeGiftsKey, STRANGER } from "@miyoria/economy";
+import { contract, type Journey, routeMeta } from "@miyoria/contracts/api";
+import { FreeGiftsKey, giftSchema } from "@miyoria/economy";
 import { PictureCardsKey } from "@miyoria/play/cards";
 import {
   JourneyConfigSchema,
@@ -11,12 +11,12 @@ import {
   JourneyStore,
   journeySchema,
 } from "@miyoria/play/journey";
-import { IdentityStoreKey, PeopleStoreKey } from "@miyoria/store";
+import { PeopleStoreKey } from "@miyoria/store";
 import { openTestDb, type TestDb } from "@miyoria/store/testing";
 import {
   type AccountRef,
   AuthorizerKey,
-  type PersonId,
+  type HouseThing,
   SocialSignalsKey,
   toTimestamp,
 } from "@miyoria/types";
@@ -37,21 +37,16 @@ const NAMES: Record<string, string> = { "1": "阿明", "2": "小美", "3": "BADW
 let t: TestDb;
 let journey: JourneyService;
 let now: number;
-let left: Set<string>;
-let audits: unknown[][];
-let blocked: boolean;
 
 beforeEach(() => {
   now = T0;
-  left = new Set();
-  audits = [];
-  blocked = false;
-  t = openTestDb({ identity: true, plugins: [journeySchema] });
+  t = openTestDb({ identity: true, plugins: [giftSchema, journeySchema] });
   journey = new JourneyService(new JourneyStore(t.db), {
     config: JourneyConfigSchema.parse({}),
     clock: { now: () => now } as never,
     log: { info: () => {}, warn: () => {} },
     busy: () => null,
+    things: () => HOUSE.map(({ item, ...g }) => ({ ...g, name: item }) as HouseThing),
     writer: () => null,
     post: async () => "held",
     onFind: () => {},
@@ -59,23 +54,31 @@ beforeEach(() => {
 });
 afterEach(() => t.close());
 
-const present = (id: string, item: string, kind: string, from: string | null) => ({
+const present = (id: string, item: string, person: string | null, from: string | null) => ({
   id,
   item,
-  kind,
+  kind: "small_object",
   kind_word: "",
   line: null,
   favourite: false,
   at: toTimestamp(T0 - Number(id.slice(1)) * HOUR),
   from,
+  person,
 });
+/** What she took, as the gifts' desk tells it: `from` is `null` for who left the boards. */
+const HOUSE = [
+  present("g2", "桌燈", "p2", "小美"),
+  present("g3", "BADWORD", "p1", null),
+  present("g4", "一本書", "p1", null),
+  present("g5", "襪子", "p3", "BADWORD"),
+];
 
 /** The routes as `id`; `without`: services that are not there. */
 function app(id: string | null, without: readonly unknown[] = []) {
   const services = new Map<unknown, unknown>([
     [JourneyKey, journey],
     [AuthorizerKey, { allows: () => true }],
-    [SocialSignalsKey, { attitude: () => (blocked ? { blocked: true } : null) }],
+    [SocialSignalsKey, { attitude: () => null }],
     [
       PeopleStoreKey,
       {
@@ -83,25 +86,7 @@ function app(id: string | null, without: readonly unknown[] = []) {
           a.id in NAMES ? { id: `p${a.id}`, display_name: NAMES[a.id], accounts: [] } : null,
       },
     ],
-    [
-      IdentityStoreKey,
-      { accountsOf: async (p: PersonId) => [{ display_name: NAMES[p.slice(1)] ?? "?" }] },
-    ],
-    [EconomyKey, { offBoard: async () => left }],
-    [
-      FreeGiftsKey,
-      {
-        collection: async () => ({
-          recent: [
-            present("g1", "一杯珍奶", "drink", "小美"),
-            present("g2", "桌燈", "small_object", "小美"),
-            present("g3", "BADWORD", "small_object", null),
-          ],
-          favourites: [present("g2", "桌燈", "small_object", "小美")],
-        }),
-        mine: async (a: AccountRef) => (a.id === "2" ? [{ id: "g2" }] : []),
-      },
-    ],
+    [FreeGiftsKey, { house: async () => HOUSE }],
     [
       PictureCardsKey,
       {
@@ -133,7 +118,6 @@ function app(id: string | null, without: readonly unknown[] = []) {
       if (s === undefined) throw ApiError.unavailable(what);
       return s;
     },
-    auditAs: async (...a: unknown[]) => void audits.push(a),
   };
   const table: AnyRouter = { journey: journeyRpc, journeyPublic: journeyPublicRpc };
   const hono = new Hono<ApiEnv>();
@@ -158,23 +142,14 @@ function app(id: string | null, without: readonly unknown[] = []) {
 const see = async (without: readonly unknown[] = []) =>
   (await (await app(null, without).request("/api/public/journey")).json()) as Journey;
 const mine = async (id: string) =>
-  (await (await app(id).request("/api/member/journey")).json()) as MemberJourney;
-const give = (id: string, thing: string) =>
-  app(id).request("/api/member/journey/gift", {
-    method: "POST",
-    body: JSON.stringify({ id: thing }),
-    headers: { "content-type": "application/json" },
-  });
-
+  (await (await app(id).request("/api/member/journey")).json()) as Journey;
 describe("her world's routes", () => {
   it("are public and a limited member's, and go away with the public side's switch", () => {
-    for (const name of ["mine", "gift"]) {
-      expect(routeMeta(contract, ["journey", name])).toEqual({
-        audience: "member",
-        permission: null,
-        limited: true,
-      });
-    }
+    expect(routeMeta(contract, ["journey", "mine"])).toEqual({
+      audience: "member",
+      permission: null,
+      limited: true,
+    });
     expect(routeMeta(contract, ["journeyPublic", "view"])?.audience).toBe("public");
     const off = { publicSide: { config: { enabled: false } }, optional: () => undefined };
     expect(rpcRoutes(off as never).map((r) => r.path)).not.toContain("/api/public/journey");
@@ -200,40 +175,28 @@ describe("her world's routes", () => {
     expect((await app(null).request("/api/public/journey/sledge/image")).status).toBe(404);
   });
 
-  it("take one thing a trip, which stays in her house under its giver's name", async () => {
-    expect(await (await give("1", "umbrella")).json()).toMatchObject({
-      carrying: [{ id: "umbrella", name: "折疊傘", yours: true }],
-      gift: { can: false, why: "這一趟你已經給過了" },
-    });
-    expect((await give("1", "socks")).status).toBe(409);
-    expect((await give("2", "umbrella")).status).toBe(409);
-    expect((await give("2", "rocket")).status).toBe(404);
-    expect((await give("9", "socks")).status).toBe(403);
-    expect(audits).toHaveLength(1);
-    expect((await see()).carrying).toEqual([{ id: "umbrella", name: "折疊傘", yours: false }]);
-    now += 1;
-    await give("3", "socks");
-    journey.go("walk", 1);
-    now += 2 * HOUR;
-    const home = (v: Journey) => v.home.map((h) => [h.name, h.by, h.yours]);
-    expect(home(await see())).toEqual([
-      ["襪子", "匿名", false],
-      ["折疊傘", "阿明", false],
+  it("have each thing where it is, its giver as the public list names them, and whose is whose", async () => {
+    const list = (v: Journey) => v.home.map((h) => [h.name, h.by, h.yours]);
+    expect(list(await see())).toEqual([
       ["桌燈", "小美", false],
+      ["一本書", null, false],
+      ["襪子", "匿名", false],
     ]);
-    expect(home(await mine("1"))[1]).toEqual(["折疊傘", "阿明", true]);
-    expect(home(await mine("2"))[2]).toEqual(["桌燈", "小美", true]);
-    // Off the boards, and when nobody can tell, unnamed.
-    left.add("p1");
-    expect(home(await see())[1]).toEqual(["折疊傘", null, false]);
-    expect(home(await see([EconomyKey]))[0]).toEqual(["襪子", null, false]);
-    expect(JSON.stringify(await mine("1"))).not.toMatch(/"p[123]"/);
+    // She takes the newest three along, one of which the public screen does not pass.
+    journey.go("north");
+    const out = await mine("2");
+    expect(out.carrying).toEqual([
+      { id: "g2", name: "桌燈", yours: true },
+      { id: "g4", name: "一本書", yours: false },
+    ]);
+    expect(list(out)).toEqual([["襪子", "匿名", false]]);
+    expect((await mine("1")).carrying[1]?.yours).toBe(true);
+    expect((await see()).carrying.map((c) => c.yours)).toEqual([false, false]);
+    expect(JSON.stringify([out, await see()])).not.toMatch(/"p[123]"|BADWORD/);
   });
 
-  it("let someone she does not know, or blocked, look but not give", async () => {
-    expect((await mine("9")).gift).toEqual({ can: false, why: STRANGER, things: [] });
-    blocked = true;
-    expect((await mine("1")).gift.can).toBe(false);
-    expect((await give("1", "umbrella")).status).toBe(403);
+  it("have nothing with her without the gifts, and a stranger sees the same as anyone", async () => {
+    expect(await see([FreeGiftsKey])).toMatchObject({ carrying: [], home: [] });
+    expect((await mine("9")).home).toEqual((await see()).home);
   });
 });

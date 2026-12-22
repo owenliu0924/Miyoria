@@ -786,7 +786,6 @@ describe("the route table", () => {
       "POST /api/member/gifts/quote",
       "POST /api/member/github/mention",
       "POST /api/member/github/unlink",
-      "POST /api/member/journey/gift",
       "POST /api/member/live/pat",
       "POST /api/member/market/lottery",
       "POST /api/member/pictures/draw",

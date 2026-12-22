@@ -8,13 +8,16 @@ import { StoreKey } from "@miyoria/store";
 import { openTestDb } from "@miyoria/store/testing";
 import {
   ActivityManagerKey,
+  HouseKey,
   LifeLogKey,
   PlatformSinksKey,
   Principals,
   PromptContributors,
   PromptContributorsKey,
+  toTimestamp,
 } from "@miyoria/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { giftSchema } from "../../../economy/src/gift-migrations.js";
 import {
   JourneyKey,
   JourneyModule,
@@ -34,7 +37,7 @@ afterEach(() => vi.useRealTimers());
 
 async function boot(channel: string) {
   vi.useFakeTimers({ now: T0 });
-  const t = openTestDb({ identity: true, plugins: [journeySchema] });
+  const t = openTestDb({ identity: true, plugins: [giftSchema, journeySchema] });
   const s = new Supervisor();
   const tools = new ToolRegistry();
   const prompts = new PromptContributors();
@@ -62,11 +65,13 @@ async function boot(channel: string) {
   s.services.provide("app", PlatformSinksKey, {
     get: () => ({ send: async (_: unknown, m: { text: string }) => void sent.push(m.text) }),
   } as never);
+  s.services.provide("app", HouseKey, {
+    things: () => [{ id: "g1", name: "橡皮鴨", at: toTimestamp(T0), person: null }],
+  });
   s.services.provide("app", JourneyWriterKey, {
     decide: async () => ({ choice: "stay", km: null }),
     atFind: async () => "摸了一下木桿,好冰。",
     goodNight: async () => "晚安。",
-    presents: async () => [],
   });
   await s.register(new JourneyModule(), { channel }, true);
   await s.startAll();
@@ -112,6 +117,7 @@ describe("module journey", () => {
       ]);
       const said = await m.prompts.all()[0]?.contribute({ context: CTX } as never);
       expect(JSON.stringify(said)).toContain("離家北邊約 4 公里");
+      expect(JSON.stringify(said)).toContain("「橡皮鴨」");
     } finally {
       await m.stop();
     }

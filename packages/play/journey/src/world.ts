@@ -1,5 +1,5 @@
 // What there is in the snowfield, fixed by the program: the things on the way north, each where it is
-// and as it looks (nobody here knows more of them), and what people can give her for the road.
+// and as it looks (nobody here knows more of them).
 
 /** Something that lies on the way north. */
 export interface Find {
@@ -106,26 +106,3 @@ export const FINDS: readonly Find[] = [
 ];
 
 export const findOf = (id: string): Find | null => FINDS.find((f) => f.id === id) ?? null;
-
-export interface Thing {
-  id: string;
-  name: string;
-}
-
-/** What people can give her for the road; each goes along once a trip. */
-export const THINGS: readonly Thing[] = [
-  { id: "umbrella", name: "折疊傘" },
-  { id: "spoon", name: "湯匙" },
-  { id: "rubber-duck", name: "橡皮鴨" },
-  { id: "heat-pack", name: "暖暖包" },
-  { id: "bubble-wrap", name: "氣泡紙" },
-  { id: "plunger", name: "馬桶吸盤" },
-  { id: "fan", name: "小電風扇" },
-  { id: "sunscreen", name: "防曬乳" },
-  { id: "swim-ring", name: "游泳圈" },
-  { id: "alarm-clock", name: "鬧鐘" },
-  { id: "calculator", name: "計算機" },
-  { id: "socks", name: "襪子" },
-];
-
-export const thingName = (id: string): string => THINGS.find((t) => t.id === id)?.name ?? id;

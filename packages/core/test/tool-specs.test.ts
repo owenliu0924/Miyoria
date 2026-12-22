@@ -19,7 +19,6 @@ import {
 import { momentCapability } from "@miyoria/play/moments";
 import { Config } from "@miyoria/runtime/kernel";
 import { stageCapabilities } from "@miyoria/stage";
-import { openStore } from "@miyoria/store";
 import {
   codeRunCapability,
   codeSessionCapability,
@@ -69,7 +68,12 @@ beforeAll(async () => {
   core = await buildCoreWith(
     { ...defaultCatalog, discoverExtensions: async () => ({ skipped: [], modules: [] }) },
     Config.fromToml(CONFIG),
-    { discord: false, api: false, baseDir: BASE, store: await openStore("memory://") },
+    {
+      discord: false,
+      api: false,
+      baseDir: BASE,
+      store: await defaultCatalog.openStore("memory://"),
+    },
   );
   await core.start();
   const actuators = core.services.require(ActuatorRegistryKey);
@@ -132,6 +136,7 @@ describe("the tools of a run", () => {
       social: "set_call_name",
       mind: "remind_me",
       economy: "give_coins",
+      journey: "journey_go",
       sing: "sing_start",
       voice: "voice_join",
       stage: "stage_scene",

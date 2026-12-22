@@ -1,49 +1,20 @@
 // The `journey` plugin's tables on the store's database (`schema.ts`). The world is one, for
-// everybody; only a gift is somebody's. Asked to forget a person, the thing they gave stays with her
-// and its giver goes.
+// everybody, and nothing in it is a person's: what they gave her is kept with the economy's gifts.
 
-import {
-  type CategoryData,
-  type Db,
-  type PersonForget,
-  type PersonMerge,
-  type StorePlugin,
-  tablePart,
-} from "@miyoria/store";
-import { newId, type PersonId, type Timestamp, toTimestamp } from "@miyoria/types";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { type CategoryData, type Db, type StorePlugin, tablePart } from "@miyoria/store";
+import { newId, type Timestamp, toTimestamp } from "@miyoria/types";
+import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { journeySchema } from "./migrations.js";
-import { journeyDay, journeyFind, journeyGift, journeyPost, journeyState } from "./schema.js";
+import { journeyDay, journeyFind, journeyPost, journeyState } from "./schema.js";
 import { type Advanced, atHome, dayOf, type Walk, type WalkRules } from "./walk.js";
-import { THINGS } from "./world.js";
 
 export type FoundRow = typeof journeyFind.$inferSelect;
 export type DayRow = typeof journeyDay.$inferSelect;
 export type PostRow = typeof journeyPost.$inferSelect;
 export type PostKind = PostRow["kind"];
 
-export interface GiftRow {
-  id: string;
-  thing: string;
-  /** `null`: they asked to be forgotten. */
-  person: PersonId | null;
-  given_at: Timestamp;
-  home_at: Timestamp | null;
-}
-
-/** Most things in her house that are read at once. */
-const MAX_HOME = 200;
-
 const at = (ms: number): Timestamp => toTimestamp(ms);
 const ms = (ts: Timestamp | null): number | null => (ts === null ? null : Date.parse(ts));
-
-const giftOf = (r: typeof journeyGift.$inferSelect): GiftRow => ({
-  id: r.id,
-  thing: r.thing,
-  person: r.person_id as PersonId | null,
-  given_at: r.given_at,
-  home_at: r.home_at,
-});
 
 export class JourneyStore {
   constructor(private readonly db: Db) {}
@@ -51,11 +22,16 @@ export class JourneyStore {
   // ---- where she is ---------------------------------------------------------------------------
 
   /** Where she was when it was last written; `null`: the world has not begun. */
-  walk(): { walk: Walk; decided: string | null } | null {
+  walk(): {
+    walk: Walk;
+    decided: string | null;
+    carrying: string[];
+    packed_at: Timestamp | null;
+  } | null {
     this.db.ensureOpen();
     const row = this.db.orm.select().from(journeyState).get();
     if (row === undefined) return null;
-    const { id: _, decided_day, ...rest } = row;
+    const { id: _, decided_day, carrying, packed_at, ...rest } = row;
     return {
       walk: {
         ...rest,
@@ -64,21 +40,16 @@ export class JourneyStore {
         home_at: ms(row.home_at),
       },
       decided: decided_day,
+      carrying,
+      packed_at,
     };
   }
 
-  /** The world begins, with her at home. Things given before it was wiped keep their trips. */
+  /** The world begins, with her at home. */
   begin(now: number): Walk {
-    return this.#write(() => {
-      const last =
-        this.db.orm
-          .select({ n: max(journeyGift.trip) })
-          .from(journeyGift)
-          .get()?.n ?? 0;
-      const walk = atHome(now, last + 1);
-      this.save(walk);
-      return walk;
-    });
+    const walk = atHome(now, 1);
+    this.save(walk);
+    return walk;
   }
 
   save(walk: Walk): void {
@@ -95,6 +66,17 @@ export class JourneyStore {
         .onConflictDoUpdate({ target: journeyState.id, set: row })
         .run(),
     );
+  }
+
+  /** She leaves with `carrying`. */
+  leave(walk: Walk, carrying: string[]): void {
+    this.#write(() => {
+      this.save(walk);
+      this.db.orm
+        .update(journeyState)
+        .set({ carrying, packed_at: at(walk.at) })
+        .run();
+    });
   }
 
   decided(day: string): void {
@@ -124,13 +106,8 @@ export class JourneyStore {
           .onConflictDoNothing()
           .run();
       }
-      for (const e of ended) {
-        this.db.orm
-          .update(journeyGift)
-          .set({ home_at: at(e.at) })
-          .where(and(eq(journeyGift.trip, e.trip), isNull(journeyGift.home_at)))
-          .run();
-      }
+      // She is home, and what she had with her too.
+      if (ended.length > 0) this.db.orm.update(journeyState).set({ carrying: [] }).run();
     });
   }
 
@@ -234,103 +211,13 @@ export class JourneyStore {
     );
   }
 
-  // ---- what people gave her -------------------------------------------------------------------
-
-  gifts(trip: number): GiftRow[] {
-    this.db.ensureOpen();
-    return this.db.orm
-      .select()
-      .from(journeyGift)
-      .where(eq(journeyGift.trip, trip))
-      .orderBy(asc(journeyGift.given_at))
-      .all()
-      .map(giftOf);
-  }
-
-  /** What came home with her, newest first. */
-  home(): GiftRow[] {
-    this.db.ensureOpen();
-    return this.db.orm
-      .select()
-      .from(journeyGift)
-      .where(isNotNull(journeyGift.home_at))
-      .orderBy(desc(journeyGift.home_at), desc(journeyGift.given_at))
-      .limit(MAX_HOME)
-      .all()
-      .map(giftOf);
-  }
-
-  /** `false`: they gave something for this trip already, or she has that thing. */
-  give(trip: number, person: PersonId, thing: string, now: number): boolean {
-    return this.#write(
-      () =>
-        Number(
-          this.db.orm
-            .insert(journeyGift)
-            .values({ id: newId(), trip, person_id: person, thing, given_at: at(now) })
-            .onConflictDoNothing()
-            .run().changes,
-        ) > 0,
-    );
-  }
-
-  // ---- people ---------------------------------------------------------------------------------
-
-  /** What they gave stays with her; who gave it goes. */
-  forget(ids: readonly PersonId[]): Record<string, number> {
-    return this.#write(() => ({
-      journey_gift: Number(
-        this.db.orm
-          .update(journeyGift)
-          .set({ person_id: null })
-          .where(inArray(journeyGift.person_id, [...ids]))
-          .run().changes,
-      ),
-    }));
-  }
-
-  merge(keep: PersonId, absorb: PersonId): Record<string, number> {
-    return this.#write(() => {
-      // Both gave something for one trip: she keeps both things, theirs is the kept person's.
-      this.db.run(
-        `UPDATE journey_gift SET person_id = NULL WHERE person_id = $absorb
-           AND trip IN (SELECT trip FROM journey_gift WHERE person_id = $keep)`,
-        { keep, absorb },
-      );
-      const moved = this.db.orm
-        .update(journeyGift)
-        .set({ person_id: keep })
-        .where(eq(journeyGift.person_id, absorb))
-        .run();
-      return { journey_gift: Number(moved.changes) };
-    });
-  }
-
   #write<T>(fn: () => T): T {
     this.db.ensureOpen();
     return this.db.tx(fn);
   }
 }
 
-/** What of `THINGS` nobody gave her for this trip yet. */
-export function thingsLeft(gifts: readonly GiftRow[]) {
-  return THINGS.filter((t) => !gifts.some((g) => g.thing === t.id));
-}
-
 const journeyData: readonly CategoryData[] = [
-  {
-    category: "relationships",
-    parts: [
-      tablePart("journey_gift", "journey_gift", "node", "given_at", "given_at, id", {
-        id: "text",
-        trip: "num",
-        person_id: "text",
-        thing: "text",
-        given_at: "ts",
-        home_at: "ts",
-      }),
-    ],
-  },
   {
     category: "inner",
     parts: [
@@ -346,6 +233,8 @@ const journeyData: readonly CategoryData[] = [
         rest_until: "ts",
         home_at: "ts",
         decided_day: "text",
+        carrying: "json",
+        packed_at: "ts",
       }),
       tablePart("journey_find", "journey_find", "node", "at", "at", {
         id: "text",
@@ -378,6 +267,4 @@ export const journeyTables: StorePlugin<JourneyStore> = {
   schema: journeySchema,
   open: ({ db }) => new JourneyStore(db),
   data: journeyData,
-  forgetPerson: (opened, request: PersonForget) => ({ counts: opened.forget(request.ids) }),
-  mergePerson: (opened, { keep, absorb }: PersonMerge) => ({ counts: opened.merge(keep, absorb) }),
 };
