@@ -9,6 +9,7 @@ import { join } from "node:path";
 import {
   type CommandRegistry,
   CommandRegistryKey,
+  type CommandReply,
   CommandsModule,
   replyEphemeral,
 } from "@miyoria/commands";
@@ -183,7 +184,7 @@ class Env {
     invoker: string,
     args: Record<string, string> = {},
     guild = "g1",
-  ): Promise<{ text: string; ephemeral: boolean }> {
+  ): Promise<CommandReply> {
     const reply = await this.registry().dispatch({
       path: path.split(/\s+/),
       args,
@@ -194,7 +195,7 @@ class Env {
       invoker_is_guild_admin: invoker.startsWith("admin"),
     });
     const declared = this.registry().get(path.split(/\s+/))?.ephemeral ?? true;
-    return { text: reply.text, ephemeral: replyEphemeral(declared, reply) };
+    return { ...reply, ephemeral: replyEphemeral(declared, reply) };
   }
 }
 
@@ -492,7 +493,6 @@ describe("voice", () => {
     const e = await boot();
     const registry = e.registry();
     expect(registry.get(["voice", "join"])).toBeDefined();
-    expect(registry.groupInfo(["voice"])?.guild_only).toBe(true);
 
     const gate = e.h.sup.bus.subscribe("gate.decision");
     const joining = e.command("voice join", "u7", {}, "g2");
@@ -501,6 +501,22 @@ describe("voice", () => {
     const reply = await joining;
     expect(reply.ephemeral).toBe(false);
     expect(reply.text).toContain("`/me`");
+    // The consent buttons on the public card are for everyone: they carry no session, so neither
+    // time nor a restart ends them.
+    expect(reply.session).toBeUndefined();
+    const off = reply.card?.blocks
+      .flatMap((b) => (b.type === "buttons" ? b.buttons : []))
+      .find((b) => b.id.endsWith("consent:off"));
+    const pressed = await registry.dispatchComponent({
+      custom_id: off?.id ?? "",
+      session: null,
+      invoker: account("u9"),
+      invoker_display_name: "u9",
+      context: { platform: "discord", scope: "g2", channel: "text1", kind: "channel" },
+      invoker_is_guild_admin: false,
+    });
+    expect(pressed?.result.type === "reply" && pressed.result.reply.text).toContain("不會聽你說話");
+    expect(await e.settings.get("_global", "voice_consent:discord:u9")).toBe(false);
     // The command went through the gate as an overriding `command` principal.
     const decision = gate.tryRecv();
     expect(decision?.data).toMatchObject({
@@ -523,7 +539,6 @@ describe("voice", () => {
     const e = await boot();
     const registry = e.registry();
     expect(registry.get(["voice", "golive", "start"])).toBeDefined();
-    expect(registry.groupDescription(["voice", "golive"])).toContain("Go Live");
     // Plain users may look, not start.
     expect((await e.command("voice golive start", "u7")).text).toContain("voice.golive");
 
@@ -547,7 +562,7 @@ describe("voice", () => {
     expect(req.source).toBe("rtmp://127.0.0.1:1935/live/miyoria");
     expect((await starting).text).toContain("已開始 Go Live");
 
-    // The node reports progress; `/golive status` mirrors it.
+    // The node reports progress; the status mirrors it.
     e.node.sendJson({ type: "golive", guild: "g1", state: "live" });
     await waitUntil(() => e.h.link().golive("g1")?.state === "live");
     const live = await e.command("voice golive status", "u7");

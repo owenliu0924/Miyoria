@@ -375,7 +375,7 @@ describe("gift_quote: a gift said in chat", () => {
     await fund(s.r, ALICE, 500);
     const out = await s.offer(ALICE, "m1", { thing: "100 魚幣" });
     expect(out.data).toMatchObject({ posted: false, reason: "money" });
-    expect(out.text).toContain("/me give");
+    expect(out.text).toContain("在會員頁轉帳");
     expect(out.text).toContain("白飯");
     expect(s.sink.cards).toEqual([]);
     expect(await balance(s.r, ALICE)).toBe(500);
@@ -403,7 +403,7 @@ describe("gift_quote: a gift said in chat", () => {
     expect(await balance(s.r, ALICE)).toBe(440);
   });
 
-  it("in voice the card goes to the room's text chat, else by DM, else she is told of /me feed", async () => {
+  it("in voice the card goes to the room's text chat, else by DM, else she is told of /me", async () => {
     const s = await setup();
     await fund(s.r, ALICE, 500);
     const out = await s.offer(ALICE, "u1", { thing: "一杯珍奶" }, VOICE);
@@ -426,7 +426,7 @@ describe("gift_quote: a gift said in chat", () => {
     u.r.services.provide("test2", ReplySinkKey, { platform: "cli" } as never);
     const none = await u.offer(ALICE, "u1", { thing: "一杯珍奶" }, VOICE);
     expect(none.data).toMatchObject({ posted: false, reason: "nowhere" });
-    expect(none.text).toContain("/me feed thing:一杯珍奶");
+    expect(none.text).toContain("/me 的「送她東西」");
     expect((await u.desk.mine(ALICE)).map((g) => g.status)).toEqual(["cancelled"]);
     expect(await balance(u.r, ALICE)).toBe(500);
   });

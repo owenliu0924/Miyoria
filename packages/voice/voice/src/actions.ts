@@ -1,7 +1,7 @@
 // Capabilities of the voice node: `voice.join`, `voice.leave`, `stream.start` and `stream.stop`
 // (Discord Go Live; OBS follows `voice.golive` on the Stage side), and `voice.status` (the voice
 // channel's status line, set by the bot account). Registered in the actuator
-// registry by the voice module; `/voice ...` and her tools both call them through the gate.
+// registry by the voice module; `/miyo` and her tools both call them through the gate.
 //
 // With the ActivityManager (module `activity`) they are its presence and broadcast transitions
 // (`ensure_voice`, `leave_voice`, `ensure_live`, `stop_live`): the gate decides, then the manager

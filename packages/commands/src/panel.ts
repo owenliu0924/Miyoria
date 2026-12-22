@@ -1,11 +1,11 @@
 // Panels: one message that holds a whole feature's controls.
 //
-// A panel command (`/miyo`, `/song`, `/me i`, `/admin i`) answers with a card that has a page
-// selector, status lines and the controls of the current page. Every control runs an existing
-// command (its `path`) through the registry, so permission nodes, argument checks, auditing and
-// replies stay where the feature put them. A control is shown only when the command exists and
-// the invoker's node allows it; the same checks run again when it is pressed, because component
-// ids can be forged.
+// A panel command (`/me`, `/song`, `/miyo`) answers with a card that has status lines, the
+// controls of the current page and a way to the other pages (a selector, or buttons). Every
+// control runs an existing operation (its `path`) through the registry, so permission nodes,
+// argument checks, auditing and replies stay where the feature put them. A control is shown only
+// when the operation exists and the invoker's node allows it; the same checks run again when it
+// is pressed, because component ids can be forged.
 //
 // A panel is public or private like any command (`CommandSpec.ephemeral`, overridable in the
 // configuration). A private panel is the invoker's own message. A public one is shared: anyone
@@ -18,6 +18,7 @@
 //
 // - a button runs the command, or opens a modal for its arguments first;
 // - a choice select offers the choices of one argument and runs the command with the pick;
+// - a toggle shows an on/off setting and flips it;
 // - `confirm` puts a red confirm card in front.
 //
 // Answers: failures are ephemeral notices; a plain success notice is written into the panel
@@ -25,10 +26,8 @@
 // when the command declares itself public. Replies from the commands are system text, never
 // her voice.
 //
-// Component ids: `mi:<command>:<route>:<page>:<action>:<target>`; `target` is the person the
-// panel is focused on (`-` for none).
+// Component ids: `mi:<command>:<route>:<page>:<action>`.
 
-import { createHash } from "node:crypto";
 import { errorMessage, getLogger, type ServiceLookup, withTimeout } from "@miyoria/runtime/kernel";
 import {
   type AnyComponentRoute,
@@ -62,8 +61,8 @@ const log = getLogger("commands.panel");
 /** How long a status line may take before the panel shows it as unavailable. */
 export const STATUS_TIMEOUT_MS = 2_500;
 const STATUS_MAX_CHARS = 700;
-/** No target in a component id. */
-const NO_TARGET = "-";
+/** The page selector: the page is the picked value. */
+const PICKED = "-";
 
 /** A modal text field that fills one argument of the command. */
 export interface FieldAsk {
@@ -93,10 +92,11 @@ export interface PanelAction {
   /** Ask before running (red confirm card). */
   confirm?: string;
   /**
-   * The argument that names the person the panel is focused on. Without a focus the control is
-   * hidden; a modal field for the argument starts out filled with the focus.
+   * An on/off setting: `path` run without arguments reports it under `key` (`CommandReply.state`),
+   * and run with `arg` set to `on` or `off` changes it. The button shows the state and flips it;
+   * a state the command does not report hides the button.
    */
-  target?: string;
+  toggle?: { key: string; arg: string };
 }
 
 export interface StatusLine {
@@ -119,10 +119,12 @@ export interface PanelPage {
   alwaysVisible?: boolean;
   /** Add a refresh button. */
   refresh?: boolean;
-  /** The page works on a person: show a control to pick one. */
-  focusable?: boolean;
-  /** Extra blocks after the controls (links, hints). */
-  extra?: (view: PanelView) => CardBlock[];
+  /** Pages opened by a button of this one (for a panel without a selector). */
+  nav?: readonly string[];
+  /** Link buttons, after the controls. */
+  links?: readonly CardButton[];
+  /** Extra blocks after the controls (hints). */
+  extra?: readonly CardBlock[];
 }
 
 export interface PanelDef {
@@ -131,28 +133,21 @@ export interface PanelDef {
   title: string;
   description: string;
   pages: readonly PanelPage[];
-  /** The command's own arguments (e.g. `/admin i user:`). */
+  /** The command's own options (e.g. `/song song:`). */
   args?: CommandSpec["args"];
   permission?: string;
   /** `true` = the panel is private to whoever opens it. Default `false` (public). */
   ephemeral?: boolean;
-  /** Where a call with these arguments starts. */
-  open?: (inv: Invocation) => Promise<PanelStart> | PanelStart;
-  /** Lists commands no page has a control for, as a page of its own. */
-  rest?: { id: string; label: string; description: string };
-}
-
-export interface PanelStart {
-  page?: string;
-  target?: string | null;
-  note?: string | null;
+  /** `false`: no page selector; pages are opened by `nav` buttons and lead back to the first. */
+  selector?: boolean;
+  /** An option that runs the operation `path` with it instead of opening the panel. */
+  run?: { arg: string; path: string };
 }
 
 /** What a page render knows. */
-export interface PanelView {
+interface PanelView {
   registry: CommandRegistry;
   inv: Invocation;
-  target: string | null;
 }
 
 interface Usable {
@@ -254,7 +249,6 @@ async function usableActions(
 ): Promise<Usable[]> {
   const out: Usable[] = [];
   for (const action of page.actions) {
-    if (action.target !== undefined && view.target === null && action.ask === undefined) continue;
     const spec = view.registry.get(splitPath(action.path));
     if (!spec || !(await allowed(spec.permission))) continue;
     out.push({ action, spec });
@@ -318,47 +312,14 @@ async function pageStates(
   return out;
 }
 
-// ---- the runner page (commands without a control) ---------------------------------------
-
-/** Short stable key of a command path, for component ids (paths may hold any letters). */
-export function pathKey(path: string): string {
-  return createHash("sha1").update(splitPath(path).join(" ")).digest("hex").slice(0, 12);
-}
-
-const MAX_RUNNER = 25;
-
-async function restCommands(view: PanelView, mapped: ReadonlySet<string>): Promise<CommandSpec[]> {
-  const permitted = await view.registry.permitted(view.inv);
-  return permitted.filter((s) => !mapped.has(s.path.join(" ")));
-}
-
-/** A modal for the arguments of a command that has no control on any page. */
-function restModal(spec: CommandSpec, id: string) {
-  const args = spec.args.slice(0, 5).map((a) => ({
-    id: a.name,
-    label: a.name,
-    placeholder: [
-      a.description,
-      a.kind.type === "choice" ? `（${a.kind.choices.join(" / ")}）` : "",
-    ]
-      .join("")
-      .slice(0, 100),
-    required: a.required,
-  }));
-  return { id, title: `/${spec.path.join(" ")}`.slice(0, 45), fields: args };
-}
-
 // ---- rendering ----------------------------------------------------------------------------
 
 export interface PanelOptions {
   services: ServiceLookup | null;
-  /** Command paths other panels have controls for, so the runner page leaves them out. */
-  mapped: ReadonlySet<string>;
 }
 
 interface PanelRoutes {
   page: string;
-  focus: string;
   do: string;
   pdo: string;
   ask: string;
@@ -367,8 +328,6 @@ interface PanelRoutes {
   psel: string;
   yes: string;
   pyes: string;
-  more: string;
-  moreAsk: string;
 }
 
 /** Everything a panel does, built once per registration. */
@@ -383,7 +342,6 @@ class Panel {
     const c = def.command;
     this.routes = {
       page: `${c}:page`,
-      focus: `${c}:focus`,
       do: `${c}:do`,
       pdo: `${c}:pdo`,
       ask: `${c}:ask`,
@@ -392,13 +350,7 @@ class Panel {
       psel: `${c}:psel`,
       yes: `${c}:yes`,
       pyes: `${c}:pyes`,
-      more: `${c}:more`,
-      moreAsk: `${c}:moreask`,
     };
-  }
-
-  #id(route: string, page: string, action: string, target: string | null): string {
-    return componentId(route, page, action, target ?? NO_TARGET);
   }
 
   /** Whether the panel itself is a public command. */
@@ -442,68 +394,48 @@ class Panel {
   async render(
     inv: Invocation,
     pageId: string | null,
-    target: string | null,
     note: string | null = null,
   ): Promise<CommandReply> {
-    const view: PanelView = { registry: this.registry, inv, target };
+    const view: PanelView = { registry: this.registry, inv };
     const allowed = memo(inv);
     const shared = this.#shared(inv);
     const states = await pageStates(this.def, view, allowed);
-    const rest = this.def.rest ? await restCommands(view, this.options.mapped) : [];
-    const restVisible = this.def.rest !== undefined && rest.length > 0;
-    if (states.length === 0 && !restVisible) {
+    const current = states.find((s) => s.page.id === pageId) ?? states[0];
+    if (!current) {
       return notice("warn", "你沒有可以使用的項目。", "需要的權限由管理者設定。");
     }
-    const isRest = restVisible && pageId === this.def.rest?.id;
-    const current = isRest ? null : (states.find((s) => s.page.id === pageId) ?? states[0] ?? null);
+    const { page, usable } = current;
     const blocks: CardBlock[] = [];
     if (note) blocks.push({ type: "text", text: note }, { type: "separator" });
-
-    if (current) {
-      const { page, usable } = current;
-      blocks.push({ type: "text", text: `**${page.label}**　${page.description}` });
-      if (page.intro && page.intro.length > 0) {
-        blocks.push({ type: "muted", text: page.intro.join("\n") });
-      }
-      if (page.focusable) blocks.push(...this.#focusBlocks(page, target));
-      const lines = await Promise.all(
+    blocks.push({ type: "text", text: `**${page.label}**　${page.description}` });
+    if (page.intro && page.intro.length > 0) {
+      blocks.push({ type: "muted", text: page.intro.join("\n") });
+    }
+    const [lines, settings] = await Promise.all([
+      Promise.all(
         (page.status ?? []).map((line) =>
           statusBlock(view, this.options.services, line, allowed, shared),
         ),
-      );
-      for (const line of lines) if (line) blocks.push(line);
-      blocks.push(...this.#controls(page, usable, target));
-      if (page.extra) blocks.push(...page.extra(view));
-    } else if (this.def.rest) {
-      blocks.push(...this.#restBlocks(rest));
-    }
+      ),
+      this.#settings(inv, usable),
+    ]);
+    for (const line of lines) if (line) blocks.push(line);
+    blocks.push(...this.#controls(page, usable, settings, states));
+    if (page.extra) blocks.push(...page.extra);
 
-    const options = [
-      ...states.map((s) => ({
-        label: s.page.label,
-        value: s.page.id,
-        description: s.page.description,
-        default: s.page.id === current?.page.id,
-      })),
-      ...(restVisible && this.def.rest
-        ? [
-            {
-              label: this.def.rest.label,
-              value: this.def.rest.id,
-              description: this.def.rest.description,
-              default: isRest,
-            },
-          ]
-        : []),
-    ];
-    if (options.length > 1) {
+    if (this.def.selector !== false && states.length > 1) {
       blocks.push({ type: "separator" });
       blocks.push({
         type: "select",
         select: {
-          id: componentId(this.routes.page, NO_TARGET, target ?? NO_TARGET),
+          id: componentId(this.routes.page, PICKED),
           placeholder: "切換分類",
-          options,
+          options: states.map((s) => ({
+            label: s.page.label,
+            value: s.page.id,
+            description: s.page.description,
+            default: s.page.id === page.id,
+          })),
         },
       });
     }
@@ -515,94 +447,112 @@ class Panel {
     });
   }
 
-  #focusBlocks(page: PanelPage, target: string | null): CardBlock[] {
-    const who = target === null ? "尚未指定對象" : `目前對象：<@${target}>`;
-    return [
-      {
-        type: "section",
-        text: who,
-        button: {
-          id: this.#id(this.routes.do, page.id, "focus", target),
-          label: target === null ? "指定對象" : "換一個對象",
-          style: "secondary",
-        },
-      },
-    ];
+  /** The settings the page's toggles show, by operation path and key. */
+  async #settings(
+    inv: Invocation,
+    usable: readonly Usable[],
+  ): Promise<Map<string, Readonly<Record<string, boolean>>>> {
+    const paths = new Set(usable.filter((u) => u.action.toggle).map((u) => u.action.path));
+    const out = new Map<string, Readonly<Record<string, boolean>>>();
+    await Promise.all(
+      [...paths].map(async (path) => {
+        const reply = await withTimeout(
+          runCommand(this.registry, this.options.services, inv, path, {}, { audit: false }).catch(
+            (error: unknown) => {
+              log.debug({ path, error: errorMessage(error) }, "settings of a panel failed");
+              return null;
+            },
+          ),
+          STATUS_TIMEOUT_MS,
+        );
+        if (reply?.state) out.set(path, reply.state);
+      }),
+    );
+    return out;
   }
 
-  #controls(page: PanelPage, usable: readonly Usable[], target: string | null): CardBlock[] {
+  #controls(
+    page: PanelPage,
+    usable: readonly Usable[],
+    settings: ReadonlyMap<string, Readonly<Record<string, boolean>>>,
+    states: readonly PageState[],
+  ): CardBlock[] {
     const blocks: CardBlock[] = [];
     const buttons: CardButton[] = [];
     const selects: CardBlock[] = [];
     for (const { action, spec } of usable) {
       if (action.choice) {
-        selects.push(this.#choiceSelect(page, action, spec, target));
+        selects.push(this.#choiceSelect(page, action, spec));
         continue;
       }
       const route = this.#public(spec) ? this.routes.pdo : this.routes.do;
+      if (action.toggle) {
+        const on = settings.get(action.path)?.[action.toggle.key];
+        if (on === undefined) continue;
+        buttons.push({
+          id: componentId(route, page.id, toggleId(action, !on)),
+          label: `${action.label}：${on ? "開" : "關"}`,
+          style: on ? "success" : "secondary",
+        });
+        continue;
+      }
       buttons.push({
-        id: this.#id(route, page.id, action.id, target),
+        id: componentId(route, page.id, action.id),
         label: action.label,
         style: action.style ?? "secondary",
       });
     }
+    for (const id of page.nav ?? []) {
+      const to = states.find((s) => s.page.id === id)?.page;
+      if (to) {
+        buttons.push({
+          id: componentId(this.routes.page, to.id),
+          label: to.label,
+          style: "secondary",
+        });
+      }
+    }
     if (page.refresh) {
       buttons.push({
-        id: componentId(this.routes.page, page.id, target ?? NO_TARGET),
+        id: componentId(this.routes.page, page.id),
         label: "重新整理",
         style: "secondary",
       });
     }
-    if (buttons.length > 0 || selects.length > 0) blocks.push({ type: "separator" });
+    const first = this.def.pages[0];
+    if (this.def.selector === false && first && page.id !== first.id) {
+      buttons.push({
+        id: componentId(this.routes.page, first.id),
+        label: "返回",
+        style: "secondary",
+      });
+    }
+    const links = page.links ?? [];
+    if (buttons.length > 0 || selects.length > 0 || links.length > 0) {
+      blocks.push({ type: "separator" });
+    }
     for (const row of chunk(buttons, 5)) blocks.push({ type: "buttons", buttons: row });
     blocks.push(...selects);
+    for (const row of chunk(links, 5)) blocks.push({ type: "buttons", buttons: row });
     return blocks;
   }
 
-  #choiceSelect(
-    page: PanelPage,
-    action: PanelAction,
-    spec: CommandSpec,
-    target: string | null,
-  ): CardBlock {
+  #choiceSelect(page: PanelPage, action: PanelAction, spec: CommandSpec): CardBlock {
     const choice = action.choice as NonNullable<PanelAction["choice"]>;
     const arg = spec.args.find((a) => a.name === choice.arg);
     const values = arg?.kind.type === "choice" ? arg.kind.choices : [];
     return {
       type: "select",
       select: {
-        id: this.#id(
+        id: componentId(
           this.#public(spec) ? this.routes.psel : this.routes.sel,
           page.id,
           action.id,
-          target,
         ),
         placeholder: choice.placeholder,
         options: values.map((v) => ({ label: choice.labels?.[v] ?? v, value: v })),
       },
     };
-  }
-
-  #restBlocks(rest: readonly CommandSpec[]): CardBlock[] {
-    const meta = this.def.rest as NonNullable<PanelDef["rest"]>;
-    const shown = rest.slice(0, MAX_RUNNER);
-    const blocks: CardBlock[] = [{ type: "text", text: `**${meta.label}**　${meta.description}` }];
-    if (rest.length > shown.length) {
-      blocks.push({ type: "muted", text: `還有 ${rest.length - shown.length} 個沒有列出。` });
-    }
-    blocks.push({
-      type: "select",
-      select: {
-        id: componentId(this.routes.more),
-        placeholder: "選擇指令…",
-        options: shown.map((s) => ({
-          label: `/${s.path.join(" ")}`,
-          value: s.path.join(" "),
-          description: s.description,
-        })),
-      },
-    });
-    return blocks;
   }
 
   // ---- interactions ------------------------------------------------------------------
@@ -612,19 +562,25 @@ class Panel {
     inv: ComponentInvocation,
     reply: CommandReply,
     page: string,
-    target: string | null,
     isPublic: boolean,
   ): Promise<ComponentResult> {
     if (reply.tone === "warn" || reply.tone === "error") return ComponentResult.reply(reply);
     // Into the panel only when the panel is the presser's own private message.
     if (isPublic || !plain(reply) || this.#shared(inv)) return ComponentResult.reply(reply);
-    return this.#update(inv, await this.render(inv, page, target, reply.text));
+    return this.#update(inv, await this.render(inv, page, reply.text));
   }
 
   #find(pageId: string, actionId: string): { page: PanelPage; action: PanelAction } | null {
     const page = this.def.pages.find((p) => p.id === pageId);
-    const action = page?.actions.find((a) => a.id === actionId);
-    return page && action ? { page, action } : null;
+    for (const action of page?.actions ?? []) {
+      if (page && action.toggle) {
+        for (const on of [true, false]) {
+          if (toggleId(action, on) !== actionId) continue;
+          return { page, action: { ...action, args: { [action.toggle.arg]: on ? "on" : "off" } } };
+        }
+      } else if (page && action.id === actionId) return { page, action };
+    }
+    return null;
   }
 
   /** Revalidates a control: the command exists and the invoker may run it. */
@@ -634,22 +590,11 @@ class Panel {
     return (await memo(inv)(spec.permission)) ? spec : null;
   }
 
-  #args(action: PanelAction, target: string | null): Record<string, ArgValue> | null {
-    const args: Record<string, ArgValue> = { ...action.args };
-    if (action.target !== undefined && action.ask === undefined) {
-      if (target === null) return null;
-      args[action.target] = target;
-    }
-    return args;
-  }
-
   routesList(): AnyComponentRoute[] {
     const R = this.routes;
     const parseRef = (p: readonly string[]) => {
-      const [page, action, target] = p;
-      if (!page || !action) return null;
-      const t = target === undefined || target === NO_TARGET ? null : target;
-      return { page, action, target: t };
+      const [page, action] = p;
+      return page && action ? { page, action } : null;
     };
     type Ref = NonNullable<ReturnType<typeof parseRef>>;
     const common = { requiresSession: true } as const;
@@ -696,15 +641,12 @@ class Panel {
       });
 
     return [
-      defineRoute<{ page: string | null; target: string | null }>({
+      defineRoute<{ page: string | null }>({
         route: R.page,
         ...common,
-        parse: (p) => ({
-          page: p[0] === undefined || p[0] === NO_TARGET ? null : p[0],
-          target: p[1] === undefined || p[1] === NO_TARGET ? null : p[1],
-        }),
-        handle: async (inv, { page, target }) =>
-          this.#update(inv, await this.render(inv, page ?? inv.values[0] ?? null, target)),
+        parse: (p) => ({ page: p[0] === undefined || p[0] === PICKED ? null : p[0] }),
+        handle: async (inv, { page }) =>
+          this.#update(inv, await this.render(inv, page ?? inv.values[0] ?? null)),
       }),
       press(false),
       press(true),
@@ -714,43 +656,14 @@ class Panel {
       accept(true),
       choose(false),
       choose(true),
-      defineRoute<Ref>({
-        route: R.focus,
-        ...common,
-        ephemeral: true,
-        parse: parseRef,
-        handle: async (inv, ref) => {
-          const raw = inv.field("user");
-          const id = mentionedId(raw);
-          if (!/^[A-Za-z0-9_.@-]{1,40}$/u.test(id) || id === NO_TARGET) {
-            return ComponentResult.reply(notice("warn", "請輸入對方的使用者 ID 或 @提及。"));
-          }
-          return this.#update(inv, await this.render(inv, ref.page, id));
-        },
-      }),
-      ...(this.def.rest ? this.#restRoutes() : []),
     ];
   }
 
   async #press(
     inv: ComponentInvocation,
-    ref: { page: string; action: string; target: string | null },
+    ref: { page: string; action: string },
     isPublic: boolean,
   ): Promise<ComponentResult> {
-    if (ref.action === "focus") {
-      return ComponentResult.modal({
-        id: this.#id(this.routes.focus, ref.page, "focus", ref.target),
-        title: "指定對象",
-        fields: [
-          {
-            id: "user",
-            label: "使用者 ID 或 @提及",
-            placeholder: "開啟開發者模式後，對使用者按右鍵複製 ID",
-            ...(ref.target ? { value: ref.target } : {}),
-          },
-        ],
-      });
-    }
     const found = this.#find(ref.page, ref.action);
     if (!found) return ComponentResult.reply(notice("warn", "這個控制項已失效，請重新開啟面板。"));
     const { action } = found;
@@ -759,7 +672,7 @@ class Panel {
     if (action.ask) {
       const route = isPublic ? this.routes.pask : this.routes.ask;
       return ComponentResult.modal({
-        id: this.#id(route, ref.page, ref.action, ref.target),
+        id: componentId(route, ref.page, ref.action),
         title: action.ask.title,
         fields: action.ask.fields.map((f) => {
           const arg = spec.args.find((a) => a.name === f.arg);
@@ -770,7 +683,6 @@ class Panel {
             ...(f.placeholder ? { placeholder: f.placeholder } : {}),
             required: f.required ?? arg?.required ?? true,
             ...(f.maxLength ? { maxLength: f.maxLength } : {}),
-            ...(action.target === f.arg && ref.target ? { value: ref.target } : {}),
           };
         }),
       });
@@ -780,8 +692,8 @@ class Panel {
       const card = confirm({
         title: action.label,
         text: action.confirm,
-        confirmId: this.#id(route, ref.page, ref.action, ref.target),
-        cancelId: componentId(this.routes.page, ref.page, ref.target ?? NO_TARGET),
+        confirmId: componentId(route, ref.page, ref.action),
+        cancelId: componentId(this.routes.page, ref.page),
         confirmLabel: action.label,
       });
       // The confirm card is for the presser alone: never over a shared panel.
@@ -792,7 +704,7 @@ class Panel {
 
   async #submit(
     inv: ComponentInvocation,
-    ref: { page: string; action: string; target: string | null },
+    ref: { page: string; action: string },
     isPublic: boolean,
   ): Promise<ComponentResult> {
     const found = this.#find(ref.page, ref.action);
@@ -807,7 +719,7 @@ class Panel {
 
   async #run(
     inv: ComponentInvocation,
-    ref: { page: string; action: string; target: string | null },
+    ref: { page: string; action: string },
     extra: Record<string, ArgValue>,
     isPublic: boolean,
   ): Promise<ComponentResult> {
@@ -816,75 +728,17 @@ class Panel {
     const { action } = found;
     const spec = await this.#check(inv, action);
     if (!spec) return ComponentResult.reply(notice("error", "你不能進行這個操作。"));
-    const args = this.#args(action, ref.target);
-    if (args === null) return ComponentResult.reply(notice("warn", "請先指定對象。"));
     const reply = await runCommand(this.registry, this.options.services, inv, action.path, {
-      ...args,
+      ...action.args,
       ...extra,
     });
-    return this.#finish(inv, reply, ref.page, ref.target, isPublic && this.#public(spec));
+    return this.#finish(inv, reply, ref.page, isPublic && this.#public(spec));
   }
+}
 
-  #restRoutes(): AnyComponentRoute[] {
-    const R = this.routes;
-    const rest = this.def.rest as NonNullable<PanelDef["rest"]>;
-    const resolve = async (inv: ComponentInvocation, key: string) => {
-      const view: PanelView = { registry: this.registry, inv, target: null };
-      const specs = await restCommands(view, this.options.mapped);
-      return specs.find((s) => pathKey(s.path.join(" ")) === key) ?? null;
-    };
-    return [
-      defineRoute<readonly string[]>({
-        route: R.more,
-        requiresSession: true,
-        ephemeral: true,
-        handle: async (inv) => {
-          const view: PanelView = { registry: this.registry, inv, target: null };
-          const path = inv.values[0];
-          const spec = (await restCommands(view, this.options.mapped)).find(
-            (s) => s.path.join(" ") === path,
-          );
-          if (!spec) return ComponentResult.reply(notice("warn", "找不到這個指令。"));
-          if (spec.args.length === 0) {
-            const reply = await runCommand(
-              this.registry,
-              this.options.services,
-              inv,
-              spec.path.join(" "),
-              {},
-            );
-            return this.#finish(inv, reply, rest.id, null, this.#public(spec));
-          }
-          return ComponentResult.modal(
-            restModal(spec, componentId(R.moreAsk, pathKey(spec.path.join(" ")))),
-          );
-        },
-      }),
-      defineRoute<string>({
-        route: R.moreAsk,
-        requiresSession: true,
-        ephemeral: true,
-        parse: (p) => p[0] ?? null,
-        handle: async (inv, key) => {
-          const spec = await resolve(inv, key);
-          if (!spec) return ComponentResult.reply(notice("warn", "找不到這個指令。"));
-          const args: Record<string, ArgValue> = {};
-          for (const arg of spec.args.slice(0, 5)) {
-            const value = inv.field(arg.name);
-            if (value !== "") args[arg.name] = value;
-          }
-          const reply = await runCommand(
-            this.registry,
-            this.options.services,
-            inv,
-            spec.path.join(" "),
-            args,
-          );
-          return this.#finish(inv, reply, rest.id, null, this.#public(spec));
-        },
-      }),
-    ];
-  }
+/** The control that turns the setting of `action` on or off. */
+function toggleId(action: PanelAction, on: boolean): string {
+  return `${action.id}-${on ? "on" : "off"}`;
 }
 
 function sameAccount(a: { platform: string; id: string }, b: { platform: string; id: string }) {
@@ -917,21 +771,22 @@ export function registerPanelCommand(
   registry.registerPanel(
     spec,
     async (inv) => {
-      const start = (await def.open?.(inv)) ?? {};
-      return panel.render(inv, start.page ?? null, start.target ?? null, start.note ?? null);
+      const value = def.run ? (inv.str(def.run.arg)?.trim() ?? "") : "";
+      if (!def.run || value === "") return panel.render(inv, null);
+      const { arg, path } = def.run;
+      const reply = await runCommand(registry, options.services, inv, path, { [arg]: value });
+      return registry.get(splitPath(path))?.ephemeral ? { ...reply, ephemeral: true } : reply;
     },
-    { components: panel.routesList() },
+    { components: panel.routesList(), runs: pathsOf(def) },
   );
 }
 
-/** Every command path a panel page has a control or status line for. */
-export function mappedPaths(defs: readonly PanelDef[]): Set<string> {
-  const out = new Set<string>();
-  for (const def of defs) {
-    for (const page of def.pages) {
-      for (const action of page.actions) out.add(splitPath(action.path).join(" "));
-      for (const line of page.status ?? []) out.add(splitPath(line.path).join(" "));
-    }
+/** Every operation a panel has a control or status line for. */
+export function pathsOf(def: PanelDef): string[] {
+  const out = new Set<string>(def.run ? [def.run.path] : []);
+  for (const page of def.pages) {
+    for (const action of page.actions) out.add(action.path);
+    for (const line of page.status ?? []) out.add(line.path);
   }
-  return out;
+  return [...out];
 }

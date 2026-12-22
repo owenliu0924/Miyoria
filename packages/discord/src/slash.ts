@@ -2,8 +2,7 @@
 //
 // Path depth 1 is a top-level command, depth 2 a subcommand, depth 3 a subcommand inside a
 // subcommand group. Top-level commands carry the group's platform gates: `contexts` (servers
-// only, or servers and the bot's DMs) and `default_member_permissions` (`/admin` needs Manage
-// Server). Every body is validated before the bulk overwrite, because Discord rejects the whole
+// only, or servers and the bot's DMs) and `default_member_permissions`. Every body is validated before the bulk overwrite, because Discord rejects the whole
 // request for one bad command.
 
 import {
@@ -184,7 +183,7 @@ export function toContextMenuCommands(menus: readonly MenuSpec[]): SlashCommandJ
     name: menu.name,
     description: "",
     options: [],
-    default_member_permissions: null,
+    default_member_permissions: memberPermissions(menu.member_permission),
     contexts: [InteractionContextType.Guild],
     integration_types: [ApplicationIntegrationType.GuildInstall],
   }));

@@ -72,7 +72,6 @@ import {
   type CoinRule,
 } from "./records.js";
 import { MAX_SCREEN_CHARS, screenEvent, screenText, screenWait, waitMinutes } from "./screen.js";
-import { spacesToShow } from "./spaces.js";
 import { otherName, sendCoins } from "./transfer.js";
 import {
   type AdjustResult,
@@ -486,20 +485,6 @@ export class EconomyService implements Economy {
   /** Identity's places (servers and their members); `undefined` without Core's identity. */
   places(): Places | undefined {
     return this.#d.services.get(PlacesKey);
-  }
-
-  /**
-   * The servers a list shown in `ctx` covers (`spaces.ts`): that server, or in a DM the ones the
-   * person of `account` is a member of. `undefined`: no filter.
-   */
-  async spacesFor(
-    ctx: ContextKey | null | undefined,
-    account: AccountRef | null,
-  ): Promise<string[] | undefined> {
-    const places = this.places();
-    if (!places) return undefined;
-    const who = account === null ? null : await this.member(account);
-    return spacesToShow(places, ctx, who?.person.id ?? null);
   }
 
   get profile(): ProfileId {

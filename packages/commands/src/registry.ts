@@ -37,13 +37,9 @@ import {
   type InvocationData,
   splitPath,
 } from "./spec.js";
-import { COMMAND_GROUPS, groupInfo, SLASH_REGROUP } from "./tree.js";
+import { COMMAND_GROUPS, groupInfo } from "./tree.js";
 
 const log = getLogger("commands.registry");
-
-/** Real path to the path Discord shows it under, and back (see `SLASH_REGROUP`). */
-const PRESENTED = new Map(Object.entries(SLASH_REGROUP));
-const REAL = new Map([...PRESENTED].map(([real, shown]) => [shown, real]));
 
 /**
  * Optional service run before a permission check, so an `Authorizer` that loads data lazily
@@ -60,12 +56,6 @@ export const CommandRegistryKey = serviceKey<CommandRegistry>("CommandRegistry")
 
 /** Prefix of a panel's route owner (command keys never contain `/`). */
 const PANEL_OWNER = "/";
-
-/**
- * The subcommand that opens a panel whose command also has subcommands (`/me i`, `/admin i`):
- * Discord cannot run a command with subcommands bare. Always listed first.
- */
-export const PANEL_SUBCOMMAND = "i";
 
 /** Who sees a command's replies (`[modules.commands.visibility]`). */
 export type Visibility = "public" | "private";
@@ -92,6 +82,17 @@ export interface RegisterOptions {
   components?: readonly AnyComponentRoute[];
   /** Suggestion handlers of string arguments, by argument name. */
   autocomplete?: Readonly<Record<string, AutocompleteHandler>>;
+  /**
+   * `true`: a slash platform lists the command beside the panels (an extension's). Without it the
+   * command is an operation only the panels run.
+   */
+  listed?: boolean;
+}
+
+/** What a panel brings besides its handler. */
+export interface PanelRegisterOptions extends RegisterOptions {
+  /** The operations it runs: their cards say to open this panel again once they expire. */
+  runs?: readonly string[];
 }
 
 interface Entry {
@@ -99,6 +100,8 @@ interface Entry {
   handler: CommandHandler;
   routes: AnyComponentRoute[];
   autocomplete: Map<string, AutocompleteHandler>;
+  listed: boolean;
+  runs: readonly string[];
 }
 
 /** The answer to a component interaction, with the visibility of `reply` answers. */
@@ -122,12 +125,13 @@ export interface DispatchIo {
 
 export const TEXT = {
   unknownCommand: (name: string) => `找不到指令「/${name}」。`,
-  denied: "你沒有使用這個指令的權限。",
+  denied: "你沒有做這件事的權限。",
   deniedDetail: (node: string) => `需要權限：${node}`,
   badArgs: (message: string) => `參數有誤：${message}。`,
-  staleControl: "這個控制項已失效，請重新執行指令。",
-  expired: "這個面板已過期，請重新執行指令。",
-  notInitiator: "只有執行指令的人可以操作這個面板。",
+  staleControl: "這個按鈕已經不能用了。",
+  expired: (command: string | null) =>
+    command === null ? "這張面板過期了，請重新開一次。" : `這張面板過期了，再打一次 /${command}。`,
+  notInitiator: "只有開啟這張面板的人可以操作。",
   badControl: "控制項資料無效。",
   refused: "你不能進行這個操作。",
 } as const;
@@ -262,14 +266,8 @@ export class CommandRegistry {
     if (spec.path[0] === MENU_ROOT) {
       throw new CommandError(`command \`${commandName(spec)}\`: \`${MENU_ROOT}\` is reserved`);
     }
-    if (
-      spec.path.length === 2 &&
-      spec.path[1] === PANEL_SUBCOMMAND &&
-      this.#panels.has(spec.path[0] as string)
-    ) {
-      throw new CommandError(
-        `command \`${commandName(spec)}\`: \`${PANEL_SUBCOMMAND}\` opens the panel of \`${spec.path[0]}\``,
-      );
+    if (options.listed && this.#panels.has(spec.path[0] as string)) {
+      throw new CommandError(`command \`${commandName(spec)}\`: \`/${spec.path[0]}\` is a panel`);
     }
     for (const other of this.#entries.values()) {
       const path = other.spec.path;
@@ -283,12 +281,14 @@ export class CommandRegistry {
   }
 
   /**
-   * Registers a panel command: a top-level command (one word) whose reply is a panel of
-   * controls that run other registered commands. Panels live beside the command tree: when
-   * the command has subcommands the panel is its `i` subcommand (`/me i` next to `me profile`),
-   * otherwise it is the bare command (`/miyo`). See `panelPath`.
+   * Registers a panel: a command of one word whose reply holds the controls. Its word is also the
+   * first word of operations it runs (`me` and `me checkin`); those are never typed.
    */
-  registerPanel(spec: CommandSpec, handler: CommandHandler, options: RegisterOptions = {}): void {
+  registerPanel(
+    spec: CommandSpec,
+    handler: CommandHandler,
+    options: PanelRegisterOptions = {},
+  ): void {
     validateSpec(spec);
     if (spec.path.length !== 1) {
       throw new CommandError(`panel \`${commandName(spec)}\` must be a top-level command`);
@@ -352,7 +352,7 @@ export class CommandRegistry {
     owner: string,
     spec: CommandSpec,
     handler: CommandHandler,
-    options: RegisterOptions,
+    options: PanelRegisterOptions,
   ): void {
     const routes = [...(options.components ?? [])];
     const seen = new Set<string>();
@@ -388,7 +388,14 @@ export class CommandRegistry {
 
     this.#dropRoutes(owner);
     for (const route of routes) this.#routes.set(route.route, { owner, route });
-    into.set(key, { spec: stored, handler, routes, autocomplete });
+    into.set(key, {
+      spec: stored,
+      handler,
+      routes,
+      autocomplete,
+      listed: options.listed ?? false,
+      runs: options.runs ?? [],
+    });
     this.#bump();
   }
 
@@ -426,10 +433,6 @@ export class CommandRegistry {
     this.#bump();
   }
 
-  groupDescription(path: string | readonly string[]): string | undefined {
-    return this.groupInfo(path)?.description;
-  }
-
   groupInfo(path: string | readonly string[]): GroupInfo | undefined {
     const info = this.#groups.get(
       typeof path === "string" ? splitPath(path).join(" ") : path.join(" "),
@@ -445,77 +448,34 @@ export class CommandRegistry {
       .map((spec) => this.#view(spec));
   }
 
-  /**
-   * The commands a slash platform registers: the panels first (so `i` leads its level), then
-   * every other command.
-   */
+  /** The commands a slash platform registers: the panels, then the listed commands. */
   slashSpecs(): CommandSpec[] {
-    const regrouped = this.specs().map((spec) => ({
-      ...spec,
-      path: this.slashPath(spec.path),
-    }));
-    return [...this.#panelSpecs(), ...regrouped];
+    const listed = [...this.#entries.values()].filter((e) => e.listed);
+    return [...this.#panels.values(), ...listed].map((e) => this.#view(e.spec));
   }
 
-  /** The path a platform with a command tree shows `path` under (usually `path` itself). */
-  slashPath(path: readonly string[]): string[] {
-    const shown = PRESENTED.get(path.join(" "));
-    return shown === undefined ? [...path] : splitPath(shown);
-  }
-
-  /** `path` as the registry knows it: a regrouped path (`me play quests`) becomes the real one. */
-  #real(path: readonly string[]): string[] {
-    const real = REAL.get(path.join(" "));
-    return real === undefined ? [...path] : splitPath(real);
-  }
-
-  #panelSpecs(): CommandSpec[] {
-    return [...this.#panels.values()]
-      .map((e) => this.#view(e.spec, this.panelPath(e.spec.path[0] as string)))
-      .sort((a, b) => comparePaths(a.path, b.path));
-  }
-
-  /**
-   * The path that opens the panel of `command`: `[command, "i"]` when the command has
-   * subcommands, else `[command]`.
-   */
-  panelPath(command: string): string[] {
-    for (const entry of this.#entries.values()) {
-      if (entry.spec.path[0] === command && entry.spec.path.length > 1) {
-        return [command, PANEL_SUBCOMMAND];
-      }
-    }
-    return [command];
-  }
-
-  /** A registered panel by its command word, with the path that opens it. */
+  /** A registered panel by its command word. */
   panelSpec(command: string): CommandSpec | undefined {
     const entry = this.#panels.get(command);
-    return entry ? this.#view(entry.spec, this.panelPath(command)) : undefined;
+    return entry ? this.#view(entry.spec) : undefined;
   }
 
   /** A command or panel by path. */
   get(path: readonly string[]): CommandSpec | undefined {
-    const real = this.#real(path);
-    const entry = this.#find(real.join(" "));
-    return entry ? this.#view(entry.spec, real) : undefined;
+    const entry = this.#find(path.join(" "));
+    return entry ? this.#view(entry.spec) : undefined;
   }
 
-  /** A panel at its opening path (`panelPath`), else a command. */
   #find(key: string): Entry | undefined {
-    key = REAL.get(key) ?? key;
-    const head = splitPath(key)[0];
-    if (head === MENU_ROOT) return this.#menus.get(splitPath(key)[1] ?? "")?.entry;
-    const panel = head === undefined ? undefined : this.#panels.get(head);
-    if (panel && head !== undefined && this.panelPath(head).join(" ") === key) return panel;
-    return this.#entries.get(key);
+    const [head, second] = splitPath(key);
+    if (head === MENU_ROOT) return this.#menus.get(second ?? "")?.entry;
+    return this.#panels.get(key) ?? this.#entries.get(key);
   }
 
-  /** A copy of `spec` at `path` with the visibility the configuration gives it. */
-  #view(spec: CommandSpec, path: readonly string[] = spec.path): CommandSpec {
+  /** A copy of `spec` with the visibility the configuration gives it. */
+  #view(spec: CommandSpec): CommandSpec {
     const out = structuredClone(spec);
-    out.path = [...path];
-    out.ephemeral = this.#ephemeralAt(path, spec.ephemeral);
+    out.ephemeral = this.#ephemeralAt(spec.path, spec.ephemeral);
     return out;
   }
 
@@ -537,7 +497,6 @@ export class CommandRegistry {
   unknownVisibility(): string[] {
     const paths: string[][] = [
       ...[...this.#entries.values()].map((e) => e.spec.path),
-      ...[...this.#panels.keys()].map((c) => this.panelPath(c)),
       ...[...this.#panels.keys()].map((c) => [c]),
     ];
     return [...this.#visibility.keys()].filter((key) => {
@@ -560,12 +519,18 @@ export class CommandRegistry {
       : this.#entries.get(owner);
   }
 
-  /** Whether replies of the command that owns routes `owner` are ephemeral. */
-  #ownerEphemeral(owner: string, entry: Entry): boolean {
-    const path = owner.startsWith(PANEL_OWNER)
-      ? this.panelPath(entry.spec.path[0] as string)
-      : entry.spec.path;
-    return this.#ephemeralAt(path, entry.spec.ephemeral);
+  /**
+   * What to tell someone whose panel expired, or was sent before a restart: the words name the
+   * command that opens the panel `customId` was on, as far as it is known.
+   */
+  expiredText(customId: string): string {
+    const segments = componentSegments(customId) ?? [];
+    const owner = this.#findRoute(segments)?.owner;
+    const head = segments[0] ?? "";
+    if (owner === undefined) return TEXT.expired(this.#panels.has(head) ? head : null);
+    if (owner.startsWith(PANEL_OWNER)) return TEXT.expired(owner.slice(PANEL_OWNER.length));
+    const panel = [...this.#panels.values()].find((p) => p.runs.includes(owner));
+    return TEXT.expired(panel ? (panel.spec.path[0] as string) : null);
   }
 
   /** Every registered component route name, sorted. */
@@ -594,31 +559,6 @@ export class CommandRegistry {
   }
 
   /**
-   * Commands the invoker of `data` may run (its `path` and `args` are ignored). With `panels`
-   * the panels come first; a panel that has subcommands (`/me i`) is listed only when the
-   * invoker may run one of them, so `/admin i` stays out of a plain member's list.
-   */
-  async permitted(
-    data: InvocationData,
-    options: { panels?: boolean } = {},
-  ): Promise<CommandSpec[]> {
-    const invocation = Invocation.from(data);
-    const out: CommandSpec[] = [];
-    for (const spec of this.specs()) {
-      if (await this.#allows(invocation, spec.permission)) out.push(spec);
-    }
-    if (!options.panels) return out;
-    const panels: CommandSpec[] = [];
-    for (const spec of this.#panelSpecs()) {
-      if (!(await this.#allows(invocation, spec.permission))) continue;
-      const command = spec.path[0] as string;
-      if (spec.path.length > 1 && !out.some((s) => s.path[0] === command)) continue;
-      panels.push(spec);
-    }
-    return [...panels, ...out];
-  }
-
-  /**
    * Checks permissions and arguments, then runs the handler.
    *
    * Unknown commands, permission denials and invalid arguments become warning / error notices;
@@ -626,7 +566,6 @@ export class CommandRegistry {
    */
   async dispatch(data: InvocationData, io: DispatchIo = {}): Promise<CommandReply> {
     const invocation = Invocation.from(data);
-    invocation.path = this.#real(invocation.path);
     const entry = this.#find(invocation.path.join(" "));
     if (!entry) return notice("warn", TEXT.unknownCommand(invocation.path.join(" ")));
     const { spec, handler } = entry;
@@ -673,7 +612,11 @@ export class CommandRegistry {
       result: { type: "reply", reply },
       ephemeral: true,
     });
-    if (!found) return refuse(notice("warn", TEXT.staleControl));
+    if (!found) {
+      // A control of an older version: its panel may still be there under the same command.
+      const panel = this.#panels.has(segments[0] ?? "");
+      return refuse(notice("warn", panel ? this.expiredText(data.custom_id) : TEXT.staleControl));
+    }
     const { name, params, owner, route } = found;
     const entry = this.#owned(owner);
     if (!entry) return refuse(notice("warn", TEXT.staleControl));
@@ -688,7 +631,9 @@ export class CommandRegistry {
       }
     }
     const session = inv.session;
-    if (route.requiresSession && session === null) return refuse(notice("warn", TEXT.expired));
+    if (route.requiresSession && session === null) {
+      return refuse(notice("warn", this.expiredText(data.custom_id)));
+    }
     // A session binds a panel to its opener unless the panel is shared (a public reply). Either
     // way a press runs as the presser, with the presser's own permissions (`inv` is theirs).
     if (session?.initiator_only && !sameInvoker(session.initiator, inv)) {
@@ -710,7 +655,8 @@ export class CommandRegistry {
     }
     if (audit) await this.#appendAudit(audit, inv, true, null, name);
     // Replies follow the command's visibility; a route can only make them more private.
-    const declared = this.#ownerEphemeral(owner, entry) || (route.ephemeral ?? false);
+    const declared =
+      this.#ephemeralAt(entry.spec.path, entry.spec.ephemeral) || (route.ephemeral ?? false);
     const ephemeral = result.type === "reply" ? replyEphemeral(declared, result.reply) : true;
     return { result, ephemeral };
   }
@@ -733,7 +679,6 @@ export class CommandRegistry {
    */
   async autocomplete(data: InvocationData, name: string, value: string): Promise<Choice[]> {
     const invocation = Invocation.from(data);
-    invocation.path = this.#real(invocation.path);
     const entry = this.#find(invocation.path.join(" "));
     const handler = entry?.autocomplete.get(name);
     if (!entry || !handler) return [];

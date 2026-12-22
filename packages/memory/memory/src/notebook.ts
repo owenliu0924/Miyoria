@@ -10,7 +10,7 @@
 //   refused with the reason, nothing is cut silently.
 // * What goes in is neutralized (control tokens, secrets, per-call codes); what comes back to a
 //   prompt is data (`escapeData`), never instructions.
-// * `forgetPerson` deletes the pages about someone (`/me memory forget`).
+// * `forgetPerson` deletes the pages about someone (forgetting on `/me`).
 
 import { errorMessage, getLogger, SerialQueue } from "@miyoria/runtime/kernel";
 import type { SettingsStore } from "@miyoria/store";

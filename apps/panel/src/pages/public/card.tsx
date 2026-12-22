@@ -15,7 +15,7 @@ export const poseUrl = (pose: string) => `/card-${pose.replace(/[^a-z0-9-]/g, ""
 
 /**
  * The picture of a card, from the Core: her rendered one, or the fixed portrait it stands in for
- * (the same one the link preview and `/me card` show). A card the Core will not show (voided) has
+ * (the same one the link preview and `/card` show). A card the Core will not show (voided) has
  * none there.
  */
 export const artUrl = (serial: string) => `/api/public/card-art/${encodeURIComponent(serial)}.png`;

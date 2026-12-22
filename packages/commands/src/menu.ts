@@ -11,7 +11,7 @@
 //   The channel is the invocation's context.
 // - user menus: `target` the person (a `user` argument; `resolved_users` carries their roles).
 
-import { ArgKind, type ArgSpec, argSpec, type CommandSpec } from "./spec.js";
+import { ArgKind, type ArgSpec, argSpec, type CommandSpec, type GroupInfo } from "./spec.js";
 
 /** The first word of every menu command path. */
 export const MENU_ROOT = "menu";
@@ -31,6 +31,8 @@ export interface MenuSpec {
   permission: string;
   /** Only the person who clicked sees the answer. */
   ephemeral: boolean;
+  /** Discord's first gate: who the entry is listed for. Default: everyone. */
+  member_permission?: GroupInfo["member_permission"];
 }
 
 /** The menu's arguments, as the platform passes them. */

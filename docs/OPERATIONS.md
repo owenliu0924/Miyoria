@@ -400,7 +400,7 @@ hostd 用 `pnpm start` 在 `apps/voice-node` 跑它(從原始碼,tsx),所以 rep
 - `SELF_TOKEN`(self 帳號的 token)永遠寫在 `apps/voice-node/.env`,不會由 hostd 給。
 - **已經加入 Core 的電腦**:Core 的 voice link 位址和 token 由 hostd 給(`VOICE_LINK_URL`、`VOICE_LINK_TOKEN`),`.env` 裡不用填這兩項;hostd 給的值優先於 `.env`。
 - **沒有加入的電腦**:照舊在 `.env` 填 `VOICE_LINK_URL`(同機 `ws://127.0.0.1:7879/voice-link`;跨機用 `ws://<tailnet-ip>:7879/voice-link` 或 `wss://voice.example.com/voice-link`)和 `VOICE_LINK_TOKEN`(必須跟 Core 的 `.env` 一樣)。
-- 啟動後在 Discord 打 `/voice join`,她就會進你所在的語音頻道。詳細設定見 [apps/voice-node/README.md](../apps/voice-node/README.md)。
+- 啟動後在 Discord 打 `/miyo`,在「語音」頁按「加入我的語音頻道」,她就會進你所在的語音頻道。詳細設定見 [apps/voice-node/README.md](../apps/voice-node/README.md)。
 - 重啟它要看她有沒有在直播(受保護,見上面);`Ctrl+C` / SIGTERM(`miyoria down voice-node`)會先離開語音頻道再結束,但 Windows 上 hostd 停服務是直接結束行程樹。
 - 登入時自動啟動:`miyoria host autostart on`(見上面)。
 
@@ -488,7 +488,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 - **overlay 的聲音**:overlay 這一頁沒有聲音,新建的兩個瀏覽器來源不勾「透過 OBS 控制音訊」(`reroute_audio`);以前的版本勾過的,`obs-setup` 不會去改它。
 - OBS 換場景集合時會先送 `CurrentSceneCollectionChanging`,這段時間送別的請求會失敗,所以它等 `CurrentSceneCollectionChanged`(設定檔是 `CurrentProfileChanged`)才繼續,30 秒沒等到就停下來、不再送任何東西;等 OBS 換好(有對話框先關掉)再跑一次就好。
 
-**執行時**:`[stage.obs] collection` 有設、OBS 卻在別的場景集合上時(Stage 連上 OBS 時和開始直播時檢查),Stage 不在 OBS 建任何東西(包括自動建的字幕文字來源),也不幫你切換;log 記一次警告,狀態裡的 `obs_warning` 寫「OBS 不在「Miyoria」這份場景集合上(現在是「…」)」,面板「直播」和 `/stream status` 會顯示。`profile` 不一樣時只記一行 info(精華要的重播緩衝在設定檔裡)。
+**執行時**:`[stage.obs] collection` 有設、OBS 卻在別的場景集合上時(Stage 連上 OBS 時和開始直播時檢查),Stage 不在 OBS 建任何東西(包括自動建的字幕文字來源),也不幫你切換;log 記一次警告,狀態裡的 `obs_warning` 寫「OBS 不在「Miyoria」這份場景集合上(現在是「…」)」,面板「直播」和 `/miyo` 的「直播」頁會顯示。`profile` 不一樣時只記一行 info(精華要的重播緩衝在設定檔裡)。
 
 餵食禮物的那一行(「Owen 餵了她一碗白飯」,60 秒內合併、約 8 秒後淡出)在預設的 overlay 頁(`http://127.0.0.1:7884/overlay/`)裡一起顯示;只要這一行時用 `…/overlay/?show=gifts`。
 
@@ -496,8 +496,9 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 **連結預覽**:Discord、Slack、X 這類爬蟲不跑 JavaScript,所以 Core 送出 `index.html` 時按路由改寫 `<!-- meta:start -->` 到 `<!-- meta:end -->` 之間的標籤(標題、描述、`og:*`、Twitter card,`packages/api/src/meta.ts`)。`/card/<編號>` 的標籤帶那張卡的名字、稱呼、編號和框(都是卡片頁本來就顯示的),`og:image` 指到 `/og/card/<編號>.png?v=<卡片資料的雜湊>`:只有那張卡本身,1000×1397(卡的原比例,四角透明),和面板同一份繪圖(`packages/card-face`)用 resvg 畫出來,不需要瀏覽器。站台預設圖 `/og/default.png`(1200×630)是毛玻璃:靠左貼齊邊緣一片玻璃放名字和一句話,她站在右邊、壓過玻璃的邊。玻璃後面的光是她自己的立繪放大模糊做的,不用面板的背景圖(那是遊戲美術,只放在 owner 自己的螢幕上,不放進誰都能抓的預覽圖);沒有立繪就用暮色漸層(resvg 沒有 backdrop-filter,模糊是事先用 sharp 做好的)。圖按編號加資料版本留在記憶體(最近 64 張),卡的資料變了(換框、作廢)網址的 `v` 就變,上游快取不會吃到舊圖。編號不存在、格式不對、已作廢或讀不到時給站台預設標籤和 `/og/default.png`,不含任何人的資料。網址的 origin 取 `X-Forwarded-Host` / `X-Forwarded-Proto`,沒有就用 `Host`(隧道要把原本的 Host 傳進來)。畫圖只用專案帶的字型(`packages/card-face/fonts` 的 Noto Sans TC,SIL OFL 1.1),不用系統字型,哪台電腦畫出來都一樣;羈絆環的圖也是。關係卡的立繪是現場算的那張(見下面的「卡的立繪」),算不出來或是舊卡時讀 `panel_dir` 裡的 `card-<pose>.local.webp`,都沒有就畫不含立繪的卡。
 
-**圖卡**(`[modules.cards]`,`packages/play/cards`):會員頁和 `/me card` 抽的是她的圖,一次 `draw_price`(15)魚幣,一人一天最多 `draw_daily_cap`(5)次。星等照 `star_weights`(三星 75、四星 20、五星 5),`guarantee4`(10)抽內一定有四星以上、`guarantee5`(30)抽內一定有五星;沒有核准的四星圖時那份機率併到三星,沒有核准的三星圖時不開放抽,也不扣錢。真正在用的機率在 `GET /api/public/pictures/odds`。同一張三星圖有四張以上時,可以拿三張換一張自己還沒有的三星圖。
+**圖卡**(`[modules.cards]`,`packages/play/cards`):會員頁和 Discord 的 `/card` 抽的是她的圖,一次 `draw_price`(15)魚幣,一人一天最多 `draw_daily_cap`(5)次。星等照 `star_weights`(三星 75、四星 20、五星 5),`guarantee4`(10)抽內一定有四星以上、`guarantee5`(30)抽內一定有五星;沒有核准的四星圖時那份機率併到三星,沒有核准的三星圖時不開放抽,也不扣錢。真正在用的機率在 `GET /api/public/pictures/odds`。同一張三星圖有四張以上時,可以拿三張換一張自己還沒有的三星圖。
 
+- **Discord**:`/card`(只有自己看得到)顯示最新的一張、「抽一張 · 15 魚幣」、「機率」和到會員頁收藏的連結。只有按那顆寫著價格的按鈕才扣錢;同一顆按兩次是同一張,價格在那之後改了就不抽。沒圖、抽完或錢不夠時按鈕是灰的,底下寫原因。五星畫好時在抽的地方說。
 - **放圖**:把 `<名字>.png`(或 jpg、webp)和 `<名字>.json` 放進 `pictures_dir`(預設 `data/cards/pictures`)底下的 `inbox/`,json 是 `{ "stars": 3, "title": "午睡", "kind": "daily", "happened_at": "2026-12-01", "face_x": 0.5, "face_y": 0.35 }`(`kind` 是 `daily`、`trip` 或 `moment`,後三個可以不寫)。模組啟動時或 `POST /api/pictures/import` 會收進來,狀態是 `review`,核准(`PATCH /api/pictures/<id>`)之後才抽得到;四星要有日期才能核准。不合格的留在 `inbox/`,原因在回應和日誌裡,不會刪。
 - **五星**:抽到時還沒有圖,她想好之後由畫圖的服務(`draw_url`,預設 `http://127.0.0.1:8786`)畫,一次一張,先抽到的先畫,圖存在 `pictures_dir/own/`。失敗時五分鐘後再試,每次加倍、最多隔六小時,重啟也不會丟。
 - **她自己畫的**:每天 `own_drawings_per_day`(1)張,在她的一天裡隨機的時間,沒有人在等圖時才畫。畫她自己做的事(三星)或伺服器裡發生的事(四星),和 `inbox/` 收進來的一樣先等核准;`own_drawings_review = false` 就直接放進去。失敗一天最多試三次。
@@ -506,7 +507,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 **關係卡**:以前的每日卡、里程碑卡和紀念卡。每日卡不再賣了,已經有的照樣看得到、驗得到、分享得出去。
 
-**不用錢的卡**(不必設定):羈絆第一次升到某個分級(朋友、好朋友 …… 永恆羈絆,共 15 級;小階 I/II/III 不算)時,`cards` 模組給一張里程碑卡,一級一張、掉下去再升回來不會再給;字是 api 模組請她寫的(知心以上會用那一級錨點的共同記憶),api 沒開時卡上只有名字。從舊紀錄搬過來的人(heart 的搬移留下 `legacy.migrated_at`,或 `miyoria db import-links` 帶過來的 `persons.legacy`)第一次打開自己的卡(會員頁的卡片、卡片列表、圖鑑,或 `/me card`)時拿到一張紀念卡,印著第一次見面的日子、以前的分級和舊卡張數(知道的話),不私訊、她也不會被通知。兩種都不算進每天的抽數;`cards` 模組沒在跑的時候升的級不會補發。
+**不用錢的卡**(不必設定):羈絆第一次升到某個分級(朋友、好朋友 …… 永恆羈絆,共 15 級;小階 I/II/III 不算)時,`cards` 模組給一張里程碑卡,一級一張、掉下去再升回來不會再給;字是 api 模組請她寫的(知心以上會用那一級錨點的共同記憶),api 沒開時卡上只有名字。從舊紀錄搬過來的人(heart 的搬移留下 `legacy.migrated_at`,或 `miyoria db import-links` 帶過來的 `persons.legacy`)第一次打開自己的卡(會員頁的卡片、卡片列表、圖鑑,或 `/card`)時拿到一張紀念卡,印著第一次見面的日子、以前的分級和舊卡張數(知道的話),不私訊、她也不會被通知。兩種都不算進每天的抽數;`cards` 模組沒在跑的時候升的級不會補發。
 
 **卡的立繪(Live2D 算圖)**:在跑 Core 的那台電腦上算,模型不出機器。要準備的:
 
@@ -518,21 +519,21 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 **每週的市集**(`[modules.market]`,`packages/play/market`,設計見 [archive/design/v5-play.md](archive/design/v5-play.md) §4.5、§11.4):點歌優先券、每週樂透,做完就開,數字都是設定。魚幣都走經濟的帳本(要 `economy` 模組在跑),帳本的新原因是 `song_priority` / `song_priority_refund`、`lottery_ticket` / `lottery_refund` / `lottery_prize`;經濟健康表把優先券和彩券算成回收,減掉退回和樂透獎金。她自己的帳號不能買券或中獎。
 
-- **點歌優先券**:`/queue song request priority:true`,或會員頁點歌時帶 `priority`(`POST /api/member/songs`)。一張 `song_priority`(40),一個人一天 `song_priority_per_day`(2,0 = 不賣)。這首排到沒用券的歌前面,用券的照先後;歌單卡片標「優先券」。歌沒排進去、沒做成、失敗或在唱之前被取消,券退回;唱了(或唱到一半被跳過)不退。她的提示詞不提券。
-- **每週樂透**:一張 10,一個人一週最多 20 張,週日 20:00 開獎。少於 3 個不同的人買就不開、全額退回;否則用系統的 CSPRNG 依張數抽一張,中的人拿賣出的七成,其餘燒掉。公告(有「買 1 張」「買 5 張」按鈕)和開獎發在 `lottery_channel`,沒設就不公告(照樣能用 `/me lottery count:` 和會員頁買)。改 `lottery = false`:不賣,這週已經賣的全額退回。 `/game lottery` 把這一週的獎池和開獎時間貼在當下的頻道,大家都看得到(不顯示誰買了幾張);`/me lottery` 只有本人看得到。
+- **點歌優先券**:會員頁點歌時帶 `priority`(`POST /api/member/songs`)。一張 `song_priority`(40),一個人一天 `song_priority_per_day`(2,0 = 不賣)。這首排到沒用券的歌前面,用券的照先後;歌單卡片標「優先券」。歌沒排進去、沒做成、失敗或在唱之前被取消,券退回;唱了(或唱到一半被跳過)不退。她的提示詞不提券。
+- **每週樂透**:一張 10,一個人一週最多 20 張,週日 20:00 開獎。少於 3 個不同的人買就不開、全額退回;否則用系統的 CSPRNG 依張數抽一張,中的人拿賣出的七成,其餘燒掉。公告(有「買彩券」連結,到會員頁買)和開獎發在 `lottery_channel`,沒設就不公告(照樣能在會員頁買)。改 `lottery = false`:不賣,這週已經賣的全額退回。
 - **API**:會員 `GET /api/member/market/lottery|tickets`、`POST /api/member/market/lottery {count}`(帶 `Idempotency-Key`);owner `GET /api/market/history`、`POST /api/market/settle`(立刻開這週的獎,要 `admin.economy.adjust`)。
 - **面板**:會員頁有「市集」區塊(買彩券、我的彩券,點歌時可以勾優先券);管理端在「經濟 / 市集」看樂透紀錄、現在開獎(要 `admin.economy.adjust`)。
-- **圖**:樂透的通知(每週公告、開獎)和 `/me lottery` 的回覆上面有一張圖(api 模組的 `PicturesKey`,替代文字是一行摘要);api 沒開、畫不出來或太慢就只有原本的文字卡,頻道不給上傳檔案時也一樣。要讓圖發得出去,她在頻道裡要有「附加檔案」的權限。
+- **圖**:樂透的通知(每週公告、開獎)上面有一張圖(api 模組的 `PicturesKey`,替代文字是一行摘要);api 沒開、畫不出來或太慢就只有原本的文字卡,頻道不給上傳檔案時也一樣。要讓圖發得出去,她在頻道裡要有「附加檔案」的權限。
 - **重啟**:所有狀態在資料庫(`market_lottery_draws`、`market_lottery_tickets`),時間從存的時間算;每 30 秒看一次該開獎的,停在一半的(扣了錢沒記下的彩券、還沒付的獎金)下一輪補完;那一週已經開過才找到的彩券直接退回。點歌優先券的退款沒成功(經濟沒在跑)時,唱歌模組每 30 秒再試一次,日誌 `cannot refund a song priority ticket`。日誌:`market: a pass failed; the next one tries again`、`market: no Discord to post in`。
 - **拿掉功能**:先把 `lottery` 設成 `false` 讓它退完;整個外掛要刪的時候,`packages/play/market/src/migrations.ts` 的 `retireMarketSql` 就是要加的那個 migration(還沒開獎那週的彩券退回,再刪表)。
 
 **直播彈幕**(`[modules.economy] danmaku_*`,設計見 [archive/design/v5-play.md](archive/design/v5-play.md) §11.6):她開台時,會員花魚幣發一則短句,從直播畫面右邊飄到左邊。預設開著,一則 5 魚幣、最多 30 字、每個人每 20 秒一則、一天最多 50 則,畫面上最多 12 則,其他的在 overlay 上排隊(最多 20 則、最多等 30 秒)。
 
 - **要什麼**:`economy` 和 `stage.link` 在跑、她在直播(ActivityManager 的 broadcast 是 `live`;沒有 ActivityManager 時看 OBS 有沒有在推流),直播機的 Stage 是這個版本(hello 帶 `danmaku`),OBS 裡的 overlay 頁開著而且沒有用 `?show=` 拿掉 `danmaku`。只要彈幕一層的頁:`…/overlay/?show=danmaku`。直播機舊、沒有 overlay 頁、或 Stage 沒連上時,送出的彈幕會馬上退回。
-- **在哪發**:`/me danmaku text:`、`/me i` 錢包頁的「發彈幕」(表單),會員頁「現場」的小表單(`GET`/`POST /api/member/danmaku`,帶 `Idempotency-Key`)。沒開台、在冷卻、到上限、魚幣不夠、有連結或提及、被審查擋下,一律不扣錢,原因寫在回覆或表單下面。
+- **在哪發**:會員頁「現場」的小表單(`GET`/`POST /api/member/danmaku`,帶 `Idempotency-Key`)。沒開台、在冷卻、到上限、魚幣不夠、有連結或提及、被審查擋下,一律不扣錢,原因寫在回覆或表單下面。
 - **錢怎麼走**:送出時扣(帳本原因 `danmaku`),overlay 回報「顯示了」就留著,其他(沒有 overlay 頁、排隊滿了、等太久、被清空、overlay 斷線或沒回)就退回一列 `danmaku_refund`。直播機在 Core 不在時把回報留著,連回來再送。Core 重啟時:扣了錢還沒送出的 1 分鐘後退回,送出了卻一直沒有回報的在等待時間加 90 秒後退回;同一則不會再送一次。健康表把彈幕算成回收、退回的減掉;錢包明細寫「直播彈幕」「彈幕沒顯示,退回」。不分給她的錢包,不上贊助榜,不碰羈絆。
 - **她那邊**:每一則都不會問她。每 `danmaku_note_s`(60)秒最多一則摘要(「直播畫面上這段時間飄過 7 則觀眾的彈幕,其中幾則:…」),隨機挑最多 3 則顯示過的,跟聊天室一樣是背景知道的事,她想回再回;不念出來。
-- **管理**:面板 `/system/economy` 的「直播彈幕」一組能改開關、價格、字數、冷卻、每天幾則、畫面上幾則、顯示名字、多久告訴她一次;經濟的卡片有「今天彈幕」(顯示過的則數和收的魚幣)和「清空彈幕」(畫面上的拿掉,排隊中的退回)。不讓某個人發:`/admin person tag user:<他> tag:no_danmaku`(拿掉標籤就恢復),他會看到「你現在不能發彈幕」。她關台時排隊中的會自動清掉並退回。
+- **管理**:面板 `/system/economy` 的「直播彈幕」一組能改開關、價格、字數、冷卻、每天幾則、畫面上幾則、顯示名字、多久告訴她一次;經濟的卡片有「今天彈幕」(顯示過的則數和收的魚幣)和「清空彈幕」(畫面上的拿掉,排隊中的退回)。不讓某個人發:在面板「角色 → 人」給他標籤 `no_danmaku`(拿掉標籤就恢復),他會看到「你現在不能發彈幕」。她關台時排隊中的會自動清掉並退回。
 - **日誌**:`danmaku: cannot settle a line`、`danmaku: a refund was not posted`(下一輪再試)、`danmaku: sweep failed`、`danmaku: cannot write her note`。
 
 **線上唱 K 已經拿掉**(會員頁一個人唱、房間、編輯器、直播的唱 K 場景、唱歌 worker 的 `/karaoke*`;做過什麼、怎麼拿回來見 [archive/karaoke.md](archive/karaoke.md))。設定檔裡還有 `[modules.karaoke]` 時照常啟動,只在啟動時警告一次「不再讀的設定」。資料庫裡的 `karaoke_*` 表和 `karaoke.scored` 事件留著不動:資料頁照樣看得到、匯出得到,「忘記我」和合併帳號也照樣處理;帳本裡 `karaoke_*` 的舊紀錄照樣有名字。Core 的 `data/karaoke`、唱歌 worker 歌曲快取的 `_karaoke/`、`_voice/` 和模型資料夾裡的 `karaoke/`(對齊和聽寫的模型,約 9 GB)沒有程式再用,要的話自己刪。
@@ -627,7 +628,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 
 1. 到 <https://discord.com/developers/applications> 建立 Application,在 **Bot** 頁籤新增 bot,複製 token 放進 `.env` 的 `DISCORD_BOT_TOKEN`。
 2. **Bot → Privileged Gateway Intents** 打開 **Message Content Intent**、**Presence Intent** 與 **Server Members Intent**(後兩個讓她知道誰在線、在玩什麼、誰在哪個語音頻道,見 `world` 模組)。沒開的話 gateway 會拒絕連線(close code 4014),模組會一直失敗,日誌會寫哪裡要開;不想開 Presence / Server Members 就在 `[modules."platform.discord.bot"]` 設 `presence_intents = false`(她仍看得到語音狀態,但不知道誰在線、在做什麼)。Bot 在 100 個伺服器以上時這兩個 intent 要經過 Discord 審核。
-   - presence 只在各自的伺服器裡用(`[modules.world] guilds` 可以限定只看哪些伺服器),不會出現在私訊或其他伺服器的對話;每個人都能用 `/me privacy presence:off` 讓她完全不讀自己的狀態(紀錄存在 `privacy:<platform>:<id>`)。
+   - presence 只在各自的伺服器裡用(`[modules.world] guilds` 可以限定只看哪些伺服器),不會出現在私訊或其他伺服器的對話;每個人都能在 `/me` 的「隱私」頁讓她完全不讀自己的狀態(紀錄存在 `privacy:<platform>:<id>`)。
 3. **OAuth2 → URL Generator** 勾 scope `bot` 與 `applications.commands`,權限:View Channels、Send Messages、Send Messages in Threads、Read Message History、Add Reactions。用產生的網址邀請進伺服器。
 4. 在 Discord 打開開發者模式(設定 → 進階),對自己按右鍵「複製使用者 ID」,填到 `MIYORIA_OWNER_ID`(擁有者權限)。
 5. 想讓 slash command 立刻生效,把伺服器 id 填進 `miyoria.toml` 的 `[modules."platform.discord.bot"] command_guilds`;留空是全域註冊,最多要等一小時。
@@ -652,7 +653,7 @@ Stage 要直接碰 VTube Studio / OBS,所以原生在直播機執行,不放 Dock
 誰能登入:
 
 - `[modules.auth] owners` 裡的擁有者,以及**全域**指派了 `admin` 角色的人(`*` / `admin.*` 已包含 `admin.panel.access` 與 `admin.panel.write`)。其他人登入後是「成員」:只看得到公開頁和她眼中的自己,所有管理 API 都拒絕(`[modules.api.public] enabled = false` 時才是直接拒絕登入)。之後才拿到權限的人要重新登入一次。
-- 開放給其他角色:`/admin perm allow role:moderator node:admin.panel.access scope:global`(唯讀,修改類按鈕會停用),要能修改再加 `node:admin.panel.write`。面板檢查時沒有伺服器 / 頻道,所以只算 `scope:global` 的指派與覆寫。
+- 開放給其他角色:擁有者在 `/me` 的「權限(管理)」頁按「允許權限」,角色 `moderator`、節點 `admin.panel.access`、範圍 `global`(唯讀,修改類按鈕會停用),要能修改再加節點 `admin.panel.write`。面板檢查時沒有伺服器 / 頻道,所以只算 `scope:global` 的指派與覆寫。
 - 拿掉角色或權限後幾秒內生效,已登入的人會被送回登入畫面。登入 session 預設 7 天(`session_days`),存在資料庫(只存 token 的雜湊),Core 重啟不會掉;登出會立刻刪掉。
 
 公開頁(`[modules.api.public]`,預設開):
@@ -865,9 +866,9 @@ Voice node 的層級用它的 `LOG_LEVEL`(`error|warn|info|debug`);`debug` 會�
 
 ### 她完全不回話,面板寫「已緊急停止」
 
-緊急停止開著(面板的按鈕、`/admin autonomy pause`、`/miyo` 的「緊急停止」、`POST /api/mind/pause` 都是同一件事,重啟後仍然有效)。按下去依序做:設定暫停、結束進行中的回合並丟掉排隊的話、打斷正在播的語音,再以 `panel` 身分停唱歌、關台、離開語音。每一步的結果都會回報,其中一步失敗不影響後面的步驟,再按一次會全部重做。
+緊急停止開著(面板的按鈕、`/miyo` 的「緊急停止」、`POST /api/mind/pause` 都是同一件事,重啟後仍然有效)。按下去依序做:設定暫停、結束進行中的回合並丟掉排隊的話、打斷正在播的語音,再以 `panel` 身分停唱歌、關台、離開語音。每一步的結果都會回報,其中一步失敗不影響後面的步驟,再按一次會全部重做。
 
-停止期間聽到的話會留在她的歷史裡,但不會回。解除(`/admin autonomy resume`、面板「解除停止」)後她會再開口,語音和直播不會自動回來。每一步最多等 `[modules.actions] emergency_step_ms`。
+停止期間聽到的話會留在她的歷史裡,但不會回。解除(`/miyo` 的「解除」、面板「解除停止」)後她會再開口,語音和直播不會自動回來。每一步最多等 `[modules.actions] emergency_step_ms`。
 
 ### 她說「Filtered.」
 
@@ -875,7 +876,7 @@ Voice node 的層級用它的 `LOG_LEVEL`(`error|warn|info|debug`);`debug` 會�
 
 ### 她拒絕做某件事,說有規則
 
-看 `/miyo` 或 `/admin` 的「規則」頁、或 `GET /api/directives`。`deny` 對所有人有效,主人自己的指令也一樣,要解除才會恢復。
+看面板的「規則」頁、或 `GET /api/directives`。`deny` 對所有人有效,主人自己的指令也一樣,要解除才會恢復。
 
 先做這幾件事:`miyoria doctor`、`miyoria status`(服務有沒有在跑)、看 log(§8,服務用 `miyoria logs <服務>`)、`miyoria module list`。
 

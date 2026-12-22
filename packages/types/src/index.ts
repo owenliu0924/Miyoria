@@ -690,10 +690,8 @@ export {
 } from "./impulse.js";
 export {
   type KeepsakeCard,
-  type KeepsakeCardBook,
   type KeepsakeCardImage,
   type KeepsakeField,
-  type KeepsakeFortune,
   type KeepsakeOdds,
   type KeepsakePicture,
   type KeepsakePictures,
@@ -807,7 +805,6 @@ export {
 export { CORE_CHARS, CORE_SENTENCES, characterCore } from "./persona-core.js";
 export {
   type AdminProfilePicture,
-  type DexPictureData,
   type GiftPictureData,
   type LotteryPictureData,
   type MemberPictureKind,

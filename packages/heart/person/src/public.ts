@@ -5,7 +5,7 @@
 // where someone is (the owner accepted that) but nobody can read their bond off it.
 //
 // Pure: whoever shows it still decides whether the person may see anything at all (blocked, a
-// role without `/me memory`), and checks `public_feeling` and `call_name` (other names,
+// role without the memory page of `/me`), and checks `public_feeling` and `call_name` (other names,
 // moderation) as the member page does.
 
 import {

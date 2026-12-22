@@ -10,6 +10,7 @@ import { ApplicationCommandOptionType, InteractionContextType } from "discord.js
 import { describe, expect, test } from "vitest";
 import {
   buildTree,
+  toContextMenuCommands,
   toCreateCommands,
   truncate,
   validateCommand,
@@ -125,7 +126,7 @@ describe("slash commands", () => {
   test("top_level_commands_carry_contexts_and_member_permissions", () => {
     const registry = new CommandRegistry();
     const ok = () => CommandReply.text("ok");
-    registry.register(commandSpec("help", "Help"), ok);
+    registry.register(commandSpec("me", "Me"), ok);
     registry.register(commandSpec("admin module list", "List"), ok);
     registry.register(commandSpec("voice join", "Join"), ok);
     registry.register(
@@ -137,19 +138,30 @@ describe("slash commands", () => {
     const groups = (p: readonly string[]) =>
       p[0] === "admin"
         ? { description: "admin", guild_only: true, member_permission: "manage_guild" as const }
-        : registry.groupInfo(p);
+        : p[0] === "voice"
+          ? { description: "voice", guild_only: true, member_permission: null }
+          : registry.groupInfo(p);
     const json = toCreateCommands(buildTree(registry.specs(), groups));
     const byName = new Map(json.map((c) => [c.name, c]));
     expect(byName.get("admin")?.default_member_permissions).toBe("32"); // Manage Server
     expect(byName.get("admin")?.contexts).toEqual([InteractionContextType.Guild]);
     expect(byName.get("voice")?.default_member_permissions).toBeNull();
     expect(byName.get("voice")?.contexts).toEqual([InteractionContextType.Guild]);
-    expect(byName.get("help")?.contexts).toEqual([
+    expect(byName.get("me")?.contexts).toEqual([
       InteractionContextType.Guild,
       InteractionContextType.BotDM,
     ]);
     expect(byName.get("stream")?.options[0]?.options?.[0]?.autocomplete).toBe(true);
     expect(validCommands(json)).toHaveLength(json.length);
+  });
+
+  test("a_menu_entry_can_be_listed_for_admins_only", () => {
+    const entry = { id: "a", name: "a", target: "user", permission: "", ephemeral: true } as const;
+    const json = toContextMenuCommands([
+      entry,
+      { ...entry, id: "b", name: "b", member_permission: "manage_guild" },
+    ]);
+    expect(json.map((c) => c.default_member_permissions)).toEqual([null, "32"]);
   });
 
   test("validation_catches_what_discord_rejects", () => {

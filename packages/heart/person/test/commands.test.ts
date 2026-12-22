@@ -1,9 +1,9 @@
-// `/me profile | call | link` and `/admin person ...` end to end on the heart (phase 4 step 5):
+// `me profile | call | link` and `admin person show` end to end on the heart (phase 4 step 5):
 // through the command registry, on a real store with the heart's tables.
 
 import { type ArgValue, CommandRegistry, type CommandReply, Permissions } from "@miyoria/commands";
 import { SqliteStore } from "@miyoria/store";
-import { type AccountRef, type Clock, type ContextKey, toTimestamp } from "@miyoria/types";
+import type { AccountRef, Clock, ContextKey } from "@miyoria/types";
 import { afterEach, describe, expect, it } from "vitest";
 import { FEELINGS, heartTables, PeopleDirectory, registerCommands } from "../src/index.js";
 
@@ -44,16 +44,7 @@ async function setup() {
       context: GUILD,
       invoker_is_guild_admin: false,
     });
-  const click = (id: string, who: string) =>
-    registry.dispatchComponent({
-      custom_id: id,
-      message_id: "m",
-      invoker: account(who),
-      invoker_display_name: `user${who}`,
-      context: GUILD,
-      invoker_is_guild_admin: false,
-    });
-  return { store, people, heart: people.heart, registry, run, click };
+  return { store, people, heart: people.heart, registry, run };
 }
 
 const textOf = (r: CommandReply) => r.text;
@@ -102,70 +93,44 @@ describe("/me", () => {
   });
 });
 
-describe("/admin person", () => {
-  it("show, tag, untag, block, unblock, reset and adjust act on the heart", async () => {
-    const { run, click, heart, people } = await setup();
+describe("admin person show", () => {
+  it("shows the owner someone's numbers, and nobody else", async () => {
+    const { run, heart, people } = await setup();
     await run("me call", "5", { name: "阿咪" });
     const amy = people.personOf(account("5")) as string;
+    heart.adminSet(amy, "bond", 50);
     const user = "discord:5";
-    // Only the owner.
-    expect((await run("admin person adjust", "7", { user, affinity: 50 })).tone).toBe("error");
-
-    expect(textOf(await run("admin person adjust", OWNER, { user, affinity: 50 }))).toContain(
-      "50.0（好朋友）",
-    );
-    expect(heart.get(amy)?.bond).toBe(50);
-    expect(heart.log.history(amy)[0]?.change).toMatchObject({ cause: "admin", delta: 50 });
-
+    expect((await run("admin person show", "7", { user })).tone).toBe("error");
     const shown = textOf(await run("admin person show", OWNER, { user }));
     expect(shown).toContain("羈絆 50.0");
     expect(shown).toContain("稱呼：阿咪");
+  });
 
-    await run("admin person tag", OWNER, { user, tag: "regular" });
-    expect(heart.get(amy)?.tags).toEqual(["regular"]);
-    expect((await run("admin person tag", OWNER, { user, tag: "Bad Tag!" })).tone).toBe("warn");
-    await run("admin person untag", OWNER, { user, tag: "regular" });
-    expect(heart.get(amy)?.tags).toEqual([]);
-
-    await run("admin person block", OWNER, { user });
-    expect(heart.get(amy)?.tags).toEqual(["blocked"]);
-    expect(textOf(await run("me profile", "5"))).toContain("不會回應你");
-    await run("admin person unblock", OWNER, { user });
-    expect(heart.get(amy)?.tags).toEqual([]);
-
-    const asked = await run("admin person reset", OWNER, { user });
-    const yes = (asked.card?.blocks ?? [])
-      .flatMap((b) => (b.type === "buttons" ? b.buttons.map((x) => x.id) : []))
-      .find((id) => id.includes("reset:yes"));
-    expect(yes).toBeDefined();
-    await click(yes as string, OWNER);
-    expect(heart.get(amy)).toMatchObject({ bond: 0, call_name: null, tags: [] });
-    expect(toTimestamp(T0)).toBe(heart.get(amy)?.updated_at);
+  it("someone blocked is told so on every page of theirs", async () => {
+    const { run, heart, people } = await setup();
+    await run("me call", "5", { name: "阿咪" });
+    const amy = people.personOf(account("5")) as string;
+    heart.edit(amy, { tags: ["blocked"] }, { now: T0 });
+    for (const path of ["me profile", "me week"]) {
+      expect(textOf(await run(path, "5"))).toContain("不會回應你");
+    }
   });
 });
 
-describe("`/me profile` in the profile's words", () => {
-  const texts = (words?: { coin: string; her: string }) => {
-    const registry = new CommandRegistry(Permissions.fromStrings([`discord:${OWNER}`]));
-    registerCommands(
-      registry,
-      {} as PeopleDirectory,
-      undefined,
-      undefined,
-      undefined,
-      ...(words ? [words] : []),
-    );
-    const spec = registry.get(["me", "profile"]);
-    return [spec?.description ?? "", ...(spec?.args.map((a) => a.description) ?? [])].join("\n");
+describe("the operations in the profile's words", () => {
+  const texts = (her?: string) => {
+    const registry = new CommandRegistry();
+    registerCommands(registry, {} as PeopleDirectory, undefined, undefined, undefined, her);
+    return registry
+      .specs()
+      .flatMap((spec) => [spec.description, ...spec.args.map((a) => a.description)])
+      .join("\n");
   };
 
-  it("are today's with no profile, and another profile's coins and pronoun with one", () => {
-    expect(texts()).toBe(
-      "查看她對你的印象與她怎麼稱呼你\n看你這一週的回顧（聊天、點歌、抽卡、魚幣）\n附上圖（預設附上；false 只要文字）",
-    );
-    const kuro = texts({ coin: "貝殼", her: "牠" });
-    expect(kuro).toContain("查看牠對你的印象與牠怎麼稱呼你");
-    expect(kuro).toContain("抽卡、貝殼）");
-    expect(kuro).not.toContain("魚幣");
+  it("say 她 with no profile, and another profile's pronoun with one", () => {
+    expect(texts()).toContain("她對你的印象與她怎麼稱呼你");
+    const kuro = texts("牠");
+    expect(kuro).toContain("牠對你的印象與牠怎麼稱呼你");
+    expect(kuro).not.toContain("她");
   });
 });

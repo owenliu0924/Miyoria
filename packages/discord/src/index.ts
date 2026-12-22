@@ -85,7 +85,7 @@ export {
 } from "./places.js";
 export {
   ACCENT_COLORS,
-  disableComponents,
+  expiredComponents,
   hasControls,
   MAX_V2_COMPONENTS,
   MAX_V2_TEXT,

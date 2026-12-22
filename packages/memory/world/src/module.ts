@@ -100,7 +100,7 @@ interface Running {
  * Module `world`: what she perceives. Consumes platform presence / voice state / member events,
  * messages, voice utterances (voice conversation counts as activity), her turns, voice, Stage
  * and Go Live state; provides `WorldStateKey` and
- * `PresencePrivacyKey` (which `/me privacy presence` writes), the `world` prompt section; publishes
+ * `PresencePrivacyKey` (which `/me` writes), the `world` prompt section; publishes
  * `world.salient`.
  */
 export class WorldModule implements Module {

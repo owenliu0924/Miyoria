@@ -252,12 +252,12 @@ export function checkinCapability(economy: EconomyService): Capability {
       try {
         const r = await economy.checkin(who.account);
         return {
-          text: `簽到好了:對方拿到 ${r.gained} ${cur},連續第 ${r.streak} 天,現在有 ${r.balance}。`,
-          data: { checked_in: true, gained: r.gained, streak: r.streak, balance: r.balance },
+          text: `簽到好了:對方拿到 ${r.gained} ${cur},連續第 ${r.streak} 天。`,
+          data: { checked_in: true, gained: r.gained, streak: r.streak },
           receipt: receipt(
             "📅 簽到",
             `${someone(who.account)} 拿到 ${r.gained} ${cur}`,
-            mutedText([`連續第 ${r.streak} 天 · 現在有 ${r.balance}`, ...unlockLines(r.unlocked)]),
+            mutedText([`連續第 ${r.streak} 天`, ...unlockLines(r.unlocked)]),
           ),
         };
       } catch (error) {
@@ -370,11 +370,10 @@ export function lookCapability(economy: EconomyService): Capability {
         out.push(
           `商店(價格單位:${cur}):\n${shopText(shop, known)}`,
           "不在商店的:" +
-            "自己取名送她一樣東西(在聊天裡直接跟你說,你用 gift_quote 貼報價卡;或 /me feed thing:、會員頁的「送她禮物」;" +
+            "自己取名送她一樣東西(在聊天裡直接跟你說,你用 gift_quote 貼報價卡;或 Discord 的 /me 按「送她東西」、會員頁的「送她禮物」;" +
             "系統報價、他自己按確認才扣,收不收是你決定)、" +
             "懸賞(她貼的任務)、轉帳(給她認識的人)、贊助排行榜。",
-          "在哪裡花:公開面板的會員頁,或 Discord 的 /me wallet、/me feed、/me screen、" +
-            "/me bounties、/me give、/me board。" +
+          "在哪裡花:會員頁(全部都有);Discord 的 /me 可以簽到、餵你和送你東西。" +
             "用自己的話說,只講上面有的,不要加沒列出的東西。",
         );
         data.shop = shop.map((i) => ({

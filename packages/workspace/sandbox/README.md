@@ -21,7 +21,7 @@
 - 沒有人要付錢,也沒有每個人的 CPU 秒數上限:每件工作的 `payer` 都送 `null`(服務的協定還有這個欄位;它對同一個 `payer` 有自己的上限,送 `null` 就只剩每台的總數)。CPU 秒數仍從事件的 cgroup 累計值算,只寫進 `sandbox_jobs` 的紀錄。
 - 檔案(`transfer.ts`):第一次整個工作區(不含 `people/`;owner 的工作才含,而且只送到 Core 讓它接成員工作的電腦)打成 tar.gz、分段(`[modules.sandbox.transfer] part_mb`)送進去;工作階段之後每次 exec 前只送 Core 這邊改過的(和刪掉的),exec 後收回程式改的。收回來的東西一律不信:用 `tar-io` 解到工作區旁邊的暫存資料夾(只收一般檔案和資料夾、每個路徑過 `normalizeRelativePath`、有深度和工作區的位元組 / 檔案數上限),再一個一個搬進去,目的地的每一段都 `lstat`(不穿過連結、不出工作區;除了 owner 的呼叫都碰不到 `people/`);要刪的路徑同樣檢查。之後照舊 `enforce`。兩邊都改了同一個檔:留程式的版本,她的改名成 `<檔名>.conflict-<時間>`,結果裡寫出來。
 - 開著的工作記在 `sandbox_jobs`(`sandbox` store 外掛,`jobs-store.ts`):Core 重啟後,還在那台開著的工作階段接回來;不在的標成 `lost`,她下次用那個名字時被告知一次;其他留下的工作(run、瀏覽器、插件)直接關掉。
-- 沒有電腦能用時,工具照舊撤掉,原因在模組健康和 `/admin autonomy status`(每台一行)。有電腦但不接成員的工作時工具不撤,成員要的時候回一句能轉告的話。
+- 沒有電腦能用時,工具照舊撤掉,原因在模組健康和 `/miyo` 緊急停止頁的「查看狀態」(每台一行)。有電腦但不接成員的工作時工具不撤,成員要的時候回一句能轉告的話。
 
 ## 服務
 
@@ -212,7 +212,7 @@ Docker 可用時(啟動時檢查,之後每 `recheck_ms` 再檢查),module 在 ap
 - **中風險的理由**:程式碼在核准時已經審過(綁定版本與 sha256),每次呼叫只差參數(已驗證 schema)而且仍在離線沙箱裡;再對每次呼叫做審核既貴又慢,等於讓核准沒有意義。剩下的風險是資源用量,交給次數限制(預設中風險上限:每天 30 次、每人 8 次、冷卻 20 秒;`[modules.actions.limits."sbx.<name>"]` 可調,`forbidden = ["sbx.*"]` 可全部關掉)。
 - **做事的次數上限**:`code.run`、`workspace.write / delete / save_script / run`、`skill.write / delete` 是做事的能力(`Capability.work`),用 `[modules.actions.work]` 而不是中風險那組:沒有冷卻、每人每小時 300 次、每人每天 3000 次、所有人每天 20 000 次。一件事要寫好幾個檔案、跑好幾次程式是正常的;一天的 AI 預算(`[llm.budget] daily_usd`)和工作區的總額度擋其他的。
 - 參數名稱 `why`、`on_own` 是工具保留的,`args_schema` 不能用(閘門的參數檢查就擋下)。
-- **擁有者看得到的地方**:`/admin autonomy status`(Docker 狀態、能力是否開放、已核准 / 待審 / 已拒絕的工具);API `GET /api/sandbox/tools`(清單與 Docker 狀態,不含程式碼)、`GET /api/sandbox/tools/:name`(含程式碼)、`POST /api/sandbox/tools/:name/approve|reject`(body `{ "version": n, "note"?: "..." }`;版本不是目前版本 → 409;需要 token,或面板帳號有 `owner.autonomy.approve` 與寫入權限)。面板頁面尚未做。
+- **擁有者看得到的地方**:`/miyo` 緊急停止頁的「查看狀態」(Docker 狀態、能力是否開放、已核准 / 待審 / 已拒絕的工具);API `GET /api/sandbox/tools`(清單與 Docker 狀態,不含程式碼)、`GET /api/sandbox/tools/:name`(含程式碼)、`POST /api/sandbox/tools/:name/approve|reject`(body `{ "version": n, "note"?: "..." }`;版本不是目前版本 → 409;需要 token,或面板帳號有 `owner.autonomy.approve` 與寫入權限)。面板頁面尚未做。
 - 工具工作區(`sandbox.tools.save` 等)沒有開放給模型;`code_run` 的工具說明沒有列出 `mount_tools`(schema 仍接受,掛載是唯讀的)。
 
 ## 別人傳來的檔案(`src/files.ts`、`src/extract.ts`)

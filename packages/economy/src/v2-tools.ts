@@ -1,7 +1,6 @@
 // Her tools for economy 2.0 (docs/archive/design/v4-plan.md §10): the speaker's own things (quests, her room): always the
 // authenticated author of the message she answers, never a name in the arguments; no `on_own`.
 
-import { typedCommand } from "@miyoria/commands";
 import { type Capability, defineCapability } from "@miyoria/gate/actions";
 import type { JsonObject } from "@miyoria/types";
 import { z } from "zod";
@@ -242,7 +241,7 @@ export function fundRoomCapability(economy: EconomyService): Capability {
         return refusal(
           "沒有出錢",
           "unconfirmed",
-          `語音裡可能聽錯,不能直接花錢;請對方在文字頻道用 ${typedCommand("me room", who.message.context.platform)}`,
+          "語音裡可能聽錯,不能直接花錢;請對方在文字頻道跟你說",
         );
       }
       return answering("沒有出成", async (): Promise<Answer> => {
@@ -261,7 +260,7 @@ export function fundRoomCapability(economy: EconomyService): Capability {
           receipt: receipt(
             "🏠 她的房間",
             `${someone(who.account)} 出了 ${r.charged} ${cur}給「${r.item.label}」`,
-            `${left} · 現在有 ${r.balance}`,
+            left,
           ),
         };
       });

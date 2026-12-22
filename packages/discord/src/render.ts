@@ -38,6 +38,8 @@ export const MAX_V2_COMPONENTS = 40;
 const TEXT_CHUNK = 3800;
 /** A media gallery item's description (its alt text) is at most this long. */
 const MAX_ALT_CHARS = 1024;
+/** Text kept free for the line an expired panel gets (`expiredComponents`). */
+const EXPIRED_ROOM = 80;
 
 /** Mentions in command replies never ping anyone. */
 export const NO_MENTIONS = { parse: [] as never[] };
@@ -154,7 +156,7 @@ function textLength(blocks: readonly CardBlock[], title: string | null): number 
 /** The container of a card. Over-long text is cut (with a log line) to fit the message. */
 export function renderCard(card: Card, files: readonly string[] = []): APIContainerComponent {
   const inner: APIComponentInContainer[] = [];
-  let budget = MAX_V2_TEXT - 20;
+  let budget = MAX_V2_TEXT - EXPIRED_ROOM;
   if (textLength(card.blocks, card.title) > budget) {
     log.warn({ title: card.title }, "card text is too long for one message, cut");
   }
@@ -288,21 +290,35 @@ export function hasControls(components: readonly APIMessageTopLevelComponent[]):
   return components.some(walk);
 }
 
-/** The same components with every button and select disabled (link buttons stay usable). */
-export function disableComponents(
+/**
+ * The same components with every button and select disabled (link buttons stay usable), and a line
+ * that says what to do instead: `text` of the first control's id.
+ */
+export function expiredComponents(
   components: readonly APIMessageTopLevelComponent[],
+  text: (customId: string) => string,
 ): APIMessageTopLevelComponent[] {
+  let id: string | null = null;
   const walk = (c: unknown): unknown => {
     if (typeof c !== "object" || c === null) return c;
     const copy: Record<string, unknown> = { ...(c as Record<string, unknown>) };
-    const type = copy.type;
-    if (type === ComponentType.Button && copy.style !== ButtonStyle.Link) copy.disabled = true;
-    if (type === ComponentType.StringSelect) copy.disabled = true;
+    if (typeof copy.custom_id === "string") {
+      id ??= copy.custom_id;
+      copy.disabled = true;
+    }
     if (Array.isArray(copy.components)) copy.components = copy.components.map(walk);
     if (copy.accessory) copy.accessory = walk(copy.accessory);
     return copy;
   };
-  return components.map((c) => walk(c) as APIMessageTopLevelComponent);
+  const out = components.map((c) => walk(c) as APIMessageTopLevelComponent);
+  const container = out.find((c) => c.type === ComponentType.Container);
+  if (id === null || !container) return out;
+  // Full already: the last row of dead controls makes room for the words.
+  while (count(container) >= MAX_V2_COMPONENTS && container.components.length > 1) {
+    container.components.pop();
+  }
+  container.components.push({ type: ComponentType.TextDisplay, content: `-# ${text(id)}` });
+  return out;
 }
 
 /** A modal (title ≤ 45, at most five text inputs). */

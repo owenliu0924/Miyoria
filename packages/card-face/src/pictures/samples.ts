@@ -65,23 +65,6 @@ export const PICTURE_SAMPLES: { readonly [K in PictureKind]: PictureDataMap[K] }
     ],
     coins: { currency: "魚幣", earned: 340, spent: 220 },
   },
-  dex: {
-    name: "小魚乾",
-    parts: { owned: 34, total: 120 },
-    series: [
-      { name: "深海", owned: 12, total: 12, title: "深海的住民", complete: true },
-      { name: "放學後", owned: 9, total: 15, title: "放學後的約定", complete: false },
-      { name: "夏日祭", owned: 4, total: 18, title: "煙火大會", complete: false },
-      { name: "雨天", owned: 0, total: 10, title: "雨天的窗邊", complete: false },
-    ],
-    rarities: [
-      { rarity: "N", count: 14 },
-      { rarity: "R", count: 7 },
-      { rarity: "SR", count: 3 },
-      { rarity: "SSR", count: 1 },
-    ],
-    titles: ["深海的住民"],
-  },
   lottery: {
     state: "open",
     currency: "魚幣",
@@ -157,22 +140,6 @@ export const LONG_SAMPLES: { readonly [K in PictureKind]: PictureDataMap[K] } = 
     ],
     song_count: 42,
     coins: { currency: "魚幣", earned: 12_345_678, spent: 9_876_543 },
-  },
-  dex: {
-    ...PICTURE_SAMPLES.dex,
-    name: LONG_NAME,
-    parts: { owned: 9999, total: 99_999 },
-    series: [
-      { name: "一個名字很長很長很長的系列", owned: 99, total: 100, title: "名字也很長很長很長的稱號", complete: true },
-      ...PICTURE_SAMPLES.dex.series,
-    ],
-    rarities: [
-      { rarity: "N", count: 123_456 },
-      { rarity: "R", count: 0 },
-      { rarity: "SR", count: 2 },
-      { rarity: "SSR", count: 1 },
-    ],
-    titles: Array.from({ length: 30 }, (_, i) => `稱號${i + 1}`),
   },
   lottery: {
     ...PICTURE_SAMPLES.lottery,

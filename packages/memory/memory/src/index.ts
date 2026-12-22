@@ -8,7 +8,7 @@
 //   Embeddings are optional.
 // * Privacy: what is learned in a DM stays in that DM.
 // * Prompt contributor `memory`, tools `remember` / `recall`, commands
-//   `/me memory show | forget | export`, `/admin memory wipe`, a `FollowupSource` and daily
+//   `me memory show | forget | export`, a `FollowupSource` and daily
 //   forgetting.
 //
 // V3 (docs/archive/design/v3-architecture.md §11) adds discipline, not a new system:
@@ -26,14 +26,9 @@ export {
   FORGET_REMOVES,
   type MemoryCommandDeps,
   MemoryCommands,
-  NODE_WIPE,
   type OwnMemories,
   ownMemories,
   PATHS,
-  WIPE_SCOPE_LABEL,
-  type WipeScope,
-  wipeModules,
-  wipePlan,
 } from "./commands.js";
 export {
   DEFAULT_LOCAL_MODEL,

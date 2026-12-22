@@ -1,8 +1,7 @@
 // Keeps Discord's application commands in step with the `CommandRegistry`.
 //
-// What Discord shows is the registry's `slashSpecs()`: the whole command tree plus the panels
-// (`/miyo`, `/song`, and `i` under a command that has subcommands: `/me i`, `/admin i`) and its
-// context menu entries (`menus()`). Every
+// What Discord shows is the registry's `slashSpecs()`: the panels (`/me`, `/card`, `/song`,
+// `/miyo`) and the commands of installed extensions, and its context menu entries (`menus()`). Every
 // sync is a bulk overwrite, so commands that left the registry disappear from Discord on the
 // next sync. A sync never overwrites with an empty set (a registry that has not been filled
 // yet would wipe the commands).

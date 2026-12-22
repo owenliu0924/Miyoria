@@ -170,18 +170,15 @@ voice = "deepseek-chan"
 # 擁有者只在這裡設定(舊設定檔的 [modules.auth] owners 仍然有效,兩邊會合併)
 [modules.commands]
 owners = ["discord:${MIYORIA_OWNER_ID:-0}"]
-# 隱私政策的連結(https://),顯示在 /me i 的「隱私」與「記憶與刪除」頁;不填就顯示尚未提供
+# 隱私政策的連結(https://),顯示在 /me 的「隱私」頁;不填就沒有這個連結
 # privacy_policy_url = "https://example.com/privacy"
 
 # 誰看得到指令的回覆:"public"(整個頻道)或 "private"(只有下指令的人);警告與錯誤一律只有本人看得到。
-# 預設:多數指令公開;me profile / me privacy / me link / me call / me memory ...、voice consent、
-# 所有 admin ... 與 /me i、/admin i 面板是私人的。鍵是指令路徑或整組的前綴("me" 管整個 me),
-# 最長的符合者優先;打錯的路徑啟動時會有警告。
+# 預設:/me 和 /card 是私人的,/song 和 /miyo 公開。鍵是指令(me、card、song、miyo)、面板背後的操作
+# (例如 "queue song request")或整組的前綴("voice" 管全部語音操作),最長的符合者優先;
+# 打錯的路徑啟動時會有警告。
 # [modules.commands.visibility]
-# "me wallet" = "private"
 # "miyo" = "private"
-# "me" = "private"           # me 底下全部私人(除非另外列出)
-# "me checkin" = "public"
 
 # 角色與權限節點(owner > admin > moderator > trusted > user > restricted > blocked)
 [modules.auth]
@@ -195,7 +192,7 @@ token = "${DISCORD_BOT_TOKEN:-}"
 # 每次啟動會清掉全域(或全域模式下各伺服器)留下的舊指令;沒列到的伺服器的指令不會被清掉。
 # 指令清單有重複時可執行一次 `miyoria discord commands reset`
 command_guilds = []
-# Discord 會看到完整的指令樹;/miyo /song 直接開面板,有子指令的 /me /admin 用 /me i /admin i 開面板。
+# Discord 上有四個指令,都直接開面板:/me(自己的東西)、/card(最新的卡)、/song(點歌)、/miyo(語音、直播、多話程度、緊急停止)。
 # 伺服器訊息的收聽範圍(docs/archive/design/v3-architecture.md §19 第 4 項):
 #   "allowlist"(預設):只有提及她、回覆她的訊息,或 ambient_channels 內的頻道她才讀得到;私訊一律可以
 #   "tiers":每則訊息都交給她,由 /miyo 的「聊天等級」(關閉 / 只回提及 / 可以聊天)決定她插不插話
@@ -262,7 +259,7 @@ token = "${MIYORIA_API_TOKEN:-}"
 # 管理面板用 Discord 登入(token 照樣能用)。三個值都填才會開啟;
 # redirect_uri 要跟 Developer Portal → OAuth2 → Redirects 裡的一模一樣,
 # 也要跟你在瀏覽器開面板的網址同源(見 docs/OPERATIONS.md)。
-# 擁有者與 admin 角色可以登入;其他角色要 `/admin perm allow` 給 admin.panel.access(唯讀)
+# 擁有者與 admin 角色可以登入;其他角色要在 /me 的「權限(管理)」頁給 admin.panel.access(唯讀)
 # 與 admin.panel.write(可修改)。
 # [modules.api.discord_oauth]
 # client_id = "${DISCORD_CLIENT_ID:-}"
@@ -415,8 +412,8 @@ dirs = ["extensions"]
 # 沒有電腦接插件時也在這台跑(log 會寫原因),有電腦接了會自己搬過去。
 
 # 唱歌(點歌):歌曲 worker(workers/sing,見 workers/README.md 第 9 節)用她的聲音翻唱。
-# 有人點歌她自己決定要不要唱、什麼時候唱;/queue song request 是強制(好了、她有空就唱)。
-# 唱的時候插話不會打斷,/queue song skip | stop 才會。Go Live 要讓觀眾聽到歌,voice node 要 GOLIVE_AUDIO=true
+# 有人點歌她自己決定要不要唱、什麼時候唱;用 /song 點的是強制(好了、她有空就唱)。
+# 唱的時候插話不會打斷,/song 的「跳過這首」「停止並清空」才會。Go Live 要讓觀眾聽到歌,voice node 要 GOLIVE_AUDIO=true
 # [modules.sing]
 # # 位址只在服務沒有 hostd 管時才寫;hostd 管的(這台或已加入的電腦)不用寫
 # url = "http://127.0.0.1:8005"
@@ -426,7 +423,7 @@ dirs = ["extensions"]
 # max_pending_per_user = 2   # 每個人同時最多幾首在歌單上
 # lyrics = true              # 同步歌詞變成 overlay 字幕
 # lip_sync_vocals = true     # 嘴型跟轉換後的人聲走(不是整首混音)
-# vote_skip_ratio = 0.25     # /queue song voteskip:語音裡這個比例的人投了就跳過(無條件進位)
+# vote_skip_ratio = 0.25     # /song 的「投票跳過」:語音裡這個比例的人投了就跳過(無條件進位)
 # vote_skip_min = 1          # 至少幾票;點歌的人自己投一票就跳過
 # video = true               # 唱的時候在直播畫面放原曲影片(靜音);Stage 用 [stage.obs] song_video_source 播
 # video_dir = "data/songs"   # worker 的 SING_DATA_DIR(直播機上的路徑),不在裡面的影片不會送
@@ -473,7 +470,7 @@ dirs = ["extensions"]
 # # ---- 直播彈幕(docs/archive/design/v5-play.md §11.6):她開台時,會員花魚幣發一則從畫面右邊飄過的短句。
 # # 送出時扣款,overlay 沒顯示出來(直播機沒連上、還沒輪到就關台、排隊滿了或等太久)就自動退回。
 # # 她不會每一則都被問:每 danmaku_note_s 秒最多收到一則摘要,裡面有幾則彈幕。不念出來。
-# # 不讓某個人發:/admin person tag user:<他> tag:no_danmaku
+# # 不讓某個人發:在面板「角色 → 人」給他標籤 no_danmaku
 # danmaku_on = true
 # danmaku = 5                 # 一則多少魚幣(燒掉,算進回收)
 # danmaku_max_chars = 30      # 最多幾個字(1 到 100)
@@ -599,7 +596,7 @@ dirs = ["extensions"]
 # [modules.market]
 # enabled = true
 # utc_offset_minutes = 480    # 「今天」「這週」從哪個時區算
-# # ---- 點歌優先券:/queue song request 加 priority(會員頁點歌也能勾),排到沒用券的歌前面;用券的照先後
+# # ---- 點歌優先券:會員頁點歌時勾選,排到沒用券的歌前面;用券的照先後
 # song_priority = 40          # 一張多少魚幣;歌沒準備成功或被取消就退回
 # song_priority_per_day = 2   # 一個人一天最多幾張(0 = 不賣)
 # # ---- 每週樂透:依張數抽一個人;少於 lottery_min_buyers 個人買就不開獎、全額退回
@@ -639,7 +636,7 @@ dirs = ["extensions"]
 # utc_offset_minutes = 480         # 從哪個時區算
 
 [modules.voice]
-consent = "opt-out"        # opt-out:預設收音,可用 /voice consent off 退出;opt-in:同意後才收
+consent = "opt-out"        # opt-out:預設收音,可在 /me 的「隱私」頁關掉;opt-in:同意後才收
 barge_in = "selective"     # 有人插話時:selective(只有這回合要回的人 / 叫她名字 / 對她說實質內容才停,其他人只降音量)| stop(任何人都停)| ignore
 # barge_in_ms = 600            # 這回合要回的人講多久先暫停她(stop 模式:任何人講多久就停)
 # barge_in_duck_ms = 250       # 其他人講多久她就降音量
@@ -670,7 +667,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # 說話用另一種語言(例如日文聲線比較好聽):每句先用 LLM(fast)翻譯再送 TTS,字幕和聊天紀錄維持原文
 # tts_translate = "Japanese"
 # Discord Go Live:voice node 的 ffmpeg 在這裡等 OBS 推流(對應 OBS 的伺服器 + 金鑰)。
-# 預設 = OBS 伺服器 rtmp://127.0.0.1:1935/live、金鑰 miyoria。`/voice golive start` 會用它
+# 預設 = OBS 伺服器 rtmp://127.0.0.1:1935/live、金鑰 miyoria。/miyo 的「開始 Go Live」會用它
 # (她還不在語音裡時,會先進你所在的語音頻道)。
 # golive_source = "rtmp://127.0.0.1:1935/live/miyoria"
 # golive_listen = true         # true = voice node 的 ffmpeg 自己當 RTMP 伺服器等 OBS 推流;
@@ -689,9 +686,9 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # filler_max_ms = 1500           # 合成出來比這更長的墊話不用
 
 # 她的行動閘門:進語音、開台、換場景、私訊……不論誰要求都要過這裡(紀錄在稽核紀錄)。
-# 緊急暫停用 /admin autonomy pause;每個人可以用 /me privacy 拒絕私訊或被主動找
+# 緊急停止在 /miyo 和面板;每個人可以在 /me 的「隱私」頁拒絕私訊或被主動找
 [modules.actions]
-# paused = false                 # 一開機就是緊急停止狀態(之後以 /admin autonomy resume 的選擇為準)
+# paused = false                 # 一開機就是緊急停止狀態(之後以 /miyo 或面板的選擇為準)
 # emergency_step_ms = 20000      # 緊急停止每一步最多等多久,逾時就算失敗、接著做下一步
 # forbidden = ["message.dm"]     # 完全禁止的能力(也可以 "stream.*")
 # dm_strangers = false           # 不私訊不熟的人(熟悉度低於 stranger_familiarity)
@@ -718,7 +715,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # zip_max_entries = 5000         # zip 裡的檔案超過這麼多個就不傳
 
 [modules.directive]
-# 主人規則(docs/archive/design/v3-architecture.md §9)。規則本身存在資料庫裡,用對話、/miyo、/admin i 或面板管理,
+# 主人規則(docs/archive/design/v3-architecture.md §9)。規則本身存在資料庫裡,用對話或面板管理,
 # 這裡只設定主人以外的人能做到什麼程度。關掉這個模組只會少了工具和指令,已經有的規則照樣生效。
 # viewer_ttl_mins = 10       # 觀眾的要求只是偏好,維持幾分鐘(不管對方怎麼說)
 # moderator_max_mins = 1440  # 管理員的規則最長幾分鐘(超過會縮短;管理員一定要給時效)
@@ -747,10 +744,10 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # 文字頻道的聊天等級:off(關閉)| mention-only(只回提及)| quiet(安靜)| normal(一般)| lively(活躍)
 # (always = 每則都回,測試用)。等級是上限:她在等級之內自己決定要多話,
 # 有人請她安靜點她也會自己調。沒設定的頻道用 profile 的 default_channel_mode(預設 quiet)。
-# 也可以在 Discord 用 /channel mode 或面板「內心 → 世界」即時切換
+# 也可以在 Discord 用 /miyo 或面板「內心 → 世界」即時切換
 # default_mode = "quiet"
 # channels = { "<channel id>" = "lively", "discord:<guild id>" = "mention-only" }
-# 每個頻道、每個伺服器自己的等級、主動程度和說話的語言(/channel mode 範圍:這個頻道|整個伺服器、面板):
+# 每個頻道、每個伺服器自己的等級、主動程度和說話的語言(/miyo 的「多話程度」、面板):
 # 存在資料庫的每個地方的設定裡,檔案裡通常不寫;寫了就跟 default_mode / default_activeness 一樣是全部的預設。
 # 後來加入的伺服器沒設的時候是只回提及、主動程度低
 # mode = "quiet"
@@ -768,7 +765,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # text_seconds = 300
 # text_tool_seconds = 60
 
-# 語音聊天。也可以用 /voice mode 即時切換。要不要插話 = 她的多話程度(心智迴圈或「活躍點」)
+# 語音聊天。也可以用 /miyo 的「語音」頁即時切換。要不要插話 = 她的多話程度(心智迴圈或「活躍點」)
 # × 佔比上限;有人還在講話時她不插嘴。她自己多久開一次口由 [modules.arbiter] 決定
 # 主線 prompt 的字數預算(v4 §4.1)。prompt 沒有 token 上限,各部分各有字數預算。
 # 對話紀錄放在快取前綴裡,所以放得長也不貴。下面都是預設值
@@ -880,7 +877,7 @@ barge_in = "selective"     # 有人插話時:selective(只有這回合要回的�
 # longing = 240                  # 兩次「想念某人」至少隔多久
 [modules.agent.voice]
 default_mode = "normal"    # off | mention-only | normal | always(語音沒有安靜 / 活躍之分)
-# mode = "normal"          # 每個語音頻道、每個伺服器自己的語音模式(/voice mode、面板;存在資料庫,檔案裡通常不寫)
+# mode = "normal"          # 每個語音頻道、每個伺服器自己的語音模式(/miyo、面板;存在資料庫,檔案裡通常不寫)
 # activeness_level = "medium"  # 同上,語音的主動程度
 debounce_ms = 700          # 對方講完後等多久(看他是不是還要繼續講)
 text_chat = true           # 她在語音頻道裡時,那個頻道文字區打的字她也用說的回
@@ -936,7 +933,7 @@ save_every = 1            # 每幾個回合存一份壓縮過的實際 prompt(�
 # budgets = { conversation = 900, memory = 1000, knowledge = 700, lessons = 500, world = 500, sing = 400, people = 800, examples = 2500 }
 
 # 她的感知:誰在線、在玩什麼、誰在哪個語音頻道、各頻道熱不熱鬧。
-# 每個人都能用 /me privacy presence:off 不讓她讀自己的狀態
+# 每個人都能在 /me 的「隱私」頁不讓她讀自己的狀態
 [modules.world]
 # guilds = []                    # 只看這些伺服器;空的 = bot 所在的每個伺服器(各伺服器的資料只在該伺服器用)
 # game_interests = ["Minecraft"] # 除了角色的 interests 之外,她有興趣的遊戲
@@ -1215,8 +1212,8 @@ boredom_per_hour = 0.15          # 沒事做時無聊上升的速度
 # enabled = true
 # utc_offset_minutes = 480       # 她的日曆用的時區(480 = 台灣)
 # met_anniversary = true         # 認識滿一年、兩年…那天也算
-# /me memory forget 刪掉關於你的、你告訴她的、從你說的話整理出來的記憶;
-# 聊天紀錄和事件紀錄不動(用 /admin memory wipe 清除),對你的好感與印象(關係資料)也不動。
+# /me 的「忘記」刪掉關於你的、你告訴她的、從你說的話整理出來的記憶;
+# 聊天紀錄和事件紀錄不動(在面板的「資料」頁清除),對你的好感與印象(關係資料)也不動。
 
 # 仲裁(Arbiter):她想說話 / 做事的唯一關卡。她自己開的話題(心智迴圈 / 計畫)、唱歌報幕、
 # 追問、打招呼都先到這裡;規則只有這一份(取代舊的 [modules.initiative]、心智迴圈的
@@ -1282,7 +1279,7 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # 工作區的檔案工具(workspace_list / read / write / edit / grep / delete / export、workspace_attach)
 # 不需要 Docker,沙箱開著(enabled = true)就有;沒有電腦能跑程式時只收回跑程式的那些,換成 code_unavailable 告訴她為什麼
 # (有人要她跑程式時她照實說)。插件不會在開機時等沙箱電腦:沒有任何電腦提供沙箱服務就先在這台跑,有電腦接插件之後再搬過去。
-# /admin autonomy status 看狀態(每台電腦一行),GET /api/sandbox/tools 看她寫的工具。
+# /miyo 緊急停止頁的「查看狀態」看狀態(每台電腦一行),GET /api/sandbox/tools 看她寫的工具。
 # 安全說明見 packages/workspace/sandbox/README.md。接工作的那台電腦自己決定接誰的工作:它的 host.toml 的 [sandbox]。
 # [modules.sandbox]
 # enabled = true
@@ -1362,7 +1359,7 @@ max_per_day = 12                 # 她自己開話題:一天最多幾次(0 = 不
 # 瀏覽器(叢集才有):她在一台沙箱電腦上開真的 Chromium,工具 browse_open(打開網址)、browse_read(讀內容)、
 # browse_shot(截圖給她看)、browse_act(點、輸入、選、捲動、上一頁;中風險,跟跑程式一樣算次數)。
 # 流量走那個工作的出口代理,跟跑程式一樣連不到內網、tailnet 和這台電腦。那台電腦要有瀏覽器的映像檔
-# (miyoria sandbox build 會一起建)。沒有能開瀏覽器的電腦時這四個工具不會出現,/admin autonomy status 寫原因。
+# (miyoria sandbox build 會一起建)。沒有能開瀏覽器的電腦時這四個工具不會出現,/miyo 緊急停止頁的「查看狀態」寫原因。
 # 工作階段(連同 cookie 和登入)大家共用,只有 owner 的分開;下載的檔案存進工作區的 downloads/。
 # [modules.sandbox.browser]
 # enabled = true
@@ -1547,7 +1544,7 @@ password = "${OBS_PASSWORD:-}"
 # `miyoria stage obs-setup` 把她的場景建在自己的場景集合和設定檔(預設都叫 Miyoria),不動你原本的。
 # 新的設定檔是空白的:從 OBS 推流的話,串流金鑰和編碼器要在 Miyoria 設定檔裡重新設;
 # VTube Studio 的透明背景也要自己打開一次。跑完它會印出下面這兩行,貼上就好:
-# collection = "Miyoria"   # OBS 不在這份場景集合時,Stage 不在 OBS 建任何東西,並在面板和 /stream status 提醒
+# collection = "Miyoria"   # OBS 不在這份場景集合時,Stage 不在 OBS 建任何東西,並在面板和 /miyo 的「直播」頁提醒
 # profile = "Miyoria"      # OBS 不在這個設定檔時只記一行 log(精華要的重播緩衝在設定檔裡)
 # subtitle_source = "Miyoria 字幕"   # 她最新的一句話;OBS 沒有這個文字來源時自動建在目前場景下方
 # 唱歌時放原曲影片的媒體來源(要自己在「唱歌」場景建,見 docs/protocols/stage-link.md「唱歌時放影片」)

@@ -9,21 +9,21 @@ import {
   SupervisorKey,
 } from "@miyoria/runtime/kernel";
 import { type AuditEntry, type AuditLog, AuditLogKey } from "@miyoria/store";
-import { type Authorizer, AuthorizerKey, Events, is, type ModuleStateKind } from "@miyoria/types";
+import { type Authorizer, AuthorizerKey, Events, is } from "@miyoria/types";
 import { describe, expect, it, vi } from "vitest";
 import {
-  type CardBlock,
   CommandMount,
   type CommandRegistry,
   CommandRegistryKey,
   CommandReply,
   CommandsConfigSchema,
   CommandsModule,
-  type ComponentInvocationData,
   commandSpec,
-  formatModuleList,
+  notice,
   parseAccount,
-  replyEphemeral,
+  SITE,
+  SiteKey,
+  withSiteLink,
 } from "../src/index.js";
 import { guildContext, inv } from "./helpers.js";
 
@@ -71,48 +71,21 @@ async function boot(
   return { sup, reg: services.require(CommandRegistryKey) };
 }
 
-function state(sup: Supervisor, id: string): ModuleStateKind | undefined {
-  return sup.list().find((s) => s.id === id)?.state;
-}
-
 const inGuild = (path: string, invoker: string, args: Record<string, string> = {}) =>
   inv(path, invoker, args, guildContext);
 
-function click(customId: string, invoker: string, extra: Partial<ComponentInvocationData> = {}) {
-  const base = inGuild("x", invoker);
-  return {
-    custom_id: customId,
-    invoker: base.invoker,
-    invoker_display_name: base.invoker_display_name,
-    context: base.context,
-    invoker_is_guild_admin: false,
-    ...extra,
-  } satisfies ComponentInvocationData;
-}
-
-function ids(blocks: readonly CardBlock[] | undefined): string[] {
-  const out: string[] = [];
-  for (const b of blocks ?? []) {
-    if (b.type === "section") out.push(b.button.id);
-    if (b.type === "buttons") out.push(...b.buttons.map((x) => x.id));
-    if (b.type === "select") out.push(b.select.id);
-  }
-  return out;
-}
-
 describe("commands module", () => {
-  it("builtins_are_registered", async () => {
+  it("discord_gets_exactly_four_commands", async () => {
     const { sup, reg } = await boot();
-    expect(reg.specs().map((s) => s.path.join(" "))).toEqual([
-      "admin module disable",
-      "admin module enable",
-      "admin module list",
-      "admin module restart",
-      "help",
-      "me card",
+    expect(reg.slashSpecs().map((s) => [s.path.join(" "), s.ephemeral])).toEqual([
+      ["card", true],
+      ["me", true],
+      ["song", false],
+      ["miyo", false],
     ]);
-    expect(reg.groupDescription("admin module")).toBe("管理模組");
-    expect(reg.get(["admin", "module", "enable"])?.args[0]?.autocomplete).toBe(true);
+    // An operation another module brings is not one more command.
+    reg.register(commandSpec("voice join", "讓她加入語音"), () => CommandReply.text("ok"));
+    expect(reg.slashSpecs()).toHaveLength(4);
     const auth = sup.services.require(AuthorizerKey);
     expect(auth.allows(parseAccount("discord:1"), "admin.x")).toBe(true);
     expect(auth.allows(parseAccount("discord:5"), "admin.x")).toBe(false);
@@ -120,44 +93,18 @@ describe("commands module", () => {
     expect(sup.services.get(AuthorizerKey)).toBeUndefined();
   });
 
-  it("help_lists_only_permitted_commands_by_category", async () => {
-    const { sup, reg } = await boot();
-    reg.register(commandSpec("voice join", "讓她加入語音", { permission: "voice.join" }), () =>
-      CommandReply.text("ok"),
-    );
-    const help = await reg.dispatch(inGuild("help", "5"));
-    // `/help` answers the channel (a warning or error would still be ephemeral).
-    expect(replyEphemeral(reg.get(["help"])?.ephemeral ?? true, help)).toBe(false);
-    expect(help.text).toContain("/voice");
-    expect(help.text).not.toContain("/admin");
-    const forOwner = await reg.dispatch(inGuild("help", "1"));
-    expect(forOwner.text).toContain("/admin");
-    // Picking a category shows its commands.
-    const page = await reg.dispatchComponent(click("mi:help:category", "5", { values: ["voice"] }));
-    expect(page?.result.type).toBe("update");
-    if (page?.result.type === "update") expect(page.result.reply.text).toContain("/voice join");
-    await sup.stopAll();
-  });
-
-  it("help_names_the_panels_by_their_interactive_subcommand", async () => {
-    const { sup, reg } = await boot();
-    reg.register(commandSpec("me profile", "看她對你的印象"), () => CommandReply.text("ok"));
-    const member = await reg.dispatch(inGuild("help", "5"));
-    expect(member.text).toContain("/miyo");
-    expect(member.text).toContain("/song");
-    expect(member.text).toContain("/me");
-    const me = await reg.dispatchComponent(click("mi:help:category", "5", { values: ["me"] }));
-    const text = me?.result.type === "update" ? me.result.reply.text : "";
-    // `i` leads the list, and a member does not see `/admin i`.
-    expect(text.indexOf("/me i")).toBeGreaterThan(-1);
-    expect(text.indexOf("/me i")).toBeLessThan(text.indexOf("/me profile"));
-    expect(member.text).not.toContain("/admin");
-    const owner = await reg.dispatchComponent(
-      click("mi:help:category", "1", { values: ["admin"] }),
-    );
-    const adminText = owner?.result.type === "update" ? owner.result.reply.text : "";
-    expect(adminText.indexOf("/admin i")).toBeGreaterThan(-1);
-    expect(adminText.indexOf("/admin i")).toBeLessThan(adminText.indexOf("/admin module"));
+  it("gives_the_site_address_to_whoever_links_to_it", async () => {
+    const services = new ServiceRegistry();
+    const sup = new Supervisor({ bus: new EventBus(), services });
+    await sup.register(new CommandsModule({ site: "https://miyo.example" }), {}, true);
+    await sup.startAll();
+    expect(services.get(SiteKey)).toBe("https://miyo.example");
+    const reply = withSiteLink(CommandReply.text("x"), services, SITE.wallet, "錢包");
+    expect(reply.card).toBeUndefined();
+    const linked = withSiteLink(notice("info", "x"), services, SITE.wallet, "錢包");
+    expect(JSON.stringify(linked.card)).toContain("https://miyo.example/me/wallet");
+    const none = withSiteLink(notice("info", "x"), new ServiceRegistry(), SITE.wallet, "錢包");
+    expect(none).toEqual(notice("info", "x"));
     await sup.stopAll();
   });
 
@@ -165,13 +112,12 @@ describe("commands module", () => {
     expect(CommandsConfigSchema.parse({}).visibility).toEqual({});
     expect(() => CommandsConfigSchema.parse({ visibility: { "me wallet": "hidden" } })).toThrow();
     const { sup, reg } = await boot({
-      visibility: { help: "private", "admin module list": "public" },
+      visibility: { song: "private", card: "public" },
     });
-    expect(reg.get(["help"])?.ephemeral).toBe(true);
-    expect(reg.get(["admin", "module", "list"])?.ephemeral).toBe(false);
+    expect(reg.get(["song"])?.ephemeral).toBe(true);
+    expect(reg.get(["card"])?.ephemeral).toBe(false);
     // Untouched commands keep their declaration.
-    expect(reg.get(["admin", "module", "enable"])?.ephemeral).toBe(true);
-    expect(reg.get(["admin", "i"])?.ephemeral).toBe(true);
+    expect(reg.get(["me"])?.ephemeral).toBe(true);
     expect(reg.get(["miyo"])?.ephemeral).toBe(false);
     await sup.stopAll();
   });
@@ -185,7 +131,7 @@ describe("commands module", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     let sup: Supervisor | undefined;
     try {
-      ({ sup } = await boot({ visibility: { "me wallett": "private", help: "private" } }));
+      ({ sup } = await boot({ visibility: { "me wallett": "private", song: "private" } }));
       await vi.advanceTimersByTimeAsync(12_000);
     } finally {
       vi.useRealTimers();
@@ -194,65 +140,8 @@ describe("commands module", () => {
     const warned = lines.filter((l) => l.includes("modules.commands.visibility"));
     expect(warned).toHaveLength(1);
     expect(warned[0]).toContain("me wallett");
-    expect(warned[0]).not.toContain('"help"');
+    expect(warned[0]).not.toContain('"song"');
     await sup?.stopAll();
-  });
-
-  it("admin_module_commands", async () => {
-    const { sup, reg } = await boot();
-
-    const denied = await reg.dispatch(inGuild("admin module disable", "5", { id: "dummy" }));
-    expect(denied.tone).toBe("error");
-    expect(denied.text).toContain("權限");
-    expect(state(sup, "dummy")).toBe("running");
-
-    const list = await reg.dispatch(inGuild("admin module list", "1"));
-    expect(reg.get(["admin", "module", "list"])?.ephemeral).toBe(true);
-    expect(list.text).toContain("`dummy` Dummy　執行中");
-    expect(ids(list.card?.blocks)).toContain("mi:admin:module:restart:dummy:0");
-
-    // Disabling asks first (a red confirm card), then disables on confirm.
-    const asked = await reg.dispatch(inGuild("admin module disable", "1", { id: "dummy" }));
-    expect(asked.card?.accent).toBe("danger");
-    expect(state(sup, "dummy")).toBe("running");
-    const confirmId = ids(asked.card?.blocks)[0] as string;
-    expect(confirmId).toBe("mi:admin:module:confirm-disable:dummy:-");
-    // Someone without the node cannot confirm it.
-    const sneaky = await reg.dispatchComponent(click(confirmId, "5"));
-    expect(sneaky?.result.type).toBe("reply");
-    expect(state(sup, "dummy")).toBe("running");
-    const done = await reg.dispatchComponent(click(confirmId, "1"));
-    expect(done?.result.type).toBe("update");
-    expect(state(sup, "dummy")).toBe("disabled");
-
-    const admin = inGuild("admin module enable", "5", { id: "dummy" });
-    admin.invoker_is_guild_admin = true;
-    const enabled = await reg.dispatch(admin);
-    expect(enabled.text).toBe("已啟用模組 `dummy`。");
-    expect(state(sup, "dummy")).toBe("running");
-
-    // The list's restart button restarts and refreshes the list in place.
-    const restarted = await reg.dispatchComponent(click("mi:admin:module:restart:dummy:0", "1"));
-    expect(restarted?.result.type).toBe("update");
-    expect(state(sup, "dummy")).toBe("running");
-
-    const unknown = await reg.dispatch(inGuild("admin module enable", "1", { id: "ghost" }));
-    expect(unknown.tone).toBe("error");
-    expect(unknown.text).toContain("unknown module `ghost`");
-
-    const protectedModule = await reg.dispatch(
-      inGuild("admin module disable", "1", { id: "commands" }),
-    );
-    expect(protectedModule.text).toContain("CLI");
-    expect(state(sup, "commands")).toBe("running");
-
-    const missingArg = await reg.dispatch(inGuild("admin module enable", "1"));
-    expect(missingArg.text).toContain("缺少「id」");
-
-    const suggestions = await reg.autocomplete(inGuild("admin module restart", "1"), "id", "dum");
-    expect(suggestions).toEqual([{ name: "dummy（執行中）", value: "dummy" }]);
-    expect(await reg.autocomplete(inGuild("admin module restart", "5"), "id", "")).toEqual([]);
-    await sup.stopAll();
   });
 
   it("restarting_commands_keeps_the_registry_and_everyones_commands", async () => {
@@ -265,11 +154,11 @@ describe("commands module", () => {
     await sup.startAll();
     const reg = services.require(CommandRegistryKey);
     expect(reg.get(["stream", "status"])).toBeDefined();
-    await reg.dispatch(inGuild("admin module restart", "1", { id: "commands" }));
+    await sup.restart("commands");
     const after = services.require(CommandRegistryKey);
     expect(after).toBe(reg);
     expect(after.get(["stream", "status"])).toBeDefined();
-    expect(after.get(["help"])).toBeDefined();
+    expect(after.get(["miyo"])).toBeDefined();
     // Disabled, then enabled again: the mount is still in the same registry.
     await sup.disable("commands");
     await sup.enable("commands");
@@ -288,14 +177,14 @@ describe("commands module", () => {
       },
       recent: async () => audit,
     };
-    // Allows only `help` and `admin.module.list`, and only in guild `10` with role `r1`.
+    // Allows only `admin.thing.view`, and only in guild `10` with role `r1`.
     const guildOnly: Authorizer = {
       allows: () => false,
       allowsSubject: (subject, node) =>
         subject.context?.scope === "10" &&
         subject.platform_roles.length === 1 &&
         subject.platform_roles[0] === "r1" &&
-        (node === "help" || node === "admin.module.list"),
+        node === "admin.thing.view",
     };
     services.provide("app", AuthorizerKey, guildOnly);
     services.provide("app", AuditLogKey, log);
@@ -303,23 +192,22 @@ describe("commands module", () => {
     await sup.register(new CommandsModule(), { owners: ["discord:1"] }, true);
     await sup.startAll();
     const reg = services.require(CommandRegistryKey);
+    const own = { permission: "admin.thing.view", ephemeral: true };
+    reg.register(commandSpec("admin thing", "x", own), () => CommandReply.text("reached"));
 
     // The owner is denied: the service decides, not the fallback.
-    const denied = await reg.dispatch(inGuild("admin module list", "1"));
+    const denied = await reg.dispatch(inGuild("admin thing", "1"));
     expect(denied.text).toContain("權限");
-    const withRole = inGuild("admin module list", "5");
+    const withRole = inGuild("admin thing", "5");
     withRole.platform_roles = ["r1"];
     const listed = await reg.dispatch(withRole);
-    // Reached the handler (no supervisor in this test).
-    expect(listed.text).toContain("supervisor");
-    const help = inGuild("help", "5");
-    help.platform_roles = ["r1"];
-    expect((await reg.dispatch(help)).text).toContain("/admin");
+    expect(listed.text).toBe("reached");
+    expect((await reg.dispatch(inGuild("song", "5"))).card).toBeDefined();
 
     // Only admin nodes are audited, denials too.
     expect(audit).toHaveLength(2);
     expect(audit[0]).toMatchObject({
-      action: "admin module list",
+      action: "admin thing",
       actor: "discord:1",
       ok: false,
       detail: { outcome: "denied" },
@@ -383,22 +271,5 @@ describe("commands module", () => {
     expect(fallback.allows(parseAccount("discord:1"), "owner.x")).toBe(true);
     expect(fallback.allows(parseAccount("discord:2"), "owner.x")).toBe(false);
     await sup.stopAll();
-  });
-
-  it("format_module_list", () => {
-    expect(formatModuleList([])).toBe("目前沒有任何模組。");
-    expect(
-      formatModuleList([
-        {
-          id: "llm",
-          name: "LLM",
-          description: "",
-          enabled: true,
-          state: "failed",
-          reason: "boom",
-          recent_restarts: 2,
-        },
-      ]),
-    ).toBe("模組狀態：\n`llm` LLM：失敗，最近重啟 2 次（boom）");
   });
 });

@@ -180,7 +180,7 @@ export class AgentModule implements Module {
     ctx.provide(PersonaHandleKey, this.#persona);
     ctx.provide(AgentHandleKey, handle);
     if (own) ctx.provide(ToolRegistryKey, tools);
-    this.#commands.install(ctx.services, handle, this.#persona);
+    this.#commands.install(ctx.services, handle);
     const agent = new Agent(
       ctx,
       config,

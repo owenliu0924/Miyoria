@@ -2,7 +2,6 @@
 
 import {
   CommandRegistry,
-  commandSpec,
   MENU_FORGET,
   MENU_PERSON,
   MENU_REPLY,
@@ -252,44 +251,3 @@ describe("handleContextMenuInteraction", () => {
     expect(notice("warn", MENU_GONE_TEXT).tone).toBe("warn");
   });
 });
-
-describe("a crowded /me", () => {
-  const ME = [
-    "profile call link privacy wallet checkin feed give board screen danmaku card bounties",
-    "quests titles room",
-    "memory show",
-    "memory export",
-    "memory forget",
-  ]
-    .join(" ")
-    .split(" ");
-
-  test("keeps_every_command_reachable_by_regrouping_the_surplus_instead_of_cutting_it", () => {
-    const registry = new CommandRegistry(Permissions.fromStrings(["discord:99"]));
-    // The economy's second generation goes under `play`, so `/me` stays within Discord's 25.
-    const paths: string[] = [];
-    const words = ME.filter(
-      (w) => w !== "memory" && w !== "show" && w !== "export" && w !== "forget",
-    );
-    for (const w of words) paths.push(`me ${w}`);
-    for (const w of ["show", "export", "forget"]) paths.push(`me memory ${w}`);
-    for (const path of paths) registry.register(commandSpecOf(path), () => notice("info", "x"));
-    registry.registerPanel(commandSpecOf("me"), () => notice("info", "x"));
-    const me = currentCommands(registry).find((c) => c.name === "me");
-    const top = me?.options ?? [];
-    expect(top.length).toBeLessThanOrEqual(25);
-    const reachable = top.flatMap((o) =>
-      o.options?.length && o.type === 2 ? o.options.map((s) => `${o.name} ${s.name}`) : [o.name],
-    );
-    for (const path of paths) {
-      expect(reachable).toContain(registry.slashPath(path.split(" ")).slice(1).join(" "));
-    }
-    expect(reachable).toContain("wallet");
-    expect(reachable).toContain("play quests");
-    expect(reachable).toContain("i");
-  });
-});
-
-function commandSpecOf(path: string) {
-  return commandSpec(path, `desc of ${path}`);
-}

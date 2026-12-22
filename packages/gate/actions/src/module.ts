@@ -37,8 +37,8 @@ export function actuatorsFor(ctx: ModuleContext): ActuatorRegistry {
 
 /**
  * Module `actions`: applies `[modules.actions]` to the `ActuatorRegistry` the app provides
- * (`ActuatorRegistryKey`), restores the pause switch and registers `/admin autonomy ...`,
- * `/me privacy` and the approval buttons.
+ * (`ActuatorRegistryKey`), restores the pause switch and registers `admin autonomy ...`,
+ * `me privacy` and the approval buttons.
  * Without this module the gate runs with the default guardrails.
  */
 export class ActionsModule implements Module {
@@ -76,7 +76,7 @@ export class ActionsModule implements Module {
       ctx.log.warn({ err: errorMessage(error) }, "cannot read the pause switch; using the config");
     }
     registry.restorePaused(paused);
-    if (paused) ctx.log.warn("autonomy is paused (/admin autonomy resume)");
+    if (paused) ctx.log.warn("autonomy is paused (resume it on /miyo or the admin panel)");
     if (config.test_capability) this.#unregister = registry.register(testHigh);
     const commands = new CommandMount(
       "actions",

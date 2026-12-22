@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import {
   CommandError,
   CommandRegistry,
-  cardText,
   commandSpec,
   Invocation,
   MAX_MENUS_PER_TARGET,
@@ -20,9 +19,7 @@ import {
   notice,
   Permissions,
   REPLY_COOLDOWN_MS,
-  registerHelp,
   registerMenus,
-  splitPath,
 } from "../src/index.js";
 import { guildContext } from "./helpers.js";
 
@@ -83,6 +80,15 @@ describe("context menus", () => {
     ]);
     expect(registry.menuByName("message", "要她回這則")?.id).toBe(MENU_REPLY);
     expect(registry.menuByName("user", "要她回這則")).toBeUndefined();
+  });
+
+  it("the_person_entry_is_listed_for_admins_only_and_the_message_ones_for_everyone", () => {
+    const { registry } = setup();
+    expect(registry.menus().map((m) => [m.id, m.member_permission])).toEqual([
+      [MENU_FORGET, undefined],
+      [MENU_REPLY, undefined],
+      [MENU_PERSON, "manage_guild"],
+    ]);
   });
 
   it("menus_stay_out_of_the_slash_tree_and_the_command_list", () => {
@@ -217,99 +223,5 @@ describe("context menus", () => {
     const refused = await click(MEMBER);
     expect(refused.tone).toBe("error");
     expect(seen).toHaveLength(1);
-  });
-});
-
-describe("regrouped slash paths", () => {
-  function withEconomy() {
-    const registry = new CommandRegistry(Permissions.fromStrings([`discord:${OWNER}`]));
-    const calls: string[][] = [];
-    for (const path of ["me wallet", "me quests", "me room"]) {
-      registry.register(commandSpec(path, `${path} desc`), (i) => {
-        calls.push(i.path);
-        return notice("info", i.path.join(" "));
-      });
-    }
-    return { registry, calls };
-  }
-
-  it("discord_shows_the_economy_commands_under_me_play", () => {
-    const { registry } = withEconomy();
-    expect(registry.slashSpecs().map((s) => s.path.join(" "))).toEqual([
-      "me play quests",
-      "me play room",
-      "me wallet",
-    ]);
-    // The real paths are untouched.
-    expect(registry.specs().map((s) => s.path.join(" "))).toEqual([
-      "me quests",
-      "me room",
-      "me wallet",
-    ]);
-    expect(registry.slashPath(splitPath("me quests"))).toEqual(["me", "play", "quests"]);
-    expect(registry.slashPath(splitPath("me wallet"))).toEqual(["me", "wallet"]);
-  });
-
-  it("both_paths_run_the_same_command_as_the_real_one", async () => {
-    const { registry, calls } = withEconomy();
-    const run = (path: string) =>
-      registry.dispatch(
-        new Invocation({
-          path: splitPath(path),
-          args: {},
-          invoker: { platform: "discord", id: OWNER },
-          invoker_display_name: "o",
-          context: guildContext,
-          invoker_is_guild_admin: false,
-        }),
-      );
-    await run("me play quests");
-    await run("me quests");
-    expect(calls).toEqual([
-      ["me", "quests"],
-      ["me", "quests"],
-    ]);
-    expect(registry.get(["me", "play", "room"])?.path).toEqual(["me", "room"]);
-  });
-
-  it("visibility_overrides_keep_using_the_real_path", () => {
-    const { registry } = withEconomy();
-    registry.setVisibility({ "me quests": "private" });
-    expect(registry.get(["me", "play", "quests"])?.ephemeral).toBe(true);
-    expect(registry.slashSpecs().find((s) => s.path[2] === "quests")?.ephemeral).toBe(true);
-  });
-
-  it("help_lists_the_path_people_type", async () => {
-    const { registry } = withEconomy();
-    registerHelp(registry);
-    const reply = await registry.dispatch(
-      new Invocation({
-        path: ["help"],
-        args: {},
-        invoker: { platform: "discord", id: OWNER },
-        invoker_display_name: "o",
-        context: guildContext,
-        invoker_is_guild_admin: false,
-      }),
-    );
-    expect(reply.card).toBeDefined();
-    const route = registry.routes().find((r) => r === "help:category") as string;
-    const outcome = await registry.dispatchComponent({
-      custom_id: "mi:help:category",
-      values: ["me"],
-      fields: {},
-      message_id: "1",
-      session: { initiator: { platform: "discord", id: OWNER }, initiator_only: false, data: null },
-      invoker: { platform: "discord", id: OWNER },
-      invoker_display_name: "o",
-      context: guildContext,
-      invoker_is_guild_admin: false,
-    });
-    expect(route).toBe("help:category");
-    const page = outcome?.result.type === "update" ? outcome.result.reply : null;
-    const body = page === null ? "" : cardText(page.card as never);
-    expect(body).toContain("`/me play quests`");
-    expect(body).toContain("`/me wallet`");
-    expect(body).not.toContain("`/me quests`");
   });
 });

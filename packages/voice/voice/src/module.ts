@@ -58,7 +58,7 @@ const FILLER_RETRY_MS = 60_000;
 /**
  * Module `voice`: listens in voice channels (VAD → ASR → `voice.utterance`) and speaks
  * (`VoiceSink` → TTS → playback), with consent, barge-in and the `join` / `leave` /
- * `/voice join | leave | consent | golive ...` commands.
+ * `voice join | leave | consent | golive ...` operations of `/miyo`.
  *
  * Requires `voice.link` (`VoiceLinkKey`) and `speech` (`SpeechServiceKey`); uses the
  * `SettingsStore` for consent flags, the `CommandRegistry` for commands and the LLM router for

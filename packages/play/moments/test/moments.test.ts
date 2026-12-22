@@ -11,7 +11,7 @@ import {
   componentId,
   MOMENT_ROUTES,
   MomentButtonsKey,
-  registerKeepsakes,
+  registerCard,
 } from "@miyoria/commands";
 import type { ExecContext } from "@miyoria/gate/actions";
 import {
@@ -165,7 +165,7 @@ async function offer(context: ContextKey = DM, account = ANN): Promise<string> {
 async function press(id: string, draw: boolean, account = ANN) {
   const services = { get: (key: unknown) => (key === MomentButtonsKey ? desk : undefined) };
   const registry = new CommandRegistry();
-  registerKeepsakes(registry, services as never);
+  registerCard(registry, services as never, null);
   const done = await registry.dispatchComponent({
     custom_id: componentId(draw ? MOMENT_ROUTES.draw : MOMENT_ROUTES.no, id),
     invoker: account,

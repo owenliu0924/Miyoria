@@ -76,7 +76,7 @@ describe("persons and accounts", () => {
 
   it("names a person made before they spoke when they first speak", () => {
     const { id } = open();
-    // A choice made before speaking (`/me privacy` from a slash command) makes the person.
+    // A choice made before speaking (on `/me`) makes the person.
     id.setPref(acct("9"), "privacy", { presence: false });
     expect(id.personOf(acct("9"))).toMatchObject({ name: "9", handle: "9" });
     const seen = id.see(acct("9"), "Mikoto");

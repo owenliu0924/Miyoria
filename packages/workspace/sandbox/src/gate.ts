@@ -125,7 +125,7 @@ export interface SandboxGateOptions {
   extraWorkspace?: (o: WorkspaceGateOptions) => Capability[];
   /** More capabilities that need the sandbox (the browser), offered and withdrawn with it. */
   extraAvailable?: (features: SandboxFeatures) => Capability[];
-  /** Lines of each computer of the cluster for `/admin autonomy status`. */
+  /** Lines of each computer of the cluster for the emergency stop's page on `/miyo`. */
   machineLines?: () => string[];
 }
 
@@ -816,7 +816,7 @@ export class SandboxGate {
     this.#proposed.clear();
   }
 
-  /** Lines for `/admin autonomy status`. */
+  /** Lines for the emergency stop's page on `/miyo`. */
   async statusLines(health: SandboxHealth): Promise<string[]> {
     const features = featuresOf(this.#o.sandbox);
     const where = features.where === "cluster" ? "叢集的電腦" : "Docker";

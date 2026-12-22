@@ -1,4 +1,4 @@
-// `/queue song request | list | skip | voteskip | stop`. Request, skip and stop go through the actuator
+// `queue song request | list | skip | voteskip | stop`, the operations of `/song`. Request, skip and stop go through the actuator
 // registry's gate (principal `command`, override: a commanded song is sung once it is ready).
 
 import {
@@ -61,7 +61,7 @@ function line(e: SongEntry, waiting = false): string {
   return s;
 }
 
-/** The set list card (public, with skip / refresh buttons). */
+/** The set list card: public, and anyone may press its buttons. */
 export function listCard(singer: Singer, note: string | null = null): CommandReply {
   const all = singer.list.all();
   const open = all.filter((e) => ["preparing", "ready", "playing"].includes(e.state));
@@ -72,7 +72,7 @@ export function listCard(singer: Singer, note: string | null = null): CommandRep
     text:
       open.length > 0
         ? open.map((e) => line(e, e.state === "ready" && singer.waitsForRequester(e))).join("\n")
-        : "歌單是空的。用 /queue song request 點歌。",
+        : "歌單是空的。用 /song 點歌。",
   });
   if (recent.length > 0) {
     blocks.push({ type: "muted", text: recent.map((e) => line(e)).join("\n") });
@@ -91,7 +91,7 @@ export function listCard(singer: Singer, note: string | null = null): CommandRep
   return cardReply(blocks, {
     title: "歌單",
     accent: singer.playing() ? "success" : "neutral",
-    session: {},
+    session: { initiatorOnly: false },
   });
 }
 

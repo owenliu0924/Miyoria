@@ -369,7 +369,7 @@ export class ApiModule implements Module {
       publicSide,
       this.#random,
     );
-    // The same cards and slips the member page gives, for a command in chat.
+    // The same cards the member page gives, for `/card`.
     ctx.provide(KeepsakesKey, new KeepsakeService(state));
     // Her words on a milestone card, which the cards module issues with no page open.
     ctx.provide(CardFacesKey, new CardFaceService(state));

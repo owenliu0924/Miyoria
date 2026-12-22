@@ -19,7 +19,7 @@ import { SkillStore } from "./store.js";
  * `skill.write` and `skill.delete` in the app's actuator registry, and the tool `skill` (for the
  * new turn runner) in its tool registry. Skills live in the sandbox's
  * persistent workspace, so without module `sandbox` (opt-in) and its workspace the module idles:
- * no service, no tools. `/admin autonomy status` shows how many skills she has.
+ * no service, no tools. The emergency stop's page on `/miyo` shows how many skills she has.
  */
 export class SkillsModule implements Module {
   static readonly ID = "skills";

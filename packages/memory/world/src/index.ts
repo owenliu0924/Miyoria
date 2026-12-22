@@ -4,7 +4,7 @@
 // states and members published by platform modules (`platform.presence`,
 // `platform.voice_state`, `platform.member`), channel activity from messages, her own voice /
 // Stage / Go Live status and the local time. It provides `WorldStateKey` (snapshot,
-// per-person lookups, a prompt summary) and `PresencePrivacyKey` (`/me privacy`), adds the
+// per-person lookups, a prompt summary) and `PresencePrivacyKey` (`/me`), adds the
 // `world` prompt section and publishes `world.salient` for changes picked by cheap rules,
 // coalesced and rate limited.
 

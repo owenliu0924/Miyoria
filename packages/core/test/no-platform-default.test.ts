@@ -4,7 +4,7 @@
 //
 // What counts as a default: `?? "discord"`, `|| "discord"`, `.default("discord")`, a parameter
 // defaulting to it, an object built with `platform: "discord"`, a `discord:${...}` key, and
-// `"discord"` passed as a call's last argument (`typedCommand(path, "discord")`). Comments are
+// `"discord"` passed as a call's last argument (`find(id, "discord")`). Comments are
 // skipped. A comparison (`=== "discord"`, a Discord-only rule) is not a default.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -35,12 +35,9 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "store/src/cutover/v4-fixture.ts": "the v4 fixture: v4 ran on Discord only",
 
   // Waiting on P4 (money and boards): remove when fixed.
-  "economy/src/commands-v2.ts": 'P4: typedCommand(path, "discord")',
-  "economy/src/v2-tools.ts": 'P4: typedCommand(path, "discord")',
-  "economy/src/commands.ts": "P4: idempotency keys",
-  "economy/src/gift-commands.ts": "P4: idempotency keys",
   // The gift record's own word for where it was asked (`discord` or `web`), not a platform.
   "economy/src/gift-chat.ts": "a gift's `source` word",
+  "economy/src/gift-commands.ts": "a gift's `source` word",
   "api/src/wallet.ts": "P4: the recipient of a transfer",
 };
 
@@ -80,7 +77,7 @@ describe("no platform default", () => {
       'function f(platform: string = "discord", x) {}',
       'const ref = { platform: "discord", id };',
       ["const key = `discord:$", "{newId()}`;"].join(""),
-      'typedCommand("me room", "discord")',
+      'find(id, "discord")',
     ].map((line) => defaults("x.ts", line).length);
     expect(found).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     const not = [

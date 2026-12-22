@@ -25,11 +25,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
-import time
 import uuid
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -98,6 +98,18 @@ def sampler(config):
     return [str(runner), "run", "scripts/sample/sample.py", "--config", str(config)]
 
 
+def end(process):
+    """Ends a sampler with everything under it: the runner only starts the Python that draws."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        process.kill()
+        return
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
 class Desk:
     """The queue, and the one thread that draws."""
 
@@ -128,7 +140,7 @@ class Desk:
             if j is None:
                 return False
             if j["state"] == "running" and self.process is not None:
-                self.process.kill()
+                end(self.process)
             if j["state"] in ("queued", "running"):
                 j["state"] = "cancelled"
             return True
@@ -173,11 +185,11 @@ class Desk:
             with self.lock:
                 if j["state"] != "running":
                     return []
-                self.process = subprocess.Popen(self.command(config), cwd=self.cfg["trainer"], stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+                self.process = subprocess.Popen(self.command(config), cwd=self.cfg["trainer"], stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
             try:
                 code = self.process.wait(self.cfg["timeout_s"])
             except subprocess.TimeoutExpired:
-                self.process.kill()
+                end(self.process)
                 self.process.wait()
                 raise RuntimeError(f"not done after {self.cfg['timeout_s']:.0f} s") from None
             finally:
@@ -192,7 +204,7 @@ class Desk:
     def stop(self):
         with self.lock:
             if self.process is not None:
-                self.process.kill()
+                end(self.process)
 
 
 def handler(desk):

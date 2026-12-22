@@ -859,7 +859,9 @@ class Session implements RpcHandler {
     const timeout = this.host.call_timeout_ms;
     const handlerSpec = structuredClone(spec);
     try {
-      registry.register(spec, (inv) => invokeCommand(peer, handlerSpec, inv, timeout));
+      registry.register(spec, (inv) => invokeCommand(peer, handlerSpec, inv, timeout), {
+        listed: true,
+      });
     } catch (e) {
       throw RpcError.invalidParams(e);
     }

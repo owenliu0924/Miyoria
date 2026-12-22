@@ -7,15 +7,13 @@
 import { EconomyKey, type LedgerLine } from "@miyoria/economy";
 import { publicBond } from "@miyoria/heart/person";
 import { CardsKey, PictureCardsKey } from "@miyoria/play/cards";
-import {
-  type DexPictureData,
-  KeepsakesKey,
-  type MemberPictureKind,
-  type MemberProfilePicture,
-  type PersonId,
-  type PictureWho,
-  type WalletPictureData,
-  type WeekPictureData,
+import type {
+  MemberPictureKind,
+  MemberProfilePicture,
+  PersonId,
+  PictureWho,
+  WalletPictureData,
+  WeekPictureData,
 } from "@miyoria/types";
 import { activity, cardView, loadMemberOf, namesFor, ownSongs } from "./member.js";
 import type { MemberPicture } from "./pictures.js";
@@ -141,56 +139,38 @@ export async function memberPicture(
 
   const cards = state.optional(CardsKey);
 
-  if (kind === "week") {
-    const days = (await activity(state, member)).slice(-WEEK_DAYS);
-    const songs = ownSongs(state, member).filter((s) => {
-      const ms = Date.parse(s.requested_at);
-      return Number.isFinite(ms) && localDay(ms, offset) >= first;
-    });
-    const lately = (c: { created_at: string }) =>
-      localDay(Date.parse(c.created_at), offset) >= first;
-    const given = (cards?.cards(person, { limit: MAX_CARDS }) ?? []).filter(lately);
-    const drawn = (state.optional(PictureCardsKey)?.copies(person) ?? []).filter(lately);
-    let coins: WeekPictureData["coins"] = null;
-    if (economy) {
-      const view = await economy.wallet(who.account);
-      const { ledger } = await economy.exportWallet(who.account);
-      const week = weekLedger(ledger, first, today, offset);
-      coins = {
-        currency: view.currency,
-        earned: week.days.reduce((t, d) => t + d.income, 0),
-        spent: week.days.reduce((t, d) => t + d.spending, 0),
-      };
-    }
-    const data: WeekPictureData = {
-      name,
-      days,
-      songs: songs.map((s) => ({ title: s.title, artist: s.artist })),
-      song_count: songs.length,
-      cards: [
-        ...byRarity(given.map((c) => c.rarity)),
-        ...STARS.map(([stars, rarity]) => ({
-          rarity,
-          count: drawn.filter((c) => c.stars === stars).length,
-        })),
-      ].filter((r) => r.count > 0),
-      coins,
+  const days = (await activity(state, member)).slice(-WEEK_DAYS);
+  const songs = ownSongs(state, member).filter((s) => {
+    const ms = Date.parse(s.requested_at);
+    return Number.isFinite(ms) && localDay(ms, offset) >= first;
+  });
+  const lately = (c: { created_at: string }) => localDay(Date.parse(c.created_at), offset) >= first;
+  const given = (cards?.cards(person, { limit: MAX_CARDS }) ?? []).filter(lately);
+  const drawn = (state.optional(PictureCardsKey)?.copies(person) ?? []).filter(lately);
+  let coins: WeekPictureData["coins"] = null;
+  if (economy) {
+    const view = await economy.wallet(who.account);
+    const { ledger } = await economy.exportWallet(who.account);
+    const week = weekLedger(ledger, first, today, offset);
+    coins = {
+      currency: view.currency,
+      earned: week.days.reduce((t, d) => t + d.income, 0),
+      spent: week.days.reduce((t, d) => t + d.spending, 0),
     };
-    return { kind, data, person };
   }
-
-  // The dex: what `/me card action:圖鑑` shows, and their cards by rarity.
-  const keepsakes = state.optional(KeepsakesKey);
-  if (!keepsakes || !cards) return null;
-  const book = await keepsakes.cardBook(who.account);
-  if (!book.ok) return null;
-  const owned = cards.cards(person, { limit: MAX_CARDS });
-  const data: DexPictureData = {
+  const data: WeekPictureData = {
     name,
-    parts: book.value.parts,
-    series: book.value.series,
-    rarities: byRarity(owned.map((c) => c.rarity)),
-    titles: book.value.titles,
+    days,
+    songs: songs.map((s) => ({ title: s.title, artist: s.artist })),
+    song_count: songs.length,
+    cards: [
+      ...byRarity(given.map((c) => c.rarity)),
+      ...STARS.map(([stars, rarity]) => ({
+        rarity,
+        count: drawn.filter((c) => c.stars === stars).length,
+      })),
+    ].filter((r) => r.count > 0),
+    coins,
   };
-  return { kind: "dex", data, person };
+  return { kind, data, person };
 }

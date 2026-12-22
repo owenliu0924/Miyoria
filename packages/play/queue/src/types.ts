@@ -10,7 +10,7 @@ export interface QueueItem {
   id: ItemId;
   requester: AccountRef;
   requester_name: string;
-  /** Free-form, e.g. `game_goal`, `song`, `chat`. */
+  /** Free-form, e.g. `song`, `chat`. */
   kind: string;
   text: string;
   /** Where the request was made, for replying later. */

@@ -1,33 +1,23 @@
-// The four panel commands: `/miyo`, `/song`, `/me i` and `/admin i` (`i` is the interactive
-// subcommand a command with subcommands needs; `/miyo` and `/song` have none and stay bare).
-// `/miyo` and `/song` are public, `/me i` and `/admin i` private (the registry's visibility
-// table can change either).
+// The panels `/me`, `/song` and `/miyo` (`/card` is `card.ts`). `/me` is private, `/song` and
+// `/miyo` public (the registry's visibility table can change any of them).
 //
-// Each page lists controls that run the commands the feature modules registered (`voice join`,
+// Each page lists controls that run the operations the feature modules registered (`voice join`,
 // `queue song request`, `me privacy`, ...), so a feature keeps its own handlers, permission
-// nodes and replies. The page tables below are the one place that says which control replaces
-// which old command; a test checks that every command the repository registers has a control
-// (or is a status line), and the `admin` panel lists any command that does not, so a command
-// added later is reachable before someone adds a control for it.
+// nodes and replies. People never type those paths: what has no control here is not reachable
+// from Discord, and a test checks that every operation the repository registers has one.
 
 import type { ServiceLookup } from "@miyoria/runtime/kernel";
-import {
-  type Character,
-  CharacterKey,
-  CurrencyKey,
-  DEFAULT_CHARACTER,
-  DEFAULT_CURRENCY,
-} from "@miyoria/types";
+import { type Character, CharacterKey, DEFAULT_CHARACTER } from "@miyoria/types";
 import {
   type FieldAsk,
-  mappedPaths,
   type PanelAction,
   type PanelDef,
   type PanelPage,
   registerPanelCommand,
 } from "./panel.js";
 import type { CommandRegistry } from "./registry.js";
-import type { CardBlock } from "./reply.js";
+import type { CardBlock, CardButton } from "./reply.js";
+import { SITE, siteLinks } from "./site.js";
 import { ArgKind, argSpec } from "./spec.js";
 
 /**
@@ -62,90 +52,24 @@ const MODE_LABELS = {
 
 const ACTIVENESS_LABELS = { low: "低", medium: "普通", high: "高", reset: "恢復預設" } as const;
 
+/** The `範圍` of a level set for the whole server (`@miyoria/agent`). */
+const WHOLE_SERVER = { 範圍: "整個伺服器" } as const;
+
 const field = (arg: string, label: string, extra: Partial<FieldAsk> = {}): FieldAsk => ({
   arg,
   label,
   ...extra,
 });
 
-const ID_FIELD = field("id", "項目編號", { placeholder: "例如 3" });
-const USER_FIELD = field("user", "對象（使用者 ID 或 @提及）");
 const ROLE_FIELD = field("role", "Miyoria 角色", { placeholder: "例如 moderator" });
 const SCOPE_FIELD = field("scope", "範圍（可留空）", {
   placeholder: "global / guild / channel",
   required: false,
 });
-const MODULE_FIELD = field("id", "模組 id", { placeholder: "例如 llm" });
-
-/**
- * The rules she keeps (docs/archive/design/v3-architecture.md §9), on `/miyo` and `/admin` both. What a
- * person may do with a rule depends on their account, not on the page they use. The list is a
- * status line on the private `/admin` and a button on the public `/miyo` (the answer comes back
- * privately: a shared message never shows it).
- */
-function rulesPage(listButton: boolean): PanelPage {
-  return {
-    id: "rules",
-    label: "規則",
-    description: "她一定要遵守的規則：查看、建立、解除",
-    refresh: true,
-    intro: [
-      "規則不會隨時間淡掉。主人的規則直到解除；管理員的規則一定有時效；只有主人能解除別人定的規則。",
-    ],
-    status: [{ path: "admin directive list", label: "現在的規則" }],
-    actions: [
-      ...(listButton
-        ? [
-            {
-              id: "rule-list",
-              label: "查看規則",
-              path: "admin directive list",
-              style: "primary" as const,
-            },
-          ]
-        : []),
-      {
-        id: "rule-add",
-        label: "建立規則",
-        path: "admin directive add",
-        style: "primary",
-        ask: {
-          title: "建立規則",
-          fields: [
-            field("text", "規則內容", {
-              placeholder: "例如：半夜不要唱歌",
-              style: "paragraph",
-            }),
-            field("effect", "效果", { placeholder: "deny / require_approval / avoid / prefer" }),
-            field("capability", "動作（可留空）", {
-              placeholder: "例如 sing.play 或 sing.*",
-              required: false,
-            }),
-            field("activity", "事情（可留空）", {
-              placeholder: "例如 夜に駆ける",
-              required: false,
-            }),
-            field("minutes", "有效幾分鐘（主人可留空，就是直到解除）", { required: false }),
-          ],
-        },
-      },
-      {
-        id: "rule-remove",
-        label: "解除規則",
-        path: "admin directive remove",
-        style: "danger",
-        ask: {
-          title: "解除規則",
-          fields: [field("rule", "規則編號或規則裡的字", { placeholder: "例如 唱歌" })],
-        },
-      },
-    ],
-  };
-}
 
 // ---- /miyo --------------------------------------------------------------------------------
 
-function miyoPages(): PanelPage[] {
+function miyoPages(site: string | null): PanelPage[] {
   return [
     {
       id: "home",
@@ -153,25 +77,47 @@ function miyoPages(): PanelPage[] {
       description: "她現在在做什麼",
       alwaysVisible: true,
       refresh: true,
-      intro: ["用下方的選單切換分類。你看得到哪些分類，取決於你的權限。"],
       status: [
         { path: "stream status", label: "直播" },
         { path: "voice golive status", label: "Go Live" },
       ],
       actions: [],
+      links: siteLinks(site, [
+        { path: SITE.home, label: "歌單" },
+        { path: SITE.room, label: "去她的房間" },
+      ]),
+      extra: [{ type: "muted", text: "點歌用 /song，你自己的設定在 /me。" }],
     },
     {
       id: "voice",
       label: "語音",
-      description: "進出語音頻道、聊天模式、Go Live",
+      description: "進出語音頻道、語音裡多話的程度",
       refresh: true,
-      status: [
-        { path: "voice mode", label: "語音聊天模式" },
-        { path: "voice golive status", label: "Go Live" },
-      ],
+      status: [{ path: "voice mode", label: "語音聊天模式" }],
       actions: [
         { id: "join", label: "加入我的語音頻道", path: "voice join", style: "primary" },
         { id: "leave", label: "離開語音頻道", path: "voice leave" },
+        {
+          id: "mode",
+          label: "語音聊天模式",
+          path: "voice mode",
+          choice: { arg: "mode", placeholder: "語音聊天模式…", labels: MODE_LABELS },
+        },
+      ],
+    },
+    {
+      id: "live",
+      label: "直播",
+      description: "開台、關台、場景與 Go Live",
+      refresh: true,
+      status: [
+        { path: "stream status", label: "直播機" },
+        { path: "voice golive status", label: "Go Live" },
+      ],
+      actions: [
+        { id: "start", label: "開始直播", path: "stream start", style: "success" },
+        { id: "stop", label: "結束直播", path: "stream stop", style: "danger" },
+        { id: "scene", label: "切換場景", path: "stream scene" },
         {
           id: "golive-start",
           label: "開始 Go Live",
@@ -188,42 +134,22 @@ function miyoPages(): PanelPage[] {
           },
         },
         { id: "golive-stop", label: "結束 Go Live", path: "voice golive stop", style: "danger" },
-        {
-          id: "mode",
-          label: "語音聊天模式",
-          path: "voice mode",
-          choice: { arg: "mode", placeholder: "語音聊天模式…", labels: MODE_LABELS },
-        },
-      ],
-    },
-    {
-      id: "stream",
-      label: "直播",
-      description: "OBS 開關台與場景",
-      refresh: true,
-      status: [{ path: "stream status", label: "直播機" }],
-      actions: [
-        { id: "start", label: "開始直播", path: "stream start", style: "success" },
-        { id: "stop", label: "結束直播", path: "stream stop", style: "danger" },
-        {
-          id: "scene",
-          label: "切換場景",
-          path: "stream scene",
-          ask: { title: "切換場景", fields: [field("name", "場景名稱")] },
-        },
       ],
     },
     {
       id: "chat",
-      label: "聊天等級",
-      description: "她在這個頻道多話到什麼程度",
+      label: "多話程度",
+      description: "她在這個頻道和整個伺服器多話到什麼程度",
       refresh: true,
       intro: [
         "關閉：不回話。只回提及：被叫到才回。可以聊天：被叫到會回，也會自己插話（等級是上限）。",
+        "整個伺服器的設定用在沒有自己設定的頻道。",
       ],
       status: [
         { path: "channel mode", label: "這個頻道的聊天等級" },
-        { path: "channel activeness", label: "主動程度" },
+        { path: "channel activeness", label: "這個頻道的主動程度" },
+        { path: "channel mode", label: "整個伺服器的聊天等級", args: WHOLE_SERVER },
+        { path: "channel activeness", label: "整個伺服器的主動程度", args: WHOLE_SERVER },
       ],
       actions: [
         ...CHANNEL_TIERS.map(
@@ -239,109 +165,46 @@ function miyoPages(): PanelPage[] {
           id: "mode",
           label: "更細的聊天等級",
           path: "channel mode",
-          choice: { arg: "mode", placeholder: "更細的聊天等級…", labels: MODE_LABELS },
+          choice: { arg: "mode", placeholder: "這個頻道：更細的聊天等級…", labels: MODE_LABELS },
         },
         {
           id: "activeness",
           label: "主動程度",
           path: "channel activeness",
-          choice: { arg: "level", placeholder: "主動程度…", labels: ACTIVENESS_LABELS },
+          choice: { arg: "level", placeholder: "這個頻道：主動程度…", labels: ACTIVENESS_LABELS },
+        },
+        {
+          id: "space-mode",
+          label: "整個伺服器的聊天等級",
+          path: "channel mode",
+          args: WHOLE_SERVER,
+          choice: { arg: "mode", placeholder: "整個伺服器：聊天等級…", labels: MODE_LABELS },
+        },
+        {
+          id: "space-activeness",
+          label: "整個伺服器的主動程度",
+          path: "channel activeness",
+          args: WHOLE_SERVER,
+          choice: {
+            arg: "level",
+            placeholder: "整個伺服器：主動程度…",
+            labels: ACTIVENESS_LABELS,
+          },
         },
       ],
     },
-    {
-      id: "queue",
-      label: "請求佇列",
-      description: "排請求、投票、叫號",
-      actions: [
-        {
-          id: "add",
-          label: "排一個請求",
-          path: "queue add",
-          style: "primary",
-          ask: {
-            title: "排一個請求",
-            fields: [
-              field("text", "想請她做的事", { style: "paragraph" }),
-              field("kind", "種類（可留空）", { placeholder: "例如 game_goal", required: false }),
-            ],
-          },
-        },
-        { id: "list", label: "查看佇列", path: "queue list" },
-        {
-          id: "upvote",
-          label: "加一票",
-          path: "queue upvote",
-          ask: { title: "幫項目加一票", fields: [ID_FIELD] },
-        },
-        { id: "next", label: "叫下一個", path: "queue manage next", style: "primary" },
-        { id: "done", label: "完成", path: "queue manage done", style: "success" },
-        { id: "skip", label: "跳過", path: "queue manage skip" },
-        { id: "pause", label: "暫停叫號", path: "queue manage pause" },
-        { id: "resume", label: "恢復叫號", path: "queue manage resume" },
-        {
-          id: "remove",
-          label: "移除項目",
-          path: "queue manage remove",
-          style: "danger",
-          ask: { title: "移除項目", fields: [ID_FIELD] },
-        },
-        { id: "clear", label: "清空佇列", path: "queue manage clear", style: "danger" },
-        {
-          id: "priority",
-          label: "調整優先度",
-          path: "queue manage priority",
-          ask: {
-            title: "調整優先度",
-            fields: [ID_FIELD, field("priority", "優先度（數字越大越前面）")],
-          },
-        },
-        {
-          id: "vote-start",
-          label: "開始投票",
-          path: "queue vote start",
-          ask: {
-            title: "開始投票",
-            fields: [
-              field("options", "選項（用逗號分隔）", { placeholder: "甲, 乙, 丙" }),
-              field("seconds", "投票秒數", { placeholder: "60" }),
-            ],
-          },
-        },
-        { id: "vote-end", label: "結束投票", path: "queue vote end" },
-      ],
-    },
-    {
-      id: "songs",
-      label: "歌單",
-      description: "她的歌單（點歌請用 /song）",
-      refresh: true,
-      status: [{ path: "queue song list", label: "歌單" }],
-      actions: [
-        { id: "skip", label: "跳過這首", path: "queue song skip" },
-        {
-          id: "stop",
-          label: "停止並清空",
-          path: "queue song stop",
-          style: "danger",
-          confirm: "確定要停止唱歌並清空歌單嗎？",
-        },
-      ],
-    },
-    rulesPage(true),
     {
       id: "safety",
       label: "緊急停止",
       description: "讓她閉嘴、關台，或解除",
-      refresh: true,
       intro: [
         "按下後她立刻閉嘴、不再回話，直播、語音和唱歌都會關掉；指令與面板照常可用。",
         "解除後她會再開口，但語音、直播和唱歌不會自動回來。",
       ],
-      status: [{ path: "admin autonomy status", label: "自主行動" }],
       actions: [
         { id: "pause", label: "緊急停止", path: "admin autonomy pause", style: "danger" },
         { id: "resume", label: "解除", path: "admin autonomy resume", style: "success" },
+        { id: "status", label: "查看狀態", path: "admin autonomy status" },
       ],
     },
   ];
@@ -349,7 +212,7 @@ function miyoPages(): PanelPage[] {
 
 // ---- /song --------------------------------------------------------------------------------
 
-function songPages(): PanelPage[] {
+function songPages(site: string | null): PanelPage[] {
   return [
     {
       id: "main",
@@ -375,6 +238,10 @@ function songPages(): PanelPage[] {
                 placeholder: "0",
                 required: false,
               }),
+              field("backing", "伴唱（可留空）", {
+                placeholder: "原曲伴唱 / 不要伴唱 / 伴唱也轉 / 清唱",
+                required: false,
+              }),
             ],
           },
         },
@@ -389,107 +256,132 @@ function songPages(): PanelPage[] {
           confirm: "確定要停止唱歌並清空歌單嗎？",
         },
       ],
+      links: siteLinks(site, [{ path: SITE.home, label: "網站上的歌單" }]),
     },
   ];
 }
 
 // ---- /me ----------------------------------------------------------------------------------
 
-function mePages(policyUrl: string | null, her: Character, coin: string): PanelPage[] {
-  const policy = (): CardBlock[] =>
-    policyUrl
-      ? [
-          {
-            type: "buttons",
-            buttons: [{ id: "policy", label: "隱私政策", style: "secondary", url: policyUrl }],
-          },
-        ]
-      : [{ type: "muted", text: "管理者還沒有提供隱私政策的連結。" }];
+function mePages(policyUrl: string | null, her: Character, site: string | null): PanelPage[] {
+  const policyLink: CardButton[] = policyUrl
+    ? [{ id: "policy", label: "隱私政策", style: "secondary", url: policyUrl }]
+    : [];
+  const noPolicy: CardBlock[] = policyUrl
+    ? []
+    : [{ type: "muted", text: "管理者還沒有提供隱私政策的連結。" }];
+  const exportAction: PanelAction = { id: "export", label: "匯出", path: "me memory export" };
+  const forgetAll: PanelAction = {
+    // The operation asks before it deletes anything.
+    id: "forget-all",
+    label: "全部忘記",
+    path: "me memory forget",
+    args: { target: "all" },
+    style: "danger",
+  };
   return [
     {
       id: "home",
-      label: "開始",
-      description: "第一次來？從這裡開始",
+      label: "你",
+      description: "只有你看得到",
       alwaysVisible: true,
-      intro: [
-        `我是 ${her.name}，一個 AI。這是你自己的面板，其他人看不到，也不用背指令。`,
-        "想聽她唱歌：按「點歌」。想管她能不能聽你、私訊你、看你的狀態：切到「隱私」。",
-        "她記得的關於你的事可以查看、匯出和刪除：切到「記憶與刪除」。",
+      refresh: true,
+      status: [
+        { path: "me wallet", label: "錢包" },
+        { path: "me quests", label: "今天的任務" },
       ],
+      actions: [{ id: "checkin", label: "簽到", path: "me checkin", style: "primary" }],
+      nav: ["gifts", "privacy", "memory", "profile", "access"],
+      links: siteLinks(site, [
+        { path: SITE.me, label: "開啟會員頁" },
+        { path: SITE.room, label: `去${her.pronoun}的房間` },
+      ]),
+      extra: site === null ? [] : [{ type: "muted", text: "轉帳、排行榜、樂透和懸賞都在會員頁。" }],
+    },
+    {
+      id: "gifts",
+      label: `送${her.pronoun}東西`,
+      description: `餵${her.pronoun}，或自己取名送一樣東西`,
+      status: [{ path: "me feed", label: `${her.pronoun}現在` }],
       actions: [
+        { id: "rice", label: "餵一碗", path: "me feed", args: { item: "rice" } },
+        { id: "big-bowl", label: "餵鋼盆", path: "me feed", args: { item: "big_bowl" } },
         {
-          id: "song",
-          label: "點歌",
-          path: "queue song request",
+          // Anything they name: a quote first, charged only on 確認.
+          id: "gift",
+          label: "送別的",
+          path: "me feed",
           style: "primary",
           ask: {
-            title: "點歌",
-            fields: [
-              field("song", "歌名或 YouTube / bilibili 連結", {
-                placeholder: "例如：櫻ノ詩 / 歌手",
-              }),
-              field("key", "升降幾個半音（-6 到 6，可留空）", {
-                placeholder: "0",
-                required: false,
-              }),
-            ],
+            title: `自己取名送${her.pronoun}（先報價，確認才扣）`,
+            fields: [field("thing", "想送什麼，例如「一杯珍奶」", { maxLength: 24 })],
           },
         },
-        { id: "consent-on", label: "允許語音收音", path: "voice consent", args: { state: "on" } },
-        { id: "consent-off", label: "停止語音收音", path: "voice consent", args: { state: "off" } },
       ],
-      extra: policy,
+      links: siteLinks(site, [{ path: SITE.gifts, label: "送過的東西" }]),
     },
     {
       id: "privacy",
       label: "隱私",
-      description: "私訊、主動找你、看你的狀態、語音收音",
-      refresh: true,
-      intro: ["每一項都可以隨時改回來。沒有按過的項目維持預設。"],
-      status: [
-        { path: "me privacy", label: "目前的設定" },
-        { path: "voice consent", label: "語音收音" },
-      ],
+      description: "按一下就切換，隨時可以改回來",
       actions: [
-        { id: "dm-on", label: "允許私訊", path: "me privacy", args: { dm: "on" } },
-        { id: "dm-off", label: "禁止私訊", path: "me privacy", args: { dm: "off" } },
-        { id: "approach-on", label: "允許主動找我", path: "me privacy", args: { approach: "on" } },
+        { id: "dm", label: "私訊我", path: "me privacy", toggle: { key: "dm", arg: "dm" } },
         {
-          id: "approach-off",
-          label: "禁止主動找我",
+          id: "approach",
+          label: "主動找我",
           path: "me privacy",
-          args: { approach: "off" },
+          toggle: { key: "approach", arg: "approach" },
         },
         {
-          id: "presence-on",
-          label: "允許看我的狀態",
+          id: "presence",
+          label: "看我的狀態",
           path: "me privacy",
-          args: { presence: "on" },
+          toggle: { key: "presence", arg: "presence" },
         },
         {
-          id: "presence-off",
-          label: "禁止看我的狀態",
-          path: "me privacy",
-          args: { presence: "off" },
+          id: "consent",
+          label: "語音收音",
+          path: "voice consent",
+          toggle: { key: "consent", arg: "state" },
         },
-        { id: "consent-on", label: "允許語音收音", path: "voice consent", args: { state: "on" } },
-        { id: "consent-off", label: "停止語音收音", path: "voice consent", args: { state: "off" } },
+        exportAction,
+        forgetAll,
       ],
-      extra: policy,
+      links: policyLink,
+      extra: noPolicy,
+    },
+    {
+      id: "memory",
+      label: `${her.pronoun}記得的事`,
+      description: `${her.pronoun}記得的關於你的事`,
+      intro: ["可以查看、匯出或刪除。刪除前會再確認一次。"],
+      actions: [
+        { id: "show", label: "查看", path: "me memory show", style: "primary" },
+        {
+          id: "forget",
+          label: "忘記某件事",
+          path: "me memory forget",
+          ask: {
+            title: "忘記某件事",
+            fields: [field("target", "關鍵字", { placeholder: "她記得的內容裡的字" })],
+          },
+        },
+        exportAction,
+        forgetAll,
+      ],
     },
     {
       id: "profile",
-      label: "我的資料",
-      description: "她怎麼稱呼你、帳號連結",
-      // A status line shows the words only: no picture is drawn for it.
-      status: [{ path: "me profile", label: "她對你的印象", args: { picture: false } }],
+      label: "你的資料",
+      description: `${her.pronoun}怎麼稱呼你、帳號連結、稱號、這一週的回顧`,
+      status: [{ path: "me profile", label: `${her.pronoun}對你的印象` }],
       actions: [
         {
           id: "call",
           label: "改稱呼",
           path: "me call",
           ask: {
-            title: "她怎麼稱呼你",
+            title: `${her.pronoun}怎麼稱呼你`,
             fields: [field("name", "稱呼", { placeholder: "輸入「清除」取消", maxLength: 20 })],
           },
         },
@@ -507,206 +399,23 @@ function mePages(policyUrl: string | null, her: Character, coin: string): PanelP
             ],
           },
         },
+        { id: "titles", label: "稱號和成就", path: "me titles" },
+        { id: "week", label: "這一週", path: "me week" },
       ],
     },
     {
-      // Commands come from the economy module; without it the page is hidden.
-      id: "wallet",
-      label: "錢包",
-      description: `${coin}、簽到、餵${her.pronoun}`,
-      refresh: true,
-      status: [{ path: "me wallet", label: "我的錢包", args: { picture: false } }],
+      // What the admin site has no page for: scoped node overrides, and why someone has a role.
+      id: "access",
+      label: "權限（管理）",
+      description: "覆寫角色的權限節點、查詢某人在這裡的角色",
       actions: [
-        { id: "checkin", label: "簽到", path: "me checkin", style: "primary" },
-        { id: "rice", label: "餵一碗", path: "me feed", args: { item: "rice" } },
-        { id: "big-bowl", label: "餵鋼盆", path: "me feed", args: { item: "big_bowl" } },
-        {
-          // Anything they name (`/me feed thing:`): a quote first, charged only on 確認.
-          id: "gift",
-          label: `送${her.pronoun}別的`,
-          path: "me feed",
-          ask: {
-            title: `自己取名送${her.pronoun}一樣東西（先報價，確認才扣）`,
-            fields: [field("thing", "想送什麼，例如「一杯珍奶」", { maxLength: 24 })],
-          },
-        },
-        {
-          id: "screen",
-          label: "直播醒目留言",
-          path: "me screen",
-          ask: {
-            title: "直播醒目留言",
-            fields: [field("text", "留言（60 字內）", { maxLength: 60 })],
-          },
-        },
-        {
-          id: "danmaku",
-          label: "發彈幕",
-          path: "me danmaku",
-          ask: {
-            title: "發一則彈幕（她直播時，從畫面右邊飄過）",
-            fields: [field("text", "彈幕（沒顯示出來的會自動退回）", { maxLength: 100 })],
-          },
-        },
-        {
-          id: "give",
-          label: "轉給別人",
-          path: "me give",
-          ask: {
-            title: `轉${coin}給別人（另收手續費，會燒掉）`,
-            fields: [
-              USER_FIELD,
-              field("amount", `對方收到多少${coin}`, { placeholder: "1 到 50" }),
-            ],
-          },
-        },
-        { id: "board", label: "排行榜", path: "me board" },
-      ],
-    },
-    {
-      // The economy's second generation (quests, titles, her room). Commands come from the economy module; without it the page is hidden.
-      id: "play",
-      label: "一起玩",
-      description: "每日任務、稱號、她的房間",
-      refresh: true,
-      status: [{ path: "me quests", label: "今天的任務" }],
-      actions: [
-        { id: "titles", label: "稱號", path: "me titles" },
-        { id: "room", label: "她的房間", path: "me room" },
-        {
-          id: "room-fund",
-          label: "出錢佈置房間",
-          path: "me room",
-          ask: {
-            title: `出${coin}佈置${her.pronoun}的房間`,
-            fields: [field("item", "要出錢的東西（名字或代號）"), field("amount", `出多少${coin}`)],
-          },
-        },
-      ],
-    },
-    {
-      // The card comes from the commands module itself (the api module gives it). The fortune slip
-      // is the paid add-on of the check-in (`me checkin fortune:true`).
-      id: "keepsakes",
-      label: "卡片",
-      description: "她給你的卡片",
-      actions: [{ id: "card", label: "我的卡片", path: "me card", style: "primary" }],
-    },
-    {
-      id: "wishes",
-      label: "她的願望",
-      description: "她的懸賞",
-      refresh: true,
-      status: [{ path: "me bounties", label: "她的懸賞" }],
-      actions: [{ id: "bounties", label: "看懸賞", path: "me bounties", style: "primary" }],
-    },
-    {
-      id: "memory",
-      label: "記憶與刪除",
-      description: "查看、匯出、忘記她記得的事",
-      intro: ["你可以隨時查看、匯出或刪除她記得的關於你的事。刪除前會再確認一次。"],
-      actions: [
-        { id: "show", label: "查看", path: "me memory show", style: "primary" },
-        { id: "export", label: "匯出", path: "me memory export" },
-        {
-          id: "forget",
-          label: "忘記某件事",
-          path: "me memory forget",
-          ask: {
-            title: "忘記某件事",
-            fields: [field("target", "關鍵字", { placeholder: "她記得的內容裡的字" })],
-          },
-        },
-        {
-          id: "forget-all",
-          label: "忘記全部",
-          path: "me memory forget",
-          args: { target: "all" },
-          style: "danger",
-        },
-      ],
-      extra: policy,
-    },
-  ];
-}
-
-// ---- /admin -------------------------------------------------------------------------------
-
-function adminPages(): PanelPage[] {
-  const person = (arg = "user") => ({ target: arg });
-  return [
-    {
-      id: "modules",
-      label: "模組",
-      description: "查看、啟用、停用、重啟",
-      actions: [
-        { id: "list", label: "列出模組", path: "admin module list", style: "primary" },
-        {
-          id: "enable",
-          label: "啟用",
-          path: "admin module enable",
-          style: "success",
-          ask: { title: "啟用模組", fields: [MODULE_FIELD] },
-        },
-        {
-          id: "disable",
-          label: "停用",
-          path: "admin module disable",
-          style: "danger",
-          ask: { title: "停用模組", fields: [MODULE_FIELD] },
-        },
-        {
-          id: "restart",
-          label: "重新啟動",
-          path: "admin module restart",
-          ask: { title: "重新啟動模組", fields: [MODULE_FIELD] },
-        },
-      ],
-    },
-    {
-      id: "roles",
-      label: "角色與權限",
-      description: "角色、身分組對應、權限覆寫",
-      focusable: true,
-      actions: [
-        { id: "list", label: "列出角色", path: "admin role list", style: "primary" },
         {
           id: "whois",
           label: "查詢某人的角色",
           path: "admin role whois",
-          ask: { title: "查詢角色", fields: [{ ...USER_FIELD, required: false }] },
-          ...person(),
-        },
-        {
-          id: "assign",
-          label: "指派角色",
-          path: "admin role assign",
-          ask: { title: "指派角色", fields: [USER_FIELD, ROLE_FIELD, SCOPE_FIELD] },
-          ...person(),
-        },
-        {
-          id: "revoke",
-          label: "收回角色",
-          path: "admin role revoke",
-          ask: { title: "收回角色", fields: [USER_FIELD, ROLE_FIELD, SCOPE_FIELD] },
-          ...person(),
-        },
-        {
-          id: "map",
-          label: "對應身分組",
-          path: "admin role map",
           ask: {
-            title: "把身分組對應到角色",
-            fields: [field("discord_role", "Discord 身分組 ID 或 @提及"), ROLE_FIELD],
-          },
-        },
-        {
-          id: "unmap",
-          label: "取消對應",
-          path: "admin role unmap",
-          ask: {
-            title: "取消身分組對應",
-            fields: [field("discord_role", "Discord 身分組 ID 或 @提及")],
+            title: "查詢角色",
+            fields: [field("user", "使用者 ID 或 @提及（留空 = 你自己）", { required: false })],
           },
         },
         ...(["allow", "deny", "clear"] as const).map(
@@ -726,62 +435,6 @@ function adminPages(): PanelPage[] {
         ),
       ],
     },
-    {
-      id: "people",
-      label: "她認識的人",
-      description: "羈絆、標籤、封鎖",
-      focusable: true,
-      intro: ["也可以直接用 `/admin i user:@某人` 開啟並指定對象。"],
-      actions: [
-        { id: "show", label: "查看", path: "admin person show", style: "primary", ...person() },
-        {
-          id: "tag",
-          label: "加標籤",
-          path: "admin person tag",
-          ask: {
-            title: "加標籤",
-            fields: [USER_FIELD, field("tag", "標籤", { placeholder: "friend" })],
-          },
-          ...person(),
-        },
-        {
-          id: "untag",
-          label: "移除標籤",
-          path: "admin person untag",
-          ask: { title: "移除標籤", fields: [USER_FIELD, field("tag", "標籤")] },
-          ...person(),
-        },
-        { id: "block", label: "封鎖", path: "admin person block", style: "danger", ...person() },
-        { id: "unblock", label: "解除封鎖", path: "admin person unblock", ...person() },
-        {
-          id: "reset",
-          label: "重置印象",
-          path: "admin person reset",
-          style: "danger",
-          ...person(),
-        },
-        {
-          id: "adjust",
-          label: "調整羈絆",
-          path: "admin person adjust",
-          ask: {
-            title: "調整羈絆",
-            fields: [USER_FIELD, field("affinity", "羈絆變化", { placeholder: "-1000 到 1000" })],
-          },
-          ...person(),
-        },
-      ],
-    },
-    rulesPage(false),
-    {
-      id: "data",
-      label: "資料",
-      description: "人格設定與記憶",
-      actions: [
-        { id: "persona", label: "人格設定", path: "admin persona show" },
-        { id: "wipe", label: "清除記憶資料", path: "admin memory wipe", style: "danger" },
-      ],
-    },
   ];
 }
 
@@ -791,65 +444,50 @@ export interface PanelsOptions {
   services?: ServiceLookup | null;
   /** The privacy policy link shown on `/me`. */
   policyUrl?: string | null;
+  /** The site's origin; without one the panels have no links to it. */
+  site?: string | null;
 }
 
-/** The four panels (see the page tables above). */
+/** The three panels (see the page tables above). */
 export function panelDefs(options: PanelsOptions = {}): PanelDef[] {
   const policyUrl = options.policyUrl?.trim() || null;
+  const site = options.site ?? null;
   // Who she is in this profile (docs/archive/design/v5-profiles.md); Miyoria without a running Core.
   const her = options.services?.get(CharacterKey) ?? DEFAULT_CHARACTER;
   return [
     {
-      command: "miyo",
-      title: `${her.name} 控制面板`,
-      description: "她的控制面板：語音、直播、聊天等級與緊急停止",
-      pages: miyoPages(),
+      command: "me",
+      title: "我的面板",
+      description: "你的錢包、任務、隱私，還有她記得的事",
+      ephemeral: true,
+      selector: false,
+      pages: mePages(policyUrl, her, site),
     },
     {
       command: "song",
       title: "點歌",
-      description: "點歌與歌單",
-      pages: songPages(),
+      description: "點歌、看歌單、投票跳過",
+      args: [
+        argSpec("song", "歌名（加上歌手更準）或 YouTube / bilibili 連結", ArgKind.string, {
+          required: false,
+        }),
+      ],
+      // `/song song:…` asks for the song at once.
+      run: { arg: "song", path: "queue song request" },
+      pages: songPages(site),
     },
     {
-      command: "me",
-      title: "我的面板",
-      description: "你的資料、隱私、語音同意與她記得的事",
-      ephemeral: true,
-      pages: mePages(policyUrl, her, options.services?.get(CurrencyKey) ?? DEFAULT_CURRENCY),
-    },
-    {
-      command: "admin",
-      title: "管理",
-      description: "模組、角色權限、她認識的人與資料",
-      ephemeral: true,
-      args: [argSpec("user", "要處理的人（選填）", ArgKind.user, { required: false })],
-      pages: adminPages(),
-      open: (inv) => {
-        const user = inv.str("user");
-        return user === null ? {} : { page: "people", target: user };
-      },
-      rest: {
-        id: "more",
-        label: "其他指令",
-        description: "沒有專屬按鈕的指令（例如擴充提供的）",
-      },
+      command: "miyo",
+      title: `${her.name} 控制面板`,
+      description: "語音、直播、她在這裡多話的程度與緊急停止",
+      pages: miyoPages(site),
     },
   ];
 }
 
-/** Registers the four panels. */
+/** Registers the panels. */
 export function registerPanels(registry: CommandRegistry, options: PanelsOptions = {}): void {
-  const defs = panelDefs(options);
-  const mapped = mappedPaths(defs);
-  // `help` stays a command of its own.
-  mapped.add("help");
-  for (const def of defs) {
-    registerPanelCommand(registry, def, { services: options.services ?? null, mapped });
+  for (const def of panelDefs(options)) {
+    registerPanelCommand(registry, def, { services: options.services ?? null });
   }
-}
-
-/** The commands the panels run (their paths), for tests and docs. */
-export function panelCommandPaths(options: PanelsOptions = {}): string[] {
-  return [...mappedPaths(panelDefs(options))].sort();
 }

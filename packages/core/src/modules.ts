@@ -141,6 +141,26 @@ export function authOwners(config: Config): string[] {
   return parsed.success ? parsed.data.owners : [];
 }
 
+/**
+ * The site's address for the links in Discord replies: `[modules.api.files] site`, else the origin
+ * of `[modules.api.discord_oauth] redirect_uri` (as the `api` module works it out). `null` without
+ * one, or when it is this machine's own address, which nobody else can open.
+ */
+export function siteOrigin(config: Config): string | null {
+  const api = config.module(ApiModule.ID).config;
+  const text = (section: string, key: string): string => {
+    const table = isJsonObject(api) ? api[section] : undefined;
+    const value = isJsonObject(table) ? table[key] : undefined;
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const raw = text("files", "site") || text("discord_oauth", "redirect_uri");
+  if (!URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const own = url.hostname === "localhost" || url.hostname === "[::1]";
+  return own || url.hostname.startsWith("127.") ? null : url.origin;
+}
+
 /** `[modules.arbiter]`'s clock: the quiet hours the text runner's guard keeps. */
 export function arbiterClock(config: Config): LocalTime | null {
   const parsed = ArbiterConfigSchema.safeParse(config.module(ArbiterModule.ID).config ?? {});
@@ -194,13 +214,13 @@ async function coreModules({
         initiative: { settings: initiativeFromConfig(config), parseAt },
       }),
     ),
-    new CommandsModule({ owners: authOwners(config) }),
+    new CommandsModule({ owners: authOwners(config), site: siteOrigin(config) }),
     new AuthModule(),
     new ActionsModule(profile.displayName),
     new DirectiveModule(),
     new ActivityModule(),
     // Her numbers and words for each person (`heart_person`) and who people are: her `feel`, the
-    // lines people say, evidence, the daily pass, `/me` and `/admin person`.
+    // lines people say, evidence, the daily pass, `/me` and the person menu.
     HeartModule.fromProfile(profile),
     new WorldModule({ interests: profile.manifest.interests }),
     new SelfModule(profileId, {

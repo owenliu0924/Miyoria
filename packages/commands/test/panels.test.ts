@@ -18,13 +18,14 @@ import {
   type CommandReply,
   type ComponentInvocationData,
   type ComponentOutcome,
+  ComponentResult,
   commandSpec,
   type Invocation,
   type Modal,
   notice,
   Permissions,
-  panelCommandPaths,
   panelDefs,
+  pathsOf,
   type ResolvedUser,
   registerPanels,
   tierOf,
@@ -36,64 +37,35 @@ import { guildContext, inv } from "./helpers.js";
 const OWNER = "1";
 const MEMBER = "5";
 
-/** Every command the repository registers (67 leaves, docs/archive/design/v3-architecture.md §14.2). */
+/** Every operation the repository's modules register; only the panels run them. */
 const INVENTORY = [
-  "help",
   "admin autonomy pause",
   "admin autonomy resume",
   "admin autonomy status",
-  "admin directive add",
-  "admin directive list",
-  "admin directive remove",
-  "admin memory wipe",
-  "admin module disable",
-  "admin module enable",
-  "admin module list",
-  "admin module restart",
   "admin perm allow",
   "admin perm clear",
   "admin perm deny",
-  "admin persona show",
-  "admin person adjust",
-  "admin person block",
-  "admin person reset",
-  "admin person show",
-  "admin person tag",
-  "admin person unblock",
-  "admin person untag",
-  "admin role assign",
-  "admin role list",
-  "admin role map",
-  "admin role revoke",
-  "admin role unmap",
   "admin role whois",
   "channel activeness",
   "channel mode",
   "me call",
+  "me checkin",
+  "me feed",
   "me link",
   "me memory export",
   "me memory forget",
   "me memory show",
   "me privacy",
   "me profile",
-  "queue add",
-  "queue list",
-  "queue manage clear",
-  "queue manage done",
-  "queue manage next",
-  "queue manage pause",
-  "queue manage priority",
-  "queue manage remove",
-  "queue manage resume",
-  "queue manage skip",
+  "me quests",
+  "me titles",
+  "me wallet",
+  "me week",
   "queue song list",
   "queue song request",
   "queue song skip",
   "queue song stop",
   "queue song voteskip",
-  "queue upvote",
-  "queue vote end",
-  "queue vote start",
   "stream scene",
   "stream start",
   "stream status",
@@ -106,6 +78,11 @@ const INVENTORY = [
   "voice leave",
   "voice mode",
 ];
+
+/** Operations with another way in: the person menu. */
+const ELSEWHERE = ["admin person show"];
+
+const SITE_ORIGIN = "https://miyo.example";
 
 interface Call {
   path: string;
@@ -136,6 +113,10 @@ const FAKES: Fake[] = [
     args: ["dm", "approach", "presence"].map((n) =>
       argSpec(n, n, ArgKind.choice(["on", "off"]), { required: false }),
     ),
+    reply: (call) =>
+      Object.keys(call.args).length > 0
+        ? notice("success", "ok me privacy")
+        : { ...notice("info", "now"), state: { dm: true, approach: false } },
   },
   { path: "me profile", permission: "me.profile", ephemeral: true },
   {
@@ -166,18 +147,11 @@ const FAKES: Fake[] = [
     ],
   },
   { path: "admin autonomy pause", permission: "admin.autonomy.toggle", ephemeral: true },
-  { path: "admin role list", permission: "admin.role.list", ephemeral: true },
   {
-    path: "admin person block",
-    permission: "admin.person.block",
+    path: "admin role whois",
+    permission: "admin.role.whois",
     ephemeral: true,
-    args: [argSpec("user", "u", ArgKind.user)],
-  },
-  {
-    path: "admin person tag",
-    permission: "admin.person.tag",
-    ephemeral: true,
-    args: [argSpec("user", "u", ArgKind.user), argSpec("tag", "t", ArgKind.string)],
+    args: [argSpec("user", "u", ArgKind.user, { required: false })],
   },
 ];
 
@@ -191,7 +165,9 @@ class Grants extends BaseAuthorizer {
   }
 }
 
-function setup(options: { grants?: Map<string, string[]>; resolver?: UserResolver } = {}) {
+function setup(
+  options: { grants?: Map<string, string[]>; resolver?: UserResolver; site?: string } = {},
+) {
   const services = new ServiceRegistry();
   if (options.grants) services.provide("test", AuthorizerKey, new Grants(options.grants));
   if (options.resolver) services.provide("test", UserResolverKey, options.resolver);
@@ -218,7 +194,11 @@ function setup(options: { grants?: Map<string, string[]>; resolver?: UserResolve
     );
   };
   for (const fake of fakes) add(fake);
-  registerPanels(registry, { services, policyUrl: "https://example.com/privacy" });
+  registerPanels(registry, {
+    services,
+    policyUrl: "https://example.com/privacy",
+    site: options.site ?? null,
+  });
   return { registry, services, calls, add };
 }
 
@@ -272,11 +252,14 @@ async function open(
   command: string,
   invoker: string,
   args: Record<string, string> = {},
-  admin = false,
 ): Promise<CommandReply> {
-  const data = inv(registry.panelPath(command).join(" "), invoker, args, guildContext);
-  data.invoker_is_guild_admin = admin;
-  return registry.dispatch(data);
+  return registry.dispatch(inv(command, invoker, args, guildContext));
+}
+
+/** Opens `page` of `/me` through its button on the first page. */
+async function mePage(registry: CommandRegistry, label: string, who = MEMBER) {
+  const home = await open(registry, "me", who);
+  return updated(await registry.dispatchComponent(click(button(home, label).id, who)));
 }
 
 function resultOf<T extends ComponentOutcome["result"]["type"]>(
@@ -301,47 +284,22 @@ function modalOf(outcome: ComponentOutcome | null): Modal {
 }
 
 describe("registration", () => {
-  it("a_slash_platform_gets_the_panels_first_and_then_the_whole_tree", () => {
+  it("a_slash_platform_gets_the_panels_alone", () => {
     const { registry } = setup();
-    const paths = registry.slashSpecs().map((s) => s.path.join(" "));
-    // Commands with subcommands get `i`; the others stay bare.
-    expect(paths.slice(0, 4)).toEqual(["admin i", "me i", "miyo", "song"]);
-    expect(paths).toContain("me profile");
-    expect(paths).toContain("voice join");
-    expect(paths.length).toBe(4 + registry.specs().length);
-    // The panels are not in the command list of text platforms.
-    expect(registry.specs().some((s) => s.path.join(" ") === "me i")).toBe(false);
-    expect(registry.specs().some((s) => s.path.length === 1 && s.path[0] === "me")).toBe(false);
+    expect(registry.slashSpecs().map((s) => s.path.join(" "))).toEqual(["me", "song", "miyo"]);
+    expect(registry.slashSpecs().map((s) => s.args.map((a) => a.name))).toEqual([[], ["song"], []]);
+    // The operations stay in the registry, for the panels to run.
+    expect(registry.specs().some((s) => s.path.join(" ") === "voice join")).toBe(true);
   });
 
-  it("i_opens_the_panel_and_a_bare_command_with_subcommands_does_not", async () => {
+  it("only_a_listed_command_is_shown_beside_them_and_it_cannot_sit_under_a_panel", () => {
     const { registry } = setup();
-    expect(registry.panelPath("me")).toEqual(["me", "i"]);
-    expect(registry.panelPath("miyo")).toEqual(["miyo"]);
-    const me = await registry.dispatch(inv("me i", MEMBER, {}, guildContext));
-    expect(me.card?.title).toBe("我的面板");
-    const bare = await registry.dispatch(inv("me", MEMBER, {}, guildContext));
-    expect(bare.tone).toBe("warn");
-    const miyoBare = await registry.dispatch(inv("miyo", MEMBER, {}, guildContext));
-    expect(miyoBare.card?.title).toBe("Miyoria 控制面板");
-    const miyoI = await registry.dispatch(inv("miyo i", MEMBER, {}, guildContext));
-    expect(miyoI.tone).toBe("warn");
-    // `i` takes the arguments of the panel (`/admin i user:`).
-    const admin = registry.get(["admin", "i"]);
-    expect(admin?.args.map((a) => a.name)).toEqual(["user"]);
-  });
-
-  it("an_extension_cannot_take_the_name_i_of_a_panel", () => {
-    const { registry } = setup();
-    expect(() => registry.register(commandSpec("me i", "x"), () => notice("info", "x"))).toThrow(
-      "panel",
-    );
-  });
-
-  it("a_plain_registry_still_shows_every_command", () => {
-    const registry = new CommandRegistry();
-    registry.register(commandSpec("ping", "p"), () => notice("info", "x"));
-    expect(registry.slashSpecs().map((s) => s.path.join(" "))).toEqual(["ping"]);
+    const x = () => notice("info", "x");
+    registry.register(commandSpec("ext hello", "x"), x);
+    expect(registry.slashSpecs()).toHaveLength(3);
+    registry.register(commandSpec("ext hello", "x"), x, { listed: true });
+    expect(registry.slashSpecs().map((s) => s.path.join(" "))).toContain("ext hello");
+    expect(() => registry.register(commandSpec("me i", "x"), x, { listed: true })).toThrow("panel");
   });
 
   it("registering_twice_replaces_instead_of_duplicating", () => {
@@ -349,62 +307,36 @@ describe("registration", () => {
     const before = registry.routes();
     registerPanels(registry, { services });
     expect(registry.routes()).toEqual(before);
-    expect(registry.slashSpecs()).toHaveLength(4 + registry.specs().length);
+    expect(registry.slashSpecs()).toHaveLength(3);
   });
 
   it("panels_are_open_to_everyone_and_not_gated_by_manage_server", () => {
     const { registry } = setup();
-    const panels = registry.slashSpecs().slice(0, 4);
+    const panels = registry.slashSpecs();
     for (const spec of panels) expect(spec.permission).toBe("");
-    // `/miyo` and `/song` are public, `/me i` and `/admin i` private.
     expect(panels.map((s) => [s.path.join(" "), s.ephemeral])).toEqual([
-      ["admin i", true],
-      ["me i", true],
-      ["miyo", false],
+      ["me", true],
       ["song", false],
+      ["miyo", false],
     ]);
-    expect(registry.groupInfo("admin")?.member_permission).toBeNull();
-    expect(registry.groupInfo("me")?.guild_only).toBe(false);
+    expect(registry.groupInfo("me")?.guild_only ?? false).toBe(false);
     expect(registry.groupInfo("miyo")?.guild_only).toBe(true);
+    expect(registry.groupInfo("song")?.guild_only).toBe(true);
   });
 
   it("name_her_by_the_profile_character_and_miyoria_without_one", () => {
-    const text = (defs: ReturnType<typeof panelDefs>) => {
-      const miyo = defs.find((d) => d.command === "miyo");
-      const home = defs.find((d) => d.command === "me")?.pages.find((p) => p.id === "home");
-      return { title: miyo?.title, intro: home?.intro?.[0] };
-    };
-    expect(text(panelDefs())).toEqual({
-      title: "Miyoria 控制面板",
-      intro: "我是 Miyoria，一個 AI。這是你自己的面板，其他人看不到，也不用背指令。",
-    });
+    const title = (defs: ReturnType<typeof panelDefs>) =>
+      defs.find((d) => d.command === "miyo")?.title;
+    expect(title(panelDefs())).toBe("Miyoria 控制面板");
     const services = new ServiceRegistry();
     services.provide("kernel", CharacterKey, { ...DEFAULT_CHARACTER, name: "Kuro" });
-    const kuro = text(panelDefs({ services }));
-    expect(kuro.title).toBe("Kuro 控制面板");
-    expect(kuro.intro?.startsWith("我是 Kuro，一個 AI。")).toBe(true);
+    expect(title(panelDefs({ services }))).toBe("Kuro 控制面板");
   });
 
-  it("the_rules_are_on_both_miyo_and_admin", () => {
-    for (const command of ["miyo", "admin"]) {
-      const def = panelDefs().find((d) => d.command === command);
-      const page = def?.pages.find((p) => p.id === "rules");
-      expect(page?.status?.map((s) => s.path)).toEqual(["admin directive list"]);
-      // The public `/miyo` lists the rules by a button (the answer is private), `/admin` by
-      // its status line.
-      expect(page?.actions.map((a) => a.path)).toEqual([
-        ...(command === "miyo" ? ["admin directive list"] : []),
-        "admin directive add",
-        "admin directive remove",
-      ]);
-    }
-  });
-
-  it("every_existing_command_has_a_control", () => {
-    const mapped = new Set(panelCommandPaths());
-    mapped.add("help"); // folded into /me, still a text command
-    expect(INVENTORY.filter((path) => !mapped.has(path))).toEqual([]);
-    expect(INVENTORY).toHaveLength(67);
+  it("every_operation_has_a_control_and_every_control_an_operation", () => {
+    const paths = new Set(panelDefs().flatMap(pathsOf));
+    expect([...paths].sort()).toEqual([...INVENTORY].sort());
+    for (const path of ELSEWHERE) expect(paths.has(path)).toBe(false);
   });
 
   it("the_tiers_map_onto_the_agent_levels", () => {
@@ -420,75 +352,127 @@ describe("registration", () => {
 });
 
 describe("what a member sees", () => {
-  it("a_new_member_gets_song_and_privacy_without_reading_docs", async () => {
-    const { registry } = setup();
+  it("me_opens_at_once_with_the_coins_the_quests_and_the_ways_on", async () => {
+    const { registry, add } = setup({ site: SITE_ORIGIN });
+    add({ path: "me wallet", reply: () => notice("info", "120 幣") });
+    add({ path: "me quests", reply: () => notice("info", "三個任務") });
+    add({ path: "me checkin" });
+    add({ path: "me feed" });
+    add({ path: "me memory show" });
     const reply = await open(registry, "me", MEMBER);
     expect(reply.card?.title).toBe("我的面板");
-    expect(button(reply, "點歌")).toBeDefined();
-    expect(button(reply, "允許語音收音")).toBeDefined();
-    // The page selector reaches privacy, own data and memory.
-    const labels = selectOf(reply)?.options.map((o) => o.label);
-    expect(labels).toEqual(["開始", "隱私", "我的資料"]);
-    // The policy link is a link button.
-    expect(buttons(reply).find((b) => b.url === "https://example.com/privacy")).toBeDefined();
+    expect(reply.text).toContain("120 幣");
+    expect(reply.text).toContain("三個任務");
+    expect(buttons(reply).map((b) => b.label)).toEqual([
+      "簽到",
+      "送她東西",
+      "隱私",
+      "她記得的事",
+      "你的資料",
+      "重新整理",
+      "開啟會員頁",
+      "去她的房間",
+    ]);
+    expect(button(reply, "開啟會員頁").url).toBe(`${SITE_ORIGIN}/me`);
+    expect(button(reply, "去她的房間").url).toBe(`${SITE_ORIGIN}/her`);
+    // Pages are buttons here, not a selector.
+    expect(selectOf(reply)).toBeNull();
   });
 
-  it("without_a_policy_the_panel_says_so", async () => {
+  it("without_a_site_there_is_no_link_to_it", async () => {
     const { registry } = setup();
-    registerPanels(registry, { services: null });
-    const reply = await open(registry, "me", MEMBER);
-    expect(reply.text).toContain("還沒有提供隱私政策");
+    for (const command of ["me", "song", "miyo"]) {
+      const reply = await open(registry, command, MEMBER);
+      expect(buttons(reply).filter((b) => b.url !== undefined)).toEqual([]);
+    }
   });
 
-  it("the_privacy_page_changes_a_setting_in_place", async () => {
-    const { registry, calls } = setup();
-    const home = await open(registry, "me", MEMBER);
-    const nav = selectOf(home);
-    const page = await registry.dispatchComponent(
-      click(nav?.id ?? "", MEMBER, { values: ["privacy"] }),
+  it("the_privacy_page_has_the_policy_or_says_there_is_none", async () => {
+    const { registry, services } = setup();
+    const privacy = await mePage(registry, "隱私");
+    expect(buttons(privacy).find((b) => b.url === "https://example.com/privacy")).toBeDefined();
+    registerPanels(registry, { services });
+    expect((await mePage(registry, "隱私")).text).toContain("還沒有提供隱私政策");
+  });
+
+  it("a_toggle_shows_its_state_and_a_press_flips_it_in_place", async () => {
+    let consent = false;
+    const { registry, calls, add } = setup();
+    add({
+      path: "voice consent",
+      permission: "voice.consent",
+      args: [argSpec("state", "s", ArgKind.choice(["on", "off"]), { required: false })],
+      reply: (call) => {
+        const asked = call.str("state");
+        if (asked === null) return { ...notice("info", "now"), state: { consent } };
+        consent = asked === "on";
+        return notice("success", "已更新");
+      },
+    });
+    const privacy = await mePage(registry, "隱私");
+    // `presence` is not reported by the operation: no button claims a state for it.
+    expect(buttons(privacy).map((b) => [b.label, b.style])).toEqual(
+      expect.arrayContaining([
+        ["私訊我：開", "success"],
+        ["主動找我：關", "secondary"],
+        ["語音收音：關", "secondary"],
+      ]),
     );
-    const privacy = updated(page);
-    expect(privacy.text).toContain("目前的設定");
-    const off = button(privacy, "禁止私訊");
-    const done = await registry.dispatchComponent(click(off.id, MEMBER));
-    expect(calls.find((c) => c.args.dm === "off")).toMatchObject({ path: "me privacy" });
-    // A plain success notice becomes a line in the panel itself, visible to the member only.
+    expect(buttons(privacy).some((b) => b.label.startsWith("看我的狀態"))).toBe(false);
+    const done = await registry.dispatchComponent(
+      click(button(privacy, "語音收音：關").id, MEMBER),
+    );
+    expect(calls.some((c) => c.path === "voice consent" && c.args.state === "on")).toBe(true);
     const after = updated(done);
-    expect(after.text).toContain("ok me privacy");
-    expect(after.card?.title).toBe("我的面板");
-    expect(button(after, "禁止私訊")).toBeDefined();
-    expect(done?.ephemeral).toBe(true);
+    expect(after.text).toContain("已更新");
+    const on = button(after, "語音收音：開");
+    await registry.dispatchComponent(click(on.id, MEMBER));
+    expect(consent).toBe(false);
+    await registry.dispatchComponent(click(button(after, "私訊我：開").id, MEMBER));
+    expect(calls.find((c) => c.args.dm === "off")).toMatchObject({ path: "me privacy" });
+  });
+
+  it("every_page_of_me_leads_back", async () => {
+    const { registry } = setup();
+    const privacy = await mePage(registry, "隱私");
+    const back = updated(
+      await registry.dispatchComponent(click(button(privacy, "返回").id, MEMBER)),
+    );
+    expect(button(back, "隱私")).toBeDefined();
+    expect(buttons(back).some((b) => b.label === "返回")).toBe(false);
   });
 
   it("a_member_never_sees_admin_controls", async () => {
     const { registry } = setup();
-    const reply = await open(registry, "admin", MEMBER);
-    expect(reply.tone).toBe("warn");
-    expect(reply.text).toContain("沒有可以使用的項目");
+    const me = await open(registry, "me", MEMBER);
+    expect(buttons(me).some((b) => b.label.startsWith("權限"))).toBe(false);
+    const owner = await open(registry, "me", OWNER);
+    expect(buttons(owner).some((b) => b.label.startsWith("權限"))).toBe(true);
     const miyo = await open(registry, "miyo", MEMBER);
     const labels = selectOf(miyo)?.options.map((o) => o.label) ?? [];
     expect(labels).not.toContain("緊急停止");
   });
 
-  it("a_node_decides_not_the_command", async () => {
-    // A moderator without Manage Server but with `admin.person.block` finds `/admin`.
-    const grants = new Map([["7", ["admin.person.block", "admin.person.tag"]]]);
-    const { registry } = setup({ grants });
-    const reply = await open(registry, "admin", "7");
-    expect(reply.tone).toBeUndefined();
-    expect(selectOf(reply)).toBeNull(); // one page only: no selector
-    expect(reply.text).toContain("她認識的人");
-    expect(button(reply, "加標籤")).toBeDefined();
-    expect(buttons(reply).some((b) => b.label === "封鎖")).toBe(false); // needs a person first
+  it("the_owner_gets_every_page_of_miyo", async () => {
+    const { registry } = setup();
+    const miyo = await open(registry, "miyo", OWNER);
+    // 直播 has no operation in these fixtures, so the page is not offered.
+    expect(selectOf(miyo)?.options.map((o) => o.label)).toEqual([
+      "總覽",
+      "語音",
+      "多話程度",
+      "緊急停止",
+    ]);
   });
 
-  it("the_owner_gets_every_page", async () => {
-    const { registry } = setup();
-    const reply = await open(registry, "admin", OWNER);
-    expect(selectOf(reply)?.options.map((o) => o.label)).toEqual(["角色與權限", "她認識的人"]);
-    const miyo = await open(registry, "miyo", OWNER);
-    const pages = selectOf(miyo)?.options.map((o) => o.label);
-    expect(pages).toEqual(["總覽", "語音", "聊天等級", "歌單", "緊急停止"]);
+  it("song_with_a_title_asks_for_it_at_once", async () => {
+    const { registry, calls } = setup();
+    const reply = await open(registry, "song", MEMBER, { song: " 櫻ノ詩 " });
+    expect(reply.text).toContain("ok queue song request");
+    expect(calls).toEqual([
+      expect.objectContaining({ path: "queue song request", args: { song: "櫻ノ詩" } }),
+    ]);
+    expect((await open(registry, "song", MEMBER, { song: "  " })).card?.title).toBe("點歌");
   });
 });
 
@@ -512,9 +496,9 @@ describe("ephemeral rules", () => {
 
   it("an_ephemeral_command_stays_private", async () => {
     const { registry } = setup();
-    const home = await open(registry, "me", MEMBER);
+    const privacy = await mePage(registry, "隱私");
     const outcome = await registry.dispatchComponent(
-      click(button(home, "允許語音收音").id, MEMBER),
+      click(button(privacy, "私訊我：開").id, MEMBER),
     );
     expect(outcome?.ephemeral).toBe(true);
   });
@@ -553,12 +537,7 @@ describe("ephemeral rules", () => {
             }
           : notice("info", "x"),
     });
-    const me = await open(registry, "me", MEMBER);
-    const mem = updated(
-      await registry.dispatchComponent(
-        click(selectOf(me)?.id ?? "", MEMBER, { values: ["memory"] }),
-      ),
-    );
+    const mem = await mePage(registry, "她記得的事");
     // A paged card with its own session is not folded into the panel.
     const outcome = await registry.dispatchComponent(click(button(mem, "查看").id, MEMBER));
     expect(replied(outcome).card?.title).toBe("記憶");
@@ -581,12 +560,10 @@ describe("audit", () => {
     const safety = updated(
       await registry.dispatchComponent(click(nav?.id ?? "", OWNER, { values: ["safety"] })),
     );
-    // The status line is on the page, and reading it is not an action.
-    expect(JSON.stringify(safety)).toContain("自主行動");
-    await registry.dispatchComponent(click(nav?.id ?? "", OWNER, { values: ["safety"] }));
-    expect(entries.filter((e) => e.action === "admin autonomy status")).toEqual([]);
-    // Typing the command is a person asking, and stays audited, like every real action.
-    await open(registry, "admin autonomy status", OWNER);
+    // Reading a page is not an action.
+    expect(entries).toEqual([]);
+    // Pressing a control is a person asking, and stays audited.
+    await registry.dispatchComponent(click(button(safety, "查看狀態").id, OWNER));
     expect(entries.map((e) => e.action)).toEqual(["admin autonomy status"]);
     await registry.dispatchComponent(click(button(safety, "緊急停止").id, OWNER));
     expect(entries.map((e) => e.action)).toEqual(["admin autonomy status", "admin autonomy pause"]);
@@ -616,27 +593,53 @@ describe("permissions of controls", () => {
     expect(replied(outcome).tone).toBe("warn");
   });
 
-  it("only_the_opener_may_press_and_an_expired_panel_is_refused", async () => {
+  it("only_the_opener_may_press_and_an_expired_panel_says_how_to_open_it_again", async () => {
     const { registry, calls } = setup();
-    const home = await open(registry, "me", MEMBER);
-    const id = button(home, "允許語音收音").id;
+    const song = button(await open(registry, "song", MEMBER), "點歌").id;
+    const id = button(await open(registry, "me", MEMBER), "隱私").id;
+    calls.length = 0;
     const other = await registry.dispatchComponent(click(id, "6", { session: session(MEMBER) }));
-    expect(replied(other).text).toContain("只有執行指令的人");
+    expect(replied(other).text).toContain("只有開啟這張面板的人");
     const expired = await registry.dispatchComponent(click(id, MEMBER, { session: null }));
-    expect(replied(expired).text).toContain("過期");
+    expect(expired?.ephemeral).toBe(true);
+    expect(replied(expired).text).toBe("這張面板過期了，再打一次 /me。");
+    // After a restart there are no sessions left: the same answer, with the panel's own command.
+    const old = await registry.dispatchComponent(click(song, MEMBER, { session: null }));
+    expect(replied(old).text).toBe("這張面板過期了，再打一次 /song。");
     expect(calls).toEqual([]);
+  });
+
+  it("the_expiry_names_the_panel_that_leads_to_a_card", () => {
+    const { registry, add } = setup();
+    registry.register(commandSpec("queue song list", "x"), () => notice("info", "x"), {
+      components: [
+        { route: "queue:song:refresh", handle: () => ComponentResult.reply(notice("info", "x")) },
+      ],
+    });
+    registry.register(commandSpec("other thing", "x"), () => notice("info", "x"), {
+      components: [
+        { route: "other:thing", handle: () => ComponentResult.reply(notice("info", "x")) },
+      ],
+    });
+    add({ path: "voice leave" });
+    expect(registry.expiredText("mi:queue:song:refresh:-")).toContain("/song");
+    expect(registry.expiredText("mi:miyo:do:voice:join")).toContain("/miyo");
+    // A control of an older version of the panel.
+    expect(registry.expiredText("mi:me:gone:x")).toContain("/me");
+    expect(registry.expiredText("mi:other:thing:-")).toBe("這張面板過期了，請重新開一次。");
   });
 });
 
 describe("controls", () => {
   it("a_modal_asks_for_the_arguments_and_leaves_optional_ones_out", async () => {
     const { registry, calls } = setup();
-    const home = await open(registry, "me", MEMBER);
+    const home = await open(registry, "song", MEMBER);
     const opened = await registry.dispatchComponent(click(button(home, "點歌").id, MEMBER));
     const modal = modalOf(opened);
     expect(modal.fields.map((f) => [f.id, f.required])).toEqual([
       ["song", true],
       ["key", false],
+      ["backing", false],
     ]);
     const modalId = modalOf(opened).id;
     await registry.dispatchComponent(
@@ -709,106 +712,32 @@ describe("people", () => {
   });
   const mod = { display_name: "m", platform_roles: ["9"], is_guild_admin: false };
 
-  it("a_focused_person_gets_their_roles_resolved_before_a_command_runs", async () => {
+  const ask = async (registry: CommandRegistry, user: string) => {
+    const page = await mePage(registry, "權限（管理）", OWNER);
+    const modal = modalOf(
+      await registry.dispatchComponent(click(button(page, "查詢某人的角色").id, OWNER)),
+    );
+    return registry.dispatchComponent(click(modal.id, OWNER, { fields: { user } }));
+  };
+
+  it("a_named_person_gets_their_roles_resolved_before_a_command_runs", async () => {
     const { registry, calls } = setup({ resolver: resolver({ "42": mod }) });
-    const reply = await open(registry, "admin", OWNER, { user: "<@42>" });
-    expect(reply.text).toContain("<@42>");
-    const block = await registry.dispatchComponent(click(button(reply, "封鎖").id, OWNER));
-    expect(block).not.toBeNull();
+    await ask(registry, "<@42>");
     expect(calls.at(-1)).toMatchObject({
-      path: "admin person block",
+      path: "admin role whois",
       args: { user: "42" },
       resolved: ["42"],
     });
   });
 
-  it("it_refuses_when_the_platform_cannot_say_who_they_are", async () => {
+  it("it_refuses_when_the_platform_cannot_say_who_they_are_but_needs_no_lookup_for_oneself", async () => {
     const { registry, calls } = setup();
-    const reply = await open(registry, "admin", OWNER, { user: "42" });
-    const outcome = await registry.dispatchComponent(click(button(reply, "封鎖").id, OWNER));
-    expect(replied(outcome).tone).toBe("warn");
-    expect(replied(outcome).text).toContain("無法確認對方的身分組");
-    expect(calls.some((c) => c.path === "admin person block")).toBe(false);
-  });
-
-  it("a_modal_prefills_the_focus_and_acting_on_yourself_needs_no_lookup", async () => {
-    const { registry, calls } = setup();
-    const reply = await open(registry, "admin", OWNER, { user: "42" });
-    const opened = await registry.dispatchComponent(click(button(reply, "加標籤").id, OWNER));
-    const modal = modalOf(opened);
-    expect(modal.fields.find((f) => f.id === "user")?.value).toBe("42");
-    // The owner tags themselves: no lookup, the command runs.
-    await registry.dispatchComponent(
-      click(modal.id, OWNER, { fields: { user: OWNER, tag: "friend" } }),
-    );
-    expect(calls.at(-1)).toMatchObject({
-      path: "admin person tag",
-      args: { user: OWNER, tag: "friend" },
-    });
-  });
-
-  it("the_focus_can_be_chosen_from_the_panel", async () => {
-    const { registry } = setup({ resolver: resolver({ "42": mod }) });
-    const reply = await open(registry, "admin", OWNER);
-    const nav = selectOf(reply);
-    const people = updated(
-      await registry.dispatchComponent(click(nav?.id ?? "", OWNER, { values: ["people"] })),
-    );
-    const pick = await registry.dispatchComponent(click(button(people, "指定對象").id, OWNER));
-    const modal = modalOf(pick);
-    const focused = updated(
-      await registry.dispatchComponent(click(modal.id, OWNER, { fields: { user: "<@42>" } })),
-    );
-    expect(focused.text).toContain("<@42>");
-    expect(button(focused, "封鎖")).toBeDefined();
-  });
-});
-
-describe("the rest of the commands", () => {
-  it("a_command_without_a_control_is_listed_and_runnable", async () => {
-    const { registry, add, calls } = setup();
-    add({
-      path: "ext hello",
-      permission: "",
-      args: [argSpec("who", "誰", ArgKind.string)],
-    });
-    add({ path: "ext ping", permission: "" });
-    const admin = await open(registry, "admin", OWNER);
-    const options = selectOf(admin)?.options.map((o) => o.label);
-    expect(options).toContain("其他指令");
-    const more = updated(
-      await registry.dispatchComponent(
-        click(selectOf(admin)?.id ?? "", OWNER, { values: ["more"] }),
-      ),
-    );
-    const list = blocks(more).flatMap((b) => (b.type === "select" ? [b.select] : []))[0];
-    const values = list?.options.map((o) => o.value) ?? [];
-    expect(values).toContain("ext hello");
-    expect(values).toContain("ext ping");
-    // Commands that have a control are not repeated.
-    expect(values).not.toContain("me profile");
-
-    const plain = await registry.dispatchComponent(
-      click(list?.id ?? "", OWNER, { values: ["ext ping"] }),
-    );
-    expect(calls.at(-1)?.path).toBe("ext ping");
-    expect(plain?.result.type).toBe("update");
-
-    const asked = await registry.dispatchComponent(
-      click(list?.id ?? "", OWNER, { values: ["ext hello"] }),
-    );
-    const modal = modalOf(asked);
-    await registry.dispatchComponent(click(modal.id, OWNER, { fields: { who: "世界" } }));
-    expect(calls.at(-1)).toMatchObject({ path: "ext hello", args: { who: "世界" } });
-  });
-
-  it("the_runner_respects_permissions", async () => {
-    const { registry, add } = setup();
-    add({ path: "ext secret", permission: "admin.secret" });
-    const admin = await open(registry, "admin", MEMBER);
-    expect(admin.tone).toBe("warn");
-    const owner = await open(registry, "admin", OWNER);
-    expect(owner.tone).toBeUndefined();
+    const refused = replied(await ask(registry, "42"));
+    expect(refused.tone).toBe("warn");
+    expect(refused.text).toContain("無法確認對方的身分組");
+    expect(calls.some((c) => c.path === "admin role whois")).toBe(false);
+    await ask(registry, OWNER);
+    expect(calls.at(-1)).toMatchObject({ path: "admin role whois", args: { user: OWNER } });
   });
 });
 
@@ -849,7 +778,6 @@ describe("public panels", () => {
     expect((await open(registry, "miyo", MEMBER)).session).toEqual({ initiatorOnly: false });
     expect((await open(registry, "song", MEMBER)).session).toEqual({ initiatorOnly: false });
     expect((await open(registry, "me", MEMBER)).session).toEqual({ initiatorOnly: true });
-    expect((await open(registry, "admin", OWNER)).session).toEqual({ initiatorOnly: true });
   });
 
   it("someone_else_presses_with_their_own_permissions_not_the_openers", async () => {
@@ -946,114 +874,45 @@ describe("public panels", () => {
   it("a_private_status_line_stays_out_of_a_shared_panel", async () => {
     const { registry, add } = setup();
     add({
-      path: "admin directive list",
-      permission: "admin.directive.view",
+      path: "stream status",
+      permission: "stream.status",
       ephemeral: true,
-      reply: () => notice("info", "SECRET RULE"),
+      reply: () => notice("info", "SECRET"),
     });
-    add({ path: "admin directive add", permission: "admin.directive.add", ephemeral: true });
     const miyo = await open(registry, "miyo", OWNER);
-    const rules = updated(
-      await registry.dispatchComponent(
-        click(selectOf(miyo)?.id ?? "", OWNER, { values: ["rules"], session: shared(OWNER) }),
-      ),
-    );
-    expect(JSON.stringify(rules)).not.toContain("SECRET RULE");
-    // The list is a button whose answer is private.
-    const list = await registry.dispatchComponent(
-      click(button(rules, "查看規則").id, OWNER, { session: shared(OWNER) }),
-    );
-    expect(replied(list).text).toContain("SECRET RULE");
-    expect(list?.ephemeral).toBe(true);
-    // On the private `/admin i` it is a status line.
-    const admin = await open(registry, "admin", OWNER);
-    const adminRules = updated(
-      await registry.dispatchComponent(
-        click(selectOf(admin)?.id ?? "", OWNER, { values: ["rules"] }),
-      ),
-    );
-    expect(JSON.stringify(adminRules)).toContain("SECRET RULE");
+    expect(JSON.stringify(miyo)).not.toContain("SECRET");
+    registry.setVisibility({ "stream status": "public" });
+    expect(JSON.stringify(await open(registry, "miyo", OWNER))).toContain("SECRET");
   });
 
-  it("a_private_panel_writes_answers_into_itself_and_stays_private", async () => {
-    const { registry } = setup();
+  it("a_private_answer_with_a_balance_never_reaches_the_channel_even_from_a_public_me", async () => {
+    const { registry, add } = setup();
+    for (const path of ["me wallet", "me checkin"]) {
+      add({ path, ephemeral: true, reply: () => notice("success", "剩 120") });
+    }
+    registry.setVisibility({ me: "public", "me wallet": "private", "me checkin": "private" });
     const me = await open(registry, "me", MEMBER);
-    const privacy = updated(
-      await registry.dispatchComponent(
-        click(selectOf(me)?.id ?? "", MEMBER, { values: ["privacy"] }),
-      ),
+    expect(JSON.stringify(me)).not.toContain("120");
+    const outcome = await registry.dispatchComponent(
+      click(button(me, "簽到").id, MEMBER, { session: shared(MEMBER) }),
     );
-    const outcome = await registry.dispatchComponent(click(button(privacy, "禁止私訊").id, MEMBER));
+    expect(replied(outcome).text).toContain("120");
     expect(outcome?.ephemeral).toBe(true);
-    expect(outcome?.result.type).toBe("update");
   });
 
   it("the_configuration_can_make_a_panel_private_or_a_command_public", async () => {
     const { registry } = setup();
-    registry.setVisibility({ miyo: "private", "me i": "public" });
+    registry.setVisibility({ miyo: "private", me: "public" });
     expect((await open(registry, "miyo", MEMBER)).session).toEqual({ initiatorOnly: true });
     expect((await open(registry, "me", MEMBER)).session).toEqual({ initiatorOnly: false });
     expect(registry.get(["miyo"])?.ephemeral).toBe(true);
-    expect(registry.get(["me", "i"])?.ephemeral).toBe(false);
+    expect(registry.get(["me"])?.ephemeral).toBe(false);
     // The prefix covers the whole group; the longest key wins.
     registry.setVisibility({ me: "private", "me profile": "public" });
     expect(registry.get(["me", "call"])?.ephemeral).toBe(true);
     expect(registry.get(["me", "profile"])?.ephemeral).toBe(false);
     expect(registry.unknownVisibility()).toEqual([]);
-    registry.setVisibility({ "me wallett": "private", nothing: "public", "me i": "public" });
+    registry.setVisibility({ "me wallett": "private", nothing: "public", me: "public" });
     expect(registry.unknownVisibility().sort()).toEqual(["me wallett", "nothing"]);
-  });
-});
-
-describe("the economy hub on /me i", () => {
-  const V2 = ["me quests", "me titles", "me room"];
-  const ARGS: Record<string, ArgSpec[]> = {
-    "me room": [
-      argSpec("item", "i", ArgKind.string, { required: false }),
-      argSpec("amount", "a", ArgKind.integer, { required: false }),
-    ],
-  };
-
-  function withEconomy() {
-    const ctx = setup();
-    for (const path of V2) {
-      ctx.add({ path, args: ARGS[path] ?? [], permission: "", ephemeral: false });
-    }
-    return ctx;
-  }
-
-  it("without_the_economy_there_is_no_play_page", async () => {
-    const { registry } = setup();
-    const labels = selectOf(await open(registry, "me", MEMBER))?.options.map((o) => o.label);
-    expect(labels).not.toContain("一起玩");
-  });
-
-  it("the_play_page_reaches_every_second_generation_feature", async () => {
-    const { registry, calls } = withEconomy();
-    const home = await open(registry, "me", MEMBER);
-    const nav = selectOf(home);
-    expect(nav?.options.map((o) => o.label)).toContain("一起玩");
-    const page = updated(
-      await registry.dispatchComponent(click(nav?.id ?? "", MEMBER, { values: ["play"] })),
-    );
-    for (const label of ["稱號", "她的房間"]) {
-      expect(button(page, label)).toBeDefined();
-    }
-    const labels = buttons(page).map((b) => b.label);
-    for (const gone of ["抽收藏", "收藏冊", "看預測", "押預測"]) expect(labels).not.toContain(gone);
-    await registry.dispatchComponent(click(button(page, "稱號").id, MEMBER));
-    // (The status line of the page runs again after a press, so the titles are not the last call.)
-    expect(calls.some((c) => c.path === "me titles")).toBe(true);
-    // Commands with arguments ask for them in a modal.
-    const fund = modalOf(
-      await registry.dispatchComponent(click(button(page, "出錢佈置房間").id, MEMBER)),
-    );
-    expect(fund.fields.map((f) => f.id)).toEqual(["item", "amount"]);
-    await registry.dispatchComponent(
-      click(fund.id, MEMBER, { fields: { item: "pillow", amount: "10" } }),
-    );
-    expect(calls.find((c) => c.path === "me room")).toMatchObject({
-      args: { item: "pillow", amount: 10 },
-    });
   });
 });
