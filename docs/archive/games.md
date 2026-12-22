@@ -4,7 +4,7 @@
 >
 > 寫法:能從程式、註解、測試、設計文件或 commit 查到的才寫成事實,檔名是 `2c398566` 的;只是我的推論的地方標「(推論)」。沒有記錄的就寫沒有記錄。原本的設計和調查文件留在 `docs/archive/design/`(`minecraft-findings.md`、`minecraft-autonomy.md`、`v6-body.md`、`v4-plan.md` §11),細節比這份多。
 >
-> 派對遊戲(`packages/play/party`:海龜湯、猜歌)**不在**這次拿掉的範圍,它是 Discord 上的小遊戲,和這裡的「她操作一個電子遊戲」是兩條路。
+> 派對遊戲(`packages/play/party`:海龜湯、猜歌)**不在**這次拿掉的範圍,它是 Discord 上的小遊戲,和這裡的「她操作一個電子遊戲」是兩條路。(2026-12-22 也拿掉了,見 [party.md](party.md)。)
 
 ## 0. 一段話
 
