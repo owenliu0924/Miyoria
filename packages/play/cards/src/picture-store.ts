@@ -114,6 +114,17 @@ export interface DrawingCopy {
   idea: PictureIdea | null;
 }
 
+/** A copy whose picture she is still to draw, and how many she draws before it. */
+export interface WaitingCopy {
+  copy: PictureCopy;
+  ahead: number;
+  /** Tries that failed. */
+  attempts: number;
+}
+
+/** The key of the `i`th copy (from 0) of a draw of several; no request's own key has a `#`. */
+const partKey = (key: string, i: number): string => `${key}#${i + 1}`;
+
 /** The picture `person` drew under `key`, or why there is none. */
 export interface PictureDrawInput {
   person: PersonId;
@@ -298,6 +309,14 @@ export class PictureStore {
     );
   }
 
+  /** The copies `person` drew at once under `key`, at most `count`, in the order they were drawn. */
+  byKeys(person: PersonId, key: string, count: number): PictureCopy[] {
+    const keys = Array.from({ length: count }, (_, i) => partKey(key, i));
+    return this.#copies(
+      and(eq(cardsCopy.person_id, person), inArray(cardsCopy.draw_key, keys)),
+    ).reverse();
+  }
+
   luck(person: PersonId): Luck {
     this.#db.ensureOpen();
     const row = this.#db.orm.select().from(cardsLuck).where(eq(cardsLuck.person_id, person)).get();
@@ -414,6 +433,18 @@ export class PictureStore {
   }
 
   /**
+   * Draws one copy for each of `serials`, one after the other by the same rules as `draw`, or none
+   * at all. Their times are a millisecond apart, which keeps their order.
+   */
+  drawSeveral(input: Omit<PictureDrawInput, "serial">, serials: readonly string[]): PictureCopy[] {
+    return this.#write(() =>
+      serials.map((serial, i) =>
+        this.draw({ ...input, serial, key: partKey(input.key, i), now: input.now + i }),
+      ),
+    );
+  }
+
+  /**
    * Turns the newest `EXCHANGE_COPIES` copies of three-star picture `from` into one of `want`, an
    * approved three-star picture they do not have; why not, or the new copy.
    */
@@ -477,6 +508,67 @@ export class PictureStore {
       attempts: row.attempts,
       idea: usable ? row.idea : null,
     };
+  }
+
+  /** What she is still to draw for `person`, newest first. */
+  waitingOf(person: PersonId, now: number): WaitingCopy[] {
+    this.#db.ensureOpen();
+    const C = cardsCopy;
+    const line = this.#db.orm
+      .select({ serial: C.serial, next: C.next_try_at, attempts: C.attempts })
+      .from(C)
+      .where(eq(C.state, "drawing"))
+      .orderBy(asc(C.stars), asc(C.created_at), asc(C.serial))
+      .all();
+    const theirs = this.#copies(and(eq(C.person_id, person), eq(C.state, "drawing")));
+    return theirs.map((copy) => {
+      const at = line.findIndex((l) => l.serial === copy.serial);
+      const before = line.slice(0, Math.max(at, 0));
+      // One that failed and waits for its next try holds nobody up.
+      const ahead = before.filter((l) => l.next === null || Date.parse(l.next) <= now).length;
+      return { copy, ahead, attempts: line[at]?.attempts ?? 0 };
+    });
+  }
+
+  /** The five-star copies of `person` that have their picture and were not looked at, oldest first. */
+  unopened(person: PersonId): PictureCopy[] {
+    const C = cardsCopy;
+    return this.#copies(
+      and(eq(C.person_id, person), eq(C.stars, 5), eq(C.state, "ready"), isNull(C.opened_at)),
+    ).reverse();
+  }
+
+  /** `person` looked at the picture of `serial`; nothing for one not theirs or not drawn yet. */
+  open(person: PersonId, serial: string, now: number): void {
+    const C = cardsCopy;
+    this.#write(() => {
+      this.#db.orm
+        .update(C)
+        .set({ opened_at: at(now) })
+        .where(
+          and(
+            eq(C.serial, serial),
+            eq(C.person_id, person),
+            eq(C.state, "ready"),
+            isNull(C.opened_at),
+          ),
+        )
+        .run();
+    });
+  }
+
+  /** The newest picture that can be drawn; `null`: none. */
+  newest(): Picture | null {
+    this.#db.ensureOpen();
+    const P = cardsPicture;
+    const row = this.#db.orm
+      .select()
+      .from(P)
+      .where(and(isNull(P.person_id), eq(P.state, "approved")))
+      .orderBy(desc(P.created_at), desc(P.number))
+      .limit(1)
+      .get();
+    return row === undefined ? null : pictureOf(row);
   }
 
   /** Keeps what she thought of for `serial`; whether the copy is still there. */

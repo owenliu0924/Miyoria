@@ -56,6 +56,7 @@ const ODDS: KeepsakeOdds = {
 /** Draws cost `price`, five a day; a key asked again gives its card for nothing, as the cards do. */
 class Fake implements Keepsakes {
   open = true;
+  paused = false;
   price = 15;
   balance: number | null = 200;
   cards: KeepsakePicture[] = [];
@@ -72,10 +73,11 @@ class Fake implements Keepsakes {
 
   async pictures(): Promise<KeepsakePictures> {
     if (this.broken) throw new Error("no database");
-    const { keepsake, open, price, balance } = this;
+    const { keepsake, open, paused, price, balance } = this;
     this.keepsake = null;
     return {
       open,
+      paused,
       price,
       per_day: 5,
       left: 5 - this.cards.length,
@@ -210,6 +212,13 @@ describe("looking at /card", () => {
       const [draw] = buttonsOf(reply);
       return { label: draw?.label, disabled: draw?.disabled, text: reply.text };
     };
+    fake.paused = true;
+    expect(await state()).toMatchObject({ disabled: true });
+    expect((await state()).text).toContain("抽卡暫停中,之後會再開");
+    fake.cards = [{ serial: "MYR-FIVE-0000-0001", stars: 5, picture: null }];
+    expect((await state()).text).toContain("等她能畫的時候就會畫");
+    fake.cards = [];
+    fake.paused = false;
     fake.open = false;
     expect(await state()).toMatchObject({ disabled: true, label: "抽一張 · 15 貝殼" });
     expect((await state()).text).toContain("現在還沒有圖可以抽。");

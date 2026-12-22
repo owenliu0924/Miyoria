@@ -34,6 +34,8 @@ export interface DemoOptions {
   quests?: boolean;
   /** Where she is on her journey (`JOURNEY_SCENES`); null for a Core without one. */
   journey?: string | null;
+  /** What their picture cards are like (`../pictures/demo.ts`). */
+  cards?: string;
 }
 
 export const DEMO_MEMBER: MemberSession = { name: "小鯨", avatar_url: null };
@@ -341,7 +343,7 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
   const spaces = (o.spaces ?? DEFAULT_SPACES).map((s, i) => ({ ...s, platform: "discord", external_id: s.id, primary: i === 0, established: i === 0 }));
   let wallet: WalletView = { ...WALLET };
   let slip: IssuedFortune | null = null;
-  const pictures = picturesDemo();
+  const pictures = picturesDemo(o.cards);
   const journey = o.journey === null ? null : journeyAnswers(o.journey);
   let mine: MyGifts = GIFTS_MINE;
   /** A gift from its price to her answer, which she still owes them. */

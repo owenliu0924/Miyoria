@@ -137,9 +137,11 @@ export {
   type PictureStars,
   type PictureState,
   PictureStore,
+  type WaitingCopy,
 } from "./picture-store.js";
 export {
   canExchange,
+  type DrawingNow,
   type DrawRefusal,
   type DrawResult,
   type ExchangeResult,
@@ -149,7 +151,9 @@ export {
   PictureService,
   type PictureServiceOptions,
   SETTLE_GRACE_MS,
+  SEVERAL,
   type SettleResult,
+  type SeveralResult,
 } from "./pictures.js";
 export {
   type CardPortrait,

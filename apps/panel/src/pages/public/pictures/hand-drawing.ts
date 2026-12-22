@@ -107,8 +107,8 @@ export function pathsAlong(marked: Uint8Array, w: number, h: number): Point[][] 
 }
 
 export interface Drawing {
-  /** Paints the moment `t`. */
-  at(t: number): void;
+  /** Paints the moment `t`; where the pencil is then, if it is on the paper. */
+  at(t: number): Point | null;
 }
 
 /** Draws `picture` on `canvas`; `face` is where her face is in it (0 to 1). */
@@ -255,6 +255,7 @@ export function handDrawing(canvas: HTMLCanvasElement, picture: CanvasImageSourc
       page.globalAlpha = done;
       page.drawImage(colour, 0, 0);
       page.globalAlpha = 1;
+      return null;
     },
   };
 }
@@ -263,11 +264,14 @@ const POSES = [
   { x: 0.45, y: 0.34, r: 0.15, lean: -0.12 },
   { x: 0.56, y: 0.4, r: 0.13, lean: 0.16 },
   { x: 0.44, y: 0.42, r: 0.17, lean: -0.05 },
+  { x: 0.6, y: 0.33, r: 0.12, lean: -0.2 },
+  { x: 0.5, y: 0.36, r: 0.15, lean: 0.08 },
 ] as const;
 /** How long one try takes, rubbed out at its end. */
-export const TRY_SECONDS = 4.6;
+export const TRY_SECONDS = 7.4;
+const DRAWN_BY = 5.6;
 
-/** The construction lines of a pose: head, middle and eye line, cowlick, fins, body, arms, table. */
+/** The lines of a pose: the head with its middle and eye line first, then what makes it her. */
 function construction(pose: (typeof POSES)[number], W: number, H: number): Point[][] {
   const [X, Y, R, lean] = [pose.x * W, pose.y * H, pose.r * W, pose.lean];
   const round = (rx: number, ry: number, from: number, to: number) =>
@@ -297,7 +301,28 @@ function construction(pose: (typeof POSES)[number], W: number, H: number): Point
     bend([-1.4, 1.9], [-2.2, 2.6], [-0.9, 3.2]),
     bend([1.4, 1.9], [2, 2.8], [0.7, 3.1]),
     bend([-1.5, 2.9], [0, 3.5], [1.6, 2.9]),
-    bend([-1.9, 3.5], [0, 3.2], [2.2, 3.6]),
+    // The headband with its frills, the fringe, the eyes, the long hair, the collar and the tail.
+    round(R * 1.12, R * 1.16, -2.75, -0.4),
+    ...[-2.6, -2.2, -1.8, -1.4, -1, -0.6].map((a) => bend([Math.cos(a - 0.2) * 1.12, Math.sin(a - 0.2) * 1.16], [Math.cos(a) * 1.42, Math.sin(a) * 1.44], [Math.cos(a + 0.2) * 1.12, Math.sin(a + 0.2) * 1.16])),
+    bend([-0.85, -0.55], [-0.5, 0.25], [-0.42, -0.1]),
+    bend([-0.42, -0.1], [-0.2, 0.2], [0.02, -0.12]),
+    bend([0.02, -0.12], [0.3, 0.3], [0.45, -0.1]),
+    bend([0.45, -0.1], [0.6, 0.25], [0.86, -0.5]),
+    bend([-0.62, 0.32], [-0.4, 0.12], [-0.2, 0.34]),
+    bend([-0.58, 0.36], [-0.42, 0.78], [-0.24, 0.38]),
+    bend([0.2, 0.34], [0.42, 0.12], [0.62, 0.32]),
+    bend([0.24, 0.38], [0.42, 0.78], [0.58, 0.36]),
+    bend([-0.12, 0.78], [0.02, 0.88], [0.16, 0.76]),
+    bend([-1, 0.2], [-1.5, 1.5], [-1.15, 2.7]),
+    bend([-0.8, 0.7], [-1.1, 1.6], [-1.6, 2.5]),
+    bend([1, 0.2], [1.5, 1.4], [1.2, 2.6]),
+    bend([0.8, 0.7], [1.1, 1.7], [1.65, 2.3]),
+    bend([-0.35, 1.15], [0, 1.6], [0.35, 1.15]),
+    bend([0, 1.42], [-0.5, 1.7], [-0.4, 2.05]),
+    bend([0, 1.42], [0.5, 1.7], [0.4, 2.05]),
+    bend([1.5, 2.8], [2.7, 2.7], [2.55, 1.2]),
+    bend([2.55, 1.2], [2.1, 0.6], [1.75, 0.75]),
+    bend([2.55, 1.2], [2.95, 0.5], [3.3, 0.72]),
   ];
 }
 
@@ -308,15 +333,17 @@ export function rough(canvas: HTMLCanvasElement): Drawing {
   if (!page) throw new Error("no canvas");
   const paper = paperOf(W, H, numbers(7));
   const tries = POSES.map((p) => construction(p, W, H));
-  const ink = (lines: Point[][], upTo: number, alpha: number) => {
+  const ink = (lines: Point[][], upTo: number, alpha: number): Point | null => {
+    let tip: Point | null = null;
     lines.forEach((line, n) => {
       const points = line.slice(0, Math.ceil(clamp(upTo * lines.length - n) * line.length));
+      if (points.length > 0 && points.length < line.length) tip = points.at(-1) ?? null;
       points.forEach(([x, y], i) => {
         const before = points[i - 1];
         if (!before) return;
         // A pencil presses harder in the middle of a stroke.
-        page.globalAlpha = alpha * (0.35 + 0.3 * Math.sin(i * 0.35 + (line[0]?.[0] ?? 0)));
-        page.lineWidth = 1.6 + Math.sin(i * 0.2) * 0.7;
+        page.globalAlpha = alpha * (0.6 + 0.28 * Math.sin(i * 0.35 + (line[0]?.[0] ?? 0)));
+        page.lineWidth = 2.3 + Math.sin(i * 0.2) * 0.9;
         page.beginPath();
         page.moveTo(...before);
         page.lineTo(x, y);
@@ -324,6 +351,7 @@ export function rough(canvas: HTMLCanvasElement): Drawing {
       });
     });
     page.globalAlpha = 1;
+    return tip;
   };
   return {
     at(t) {
@@ -333,7 +361,7 @@ export function rough(canvas: HTMLCanvasElement): Drawing {
       page.lineCap = "round";
       page.strokeStyle = "#4a4856";
       if (n > 0) ink(tries[(n - 1) % tries.length] ?? [], 1, 0.13);
-      ink(tries[n % tries.length] ?? [], u / 3.4, 1 - clamp((u - 3.9) / 0.7) * 0.87);
+      return ink(tries[n % tries.length] ?? [], u / DRAWN_BY, 1 - clamp((u - DRAWN_BY - 0.9) / 0.8) * 0.87);
     },
   };
 }

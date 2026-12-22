@@ -87,12 +87,12 @@ describe("ApiClient", () => {
   it("calls a member route by cookie alone, with a JSON body", async () => {
     const fetch = mockFetch(() => ({ body: { serial: "MYR-AAAA-BBBB-CCCC" } }));
     const api = createApi(new ApiClient({ baseUrl: "", token: "t" }));
-    await api.rpc.pictures.draw({ body: { key: "key-0001" } });
+    await api.rpc.pictures.draw({ body: { key: "key-0001", count: 1 } });
     await api.rpc.public.card({ params: { serial: "MYR AAAA/1" } });
     const [drawn, check] = fetch.mock.calls;
-    expect(String(drawn?.[0])).toBe("/api/member/pictures/draw");
+    expect(String(drawn?.[0])).toBe("/api/member/pictures/draws");
     expect(headersOf(drawn?.[1]).Authorization).toBeUndefined();
-    expect(JSON.parse(String(drawn?.[1]?.body))).toEqual({ key: "key-0001" });
+    expect(JSON.parse(String(drawn?.[1]?.body))).toEqual({ key: "key-0001", count: 1 });
     expect(String(check?.[0])).toBe("/api/public/card/MYR%20AAAA%2F1");
     expect(headersOf(check?.[1]).Authorization).toBeUndefined();
   });

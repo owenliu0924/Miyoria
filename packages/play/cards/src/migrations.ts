@@ -339,6 +339,12 @@ CREATE INDEX \`cards_picture_person_idx\` ON \`cards_picture\` (\`person_id\`);
 const PICTURE_ABOUT = `ALTER TABLE \`cards_picture\` ADD \`about\` text;
 `;
 
+/** Migration 12: whether a picture drawn for someone was looked at; those there already were. */
+const COPY_OPENED = `ALTER TABLE \`cards_copy\` ADD \`opened_at\` integer;
+
+UPDATE \`cards_copy\` SET \`opened_at\` = \`created_at\` WHERE \`state\` = 'ready';
+`;
+
 /** Her cards for each person, the catalogue they are drawn from, the pity, the dex, wishes, titles. */
 export const cardsSchema: PluginSchema = {
   plugin: "cards",
@@ -355,5 +361,6 @@ export const cardsSchema: PluginSchema = {
     { version: 9, name: "short_skirt_off", sql: SHORT_SKIRT_OFF },
     { version: 10, name: "pictures", sql: PICTURES },
     { version: 11, name: "picture_about", sql: PICTURE_ABOUT },
+    { version: 12, name: "copy_opened", sql: COPY_OPENED },
   ],
 };

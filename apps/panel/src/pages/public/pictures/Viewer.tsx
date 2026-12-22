@@ -33,9 +33,9 @@ export function CardStage({ title, onClose, foot, children }: { title: string; o
 }
 
 /** Saves the picture itself, without the words. */
-export function DownloadPicture({ id }: { id: string }) {
+export function DownloadPicture({ id, className }: { id: string; className?: string }) {
   return (
-    <Button asChild variant="outline">
+    <Button asChild variant="outline" className={className}>
       <a href={`${pictureUrl(id)}?download=1`} download>
         <Download />
         下載
@@ -44,7 +44,7 @@ export function DownloadPicture({ id }: { id: string }) {
   );
 }
 
-export function LargeCard({ picture }: { picture: CardPicture }) {
+export function LargeCard({ picture, landing }: { picture: CardPicture; landing?: boolean }) {
   const [words, setWords] = useState(true);
   return (
     <button
@@ -54,7 +54,7 @@ export function LargeCard({ picture }: { picture: CardPicture }) {
       onClick={() => setWords((w) => !w)}
       className="block w-full rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <PictureCard face={faceOf(picture)} src={pictureUrl(picture.id)} live words={words} />
+      <PictureCard face={faceOf(picture)} src={pictureUrl(picture.id)} live words={words} landing={landing} />
     </button>
   );
 }
