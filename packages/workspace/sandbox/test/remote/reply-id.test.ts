@@ -60,7 +60,7 @@ describe("a reply for another job", () => {
     const liar = new LyingMachine({ host: "liar-pc", root });
     const good = new FakeMachine({ host: "good-pc", root });
     const c = clientOn([liar, good]);
-    const job = await c.open({ kind: "run", image: "default", for: "self", payer: null });
+    const job = await c.open({ kind: "run", image: "default", for: "self" });
     expect(job.host).toBe("good-pc");
     expect(job.id).not.toBe(OTHER_ID);
     const created = [...liar.jobs.keys()];
@@ -73,7 +73,7 @@ describe("a reply for another job", () => {
     const pc = new LyingMachine({ host: "pc", root });
     pc.lie = false;
     const c = clientOn([pc]);
-    const job = await c.open({ kind: "session", image: "default", for: "self", payer: null });
+    const job = await c.open({ kind: "session", image: "default", for: "self" });
     pc.lie = true;
     await job.refresh();
     // The other job's `ended` is not this one's.

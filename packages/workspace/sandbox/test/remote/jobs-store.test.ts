@@ -4,12 +4,7 @@
 import { openPluginDatabase } from "@miyoria/store";
 import { describe, expect, it } from "vitest";
 import { sandboxSchema } from "../../src/remote/jobs-migrations.js";
-import {
-  decodePayer,
-  encodePayer,
-  type SandboxJobRow,
-  SandboxJobsTable,
-} from "../../src/remote/jobs-store.js";
+import { type SandboxJobRow, SandboxJobsTable } from "../../src/remote/jobs-store.js";
 
 function row(over: Partial<SandboxJobRow> = {}): SandboxJobRow {
   return {
@@ -18,8 +13,7 @@ function row(over: Partial<SandboxJobRow> = {}): SandboxJobRow {
     service: "sandbox",
     kind: "session",
     name: "main",
-    folder: "person:amy",
-    payer: encodePayer({ person: "person-amy" }),
+    folder: "own",
     for: "member",
     state: "open",
     ended_reason: null,
@@ -47,9 +41,8 @@ describe("sandbox_jobs", () => {
       table.end("01jabcdefghjkmnpqrstvwxyz1", "closed", 3000);
       expect(table.open().map((r) => r.id)).toEqual(["01jabcdefghjkmnpqrstvwxyz0"]);
       const kept = table.get("01jabcdefghjkmnpqrstvwxyz0");
-      expect(kept).toMatchObject({ cpu_ms: 1234, updated_at: 2000, folder: "person:amy" });
+      expect(kept).toMatchObject({ cpu_ms: 1234, updated_at: 2000, folder: "own" });
       expect(kept?.manifest).toEqual([{ path: "a.txt", size: 1, sha256: "ab", mtime_ms: 1000 }]);
-      expect(decodePayer(kept?.payer as string)).toEqual({ person: "person-amy" });
       expect(table.get("01jabcdefghjkmnpqrstvwxyz1")).toMatchObject({
         state: "ended",
         ended_reason: "closed",
@@ -65,11 +58,15 @@ describe("sandbox_jobs", () => {
     }
   });
 
-  it("keeps_an_owner_exempt", () => {
-    expect(decodePayer(encodePayer({ person: "owner-1", exempt: true }) as string)).toEqual({
-      person: "owner-1",
-      exempt: true,
-    });
-    expect(encodePayer(null)).toBeNull();
+  it("reads_a_row_from_when_people_had_folders_and_paid", () => {
+    const db = openPluginDatabase(":memory:", [sandboxSchema]);
+    try {
+      const table = new SandboxJobsTable(db);
+      table.insert(row({ folder: "person:amy" }));
+      db.run("UPDATE sandbox_jobs SET payer = $payer", { payer: '{"person":"person-amy"}' });
+      expect(table.open()).toEqual([row({ folder: "person:amy" })]);
+    } finally {
+      db.close();
+    }
   });
 });

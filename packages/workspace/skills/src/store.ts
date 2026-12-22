@@ -11,10 +11,10 @@
 
 import { isValidToolName } from "@miyoria/llm/tools";
 import { dataBlock, escapeData } from "@miyoria/types";
-import { checkName, type WorkspaceApi } from "../../sandbox/src/index.js";
+import { checkName, SKILLS_DIR, type WorkspaceApi } from "../../sandbox/src/index.js";
 import type { SkillsConfig } from "./config.js";
 
-export const SKILLS_DIR = "skills";
+export { SKILLS_DIR };
 export const SKILL_FILE = "SKILL.md";
 
 const DESCRIPTION_PREFIX = "description:";

@@ -21,7 +21,6 @@ import {
 } from "../src/delegate-texts.js";
 import { DELEGATE, DELEGATE_READ, delegateTools } from "../src/delegate-tools.js";
 import { permissiveGuard } from "../src/guard.js";
-import { PersonQuota } from "../src/quota.js";
 import { REFUSALS } from "../src/rules.js";
 import { helperGuard, jobTools, KINDS } from "../src/subagents.js";
 import { CTX, calls, fakeTool, MODEL, OTHER, OWEN, promptText, rig, say } from "./harness.js";
@@ -376,61 +375,6 @@ describe("limits", () => {
     const big = await s.start({ kind: "research", goal: "查", budget: 50 });
     expect(big.ok).toBe(true);
     expect(s.delegator.jobs().find((j) => j.goal === "查")?.budget_usd).toBe(1);
-  });
-
-  it("charges a job to whoever asked, and refuses one they ask for past their quota", async () => {
-    const quota = new PersonQuota({
-      rules: () => ({ usdPerHour: 0.001, usdPerDay: 0, unpricedUsdPerMtok: 1 }),
-    });
-    const s = await setup([loop], [fakeTool("web_search")], {
-      quota,
-      payerOf: (from) => ({ person: `p-${from.account.id}` }),
-    });
-    expect((await s.start({ kind: "research", goal: "一直查", budget: 1 })).ok).toBe(true);
-    await s.delegator.idle();
-    const job = s.woke[0] as JobRow;
-    // The step that took Owen past the hour's limit is the last with tools; one writes the report.
-    expect(job.state).toBe("out_of_budget");
-    expect(job.note).toContain("這個小時");
-    expect(job.summary).toBe("做到這裡:查了幾個來源。");
-    expect(job.rounds).toBe(4);
-    expect(quota.used("p-u1", s.r.clock.now()).hour).toBeCloseTo(4 * 0.00048, 6);
-    // A new job for Owen is refused at once, with a reason she can pass on.
-    const more = await s.start({ kind: "research", goal: "再查" });
-    expect(more).toEqual({ ok: false, text: DELEGATE_REFUSALS.quota("u1", "hour", "60 分鐘") });
-    expect(more.text).toBe(
-      "u1這個小時找你做的事已經到額度了,這件現在不能交給小幫手,大概 60 分鐘後才行。用你自己的話跟對方說一聲。",
-    );
-    // A job she starts herself is charged to nobody, and starts.
-    const start = (s.tools.get(DELEGATE) as Tool).result as NonNullable<Tool["result"]>;
-    const own = await start(
-      { ...ctxOf(), principal: Principals.self(CTX, null) },
-      { kind: "research", goal: "我自己想查" },
-    );
-    expect(own.ok).toBe(true);
-    await s.delegator.idle();
-    expect(s.woke.at(-1)?.from).toBeNull();
-    expect(quota.used("p-u1", s.r.clock.now()).hour).toBeCloseTo(4 * 0.00048, 6);
-    // An hour later Owen may ask again.
-    s.r.clock.tick(3_600_000);
-    expect((await s.start({ kind: "research", goal: "再查" })).ok).toBe(true);
-    await s.delegator.idle();
-  });
-
-  it("never caps the owner", async () => {
-    const quota = new PersonQuota({
-      rules: () => ({ usdPerHour: 0.001, usdPerDay: 0.001, unpricedUsdPerMtok: 1 }),
-    });
-    const s = await setup([loop], [fakeTool("web_search")], {
-      quota,
-      payerOf: (from) => ({ person: from.account.id, exempt: true }),
-    });
-    await s.start({ kind: "research", goal: "一直查" });
-    await s.delegator.idle();
-    expect(s.woke[0]?.state).toBe("done");
-    expect(quota.used("u1", s.r.clock.now()).hour).toBeGreaterThan(0.001);
-    expect((await s.start({ kind: "research", goal: "再查" })).ok).toBe(true);
-    await s.delegator.idle();
   });
 
   it("charges a model without a price at the fallback rate, against the job's budget", async () => {

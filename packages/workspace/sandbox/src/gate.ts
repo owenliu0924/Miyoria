@@ -1,12 +1,12 @@
 // The sandbox behind the gate (design doc sections 7, 8.1, 8.3). Module `sandbox` registers:
 //
 // * `code.run` (tool `code_run`, medium risk, `work`, `followup`; docs/archive/design/v6-sandbox.md
-//   §10.1): no review each time. What holds the harm is the sandbox itself, the egress proxy and
-//   each person's CPU seconds, so a call only counts against the rate limits; a long one answers
-//   later instead of holding her turn. The output comes back framed as untrusted data,
-//   truncated. She picks a fresh container (default) or a named session.
-// * `shell.run` (tool `shell_run`, the same): a bash script in the caller's session (`main`
-//   unless named), only on a computer of the cluster.
+//   §10.1): no review each time. What holds the harm is the sandbox itself and the egress proxy,
+//   so a call only counts against the rate limits; a long one answers later instead of holding
+//   her turn. The output comes back framed as untrusted data, truncated. She picks a fresh
+//   container (default) or a named session.
+// * `shell.run` (tool `shell_run`, the same): a bash script in a session (`main` unless named),
+//   only on a computer of the cluster.
 // * `code.session` (tool `code_session`, low risk): lists her sessions or closes one.
 // * `tool.propose` (tool `tool_propose`, high risk): the same review *is* the approval of that
 //   exact version (`ProposedTools.approve(name, { reviewer, version })`). A refused proposal is
@@ -15,9 +15,10 @@
 //   the code was reviewed for that version, so a call needs only the rate limits; it still runs
 //   in the sandbox, hash-checked and schema-validated by `ProposedTools.invoke`.
 //
-// They are offered only while the sandbox is available, worded after the backend in use. Reactive turns call them as `user` (or `self`
-// with `on_own`), her own turns as `self`. A run for someone mounts only their folder of the
-// workspace and uses only their sessions (`people.ts`); her own runs and the owners' see all.
+// They are offered only while the sandbox is available, worded after the backend in use. Reactive
+// turns call them as `user` (or `self` with `on_own`), her own turns as `self`. Whoever a run is
+// for, it works in the one shared workspace and in shared sessions; only an owner's reaches the
+// folders people once had (`scope.ts`).
 
 import {
   type ActionResult,
@@ -52,13 +53,6 @@ import { clip, type RenderOptions, renderRun, SESSION_REASON, sha256 } from "./f
 import { NODE_CODE_RUN, NODE_PROPOSED_PREFIX, NODE_TOOL_PROPOSE } from "./nodes.js";
 import { checkName } from "./paths.js";
 import {
-  type PersonLimits,
-  type SessionView,
-  scopeFor,
-  sessionView,
-  workspaceFor,
-} from "./people.js";
-import {
   type ApprovedToolSpec,
   compileArgsSchema,
   type ProposedTool,
@@ -67,6 +61,7 @@ import {
   ToolProposalSchema,
 } from "./proposed.js";
 import { localFeatures } from "./remote/auto.js";
+import { reachesSession, runFor, scopeFor, type WorkspaceScope, workspaceFor } from "./scope.js";
 import {
   FRESH,
   type RunRequest,
@@ -76,7 +71,7 @@ import {
   type SandboxHealth,
   SessionClosedError,
 } from "./types.js";
-import { payerFor, runFor } from "./whom.js";
+
 import { workspaceExportCapability } from "./workspace-export.js";
 import {
   type WorkspaceGateOptions,
@@ -116,8 +111,7 @@ export interface SandboxGateOptions {
   readChars?: number;
   /** Output files kept in the workspace's `outputs/` (default 20). */
   keepOutputs?: number;
-  /** The caps of one person's folder (default `DEFAULT_PERSON_LIMITS`). */
-  people?: PersonLimits;
+
   /** The largest file `workspace_export` takes out, in bytes (default 8 MiB). */
   exportMaxBytes?: number;
   /** Longest run, in ms, and how long a session lives, for the tools' words (the config's). */
@@ -147,8 +141,8 @@ export function refusal(
 ): { text: string; data: JsonValue } | null {
   if (!(error instanceof SandboxError)) return null;
   switch (error.kind) {
-    case "quota":
-      return { text: error.message, data: { error: "quota" } };
+    case "session_held":
+      return { text: error.message, data: { error: "session_held" } };
     case "too_large":
       return { text: error.message, data: { error: "too_large" } };
     case "not_accepting":
@@ -216,19 +210,18 @@ function entryName(language: string): string {
 async function sessionProblem(
   error: unknown,
   sandbox: Sandbox,
-  view: SessionView,
+  scope: WorkspaceScope,
 ): Promise<string | null> {
   if (error instanceof SessionClosedError) {
     return (
-      `工作階段「${view.own(error.session) ?? error.session}」已經不在了(${SESSION_REASON[error.reason]}),裡面的檔案也沒了;` +
+      `工作階段「${error.session}」已經不在了(${SESSION_REASON[error.reason]}),裡面的檔案也沒了;` +
       "這次的程式沒有執行。用同一個名字再執行一次會開一個新的、空的工作階段。"
     );
   }
   if (error instanceof SandboxError && error.kind === "limit") {
-    const open = (await sandbox.listSessions().catch(() => [])).flatMap((s) => {
-      const name = view.own(s.name);
-      return name === null ? [] : [name];
-    });
+    const open = (await sandbox.listSessions().catch(() => []))
+      .map((s) => s.name)
+      .filter((name) => reachesSession(scope, name));
     return (
       `沒辦法再開新的工作階段${open.length > 0 ? `(開著的:${open.join("、")})` : "(現在不能用工作階段)"};` +
       '這次的程式沒有執行。先用 code_session 關掉不用的,或改用 session "fresh"。'
@@ -265,7 +258,7 @@ export function codeRunCapability(o: SandboxGateOptions): Capability<CodeRunArgs
           '要分好幾步做的事就取一個名字(例如 "weather-tool"),之後用同一個名字就接著用同一台:/work、裝過的套件都會留著,' +
           "但每次執行結束時程式和背景程序都會停掉。工作階段閒置太久或開太久會自己關掉,做完用 code_session 關掉。" +
           (ws
-            ? "你的工作區在工作階段裡一直放在 /workspace(替別人執行時只有那個人自己的資料夾),程式改的會收回來;" +
+            ? "你的工作區(大家共用)在工作階段裡一直放在 /workspace,程式改的會收回來;" +
               "fresh 要用工作區就設 use_workspace=true。"
             : "") +
           "要跑 shell 指令用 shell_run。輸出太長時完整內容會存進工作區的 outputs/。跑得久的話結果會稍後才告訴你。"
@@ -278,8 +271,7 @@ export function codeRunCapability(o: SandboxGateOptions): Capability<CodeRunArgs
           '(Python 要 import /work 裡的模組先 sys.path.insert(0, "/work"))。' +
           "工作階段閒置太久或開太久會自己關掉,做完用 code_session 關掉。" +
           (ws
-            ? "想把東西跨次留著(資料、腳本、結果),設 use_workspace=true:你的工作區會掛在 /workspace(讀寫,不會過期;fresh 才能用,和 session 擇一)。" +
-              "替別人執行時,/workspace 只有那個人自己的資料夾,工作階段也只有那個人的。"
+            ? "想把東西跨次留著(資料、腳本、結果),設 use_workspace=true:你的工作區(大家共用)會掛在 /workspace(讀寫,不會過期;fresh 才能用,和 session 擇一)。"
             : "") +
           (localNetwork
             ? `use_network=true 時只能連主人開放的網站:${allowed.join("、")}(fresh 才能用)。`
@@ -335,20 +327,10 @@ export function codeRunCapability(o: SandboxGateOptions): Capability<CodeRunArgs
       const { use_workspace, use_network, ...request } = a;
       const root = o.sandbox.workspace;
       const scope = scopeFor(ctx.principal, ctx.services);
-      const { workspace, folder } =
-        root === null
-          ? { workspace: null, folder: scope.kind === "person" ? scope.folder : null }
-          : workspaceFor(root, ctx.principal, ctx.services, o.people);
-      const view = sessionView(folder, scope.kind === "own");
+      const workspace = root === null ? null : workspaceFor(root, ctx.principal, ctx.services);
       const session = a.session ?? FRESH;
       const fresh = session === FRESH;
-      if (!fresh && session.length > view.maxName) {
-        return {
-          text: `工作階段的名字最多 ${view.maxName} 個字;這次的程式沒有執行。換個短一點的名字。`,
-          data: { error: "invalid_request", session },
-        };
-      }
-      if (!fresh && view.own(view.real(session)) === null) {
+      if (!fresh && !reachesSession(scope, session)) {
         return { text: NOT_YOUR_SESSION, data: { error: "invalid_request", session } };
       }
       if (!cluster && (use_workspace === true || use_network === true) && !fresh) {
@@ -366,38 +348,24 @@ export function codeRunCapability(o: SandboxGateOptions): Capability<CodeRunArgs
           data: { error: "network_unsupported" },
         };
       }
-      // A computer of the cluster: the network the owner configured, and a session holds the
-      // caller's folder. Here: never a network of the model's own choosing, whatever it sent.
-      const mount = use_workspace === true && fresh;
-      const holdsFolder = cluster && root !== null && (mount || !fresh);
+      // A computer of the cluster: the network the owner configured, and a session always holds the
+      // workspace. Here: never a network of the model's own choosing, whatever it sent.
       const run: RunRequest = {
         ...request,
-        ...(a.session === undefined ? {} : { session: view.real(a.session) }),
         network: cluster ? "open" : use_network === true ? { allow: [...allowed] } : "none",
         ...(use_workspace === true && (fresh || !cluster) ? { mount_workspace: true } : {}),
-        ...((use_workspace === true || holdsFolder) && folder !== null
-          ? { workspace_folder: folder }
-          : {}),
-        ...(cluster ? { for: runFor(scope), payer: payerFor(ctx) } : {}),
+        for: runFor(ctx.principal, ctx.services),
       };
       try {
         const result = await o.sandbox.run(run, { signal: ctx.signal });
-        const summary = summarizeRun(result);
-        const shownSession =
-          result.session === null ? null : (view.own(result.session.name) ?? result.session.name);
         return {
-          text: await renderRun(
-            shownSession === null || result.session === null
-              ? result
-              : { ...result, session: { ...result.session, name: shownSession } },
-            render(o, workspace),
-          ),
-          data: summary,
+          text: await renderRun(result, render(o, workspace)),
+          data: summarizeRun(result),
         };
       } catch (error) {
         const refused = refusal(error, features);
         if (refused !== null) return refused;
-        const told = await sessionProblem(error, o.sandbox, view);
+        const told = await sessionProblem(error, o.sandbox, scope);
         if (told === null) throw error;
         const kind = error instanceof SandboxError ? error.kind : "error";
         return { text: told, data: { error: kind, session } };
@@ -406,7 +374,7 @@ export function codeRunCapability(o: SandboxGateOptions): Capability<CodeRunArgs
   });
 }
 
-/** `shell.run`: a bash script in the caller's session on a computer of the cluster. */
+/** `shell.run`: a bash script in a session on a computer of the cluster. */
 export function shellRunCapability(o: SandboxGateOptions): Capability<ShellRunArgs> {
   const features = featuresOf(o.sandbox);
   const minutes = Math.round((o.maxTimeoutMs ?? 600_000) / 60_000);
@@ -426,9 +394,7 @@ export function shellRunCapability(o: SandboxGateOptions): Capability<ShellRunAr
       description:
         "在沙箱裡執行一段 bash 指令。" +
         environment(o, features) +
-        (o.sandbox.workspace === null
-          ? ""
-          : "/workspace 是你的檔案(替別人做時是那個人的資料夾),改的會留下來;") +
+        (o.sandbox.workspace === null ? "" : "/workspace 是你的工作區(大家共用),改的會留下來;") +
         "/work 是暫存。工作目錄是 /workspace。" +
         `單次最長 ${minutes} 分鐘;工作階段閒置 ${idle} 分鐘或開了 ${lifetime} 小時會自己關掉。` +
         `session 不寫就是 "${DEFAULT_SHELL_SESSION}",同一個名字接著用同一台機器(裝過的套件還在);` +
@@ -455,20 +421,10 @@ export function shellRunCapability(o: SandboxGateOptions): Capability<ShellRunAr
     async execute(a, ctx): Promise<ActionResult> {
       const root = o.sandbox.workspace;
       const scope = scopeFor(ctx.principal, ctx.services);
-      const { workspace, folder } =
-        root === null
-          ? { workspace: null, folder: scope.kind === "person" ? scope.folder : null }
-          : workspaceFor(root, ctx.principal, ctx.services, o.people);
-      const view = sessionView(folder, scope.kind === "own");
+      const workspace = root === null ? null : workspaceFor(root, ctx.principal, ctx.services);
       const session = a.session ?? DEFAULT_SHELL_SESSION;
       const fresh = session === FRESH;
-      if (!fresh && session.length > view.maxName) {
-        return {
-          text: `工作階段的名字最多 ${view.maxName} 個字;這次沒有執行。換個短一點的名字。`,
-          data: { error: "invalid_request", session },
-        };
-      }
-      if (!fresh && view.own(view.real(session)) === null) {
+      if (!fresh && !reachesSession(scope, session)) {
         return { text: NOT_YOUR_SESSION, data: { error: "invalid_request", session } };
       }
       try {
@@ -478,31 +434,21 @@ export function shellRunCapability(o: SandboxGateOptions): Capability<ShellRunAr
             code: a.command,
             ...(a.stdin === undefined ? {} : { stdin: a.stdin }),
             ...(a.timeout_ms === undefined ? {} : { timeout_ms: a.timeout_ms }),
-            session: fresh ? FRESH : view.real(session),
+            session,
             network: "open",
             ...(fresh && root !== null ? { mount_workspace: true } : {}),
-            ...(root !== null && folder !== null ? { workspace_folder: folder } : {}),
-            for: runFor(scope),
-            payer: payerFor(ctx),
+            for: runFor(ctx.principal, ctx.services),
           },
           { signal: ctx.signal },
         );
-        const shownSession =
-          result.session === null ? null : (view.own(result.session.name) ?? result.session.name);
         return {
-          text: await renderRun(
-            shownSession === null || result.session === null
-              ? result
-              : { ...result, session: { ...result.session, name: shownSession } },
-            render(o, workspace),
-            "指令的輸出",
-          ),
+          text: await renderRun(result, render(o, workspace), "指令的輸出"),
           data: summarizeRun(result),
         };
       } catch (error) {
         const refused = refusal(error, features);
         if (refused !== null) return refused;
-        const told = await sessionProblem(error, o.sandbox, view);
+        const told = await sessionProblem(error, o.sandbox, scope);
         if (told === null) throw error;
         const kind = error instanceof SandboxError ? error.kind : "error";
         return { text: told, data: { error: kind, session } };
@@ -511,8 +457,8 @@ export function shellRunCapability(o: SandboxGateOptions): Capability<ShellRunAr
   });
 }
 
-/** A session name that is someone else's (a person's, for her own calls). */
-const NOT_YOUR_SESSION = "這個名字的工作階段是別人的,不能用,這次沒有執行;換一個名字。";
+/** A session left from when people had their own (`reachesSession`): an owner's alone. */
+const NOT_YOUR_SESSION = "這個名字是以前別人的工作階段用的,不能用,這次沒有執行;換一個名字。";
 
 function minutes(ms: number): string {
   return `${Math.max(0, Math.round(ms / 60_000))} 分鐘`;
@@ -536,7 +482,7 @@ export function codeSessionCapability(o: SandboxGateOptions): Capability<CodeSes
       name: "code_session",
       meta: { effect: "external", speed: "instant", group: "code" },
       description:
-        "管理你用 code_run 開的工作階段。action=list:列出開著的工作階段(名稱、語言、跑了幾次、佔用空間、多久後自動關掉);" +
+        "管理你開的工作階段(大家共用)。action=list:列出開著的工作階段(名稱、語言、跑了幾次、佔用空間、多久後自動關掉);" +
         "action=close:關掉 name 那個,裡面的檔案會一起刪掉。多步驟的工作做完就關掉,把名額留給下一件事。",
       properties: {
         action: { type: "string", enum: ["list", "close"] },
@@ -546,13 +492,13 @@ export function codeSessionCapability(o: SandboxGateOptions): Capability<CodeSes
     },
     async execute(a, ctx): Promise<ActionResult> {
       const scope = scopeFor(ctx.principal, ctx.services);
-      const view = sessionView(scope.kind === "person" ? scope.folder : null, scope.kind === "own");
+
       if (a.action === "close") {
         const name = a.name as string;
-        if (view.own(view.real(name)) === null) {
+        if (!reachesSession(scope, name)) {
           return { text: NOT_YOUR_SESSION, data: { name, closed: false } };
         }
-        const closed = await o.sandbox.closeSession(view.real(name));
+        const closed = await o.sandbox.closeSession(name);
         return {
           text: closed
             ? `工作階段「${name}」關掉了,裡面的檔案也刪掉了。`
@@ -560,10 +506,9 @@ export function codeSessionCapability(o: SandboxGateOptions): Capability<CodeSes
           data: { name, closed },
         };
       }
-      const sessions = (await o.sandbox.listSessions()).flatMap((s) => {
-        const name = view.own(s.name);
-        return name === null ? [] : [{ ...s, name }];
-      });
+      const sessions = (await o.sandbox.listSessions()).filter((s) =>
+        reachesSession(scope, s.name),
+      );
       if (sessions.length === 0) {
         return { text: "現在沒有開著的工作階段。", data: { sessions: [] } };
       }
@@ -706,7 +651,7 @@ export function proposedToolCapability(
             o,
             o.sandbox.workspace === null
               ? null
-              : workspaceFor(o.sandbox.workspace, ctx.principal, ctx.services, o.people).workspace,
+              : workspaceFor(o.sandbox.workspace, ctx.principal, ctx.services),
           ),
           `工具 ${spec.name} 的輸出`,
         ),
@@ -762,7 +707,6 @@ export class SandboxGate {
       resultChars: this.#o.resultChars,
       readChars: this.#o.readChars ?? 3900,
       keepOutputs: this.#o.keepOutputs ?? 20,
-      ...(this.#o.people === undefined ? {} : { people: this.#o.people }),
     };
   }
 
@@ -783,7 +727,6 @@ export class SandboxGate {
       this.#registry.register(
         workspaceExportCapability({
           workspace,
-          ...(this.#o.people === undefined ? {} : { people: this.#o.people }),
           ...(this.#o.exportMaxBytes === undefined ? {} : { maxBytes: this.#o.exportMaxBytes }),
         }) as Capability,
       ),

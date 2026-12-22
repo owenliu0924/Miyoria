@@ -22,6 +22,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
+  inPersonFolder,
   MAX_PATH_DEPTH,
   normalizeRelativePath,
   normalizeWorkspacePath,
@@ -160,9 +161,11 @@ export interface WorkspaceApi {
   /**
    * Saves a `.py` / `.mjs` script and records its hash as approved. Only the reviewed
    * `workspace.save_script` calls this: a script a program wrote into the workspace is not
-   * approved, and one whose text changed since is not either.
+   * approved, and one whose text changed since is not either. `shared`: saved for someone who is
+   * no owner. Such a save replaces only what was saved that way (`read_only` otherwise): a script
+   * an owner or she herself had approved may be run later with nobody watching.
    */
-  saveScript(path: string, text: string): Promise<WorkspaceEntry>;
+  saveScript(path: string, text: string, options?: { shared?: boolean }): Promise<WorkspaceEntry>;
   /** The script's text if it is approved and unchanged since, else `null`. */
   approvedScript(path: string): Promise<{ language: Language; text: string } | null>;
 }
@@ -191,13 +194,19 @@ export function scriptLanguage(path: string): Language | null {
   return dot <= 0 ? null : (SCRIPT_LANGUAGE[name.slice(dot).toLowerCase()] ?? null);
 }
 
+/**
+ * What marks a script in the ledger as saved for someone who is no owner (`:` is in no path). One
+ * without the mark is protected, as are all from before there was one.
+ */
+const SHARED = "shared:";
+
 function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 export class PersistentWorkspace implements WorkspaceApi {
   #ledger: Map<string, string> | null = null;
-  /** One person's folder of it (`subdir`): plain path limits, no extra room under `people/`. */
+  /** A folder of it (`subdir`): plain path limits, no extra room under `people/`. */
   #nested = false;
 
   /**
@@ -281,10 +290,9 @@ export class PersistentWorkspace implements WorkspaceApi {
   }
 
   /**
-   * The directory `path` of this workspace as a workspace of its own with `limits` (a person's
-   * folder, for a run that mounts only it). Missing directories are created; none of its
-   * components may be a link, so the mount cannot be sent elsewhere. Its scripts are not approved
-   * through it (no ledger).
+   * The directory `path` of this workspace as a workspace of its own with `limits` (`inbox/`).
+   * Missing directories are created; none of its components may be a link, so what is written
+   * there cannot be sent elsewhere. Its scripts are not approved through it (no ledger).
    */
   async subdir(path: string, limits: WorkspaceLimits): Promise<PersistentWorkspace> {
     await this.ensure();
@@ -472,13 +480,27 @@ export class PersistentWorkspace implements WorkspaceApi {
     return ledger;
   }
 
-  async saveScript(path: string, text: string): Promise<WorkspaceEntry> {
+  async saveScript(
+    path: string,
+    text: string,
+    options: { shared?: boolean } = {},
+  ): Promise<WorkspaceEntry> {
     if (scriptLanguage(path) === null) {
       throw new SandboxError("invalid_request", "a script is a .py or .mjs file");
     }
-    const entry = await this.write(path, text);
     const ledger = await this.#loadLedger();
-    ledger.set(pathKey(entry.path), sha256(text));
+    const key = pathKey(this.#normalize(path));
+    const shared = options.shared === true;
+    if (shared && ledger.has(key) && !ledger.has(`${SHARED}${key}`)) {
+      throw new SandboxError(
+        "read_only",
+        "這支腳本是主人或你自己存的,替別人做事時不能換掉;換一個檔名再存。",
+      );
+    }
+    const entry = await this.write(path, text);
+    ledger.set(key, sha256(text));
+    if (shared) ledger.set(`${SHARED}${key}`, sha256(text));
+    else ledger.delete(`${SHARED}${key}`);
     if (this.ledgerFile !== undefined) {
       await mkdir(dirname(this.ledgerFile), { recursive: true });
       const temp = `${this.ledgerFile}.${randomBytes(4).toString("hex")}.tmp`;
@@ -536,14 +558,20 @@ export class PersistentWorkspace implements WorkspaceApi {
    * Makes the workspace obey the rules again after a program had it mounted read-write: links,
    * devices, FIFOs and sockets are removed, so are too-deep trees and files over the per-file
    * quota, then files that are new or changed since `before` (newest first, then the rest) go
-   * until the file count and the total size fit. Never follows a link.
+   * until the file count and the total size fit. Never follows a link. What `keep` names (a path
+   * the run could not reach) is counted but never removed; neither are untouched files of the
+   * folders people once had, however full the workspace is.
    */
-  async enforce(before: ReadonlyMap<string, string> = new Map()): Promise<Removed[]> {
+  async enforce(
+    before: ReadonlyMap<string, string> = new Map(),
+    keep: (path: string) => boolean = () => false,
+  ): Promise<Removed[]> {
     const removed: Removed[] = [];
     const files: Array<{ path: string; full: string; size: number; mtime: number; sig: string }> =
       [];
     let seen = 0;
     const drop = async (full: string, path: string, reason: Removed["reason"]): Promise<void> => {
+      if (keep(path)) return;
       try {
         await rm(full, { recursive: true, force: true });
       } catch {
@@ -574,8 +602,9 @@ export class PersistentWorkspace implements WorkspaceApi {
           if (depth >= this.#depth(path)) await drop(full, path, "too_deep");
           else await walk(full, path, depth + 1);
         } else if (stat.isFile()) {
-          if (stat.size > this.limits.maxFileBytes) await drop(full, path, "file_too_large");
-          else {
+          if (stat.size > this.limits.maxFileBytes && !keep(path)) {
+            await drop(full, path, "file_too_large");
+          } else {
             files.push({
               path,
               full,
@@ -594,8 +623,11 @@ export class PersistentWorkspace implements WorkspaceApi {
     if (count > this.limits.maxFiles || bytes > this.limits.maxBytes) {
       const changed = (f: (typeof files)[number]) => before.get(pathKey(f.path)) !== f.sig;
       const order = [
-        ...files.filter(changed).sort((a, b) => b.mtime - a.mtime),
-        ...files.filter((f) => !changed(f)).sort((a, b) => b.mtime - a.mtime),
+        ...files.filter((f) => changed(f) && !keep(f.path)).sort((a, b) => b.mtime - a.mtime),
+        // What the run did not touch goes last, and the folders people once had never do.
+        ...files
+          .filter((f) => !changed(f) && !keep(f.path) && !inPersonFolder(f.path))
+          .sort((a, b) => b.mtime - a.mtime),
       ];
       for (const f of order) {
         if (count <= this.limits.maxFiles && bytes <= this.limits.maxBytes) break;

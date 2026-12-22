@@ -8,7 +8,7 @@
 
 ## 現在的狀態
 
-整套服務停著。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、電子遊戲、派對遊戲,還有餵食卡片的修正)都還沒有在線上跑過;下次啟動要先照 [BACKLOG.md](BACKLOG.md) 的「下次啟動時」看一遍。
+整套服務 2026-12-22 重新開起來了(語音辨識和語音合成還沒開)。12 月合併的修改(拿掉線上唱 K、看朋友直播、Threads、交易所、電子遊戲、派對遊戲,還有餵食卡片的修正)大多還沒有在線上試過,要試的在 [BACKLOG.md](BACKLOG.md) 的「要在線上試的」。
 
 ## 她有哪些部分
 
@@ -23,7 +23,7 @@
 | 開台 | Live2D、OBS、字幕、Discord Go Live | 上線用過 | `packages/stage`、`apps/overlay`、`packages/live` |
 | 記憶 | 記得人、記得發生過的事、每晚反思 | 上線用過 | `packages/memory` |
 | 心 | 心情、和每個人的羈絆 | 上線用過 | `packages/heart` |
-| 做事 | 上網查、寫檔案、跑程式、做網頁 | 上網和檔案上線過;跑程式要一台有 Docker 的電腦,還沒接上 | `packages/workspace`、`packages/brain/selfhost` |
+| 做事 | 上網查、寫檔案、跑程式、做網頁(做好的放到一個連結上給人看);誰開口都可以,做不做她自己決定 | 上網和檔案上線過;跑程式要一台有 Docker 的電腦,還沒接上 | `packages/workspace`、`packages/brain/selfhost` |
 | 畫圖 | 用 ComfyUI 畫圖(以後的 CG 用它) | 程式寫好了,沒有在線上用過;還沒選模型 | `packages/workspace/imagegen` |
 | 她的房間 | 每個人在網站上單獨跟她聊 | 上線用過 | `apps/panel`、`packages/api/src/room` |
 | 魚幣和餵食 | 賺魚幣、餵白飯、送禮、市集、卡片 | 上線用過;不再加新的 | `packages/economy`、`packages/play` |

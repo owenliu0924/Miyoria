@@ -4,8 +4,9 @@
 // `workspace.run` (runs an approved, unchanged script in the sandbox with the workspace mounted
 // at /workspace). Writing any text file, source code included, is ordinary writing.
 //
-// A call made for someone works in that person's folder only (`people.ts`); her own calls with
-// nobody behind them see the whole workspace but `people/`; the owners' see all of it.
+// Whoever a call is made for, it works in the same workspace, so what one person had her make is
+// there for everyone. Only an owner's call sees `people/`, the folders people once had
+// (`scope.ts`).
 //
 // Everything that comes back from the workspace is data: file names and contents may have been
 // written by a program that ran on a stranger's request, so they are shown inside a data block.
@@ -42,9 +43,8 @@ import {
 import { renderRun, sha256 } from "./format.js";
 import { NODE_CODE_RUN, NODE_WORKSPACE } from "./nodes.js";
 import { normalizeRelativePath } from "./paths.js";
-import { type PersonLimits, workspaceFor } from "./people.js";
+import { runFor, workspaceFor } from "./scope.js";
 import { type Sandbox, SandboxError } from "./types.js";
-import { payerFor, runFor } from "./whom.js";
 import { scriptLanguage, type WorkspaceApi } from "./workspace-store.js";
 
 export { NODE_WORKSPACE };
@@ -52,8 +52,7 @@ export { NODE_WORKSPACE };
 export interface WorkspaceGateOptions {
   sandbox: Sandbox;
   workspace: WorkspaceApi;
-  /** The caps of one person's folder (default `DEFAULT_PERSON_LIMITS`). */
-  people?: PersonLimits;
+
   /** Characters of output she gets back from one run. */
   resultChars: number;
   /** Characters of a file one `workspace.read` returns. */
@@ -74,13 +73,14 @@ function shown(path: string): string {
 }
 
 /** Told with every file tool: whose files a call sees. */
-const WHOSE =
-  "替別人做事時(對方要你做、或幫手替對方做),你只看得到那個人自己的資料夾,路徑都從那裡算起;" +
-  "別人的檔案和你自己的東西在那時候都碰不到。沒有人要、你自己做的時候,people/ 底下是大家各自的資料夾,也碰不到。";
+export const WHOSE =
+  "工作區只有一個,是大家共用的:替誰做、或你自己做,看到的都是同一批檔案,別人也請你讀得到,所以私密的東西不要放。" +
+  "people/ 是以前大家各自的資料夾,只有主人要你看時才碰得到。" +
+  "skills/ 是你的技能:替別人做事時只能讀,程式也改不了。";
 
-/** The workspace a call works in: the asker's folder, or the whole one. */
+/** The workspace a call works in: the shared one, for an owner with `people/`. */
 export function callWorkspace(o: WorkspaceGateOptions, ctx: ExecContext): WorkspaceApi {
-  return workspaceFor(o.workspace, ctx.principal, ctx.services, o.people).workspace;
+  return workspaceFor(o.workspace, ctx.principal, ctx.services);
 }
 
 /** `workspace.list`, `.read`, `.write`, `.delete`. */
@@ -97,7 +97,7 @@ export function workspaceFileCapabilities(o: WorkspaceGateOptions): Capability<n
       framed: true,
       readOnly: true,
       description:
-        "列出你自己的工作區(跨次保存的資料夾,放你做出來、想留著的檔案和腳本)裡的檔案和大小,以及用了多少額度。" +
+        "列出你的工作區(跨次保存的資料夾,放你做出來、想留著的檔案和腳本)裡的檔案和大小,以及用了多少額度。" +
         "path 可以只看某個資料夾(例如 notes)。執行程式時加 use_workspace,程式裡會在 /workspace 看到這些檔案。" +
         WHOSE,
       properties: {
@@ -408,11 +408,7 @@ export function workspaceRunCapability(o: WorkspaceGateOptions): Capability<Work
       required: ["path"],
     },
     async execute(a, ctx): Promise<ActionResult> {
-      const {
-        workspace: ws,
-        folder,
-        scope,
-      } = workspaceFor(o.workspace, ctx.principal, ctx.services, o.people);
+      const ws = callWorkspace(o, ctx);
       const script = await ws.approvedScript(a.path);
       if (script === null) {
         return {
@@ -430,10 +426,7 @@ export function workspaceRunCapability(o: WorkspaceGateOptions): Capability<Work
           ...(a.timeout_ms === undefined ? {} : { timeout_ms: a.timeout_ms }),
           network: "none",
           mount_workspace: true,
-          ...(folder === null ? {} : { workspace_folder: folder }),
-          // A computer of the cluster takes it by whom it is for; the local backend ignores both.
-          for: runFor(scope),
-          payer: payerFor(ctx),
+          for: runFor(ctx.principal, ctx.services),
         },
         { signal: ctx.signal },
       );

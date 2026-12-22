@@ -50,7 +50,7 @@ export const ExtToolDeclSchema = z
      * `[extensions."<id>"]`.
      */
     risk: ExtToolRiskSchema.default("medium"),
-    /** Real work: people who have `work_min_bond` with her can call it, not only those with the node. */
+    /** Real work: any member can call it, not only those with the node. */
     work: z.boolean().optional(),
     limits: ExtToolLimitsSchema.optional(),
     /** She is told when it finishes even if the call took longer than she waited. */

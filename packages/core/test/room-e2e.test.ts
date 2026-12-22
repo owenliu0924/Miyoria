@@ -1,7 +1,7 @@
 // Her room end to end (docs/archive/design/her-room.md §10, the largest risk): the room's context is on the
 // platform `web` while its author is a Discord account, and identity, the transcript, artifact
-// visibility, `<feel>`'s name matching, the quota and her initiative were written for one platform
-// per conversation. This boots the real Core (real store, real host, real scheduler, the API with
+// visibility, `<feel>`'s name matching and her initiative were written
+// for one platform per conversation. This boots the real Core (real store, real host, real scheduler, the API with
 // the room on) against a scripted model on a local port, and checks through the room's own routes:
 //
 // * her reply reaches the room of the member who spoke, and another member's stream sees nothing;
@@ -9,7 +9,6 @@
 //   member's DM scope, the same as their Discord DM's;
 // * a `<feel>` naming the member moves that member's bond, and the stream carries `+` with her
 //   quote and no number;
-// * the quota is charged to that member, not to the other;
 // * a file she shares arrives as a download only that member can open;
 // * a reminder they asked for in the room is said in the room when it comes due.
 
@@ -21,7 +20,6 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { authTables } from "@miyoria/auth";
-import { PersonQuotaKey } from "@miyoria/brain/self";
 import { Config, configureLogging } from "@miyoria/runtime/kernel";
 import { openStore } from "@miyoria/store";
 import { type AccountRef, PlacesKey, roomContext, toTimestamp } from "@miyoria/types";
@@ -302,7 +300,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe("her room through the real Core", () => {
-  it("a member's line, her reply, the place, the scope, the bond and the quota", async () => {
+  it("a member's line, her reply, the place, the scope and the bond", async () => {
     const alice = follow(ALICE);
     const bob = follow(BOB);
     await until(
@@ -328,7 +326,6 @@ describe("her room through the real Core", () => {
     ).toEqual([]);
 
     // The place: identity's room session, and her transcript under it.
-    const services = (core as Core).services;
     const person = (await (core as Core).store.people.personByAccount(ALICE))?.id;
     expect(person).toBeDefined();
     const identity = (core as Core).store as unknown as {
@@ -353,12 +350,6 @@ describe("her room through the real Core", () => {
     expect(rows.find((r) => r.person_id === person)?.bond ?? 0).toBeGreaterThan(0);
     const bobPerson = (await (core as Core).store.people.personByAccount(BOB))?.id;
     expect(rows.some((r) => r.person_id === bobPerson && r.bond !== 0)).toBe(false);
-
-    // The model's cost is Alice's.
-    const quota = services.get(PersonQuotaKey);
-    expect(quota).toBeDefined();
-    expect(quota?.used(person as string, Date.now()).hour ?? 0).toBeGreaterThan(0);
-    expect(quota?.used(bobPerson as string, Date.now()).hour ?? 0).toBe(0);
   }, 60_000);
 
   it("a file she shares is a download for that member only", async () => {

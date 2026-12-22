@@ -36,8 +36,8 @@ export interface RunLimits {
    */
   tokens: number;
   /**
-   * What the run may spend in all (USD; a model without a price at the quota's fallback rate):
-   * a helper job's own budget. Unset or 0: none of its own; the person's quota and the router's
+   * What the run may spend in all (USD; a model without a price at a fallback rate):
+   * a helper job's own budget. Unset or 0: none of its own; the router's
    * daily budget still hold.
    */
   usd?: number;

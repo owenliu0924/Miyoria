@@ -16,13 +16,9 @@
 // without a word gets one more step, without tools, to tell the person. A helper that stops with
 // steps of its plan not marked done, by no limit, gets one more step that lists them, once.
 //
-// Money. Every step is charged in USD (`chargeOf`: a model without a price at the quota's fallback
-// rate) to the run's own budget (`RunLimits.usd`, a helper job's) and to the people the run is for
-// (`RunInput.payerOf`: every caller of the run, their quota). A model step answers all of them, so
-// it is shared evenly among them; a model call a tool makes goes to the one the call is for. A run
-// whose people are all at their quota gives one fixed line and makes no model call; one that gets
-// there during the run gets the last step at a limit. While some still have quota left, a call
-// for one who has none is refused (she tells them), so nobody gets work done on another's.
+// Money. Every step is charged in USD (`chargeOf`: a model without a price at a fallback rate) to
+// the run's own budget (`RunLimits.usd`, a helper job's); past it the run gets the last step at a
+// limit. What she spends in all is the router's daily budget.
 
 import {
   BudgetExhaustedError,
@@ -64,7 +60,6 @@ import {
   newId,
   Principals,
   type Priority,
-  sameAccount,
   toTimestamp,
 } from "@miyoria/types";
 import {
@@ -74,11 +69,10 @@ import {
   FOR_ARG,
   type PromptEcho,
   promptEcho,
-  quotaLine,
-  roughWait,
   TimeoutError,
   timeout,
 } from "../../agent/src/index.js";
+import { chargeOf, stepCost } from "./cost.js";
 import { PLAN_TEXTS } from "./delegate-texts.js";
 import { FeelRepair } from "./feel-repair.js";
 import {
@@ -89,15 +83,6 @@ import {
   type RunProfile,
 } from "./profiles.js";
 import { gatherBlocks, type RunMessages, runMessages, toolSpecs } from "./prompt.js";
-import {
-  capMinutes,
-  chargeOf,
-  type Payer,
-  type PersonQuota,
-  QUOTA_DEFAULTS,
-  type QuotaCap,
-  stepCost,
-} from "./quota.js";
 import {
   BLOCKED_LABEL,
   blockedNote,
@@ -147,13 +132,6 @@ export const STATE_VERSION = 1;
 export const KEPT_LOADED_TOOLS = 12;
 
 export interface RunnerOptions {
-  /** Each person's AI quota, shared by every run; `null` or unset: nobody is capped. */
-  quota?: PersonQuota | null;
-  /**
-   * USD per million tokens of a model without a price; default the quota's rate, else
-   * `QUOTA_DEFAULTS`.
-   */
-  unpricedUsdPerMtok?: () => number;
   /** When to compact a transcript after a run; `null`: never. Default `DEFAULT_COMPACTION`. */
   compaction?: CompactionBudget | null;
   /** A new turn id. Default `newId`. */
@@ -165,7 +143,6 @@ export interface RunnerOptions {
 /** Runs her turns. One per process; runs of different sessions may go on at the same time. */
 export class SelfRunner {
   readonly #ports: RunPorts;
-  readonly #money: Money;
   readonly #compaction: CompactionBudget | null;
   readonly #newId: () => string;
   readonly #checks: OutputChecks;
@@ -176,21 +153,9 @@ export class SelfRunner {
 
   constructor(ports: RunPorts, options: RunnerOptions = {}) {
     this.#ports = ports;
-    const quota = options.quota ?? null;
-    this.#money = {
-      quota,
-      rate:
-        options.unpricedUsdPerMtok ??
-        (() => quota?.rules().unpricedUsdPerMtok ?? QUOTA_DEFAULTS.unpricedUsdPerMtok),
-    };
     this.#compaction = options.compaction === undefined ? DEFAULT_COMPACTION : options.compaction;
     this.#newId = options.newId ?? newId;
     this.#checks = { ...ALL_CHECKS, ...options.checks };
-  }
-
-  /** Each person's AI quota; `null`: none. */
-  get quota(): PersonQuota | null {
-    return this.#money.quota;
   }
 
   /**
@@ -201,7 +166,7 @@ export class SelfRunner {
     (await this.#active.get(turn)?.speakElsewhere(place, text)) ?? null;
 
   async run(input: RunInput): Promise<RunResult> {
-    const run = new Run(this.#ports, input, input.turn ?? this.#newId(), this.#money, this.#checks);
+    const run = new Run(this.#ports, input, input.turn ?? this.#newId(), this.#checks);
     this.#active.set(run.turn, run);
     try {
       return await run.execute(this.#compaction);
@@ -232,42 +197,8 @@ export class SelfRunner {
 /** Feel repairs kept for the host to take; older ones are dropped. */
 const KEPT_REPAIRS = 16;
 
-/** What a run charges its steps to. */
-interface Money {
-  quota: PersonQuota | null;
-  /** USD per million tokens of a model without a price. */
-  rate: () => number;
-}
-
 /** One of the people a run answers, with their line. */
 type Caller = { from: WakeAuthor; message: MessageRef };
-
-/** One person a run works for and whom their share is charged to. */
-type RunPayer = { author: WakeAuthor | null; payer: Payer };
-
-/**
- * The people a run works for, each once by payer: with `payerOf`, every caller of an addressed
- * run (else the wake's author); otherwise the one `payer`.
- */
-function runPayers(input: RunInput): RunPayer[] {
-  if (input.payerOf === undefined) {
-    const payer = input.payer ?? null;
-    return payer === null ? [] : [{ author: wakeAuthor(input.wake), payer }];
-  }
-  const wake = input.wake;
-  const authors =
-    wake.kind === "addressed" && wake.callers !== undefined && wake.callers.length > 0
-      ? wake.callers.map((c) => c.from)
-      : [wakeAuthor(wake)].filter((a): a is WakeAuthor => a !== null);
-  const out: RunPayer[] = [];
-  for (const author of authors) {
-    const payer = input.payerOf(author);
-    if (payer !== null && !out.some((p) => p.payer.person === payer.person)) {
-      out.push({ author, payer });
-    }
-  }
-  return out;
-}
 
 /** A step's stream, folded. */
 interface Step {
@@ -370,9 +301,6 @@ class Run {
   readonly #in: RunInput;
   readonly #profile: RunProfile;
   readonly #limits: RunLimits;
-  readonly #money: Money;
-  /** The people the run works for, and whom each one's share is charged to. */
-  readonly #payers: RunPayer[];
   readonly #wake: Wake;
   /** Where `find_tools` loads what it finds (`toolSession`). */
   readonly #offerKey: string;
@@ -415,15 +343,13 @@ class Run {
   /** Set when the run ended: its reply went out without a feel block (`RunInput.feelRepair`). */
   feelRepair: FeelRepair | null = null;
 
-  constructor(ports: RunPorts, input: RunInput, turn: string, money: Money, checks: OutputChecks) {
+  constructor(ports: RunPorts, input: RunInput, turn: string, checks: OutputChecks) {
     this.turn = turn;
     this.#checks = checks;
     this.#p = ports;
     this.#in = input;
     this.#profile = input.profile;
     this.#limits = input.profile.limits;
-    this.#money = money;
-    this.#payers = runPayers(input);
     this.#wake = input.wake;
     this.#offerKey = toolSession(input.session.context);
     this.#startedAt = ports.clock.now();
@@ -486,7 +412,7 @@ class Run {
     this.#saveTools();
     this.feelRepair = this.#feelRepair(outcome);
     let compacted = false;
-    if (compaction !== null && outcome !== "cancelled" && outcome !== "over_budget") {
+    if (compaction !== null && outcome !== "cancelled") {
       compacted = await this.#compact(compaction);
       if (compacted && this.#trimTools()) this.#saveTools();
     }
@@ -534,11 +460,7 @@ class Run {
       turn: this.turn,
       purpose: this.#profile.purpose,
       request: this.#request(this.#base, this.#lastOffered, null),
-      payers: this.#payers.map((p) => p.payer),
-      quota: this.#money.quota,
-      rate: this.#money.rate,
       model: this.#p.model,
-      now: () => this.#now(),
     });
   }
 
@@ -599,12 +521,6 @@ class Run {
   async #loop(): Promise<RunOutcome> {
     this.#signal.throwIfAborted();
     const session = this.#session;
-    const capped = this.#capped();
-    if (capped !== null) {
-      this.#hit.push("spend");
-      await this.#capNotice(capped);
-      return "over_budget";
-    }
     const input = {
       session,
       wake: this.#wake,
@@ -754,86 +670,7 @@ class Run {
     if (this.#now() - this.#startedAt >= l.wallMs) return "time";
     if (this.#usage.prompt_tokens + this.#usage.completion_tokens >= l.tokens) return "tokens";
     if (l.usd !== undefined && l.usd > 0 && this.#charged >= l.usd) return "spend";
-    // She is told in the last step; the stretch starts here (the warning, and a later notice).
-    if (this.#capped() !== null) return "spend";
     return null;
-  }
-
-  /**
-   * The cap of the run when every person it works for is at their quota (the first one's), or
-   * `null` (nobody to charge, someone exempt or under it). The first refusal of a stretch of a run
-   * that speaks is a warning for the owner; a helper's job reports its own end.
-   */
-  #capped(): (QuotaCap & { person: string }) | null {
-    if (this.#money.quota === null || this.#payers.length === 0) return null;
-    let first: (QuotaCap & { person: string }) | null = null;
-    for (const { payer } of this.#payers) {
-      const capped = this.#cappedOne(payer);
-      if (capped === null) return null;
-      first ??= { ...capped, person: payer.person };
-    }
-    return first;
-  }
-
-  /** `payer` at their quota, or `null`; warns once a stretch for a run that speaks. */
-  #cappedOne(payer: Payer): QuotaCap | null {
-    const quota = this.#money.quota;
-    if (quota === null) return null;
-    const now = this.#now();
-    const capped = quota.capped(payer, now);
-    if (capped?.first === true && this.#profile.speaks) {
-      this.#p.log.warn(
-        {
-          turn: this.turn,
-          session: this.#session.id,
-          person: payer.person,
-          which: capped.which,
-          spent: capped.which === "day" ? capped.used.day : capped.used.hour,
-          cap: capped.limit,
-          minutes: capMinutes(capped, now),
-        },
-        "a person reached their AI quota: she answers them with a fixed line until it frees up",
-      );
-    }
-    return capped;
-  }
-
-  /**
-   * The one fixed line of a capped stretch for someone waiting: about when it frees up. Said once
-   * per stretch of the person (`PersonQuota.claimNotice`), never for a run nobody waits on, and
-   * without a model call.
-   */
-  async #capNotice(capped: QuotaCap & { person: string }): Promise<void> {
-    const owed =
-      this.#profile.speaks &&
-      someoneWaits(this.#wake) &&
-      this.#lines.length === 0 &&
-      !this.#signal.aborted;
-    const quota = this.#money.quota;
-    const person = capped.person;
-    if (!owed || quota === null) return;
-    if (!quota.claimNotice(person)) return;
-    const line = quotaLine(capped.which, capMinutes(capped, this.#now()));
-    let said = false;
-    try {
-      const out = await this.#deliver(this.#session.context, line, null, "fixed");
-      if (out.ok) {
-        said = true;
-        const entry: EntryInput = {
-          kind: "self",
-          content: line,
-          turn: this.turn,
-          message_id: out.message_id,
-          spoken: this.#profile.name === "voice",
-        };
-        this.#append([entry], new Set(out.later ? [entry] : []));
-      }
-    } catch (error) {
-      if (error instanceof Cancelled || this.#signal.aborted) throw error;
-      this.#p.log.warn({ turn: this.turn, err: errorMessage(error) }, "no cap notice either");
-    } finally {
-      if (!said) quota.releaseNotice(person);
-    }
   }
 
   /**
@@ -1145,7 +982,7 @@ class Run {
     return step;
   }
 
-  /** Counts a step's tokens and cost, for the run and for its person's quota; returns the cost. */
+  /** Counts a step's tokens and cost; returns the cost. */
   #account(model: string | null, usage: Usage | null): number | null {
     this.#usage = { ...this.#usage, calls: this.#usage.calls + 1 };
     if (usage === null) return null;
@@ -1159,29 +996,12 @@ class Run {
     const cost = stepCost(this.#p.model.prices?.(), model, usage);
     if (cost === null) this.#basis = "tokens";
     else this.#cost += cost;
-    const charged = chargeOf(cost, usage, this.#money.rate());
-    this.#charged += charged;
-    // The step answers everyone the run works for: each pays an even share.
-    const share = this.#payers.length === 0 ? 0 : charged / this.#payers.length;
-    for (const { payer } of this.#payers) this.#money.quota?.add(payer.person, this.#now(), share);
+    this.#charged += chargeOf(cost, usage);
     return cost;
   }
 
-  /** The payer of the person a call is for (`author`); `null`: nobody of the run's. */
-  #payerFor(author: WakeAuthor | null): Payer | null {
-    if (author === null) return this.#payers.length === 1 ? (this.#payers[0]?.payer ?? null) : null;
-    const byAccount = this.#payers.find(
-      (p) => p.author !== null && sameAccount(p.author.account, author.account),
-    );
-    if (byAccount !== undefined) return byAccount.payer;
-    const person = this.#in.payerOf?.(author)?.person;
-    const byPerson = this.#payers.find((p) => p.payer.person === person);
-    if (byPerson !== undefined) return byPerson.payer;
-    return this.#payers.length === 1 ? (this.#payers[0]?.payer ?? null) : null;
-  }
-
-  /** Charges a model call one of the run's tools made for `author`, once it ended. */
-  #chargeToolCall(author: WakeAuthor | null) {
+  /** Charges a model call one of the run's tools made, once it ended. */
+  #chargeToolCall() {
     return (call: {
       cost_usd: number | null;
       status: string;
@@ -1189,16 +1009,7 @@ class Run {
     }): void => {
       if (call.status === "streaming") return;
       const usage = call.usage ?? { prompt_tokens: 0, completion_tokens: 0 };
-      const charged = chargeOf(call.cost_usd, usage, this.#money.rate());
-      this.#charged += charged;
-      const payer = this.#payerFor(author);
-      if (payer !== null) {
-        this.#money.quota?.add(payer.person, this.#now(), charged);
-        return;
-      }
-      // Nobody in particular: shared like a step.
-      const share = this.#payers.length === 0 ? 0 : charged / this.#payers.length;
-      for (const p of this.#payers) this.#money.quota?.add(p.payer.person, this.#now(), share);
+      this.#charged += chargeOf(call.cost_usd, usage);
     };
   }
 
@@ -1409,18 +1220,6 @@ class Run {
     // Whom it is for, before anything runs: never silently the wrong one of several askers.
     const target = this.#forWhom(entry, args);
     if (!target.ok) return this.#refused(call, "refused", "for_whom", target.error);
-    // Never work for someone at their quota on the share of someone who is not. A tool that acts
-    // for nobody in particular (a search) is for all of them: shared, and not refused.
-    const forWhom =
-      entry.tool.actsFor === true || this.#payers.length <= 1
-        ? (target.caller?.from ?? wakeAuthor(this.#wake))
-        : null;
-    const theirs = this.#payerFor(forWhom);
-    const capped = theirs === null ? null : this.#cappedOne(theirs);
-    if (capped !== null) {
-      const wait = roughWait(capMinutes(capped, this.#now()));
-      return this.#refused(call, "refused", "quota", REFUSALS.quota(capped.which, wait));
-    }
     const ctx = this.#guardContext();
     let result: ToolResult;
     let job: string | null = null;
@@ -1430,7 +1229,7 @@ class Run {
       this.#emit({ type: "tool_start", turn: this.turn, name: call.name });
       result = await timeout(this.#limits.toolMs, this.#signal, (signal) =>
         // A model call a tool makes for the run's person (a look at a stream) is theirs too.
-        withLlmTag({ onCall: this.#chargeToolCall(forWhom) }, () =>
+        withLlmTag({ onCall: this.#chargeToolCall() }, () =>
           this.#p.tools.run(
             call.name,
             this.#toolContext(

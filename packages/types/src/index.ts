@@ -1052,12 +1052,3 @@ export {
   correctionsOf,
   isCorrectionKind,
 } from "./corrections.js";
-
-// ---- v6 sandbox: per-person work quota -----------------------------------------------------------
-
-export {
-  type WorkCap,
-  type WorkPayer,
-  type WorkQuota,
-  WorkQuotaKey,
-} from "./work-quota.js";

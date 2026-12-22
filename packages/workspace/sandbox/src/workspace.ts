@@ -215,8 +215,8 @@ export interface WorkWalk {
 /**
  * Regular files under `workDir` in path order. Symlinks, devices, FIFOs and sockets are skipped,
  * unreadable entries too (both set `truncated`); the walk never follows links and stops at
- * `MAX_PATH_DEPTH` levels (`maxDepth` of a directory's path: her workspace gives people's folders
- * more) and `maxEntries` entries.
+ * `MAX_PATH_DEPTH` levels (`maxDepth` of a directory's path: her workspace gives the folders in
+ * `people/` more) and `maxEntries` entries.
  */
 export async function walkWork(
   workDir: string,

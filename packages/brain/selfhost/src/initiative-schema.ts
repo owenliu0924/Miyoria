@@ -13,7 +13,7 @@
 //   and, without one (her own timers, her morning), in any run. `woke_at` is set when it woke her
 //   itself: an item wakes her at most once, whatever came of that run.
 // - `job` (schedules, v6): a worker or research job the schedule starts for the person who asked
-//   when it comes due; the job is charged to that person's quota, folder and bond.
+//   when it comes due; the job acts for that person.
 // - `space_id` (both tables, phase 6, docs/archive/design/v5-places.md): identity's Space of the place a
 //   row came from; `null` for one of no server (a DM, her home). Not a foreign key, like the rest.
 //

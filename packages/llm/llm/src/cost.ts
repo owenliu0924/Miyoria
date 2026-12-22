@@ -71,7 +71,8 @@ export function callCost(p: Pricing, usage: Usage): number {
  * ```
  */
 export const BudgetConfigSchema = z.object({
-  daily_usd: z.number().nullable().default(null),
+  /** What she may spend in a day, everything together. */
+  daily_usd: z.number().nullable().default(10),
   monthly_usd: z.number().nullable().default(null),
   /** Fraction of a limit at which the state becomes `degraded`. */
   degrade_at: z.number().default(0.8),
@@ -325,7 +326,10 @@ export class CostTracker {
     if (p) return callCost(p, usage);
     if (!this.unpricedLogged.has(model)) {
       this.unpricedLogged.add(model);
-      log.warn({ model }, "no [llm.pricing] entry for model, its calls cost 0");
+      log.warn(
+        { model },
+        "no [llm.pricing] entry for model, its calls cost 0 and the budget cannot count them",
+      );
     }
     return 0;
   }

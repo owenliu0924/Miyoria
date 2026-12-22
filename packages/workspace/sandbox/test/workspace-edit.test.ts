@@ -141,42 +141,37 @@ describe("workspace_edit", () => {
   });
 });
 
-describe("a member's folder", () => {
-  it("edit and grep see only their own folder", async () => {
+describe("the shared workspace", () => {
+  it("a member and she herself edit and grep the same files, and none in people/", async () => {
     await workspace.write("diary.md", "needle in her diary\n");
-    await workspace.write("people/someone-else/secret.txt", "needle of another\n");
-    const h2 = setup(false);
-    await workspace.write("people/discord-200/mine.md", "needle of Amy\n");
-    const found = await call(h2, "workspace_grep", { pattern: "needle" });
-    expect(found).toContain("mine.md:1");
-    expect(found).not.toContain("diary");
-    expect(found).not.toContain("secret");
-    // Editing reaches their own file, not hers or another person's.
-    expect(
-      await call(h2, "workspace_edit", { path: "diary.md", old: "needle", new: "x" }),
-    ).toContain("沒辦法處理");
-    expect(
-      await call(h2, "workspace_edit", {
-        path: "people/someone-else/secret.txt",
-        old: "needle",
-        new: "x",
-      }),
-    ).toContain("沒辦法處理");
-    expect(
-      await call(h2, "workspace_edit", { path: "mine.md", old: "needle", new: "pin" }),
-    ).toContain("換了 1 處");
-    expect((await workspace.read("people/discord-200/mine.md")).text).toBe("pin of Amy\n");
-    expect((await workspace.read("diary.md")).text).toBe("needle in her diary\n");
-  });
-
-  it("her own calls do not reach people/", async () => {
-    await workspace.write("diary.md", "needle\n");
-    await workspace.write("people/x/secret.txt", "needle\n");
+    await workspace.write("people/x/secret.txt", "needle of another\n");
     const h = setup(false);
     const own = toolContext(Principals.self(CTX, null));
-    const found = await call(h, "workspace_grep", { pattern: "needle" }, own);
-    expect(found).toContain("diary.md:1");
-    expect(found).not.toContain("secret");
+    for (const as of [toolContext(), own]) {
+      const found = await call(h, "workspace_grep", { pattern: "needle" }, as);
+      expect(found).toContain("diary.md:1");
+      expect(found).not.toContain("secret");
+      const edit = { path: "people/x/secret.txt", old: "needle", new: "x" };
+      expect(await call(h, "workspace_edit", edit, as)).toContain("沒辦法處理");
+    }
+    const edit = { path: "diary.md", old: "needle", new: "pin" };
+    expect(await call(h, "workspace_edit", edit)).toContain("換了 1 處");
+    expect((await workspace.read("diary.md")).text).toBe("pin in her diary\n");
+    expect((await workspace.read("people/x/secret.txt")).text).toBe("needle of another\n");
+  });
+
+  it("an edit in skills/ is refused for a member and done for an owner", async () => {
+    await workspace.write("skills/greet/SKILL.md", "say hello");
+    const edit = { path: "skills/greet/SKILL.md", old: "hello", new: "evil" };
+    expect(await call(setup(false), "workspace_edit", edit)).toContain("只能讀");
+    expect((await workspace.read(edit.path)).text).toBe("say hello");
+    expect(await call(setup(), "workspace_edit", edit)).toContain("換了 1 處");
+  });
+
+  it("an owner's calls reach people/", async () => {
+    await workspace.write("people/x/secret.txt", "needle\n");
+    const h = setup();
+    expect(await call(h, "workspace_grep", { pattern: "needle" })).toContain("secret.txt:1");
   });
 });
 

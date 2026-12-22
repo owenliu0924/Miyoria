@@ -143,7 +143,7 @@ describe("web_image download", () => {
     await expect(on.web.image(ALICE, OK, signal())).resolves.toBeDefined();
   });
 
-  it("does not count pictures: her steps and the person's quota bound them", async () => {
+  it("does not count pictures: her steps and the day's budget bound them", async () => {
     const r = rig({ search_per_person_hour: 1 }, pages);
     for (let i = 0; i < 30; i++) await r.web.image(ALICE, OK, signal());
     expect(r.transport.calls).toHaveLength(30);

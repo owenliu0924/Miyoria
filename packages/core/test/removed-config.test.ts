@@ -3,6 +3,7 @@ import { AgentConfigSchema } from "@miyoria/brain/agent";
 import { MindConfigSchema } from "@miyoria/heart/mind";
 import { HostConfigSchema } from "@miyoria/plugin-host/ext-host";
 import { Config } from "@miyoria/runtime/kernel";
+import { SandboxConfigSchema } from "@miyoria/workspace/sandbox";
 import { WebConfigSchema } from "@miyoria/workspace/web";
 import { describe, expect, it } from "vitest";
 import { assertStartConfig } from "../src/config-schema.js";
@@ -200,6 +201,45 @@ busy_remind_secs = 60
       "modules.self.satisfy.playing_per_hour",
       "modules.sing.busy_remind_secs",
       "llm.purposes.game",
+    ]);
+  });
+
+  it("of what one person could use (removed 2026-12) load, are ignored and are named", () => {
+    const quotas = toml(`
+[modules.agent.quota]
+person_usd_per_hour = 3
+person_cpu_seconds_per_day = 28800
+[modules.actions]
+work_min_bond = 15
+[modules.sandbox]
+sessions = { max = 4, per_person = 2 }
+[modules.sandbox.workspace]
+max_mb = 100
+person_max_mb = 10
+person_max_files = 20
+[modules.sandbox.browser]
+max_sessions = 3
+per_person = 2
+`);
+    expect(() => assertStartConfig(quotas)).not.toThrow();
+    const sandbox = SandboxConfigSchema.parse(quotas.section("modules.sandbox"));
+    expect(sandbox.sessions).not.toHaveProperty("per_person");
+    expect(sandbox.workspace).not.toHaveProperty("person_max_mb");
+    expect(sandbox.workspace).not.toHaveProperty("person_max_files");
+    expect(sandbox.browser).not.toHaveProperty("per_person");
+    // The totals beside them are still read.
+    expect(sandbox).toMatchObject({
+      sessions: { max: 4 },
+      workspace: { max_mb: 100 },
+      browser: { max_sessions: 3 },
+    });
+    expect(removedConfigKeys(quotas)).toEqual([
+      "modules.agent.quota",
+      "modules.actions.work_min_bond",
+      "modules.sandbox.workspace.person_max_mb",
+      "modules.sandbox.workspace.person_max_files",
+      "modules.sandbox.sessions.per_person",
+      "modules.sandbox.browser.per_person",
     ]);
   });
 

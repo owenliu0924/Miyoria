@@ -41,7 +41,7 @@ beforeEach(async () => {
   store.persons.resolve(OWEN_DM, { account: OWEN, display_name: "Owen" });
   services = new ServiceRegistry();
   services.provide("test", ArtifactStoreKey, store.artifacts as never);
-  // Owen sees her whole workspace (an owner); Mia gets her own folder.
+  // Owen sees all of the workspace (an owner); Mia what everybody shares.
   grants = new Grants().grant(OWEN, WORKSPACE_ALL);
   services.provide("test", AuthorizerKey, grants);
 });
@@ -179,21 +179,37 @@ describe("workspace.export", () => {
     expect(result.text).toContain("MB");
   });
 
-  it("a member exports from their own folder only", async () => {
+  it("a member exports from the shared workspace, and what comes out is made for them", async () => {
+    await workspace.write("site/index.html", "<!doctype html><title>hi</title>\n");
+    const result = await exportFile("site/index.html", MIA);
+    // `page_publish` takes a page made for whoever asks, in the place it was made.
+    const a = artifacts().get((result.data as { artifact_id: string }).artifact_id);
+    expect(a).toMatchObject({
+      filename: "index.html",
+      made_for: artifacts().places.at(ROOM, MIA)?.person_id,
+      scope: "room",
+    });
+  });
+
+  it("nobody but an owner exports from the folders people once had", async () => {
     await workspace.write("hers.txt", "her own\n");
     await workspace.write("people/someone-else/theirs.txt", "not Mia's\n");
-    await workspace.write("people/discord-200/mine.txt", "Mia's\n");
-    expect((await exportFile("mine.txt", MIA)).data).toMatchObject({ ok: true });
-    for (const path of [
-      "hers.txt",
-      "../hers.txt",
-      "../someone-else/theirs.txt",
-      "people/someone-else/theirs.txt",
-      "..\\someone-else\\theirs.txt",
-      "/hers.txt",
-    ]) {
-      expect((await exportFile(path, MIA)).data, path).toMatchObject({ ok: false });
+    for (const who of [MIA, null]) {
+      for (const path of [
+        "people/someone-else/theirs.txt",
+        "People/someone-else/theirs.txt",
+        "../workspace/people/someone-else/theirs.txt",
+        "a/../people/someone-else/theirs.txt",
+        "people\\someone-else\\theirs.txt",
+        "/people/someone-else/theirs.txt",
+      ]) {
+        const result = await exportFile(path, who);
+        expect(refused(result), path).toBe("invalid_path");
+      }
     }
+    expect(artifacts().list({})).toEqual([]);
+    const owners = await exportFile("people/someone-else/theirs.txt", OWEN);
+    expect(owners.data).toMatchObject({ ok: true });
   });
 
   it("refuses an executable or other binary", async () => {

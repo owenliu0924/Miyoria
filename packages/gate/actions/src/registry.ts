@@ -13,8 +13,8 @@
 // 1. pause: while paused only `command` and `panel` pass;
 // 2. hard prohibitions (config): forbidden capabilities, other guilds, DMs to strangers;
 // 3. consent: the target opted out (`/me privacy`);
-// 4. permission: a `user` principal's requester needs the capability's node (a work node: or a
-//    bond at `work_min_bond`, see `work.ts`); a `command` with `override` and the `panel` are
+// 4. permission: a `user` principal's requester needs the capability's node (a work node: any
+//    member may, see `work.ts`); a `command` with `override` and the `panel` are
 //    allowed from here on;
 // 5. budget: no autonomous (`self` / `director`) actions while the LLM budget is exhausted;
 // 6. risk: `low` is allowed; `medium` and `high` must be within the rate limits (tightened
@@ -76,7 +76,7 @@ import { effectiveLimits, RateLimiter, type RateRun, tightened } from "./rate.js
 import { approvalCard, Escalations, parseReview, reviewMessages } from "./review.js";
 import { shareCapability } from "./share.js";
 import { CapabilityTool } from "./tools.js";
-import { isWorkNode, type Permit, permit, permitted, WORK_BELOW_BOND } from "./work.js";
+import { isWorkNode, type Permit, permit, permitted } from "./work.js";
 
 const log = getLogger("actions");
 
@@ -416,16 +416,14 @@ export class ActuatorRegistry implements ActuatorExecutor {
   }
 
   /**
-   * May `account` ask for what needs `node`: their own node, or for a work node a bond at
-   * `work_min_bond`. For checks outside the gate (a plain tool's permission, e.g. a helper).
-   * A refusal for the bond (`below_bond`) is told with `WORK_BELOW_BOND`.
+   * May `account` ask for what needs `node`: their own node, or for a work node
+   * `work.bond`. For checks outside the gate (a plain tool's permission, e.g. a helper).
    */
   permit(account: AccountRef, node: string): Permit {
     return permit(
       {
         authorizer: this.#services.get(AuthorizerKey),
         social: this.#services.get(SocialSignalsKey),
-        minBond: this.#config.work_min_bond,
       },
       account,
       node,
@@ -947,7 +945,6 @@ export class ActuatorRegistry implements ActuatorExecutor {
     if (p.kind === "user" && capability.permission !== null && !dmToAsker) {
       const requester = p.requester;
       const may = requester === null ? "no" : this.permit(requester, capability.permission);
-      if (may === "below_bond") return deny("permission", WORK_BELOW_BOND);
       if (!permitted(may)) {
         return deny(
           "permission",
@@ -955,7 +952,7 @@ export class ActuatorRegistry implements ActuatorExecutor {
         );
       }
     }
-    // `on_own` for someone is still their work: a work node needs their bond (or node) too.
+    // `on_own` for someone is still their work: a work node must be one they may ask for.
     if (
       p.kind === "self" &&
       p.requester !== null &&
@@ -963,7 +960,6 @@ export class ActuatorRegistry implements ActuatorExecutor {
       isWorkNode(capability.permission)
     ) {
       const may = this.permit(p.requester, capability.permission);
-      if (may === "below_bond") return deny("permission", WORK_BELOW_BOND);
       if (!permitted(may)) {
         return deny("permission", "the person asking may not ask for this work, on_own or not");
       }

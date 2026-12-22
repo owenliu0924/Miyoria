@@ -32,7 +32,7 @@ describe("profiles", () => {
       toolMs: 60_000,
       tokens: 3_000_000,
     });
-    // Money is the person's quota, not a limit of the profile.
+    // Money is the router's daily budget, not a limit of the profile.
     expect(PROFILES.text.limits).not.toHaveProperty("sessionUsdPerHour");
     expect(PROFILES.text.limits.usd).toBeUndefined();
     expect(PROFILES.text).toMatchObject({

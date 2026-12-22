@@ -355,8 +355,6 @@ describe("the room's words", () => {
     expect(capsuleHint(roomState())).toBe("跟她說點什麼");
     expect(capsuleHint(roomState({ doing: "singing", detail: "晴天" }))).toBe("跟她說點什麼");
     expect(capsuleHint(roomState({ paused: true }))).toBe("她現在暫停中,你說的她會記得");
-    const until = new Date(2026, 10, 28, 21, 5).toISOString();
-    expect(capsuleHint(roomState({ quota: { capped: "hour", until } }))).toBe("她晚點才能回你(21:05)");
   });
 
   it("says what she is doing, with the way to her live page only when she is on it", () => {

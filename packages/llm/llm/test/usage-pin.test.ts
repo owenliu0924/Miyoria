@@ -121,7 +121,7 @@ function groups(list: { key: string; calls: number; errors: number; cost_usd: nu
 
 describe("usage and cost (pinned)", () => {
   it("per model, per purpose and per day", async () => {
-    const s = rig(budgetConfig(), "2026-03-10T00:00:00Z");
+    const s = rig(budgetConfig({ daily_usd: null }), "2026-03-10T00:00:00Z");
     const r = s.router;
     await r.complete("chat", req());
     await r.complete("chat", req());

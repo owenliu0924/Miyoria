@@ -21,7 +21,6 @@ import { type ContextKey, dataBlock, type JsonValue } from "@miyoria/types";
 import { z } from "zod";
 import { permissiveGuard } from "../src/guard.js";
 import { PROFILES, type RunProfile } from "../src/profiles.js";
-import type { Payer } from "../src/quota.js";
 import { type RunnerOptions, SelfRunner } from "../src/run.js";
 import type {
   Delivery,
@@ -227,8 +226,6 @@ export interface Rig {
     options?: {
       profile?: RunProfile;
       signal?: AbortSignal;
-      payer?: Payer | null;
-      payerOf?: (from: WakeAuthor) => Payer | null;
       feelRepair?: boolean;
       openSteps?: () => readonly string[];
     },
@@ -304,8 +301,6 @@ export async function rig(script: readonly ScriptStep[], options: RigOptions = {
         profile: o.profile ?? PROFILES.text,
         signal: o.signal ?? new AbortController().signal,
         turn: `t${++turns}`,
-        ...(o.payer === undefined ? {} : { payer: o.payer }),
-        ...(o.payerOf === undefined ? {} : { payerOf: o.payerOf }),
         ...(o.feelRepair === undefined ? {} : { feelRepair: o.feelRepair }),
         ...(o.openSteps === undefined ? {} : { openSteps: o.openSteps }),
       }),

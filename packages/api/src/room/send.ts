@@ -3,9 +3,9 @@
 // already finds `web:dm:<person>`), then published as an ordinary `platform.message.created` whose
 // author is the member's own account. From there everything runs as for a Discord DM: the input
 // defence, the block list, the chat record, identity, the heart, the files book, vision, the lane,
-// the Floor, the quota and her `<feel>`.
+// the Floor and her `<feel>`.
 //
-// A blocked person's line is shown back to them and goes nowhere else: no bus, no log, no quota.
+// A blocked person's line is shown back to them and goes nowhere else: no bus, no log.
 
 import type { RoomFile, RoomSendRequest, RoomSendResult } from "@miyoria/contracts/api";
 import { StoreKey } from "@miyoria/store";

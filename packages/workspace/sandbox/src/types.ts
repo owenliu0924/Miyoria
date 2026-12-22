@@ -1,4 +1,4 @@
-import { serviceKey, type WorkPayer } from "@miyoria/types";
+import { serviceKey } from "@miyoria/types";
 import { z } from "zod";
 import type { Removed, WorkspaceApi } from "./workspace-store.js";
 
@@ -81,11 +81,7 @@ export interface RunRequest {
    * only; what the program leaves there is checked against the quotas afterwards.
    */
   mount_workspace?: boolean;
-  /**
-   * With `mount_workspace`: mount only this person's folder (`people/<folder>`, see `people.ts`)
-   * at `/workspace`, under that folder's caps, instead of the whole workspace.
-   */
-  workspace_folder?: string;
+
   /**
    * `"fresh"` (default): a throwaway container. A name (`weather-tool`): the long-lived session
    * of that name, created by its first run; `/work` and `/tmp` carry over between its runs.
@@ -94,11 +90,10 @@ export interface RunRequest {
   session?: string;
   /**
    * Whom the run is for (default `self`): a computer of the cluster takes a member's run only
-   * when its owner allowed that. The local backend does not look at it.
+   * when its owner allowed that, and only an owner's run sees `people/` and can change `skills/`
+   * (`scope.ts`) in the workspace.
    */
   for?: RunFor;
-  /** Who pays its CPU seconds (`WorkQuota`); `null` or absent: nobody. The local backend does not look at it. */
-  payer?: WorkPayer | null;
 }
 
 export const RunRequestSchema = z.object({
@@ -110,16 +105,9 @@ export const RunRequestSchema = z.object({
   network: NetworkPolicySchema.optional(),
   mount_tools: z.boolean().optional(),
   mount_workspace: z.boolean().optional(),
-  workspace_folder: z
-    .string()
-    .regex(/^[a-z0-9_][a-z0-9_-]{0,64}$/)
-    .optional(),
+
   session: SessionChoiceSchema.optional(),
   for: z.enum(["self", "owner", "member"]).optional(),
-  payer: z
-    .object({ person: z.string().min(1), exempt: z.boolean().optional() })
-    .nullable()
-    .optional(),
 });
 
 /** Why the sandbox (not the program) ended a run. */
@@ -132,7 +120,7 @@ export type KilledReason =
   | "output_limit"
   /** Exit 137 without the sandbox killing it: almost always the memory limit (OOM killer). */
   | "memory"
-  /** The person it ran for used up their CPU seconds for now (cluster backend). */
+  /** A word of the sandbox service's protocol; Core stops no run for it any more. */
   | "quota"
   /** The job's folders grew over its disk limit (cluster backend). */
   | "disk"
@@ -220,6 +208,8 @@ export interface RunResult {
    * place, hers was kept as the listed `<name>.conflict-<time>`.
    */
   workspace_conflicts?: string[];
+  /** Changes to `skills/` the program made and that were not taken back (cluster backend). */
+  workspace_refused?: string[];
 }
 
 /** Whether Docker can be used. */
@@ -253,6 +243,8 @@ export type SandboxErrorKind =
   | "invalid_request"
   /** A file or script name is not a safe relative path. */
   | "invalid_path"
+  /** The call may read this part of the workspace, not change it (`skills/`). */
+  | "read_only"
   /** Network allowlists are not implemented yet. */
   | "network_unsupported"
   /** The image is missing and could not be pulled. */
@@ -270,8 +262,8 @@ export type SandboxErrorKind =
   | "not_accepting"
   /** A folder is over what one transfer to a computer of the cluster takes. */
   | "too_large"
-  /** The person it is for used up their CPU seconds for now. */
-  | "quota";
+  /** The named session cannot be used by this call; another name can. */
+  | "session_held";
 
 /** Why a sandbox operation was refused. */
 export class SandboxError extends Error {

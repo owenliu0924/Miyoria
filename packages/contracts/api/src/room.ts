@@ -77,8 +77,6 @@ export const RoomStateSchema = z
     paused: z.boolean(),
     /** Her voice can be played here; `reason` in zh-TW when it cannot. */
     voice: z.object({ available: z.boolean(), reason: z.string().nullable() }),
-    /** Their AI quota: capped until when (ISO), or `null`. Her own fixed line says it too. */
-    quota: z.object({ capped: z.enum(["hour", "day"]).nullable(), until: z.string().nullable() }),
     limits: z.object({
       max_text_chars: z.number().int(),
       max_files: z.number().int(),

@@ -202,12 +202,6 @@ describe("her room", () => {
     expect(await screen.findByText("這句她收不到")).toBeInTheDocument();
   });
 
-  it("says when she can answer again once their quota is reached, and that she keeps words while paused", async () => {
-    const until = new Date(2026, 10, 28, 21, 5).toISOString();
-    show(fake({ state: roomState({ quota: { capped: "day", until } }) }));
-    expect(await screen.findByPlaceholderText("她晚點才能回你(21:05)")).toBeInTheDocument();
-  });
-
   it("while she is paused the capsule still takes words", async () => {
     show(fake({ state: roomState({ paused: true }) }));
     expect(await screen.findByPlaceholderText("她現在暫停中,你說的她會記得")).toBeInTheDocument();

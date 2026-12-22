@@ -1,4 +1,4 @@
-// The person's folder travelling with a job (docs/archive/design/v6-sandbox.md §4): in as a tar when the
+// The workspace travelling with a job (docs/archive/design/v6-sandbox.md §4): in as a tar when the
 // job opens, the changes on Core's side in before each exec, and what the program changed back
 // out after it.
 //
@@ -7,7 +7,9 @@
 // `normalizeRelativePath`, no `..`, no absolute paths, nothing deeper than the workspace allows,
 // the byte and file caps of the folder) into a staging directory beside the workspace, and only
 // then moved in, file by file, with every component of the destination checked with `lstat` (no
-// link is followed, nothing lands outside the folder, nothing of her own call reaches `people/`).
+// link is followed, nothing lands outside the folder, nothing but an owner's call reaches
+// `people/`, the folders people once had: they are neither sent nor written nor deleted; nothing
+// but an owner's call changes `skills/`, which goes in to be read).
 // The deletions it names go through the same checks. Then the workspace's own `enforce` runs, as
 // after a local run.
 
@@ -18,24 +20,21 @@ import { dirname, join } from "node:path";
 import { getLogger } from "@miyoria/runtime/kernel";
 import { newId, type SandboxJob } from "@miyoria/types";
 import { MAX_PATH_DEPTH, normalizeRelativePath, safeJoin } from "../paths.js";
-import { PEOPLE_DIR, type WorkspaceScope } from "../people.js";
-import { roomLeft } from "../sandbox.js";
+import { inPeople, inSkills, type WorkspaceScope } from "../scope.js";
 import { extractTar, type PackedEntry, stampTrusted, TarError } from "../tar-io.js";
 import { SandboxError } from "../types.js";
-import type { PersistentWorkspace, Removed, WorkspaceLimits } from "../workspace-store.js";
+import type { Removed, WorkspaceLimits } from "../workspace-store.js";
 import type { CountedWorkspace } from "../workspace-totals.js";
 
 const log = getLogger("sandbox.transfer");
 const MIB = 1024 * 1024;
 
-/** A call's reach of the workspace: the whole (an owner), without `people/` (hers), one person's folder. */
+/** A call's reach of the workspace: the whole (an owner), or without `people/`. */
 export interface CallWorkspace {
   root: CountedWorkspace;
   scope: WorkspaceScope;
-  /** The folder's name when `scope` is a person's. */
-  folder: string | null;
-  /** The caps of what the call reaches (a person's folder's own). */
-  limits: WorkspaceLimits;
+  /** Changes to `skills/` come back too (an owner's run); otherwise they are dropped. */
+  changeSkills?: boolean;
 }
 
 /** What a job's `/workspace` holds, as far as Core knows. */
@@ -72,29 +71,16 @@ export interface TransferJob extends SandboxJob {
   }>;
 }
 
-/** Whether `path` names `people` or is under it (any case: file systems that ignore it alias). */
-function inPeople(path: string): boolean {
-  return (path.split("/")[0] ?? "").toLowerCase() === PEOPLE_DIR;
-}
-
 /** Where a call's files are on Core's disk, and what of it stays out. */
 interface Place {
   dir: string;
   skip: ((relativePath: string) => boolean) | undefined;
-  /** What the call's files are checked as afterwards. */
-  workspace: PersistentWorkspace;
 }
 
 async function placeOf(ws: CallWorkspace): Promise<Place> {
-  if (ws.scope.kind === "person") {
-    const sub = await ws.root.subdir(`${PEOPLE_DIR}/${ws.scope.folder}`, ws.limits);
-    return { dir: sub.dir, skip: undefined, workspace: sub };
-  }
-  const dir = await ws.root.ensure();
   return {
-    dir,
-    skip: ws.scope.kind === "own" ? inPeople : undefined,
-    workspace: ws.root,
+    dir: await ws.root.ensure(),
+    skip: ws.scope.kind === "all" ? undefined : inPeople,
   };
 }
 
@@ -166,12 +152,12 @@ export async function scanTree(
   return { entries, truncated };
 }
 
-/** The upload caps of a call: its folder's, and no more than one transfer takes. */
+/** The upload caps of a call: the workspace's, and no more than one transfer takes. */
 function packLimits(job: TransferJob, ws: CallWorkspace) {
   return {
-    maxFiles: ws.limits.maxFiles,
-    maxBytes: Math.min(job.maxTransferBytes, ws.limits.maxBytes),
-    maxFileBytes: ws.limits.maxFileBytes,
+    maxFiles: ws.root.limits.maxFiles,
+    maxBytes: Math.min(job.maxTransferBytes, ws.root.limits.maxBytes),
+    maxFileBytes: ws.root.limits.maxFileBytes,
   };
 }
 
@@ -187,16 +173,12 @@ async function tooLarge(job: TransferJob, place: Place, error: TarError): Promis
   const bytes = scanned?.entries.reduce((n, e) => n + e.size, 0) ?? 0;
   const what =
     error.code === "too_many_files"
-      ? `這個資料夾的檔案太多了(${scanned?.entries.length ?? "很多"} 個)`
-      : `這個資料夾太大了(${mb(bytes)}),一次最多送 ${mb(job.maxTransferBytes)} 進沙箱`;
-  return new SandboxError(
-    "too_large",
-    `${what};先刪掉用不到的,或只把要用的檔案放到一個子資料夾。`,
-    { cause: error },
-  );
+      ? `工作區的檔案太多了(${scanned?.entries.length ?? "很多"} 個)`
+      : `工作區太大了(${mb(bytes)}),一次最多送 ${mb(job.maxTransferBytes)} 進沙箱`;
+  return new SandboxError("too_large", `${what};先刪掉用不到的檔案。`, { cause: error });
 }
 
-/** First upload of a job: the whole of the call's folder into `/workspace` (replacing it). */
+/** First upload of a job: all the call reaches into `/workspace` (replacing it). */
 export async function sendWorkspace(
   job: TransferJob,
   ws: CallWorkspace,
@@ -382,10 +364,10 @@ async function peekGzip(
 }
 
 /**
- * After an exec: what the program changed in `/workspace` comes back into the call's folder,
- * then the folder is held to its caps (`enforce`, only what this exec changed goes first) and the
- * whole workspace's counts learn it. A file she changed on Core's side meanwhile is kept as
- * `<name>.conflict-<time>`; the program's version takes its place.
+ * After an exec: what the program changed in `/workspace` comes back into the workspace, which is
+ * then held to its caps (`enforce`: what this exec changed goes first). A file she changed on
+ * Core's side meanwhile is kept as `<name>.conflict-<time>`; the program's version takes its
+ * place.
  */
 export async function receiveWorkspace(
   job: TransferJob,
@@ -395,24 +377,26 @@ export async function receiveWorkspace(
   options: {
     /**
      * The paths this job may change at all (a browser's: its downloads); the rest of what it
-     * sends or deletes is dropped. Default: anything in the call's folder.
+     * sends or deletes is dropped. Default: anything the call reaches.
      */
     accept?: (path: string) => boolean;
   } = {},
-): Promise<{ manifest: Manifest; removed: Removed[]; conflicts: string[] }> {
+): Promise<{ manifest: Manifest; removed: Removed[]; conflicts: string[]; refused: string[] }> {
+  const fixed = (path: string): boolean => ws.changeSkills !== true && inSkills(path);
+  const kept: string[] = [];
   const accept = options.accept ?? (() => true);
+  const { limits } = ws.root;
   const place = await placeOf(ws);
   const sync = await job.sync(signal);
   const known = new Map(last.map((e) => [e.path, e]));
   const conflicts: string[] = [];
-  const before = await place.workspace.snapshot();
-  const usage = await place.workspace.usage();
+  const before = await ws.root.snapshot();
   const staging = join(dirname(ws.root.dir), "sandbox-incoming", newId().toLowerCase());
   // Changes refused as a whole: the deletions that came with them are part of the same answer
   // and are not taken either (half of an exec's result would leave the folder in neither state).
   let refused = false;
   try {
-    const cap = tarCap(ws.limits);
+    const cap = tarCap(limits);
     if (sync.tar !== null && sync.tar.bytes > cap) {
       // Over the folder's caps as a whole, as a tar refused while unpacking is: none of it is
       // taken, and not one byte of it is read, since no tar this big holds a folder within them.
@@ -431,9 +415,9 @@ export async function receiveWorkspace(
           await extractTar(stream, staging, {
             gzip,
             limits: {
-              maxFiles: ws.limits.maxFiles,
-              maxBytes: ws.limits.maxBytes,
-              maxFileBytes: ws.limits.maxFileBytes,
+              maxFiles: limits.maxFiles,
+              maxBytes: limits.maxBytes,
+              maxFileBytes: limits.maxFileBytes,
               maxDepth: MAX_PATH_DEPTH,
             },
           })
@@ -456,6 +440,13 @@ export async function receiveWorkspace(
         if (place.skip?.(entry.path)) continue;
         if (!accept(entry.path)) {
           dropped += 1;
+          continue;
+        }
+        if (fixed(entry.path)) {
+          // The job holds it now: the next push puts Core's own back (a time that matches nothing,
+          // so its hash is not taken for that of Core's file).
+          known.set(entry.path, { ...entry, mtime_ms: -1 });
+          kept.push(entry.path);
           continue;
         }
         const target = await destination(place.dir, entry.path);
@@ -489,7 +480,7 @@ export async function receiveWorkspace(
     }
     // No more deletions than the folder can hold files: a longer list names files that cannot
     // be there, and each name costs a walk of Core's disk.
-    const deleted = refused ? [] : sync.deleted.slice(0, ws.limits.maxFiles);
+    const deleted = refused ? [] : sync.deleted.slice(0, limits.maxFiles);
     if (sync.deleted.length > deleted.length && !refused) {
       log.warn(
         { job: job.id, deleted: sync.deleted.length, taken: deleted.length },
@@ -504,6 +495,11 @@ export async function receiveWorkspace(
         continue;
       }
       if (place.skip?.(path) || !accept(path)) continue;
+      if (fixed(path)) {
+        known.delete(path);
+        kept.push(path);
+        continue;
+      }
       const target = await existing(place.dir, path).catch(() => null);
       if (target === null) continue;
       const stat = await lstat(target).catch(() => null);
@@ -518,23 +514,11 @@ export async function receiveWorkspace(
     await sync.done().catch(() => undefined);
   }
 
-  // As after a local run: the folder's own caps, and no more than the whole has left.
-  let removed: Removed[] = [];
-  const checked =
-    ws.scope.kind === "person"
-      ? await ws.root.subdir(
-          `${PEOPLE_DIR}/${ws.scope.folder}`,
-          roomLeft(ws.limits, usage, ws.root.limits, await ws.root.usage()),
-        )
-      : place.workspace;
-  removed = await checked.enforce(before).catch((error: unknown) => {
+  // As after a local run; what the call does not reach or change stays as it is.
+  const keep = (path: string): boolean => place.skip?.(path) === true || fixed(path);
+  const removed = await ws.root.enforce(before, keep).catch((error: unknown) => {
     log.warn({ job: job.id, err: String(error) }, "could not check the workspace after a job");
     return [];
   });
-  if (ws.scope.kind === "person") {
-    const after = await checked.list().catch(() => null);
-    if (after === null) ws.root.invalidate();
-    else ws.root.replaceFolder(`${PEOPLE_DIR}/${ws.scope.folder}`, after.entries, after.truncated);
-  } else ws.root.invalidate();
-  return { manifest: [...known.values()], removed, conflicts };
+  return { manifest: [...known.values()], removed, conflicts, refused: kept };
 }

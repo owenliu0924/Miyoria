@@ -11,7 +11,6 @@ import {
   externalLimits,
   externalToolCapability,
   isWorkNode,
-  WORK_BELOW_BOND,
 } from "../src/index.js";
 import { AMY, CTX, decisions, gate, OWEN } from "./helpers.js";
 
@@ -109,30 +108,22 @@ describe("external tools", () => {
     expect(out).toMatchObject({ status: "denied", decision: { stage: "args" } });
   });
 
-  it("a member whose bond reaches work_min_bond may call it; below it she hears why", async () => {
+  it("a member may call it; someone who may not ask for work may not, on_own or not", async () => {
     const g = await gate();
     g.registry.register(externalToolCapability(spec()));
     g.authorizer.grant(OWEN, WORK_BOND);
-    g.social.set(OWEN, { affinity: 20 });
     const ok = await g.registry.invoke(request(Principals.user(OWEN, CTX), { text: "a" }));
     expect(ok.status).toBe("done");
-
-    g.authorizer.grant(AMY, WORK_BOND);
-    g.social.set(AMY, { affinity: 3 });
-    const low = await g.registry.invoke(request(Principals.user(AMY, CTX), { text: "a" }));
-    expect(low).toMatchObject({
-      status: "denied",
-      decision: { stage: "permission", reason: WORK_BELOW_BOND },
-    });
-    // `on_own` for her is still her work: the bond counts all the same.
-    const own = await g.registry.invoke(request(Principals.self(CTX, AMY), { text: "a" }));
-    expect(own).toMatchObject({ decision: { reason: WORK_BELOW_BOND } });
+    for (const p of [Principals.user(AMY, CTX), Principals.self(CTX, AMY)]) {
+      const out = await g.registry.invoke(request(p, { text: "a" }));
+      expect(out).toMatchObject({ status: "denied", decision: { stage: "permission" } });
+    }
     // Her own idea, nobody asking: allowed.
     const alone = await g.registry.invoke(request(Principals.self(CTX), { text: "a" }));
     expect(alone.status).toBe("done");
   });
 
-  it("someone holding the node needs no bond (the owner always may)", async () => {
+  it("someone holding the node may (the owner always)", async () => {
     const g = await gate();
     g.registry.register(externalToolCapability(spec()));
     g.authorizer.grant(AMY, "tools.ext.made.up");

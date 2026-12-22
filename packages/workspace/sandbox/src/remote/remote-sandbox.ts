@@ -3,25 +3,16 @@
 //
 // - A fresh run is a `run` job: opened, the call's folder sent in (when it mounts the workspace),
 //   one exec, the changes back, closed.
-// - A session is a `session` job that keeps the caller's folder at `/workspace`: before each exec
-//   what changed on Core's side goes in, after it what the program changed comes back. Its execs
-//   wait in Core, one at a time. Sessions are hers by name, each person's under a name of theirs
-//   (`sessionView`, as before), `sessions.max` in all and `sessions.per_person` for each person.
-// - Before a run starts, its payer over their CPU seconds gets the fixed sentence and nothing
-//   runs (§8.3); during it the client stops it (`quota`).
+// - A session is a `session` job that keeps the workspace at `/workspace`: before each exec what
+//   changed on Core's side goes in, after it what the program changed comes back. Its execs wait
+//   in Core, one at a time. Sessions are shared by name, `sessions.max` in all; one that holds
+//   `people/` (an owner's) is that owner's alone, and a member's run never goes on in a session
+//   on a computer that takes no members' work.
 // - What Core knows of each job is in `sandbox_jobs`: after a restart the sessions are found
 //   again where they are still open.
 
 import { errorMessage, getLogger } from "@miyoria/runtime/kernel";
-import {
-  type Clock,
-  Events,
-  newId,
-  type Publish,
-  systemClock,
-  type WorkPayer,
-  type WorkQuota,
-} from "@miyoria/types";
+import { type Clock, Events, newId, type Publish, systemClock } from "@miyoria/types";
 import type { SandboxConfig } from "../config.js";
 import { networkMode } from "../config.js";
 import { Semaphore } from "../semaphore.js";
@@ -43,11 +34,11 @@ import {
   type SessionInfo,
 } from "../types.js";
 import type { ToolsWorkspace } from "../workspace.js";
-import type { Removed, WorkspaceLimits } from "../workspace-store.js";
+import type { Removed } from "../workspace-store.js";
 import type { CountedWorkspace } from "../workspace-totals.js";
 import { type HttpSandboxClient, SandboxClientError } from "./client.js";
 import { closeReason, JobEndedError, type RemoteJob } from "./job.js";
-import { decodePayer, type SandboxJobRow, type SandboxJobs } from "./jobs-store.js";
+import type { SandboxJobRow, SandboxJobs } from "./jobs-store.js";
 import {
   type CallWorkspace,
   type Manifest,
@@ -58,7 +49,7 @@ import {
 import { SandboxHttpError } from "./wire.js";
 
 const log = getLogger("sandbox.remote");
-const MIB = 1024 * 1024;
+
 const MAX_TOMBSTONES = 32;
 
 export interface RemoteSandboxOptions {
@@ -68,12 +59,11 @@ export interface RemoteSandboxOptions {
   tools: ToolsWorkspace;
   clock?: Clock;
   publisher?: Publish;
-  /** Each person's CPU seconds (`WorkQuotaKey`), looked up at each run. */
-  quota?: () => WorkQuota | null;
+
   jobs?: SandboxJobs | null;
   /**
    * The hosts of the cluster that are Core's own machine (read at each use: hosts connect after
-   * Core starts). Members' folders may always go there; elsewhere only to `member_hosts`.
+   * Core starts). Members' work may always go there; elsewhere only to `member_hosts`.
    */
   coreHosts?: () => readonly string[];
 }
@@ -84,9 +74,13 @@ const MEMBERS_NOT_LISTED = "能跑程式的電腦現在都不接成員的工作;
 interface Session {
   name: string;
   language: RunLanguage;
-  /** What of the workspace it holds: `all`, `own`, `person:<folder>`. */
+  /**
+   * What of the workspace it holds: `all` or `own`. One found again from when people had their own
+   * folders says `person:<folder>`; nobody can use it (its files are not the shared ones).
+   */
   scope: string;
-  payer: WorkPayer | null;
+  /** Whom it was opened for: which computers it could open on. */
+  for: string;
   job: RemoteJob | null;
   manifest: Manifest | null;
   created_at: number;
@@ -102,14 +96,6 @@ type Validated = Omit<RunRequest, "timeout_ms" | "session"> & {
   session: string;
 };
 
-/** The fixed sentence of a payer at their limit (§8.3); no model is asked. */
-export function quotaSentence(which: "hour" | "day", until: number, now: number): string {
-  const ms = Math.max(0, until - now);
-  return which === "hour"
-    ? `你這個小時找我跑的程式有點多,大概 ${Math.max(1, Math.ceil(ms / 60_000))} 分鐘後再來。`
-    : `你今天找我跑的程式有點多了,大概 ${Math.max(1, Math.ceil(ms / 3_600_000))} 個小時後再來。`;
-}
-
 /** What a run with `network` gets on a computer of the cluster. */
 function networkOf(
   network: RunRequest["network"],
@@ -123,18 +109,17 @@ function networkOf(
   return { mode: "allowlist", allow: network.allow.map((h) => h.toLowerCase()) };
 }
 
-/** The scope key of a run: whose folder, or her whole workspace without people's, or all of it. */
-function scopeOf(r: { workspace_folder?: string | undefined; for?: string | undefined }): string {
-  if (r.workspace_folder !== undefined) return `person:${r.workspace_folder}`;
+/** The scope of a run: all of the workspace (an owner's), or all but `people/`. */
+function scopeOf(r: { for?: RunFor | undefined }): "all" | "own" {
   return r.for === "owner" ? "all" : "own";
 }
 
-/**
- * Whom a run is for: a person's folder is a member's run whatever the caller said, so their
- * files only go to a computer whose owner takes members' work.
- */
-function whom(r: { workspace_folder?: string | undefined; for?: RunFor | undefined }): RunFor {
-  return r.workspace_folder !== undefined ? "member" : (r.for ?? "self");
+/** A session another call cannot go on in: she is told, and nothing ran. */
+function held(name: string, why: string): SandboxError {
+  return new SandboxError(
+    "session_held",
+    `工作階段「${name}」${why};這次沒有執行。換一個名字再試一次。`,
+  );
 }
 
 function sandboxError(error: unknown): unknown {
@@ -174,7 +159,7 @@ export class RemoteSandbox implements Sandbox {
   readonly #config: SandboxConfig;
   readonly #clock: Clock;
   readonly #publish: Publish;
-  readonly #quota: () => WorkQuota | null;
+
   readonly #jobs: SandboxJobs | null;
   readonly #coreHosts: () => readonly string[];
   readonly #sessions = new Map<string, Session>();
@@ -196,7 +181,7 @@ export class RemoteSandbox implements Sandbox {
     this.workspace = o.workspace;
     this.#clock = o.clock ?? systemClock;
     this.#publish = o.publisher ?? (() => {});
-    this.#quota = o.quota ?? (() => null);
+
     this.#jobs = o.jobs ?? null;
     this.#coreHosts = o.coreHosts ?? (() => []);
     this.features = {
@@ -252,16 +237,6 @@ export class RemoteSandbox implements Sandbox {
     return this.#healthCheck;
   }
 
-  /** The caps of one person's folder (`[modules.sandbox.workspace] person_*`). */
-  #personLimits(root: CountedWorkspace): WorkspaceLimits {
-    const ws = this.#config.workspace;
-    return {
-      maxBytes: Math.min(ws.person_max_mb * MIB, root.limits.maxBytes),
-      maxFiles: Math.min(ws.person_max_files, root.limits.maxFiles),
-      maxFileBytes: root.limits.maxFileBytes,
-    };
-  }
-
   /**
    * Whether Core lets computer `host` have members' work: Core's own machine, or one the owner
    * listed in `[modules.sandbox.transfer] member_hosts`. Host names compare without case.
@@ -274,7 +249,7 @@ export class RemoteSandbox implements Sandbox {
   }
 
   /**
-   * Whether computer `host` may take members' work and folders: Core lets it (`memberHost`) and
+   * Whether computer `host` may take members' work and `people/`: Core lets it (`memberHost`) and
    * its owner said it takes them (`[sandbox] members`). The second alone is that computer's own
    * report, which a hostile one would make.
    */
@@ -294,32 +269,19 @@ export class RemoteSandbox implements Sandbox {
   }
 
   /**
-   * The workspace a scope key reaches on computer `host`, or `null` when the workspace is off.
-   * The owner's whole workspace holds the people's folders: those only go to a computer that
-   * takes members' work (`#takesMembers`); elsewhere the owner's run gets the workspace without
-   * them. A person's folder never goes to a computer Core does not let have it (a session found
-   * again after a restart on a computer no longer listed is refused here); that computer's own
-   * `members` was asked when the job opened, and its service ends members' jobs itself when its
-   * owner turns that off.
+   * The workspace a run of `scope` reaches on computer `host`, or `null` when the workspace is
+   * off. An owner's holds `people/`, the folders people once had: those only go to a computer
+   * that takes members' work (`#takesMembers`); elsewhere the owner's run gets the workspace
+   * without them. Only an owner's changes to `skills/` come back.
    */
   #callWorkspace(scope: string, host: string): CallWorkspace | null {
     const root = this.workspace;
     if (root === null) return null;
-    if (scope.startsWith("person:")) {
-      if (!this.memberHost(host)) throw new SandboxError("not_accepting", MEMBERS_NOT_LISTED);
-      const folder = scope.slice("person:".length);
-      return {
-        root,
-        scope: { kind: "person", folder },
-        folder,
-        limits: this.#personLimits(root),
-      };
-    }
     return {
       root,
       scope: scope === "all" && this.#takesMembers(host) ? { kind: "all" } : { kind: "own" },
-      folder: null,
-      limits: root.limits,
+      // An owner's run, or the session an owner opened (nobody else gets into that one).
+      changeSkills: scope === "all",
     };
   }
 
@@ -350,23 +312,11 @@ export class RemoteSandbox implements Sandbox {
     if (session !== FRESH && r.mount_tools) {
       throw new SandboxError("invalid_request", "sessions do not mount /tools; use a fresh run");
     }
-    if (r.workspace_folder !== undefined && r.mount_workspace !== true && session === FRESH) {
-      throw new SandboxError("invalid_request", "workspace_folder needs mount_workspace");
-    }
+
     if (r.mount_workspace && this.workspace === null) {
       throw new SandboxError("invalid_request", "the workspace is turned off");
     }
     return { ...(r as RunRequest), timeout_ms: timeout, session };
-  }
-
-  /** Refuses a run whose payer is at their limit, with the sentence for them. */
-  #checkQuota(payer: WorkPayer | null): void {
-    const quota = this.#quota();
-    if (quota === null || payer === null) return;
-    const now = this.#clock.now();
-    const cap = quota.capped(payer, now);
-    if (cap === null) return;
-    throw new SandboxError("quota", quotaSentence(cap.which, cap.until, now));
   }
 
   async run(request: RunRequest, options: { signal?: AbortSignal } = {}): Promise<RunResult> {
@@ -375,13 +325,12 @@ export class RemoteSandbox implements Sandbox {
     const signal = options.signal
       ? AbortSignal.any([options.signal, this.#closing.signal])
       : this.#closing.signal;
-    const payer = r.payer ?? null;
-    this.#checkQuota(payer);
+
     const task = (async () => {
       try {
         return r.session === FRESH
-          ? await this.#runFresh(r, payer, signal)
-          : await this.#runInSession(r, payer, signal);
+          ? await this.#runFresh(r, signal)
+          : await this.#runInSession(r, signal);
       } catch (error) {
         throw sandboxError(error);
       }
@@ -425,7 +374,7 @@ export class RemoteSandbox implements Sandbox {
         program: { language: r.language, code: r.code },
         ...(r.stdin === undefined ? {} : { stdin: r.stdin }),
         ...(r.files === undefined ? {} : { files: r.files }),
-        // Programs keep the `/work` they always had; a shell starts in the person's files.
+        // Programs keep the `/work` they always had; a shell starts in her workspace.
         cwd: r.language === "shell" ? "/workspace" : "/work",
         timeout_ms: r.timeout_ms,
         collectFiles: true,
@@ -465,15 +414,14 @@ export class RemoteSandbox implements Sandbox {
     return result;
   }
 
-  async #runFresh(r: Validated, payer: WorkPayer | null, signal: AbortSignal): Promise<RunResult> {
-    const forWho = whom(r);
+  async #runFresh(r: Validated, signal: AbortSignal): Promise<RunResult> {
+    const forWho = r.for ?? "self";
     this.#available(forWho);
     const job = await this.#client.open(
       {
         kind: "run",
         image: "default",
         for: forWho,
-        payer,
         network: networkOf(r.network, this.#config),
         mounts: { tools: r.mount_tools === true },
         limits: { disk_mb: this.#config.sessions.disk_mb },
@@ -489,16 +437,19 @@ export class RemoteSandbox implements Sandbox {
       const executed = await this.#exec(job, r, signal);
       let removed: Removed[] | undefined;
       let conflicts: string[] = [];
+      let refused: string[] = [];
       if (ws !== null && job.endedReason === null) {
         const back = await receiveWorkspace(job, ws, manifest, signal);
         removed = back.removed;
         conflicts = back.conflicts;
+        refused = back.refused;
       }
       return this.#done({
         ...executed,
         session: null,
         ...(removed === undefined ? {} : { workspace_removed: removed }),
         ...(conflicts.length === 0 ? {} : { workspace_conflicts: conflicts }),
+        ...(refused.length === 0 ? {} : { workspace_refused: refused }),
       });
     } finally {
       await job.close();
@@ -528,7 +479,7 @@ export class RemoteSandbox implements Sandbox {
       reason,
       runs: session.runs,
       host: session.job?.host ?? null,
-      ...(session.job === null ? {} : { cpu_ms: session.job.charged }),
+      ...(session.job === null ? {} : { cpu_ms: session.job.cpuMs }),
     });
   }
 
@@ -540,15 +491,13 @@ export class RemoteSandbox implements Sandbox {
     });
   }
 
-  #sessionFor(name: string, r: Validated, payer: WorkPayer | null): Session {
+  #sessionFor(name: string, r: Validated): Session {
     const scope = scopeOf(r);
     let session = this.#sessions.get(name);
     if (session) {
-      if (session.scope !== scope) {
-        throw new SandboxError(
-          "invalid_request",
-          `session \`${name}\` holds other files (it was opened for someone else); use another name`,
-        );
+      // An owner may go on in a shared session, which holds no `people/`; nobody else in theirs.
+      if (session.scope !== scope && session.scope !== "own") {
+        throw held(name, "裡有別人的檔案,不能接著用");
       }
       return session;
     }
@@ -562,21 +511,13 @@ export class RemoteSandbox implements Sandbox {
     if (this.#sessions.size >= cfg.max) {
       throw new SandboxError("limit", `at most ${cfg.max} sessions at once; close one first`);
     }
-    if (scope.startsWith("person:")) {
-      const mine = [...this.#sessions.values()].filter((s) => s.scope === scope).length;
-      if (mine >= cfg.per_person) {
-        throw new SandboxError(
-          "limit",
-          `at most ${cfg.per_person} sessions per person at once; close one first`,
-        );
-      }
-    }
+
     const now = this.#clock.now();
     session = {
       name,
       language: r.language,
       scope,
-      payer,
+      for: r.for ?? "self",
       job: null,
       manifest: null,
       created_at: now,
@@ -589,13 +530,9 @@ export class RemoteSandbox implements Sandbox {
     return session;
   }
 
-  async #runInSession(
-    r: Validated,
-    payer: WorkPayer | null,
-    signal: AbortSignal,
-  ): Promise<RunResult> {
+  async #runInSession(r: Validated, signal: AbortSignal): Promise<RunResult> {
     const name = r.session;
-    const session = this.#sessionFor(name, r, payer);
+    const session = this.#sessionFor(name, r);
     let unlock: (() => void) | null;
     try {
       unlock = await session.lock.acquire(signal);
@@ -607,23 +544,32 @@ export class RemoteSandbox implements Sandbox {
       throw new SandboxError("busy", `session \`${name}\` has too many runs waiting`);
     }
     try {
-      return await this.#sessionRun(session, r, payer, signal);
+      return await this.#sessionRun(session, r, signal);
     } finally {
       unlock();
     }
   }
 
-  async #sessionRun(
-    session: Session,
-    r: Validated,
-    payer: WorkPayer | null,
-    signal: AbortSignal,
-  ): Promise<RunResult> {
+  /**
+   * Whether a member's run may go on in `session` on `host`. Opened for a member, the computer was
+   * asked then (its service ends members' jobs itself when its owner turns them off) and only
+   * Core's own list can have changed; opened for her or an owner, it was never asked.
+   */
+  #memberMayUse(session: Session, host: string): boolean {
+    return session.for === "member" ? this.memberHost(host) : this.#takesMembers(host);
+  }
+
+  async #sessionRun(session: Session, r: Validated, signal: AbortSignal): Promise<RunResult> {
     if (session.closed !== null) throw new SessionClosedError(session.name, session.closed);
     let created = false;
     let job = session.job;
+    if (job !== null && r.for === "member" && !this.#memberMayUse(session, job.host)) {
+      throw held(session.name, "開在不接成員工作的電腦上");
+    }
     if (job === null) {
-      const forWho = whom(r);
+      // Whoever asks first opens it, also when another call named it a moment before.
+      const forWho = r.for ?? "self";
+      session.for = forWho;
       this.#available(forWho);
       try {
         job = await this.#client.open(
@@ -631,7 +577,6 @@ export class RemoteSandbox implements Sandbox {
             kind: "session",
             image: "default",
             for: forWho,
-            payer,
             label: session.name,
             network: networkOf(r.network, this.#config),
             ...this.#hostsFor(forWho),
@@ -653,16 +598,7 @@ export class RemoteSandbox implements Sandbox {
         host: job.host,
       });
     }
-    let ws: CallWorkspace | null;
-    try {
-      ws = this.#callWorkspace(session.scope, job.host);
-    } catch (error) {
-      // A person's session on a computer Core no longer lets have their folder (the list
-      // changed, or it was found again after a restart): it ends here, nothing more goes there.
-      this.#markEnded(session, "closed", false);
-      await job.close();
-      throw error;
-    }
+    const ws = this.#callWorkspace(session.scope, job.host);
     try {
       if (ws !== null) {
         session.manifest =
@@ -673,11 +609,13 @@ export class RemoteSandbox implements Sandbox {
       const executed = await this.#exec(job, r, signal);
       let removed: Removed[] | undefined;
       let conflicts: string[] = [];
+      let refused: string[] = [];
       if (ws !== null && job.endedReason === null && session.manifest !== null) {
         const back = await receiveWorkspace(job, ws, session.manifest, signal);
         session.manifest = back.manifest;
         removed = back.removed;
         conflicts = back.conflicts;
+        refused = back.refused;
         try {
           this.#jobs?.update(job.id, {
             manifest: back.manifest,
@@ -699,6 +637,7 @@ export class RemoteSandbox implements Sandbox {
         session: { name: session.name, created, closed },
         ...(removed === undefined ? {} : { workspace_removed: removed }),
         ...(conflicts.length === 0 ? {} : { workspace_conflicts: conflicts }),
+        ...(refused.length === 0 ? {} : { workspace_refused: refused }),
       });
     } catch (error) {
       if (error instanceof JobEndedError || job.endedReason !== null) {
@@ -761,8 +700,7 @@ export class RemoteSandbox implements Sandbox {
     let restored = 0;
     for (const row of sessions) {
       const name = row.name as string;
-      const payer = row.payer === null ? null : decodePayer(row.payer);
-      const job = await this.#client.reattach(row, payer);
+      const job = await this.#client.reattach(row);
       if (job === null) {
         this.#tombstone(name, "lost");
         continue;
@@ -771,7 +709,7 @@ export class RemoteSandbox implements Sandbox {
         name,
         language: "shell",
         scope: row.folder ?? "own",
-        payer,
+        for: row.for,
         job,
         manifest: row.manifest,
         created_at: row.created_at,

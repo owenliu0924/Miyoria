@@ -35,8 +35,8 @@ export type TierLimit = z.output<typeof TierLimitSchema>;
 /**
  * `[modules.actions.work]`: defaults of the work capabilities (writing and deleting files,
  * running code, saving scripts, writing skills) instead of the medium tier's. A task that writes
- * ten files in a minute is ordinary, so there is no cooldown; the per-person AI quota and the
- * folder caps bound the rest.
+ * ten files in a minute is ordinary, so there is no cooldown; the daily LLM budget and the
+ * workspace's size bound the rest.
  */
 export const WorkLimitSchema = z.object({
   per_day: z.number().int().nonnegative().default(20_000),
@@ -108,12 +108,6 @@ export const ActionsConfigSchema = z.object({
   dm_strangers: z.boolean().default(false),
   /** Familiarity (0..100) from which someone is no longer a stranger. */
   stranger_familiarity: z.number().default(10),
-  /**
-   * Bond (-100..1000) from which someone may ask her for real work: files, code, skills and
-   * helpers (the work nodes). 15 is where 朋友 starts. Owners and anyone holding a node
-   * themselves need no bond; the bond only opens the door and work never changes it.
-   */
-  work_min_bond: z.number().min(-100).max(1000).default(15),
   /** Defaults for medium / high risk capabilities without their own `limits`. */
   medium: TierLimitSchema.prefault({}),
   /** Defaults for the work capabilities (`Capability.work`) instead of `medium`. */

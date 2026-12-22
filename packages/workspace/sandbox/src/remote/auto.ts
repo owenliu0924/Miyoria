@@ -90,17 +90,10 @@ export class AutoSandbox implements Sandbox {
     return (await this.#local.listSessions()).some((s) => s.name === name);
   }
 
-  /** The request as the local backend takes it: a session there never holds the workspace. */
-  #forLocal(request: RunRequest): RunRequest {
-    if (request.mount_workspace === true || request.workspace_folder === undefined) return request;
-    const { workspace_folder: _, ...rest } = request;
-    return rest;
-  }
-
   async run(request: RunRequest, options: { signal?: AbortSignal } = {}): Promise<RunResult> {
     const session = request.session ?? FRESH;
     if (session !== FRESH && (await this.#inLocal(session))) {
-      return this.#local.run(this.#forLocal(request), options);
+      return this.#local.run(request, options);
     }
     const remoteHas = session !== FRESH && (await this.#inRemote(session));
     if (remoteHas || this.#remote.lastHealth.available) {
@@ -119,7 +112,7 @@ export class AutoSandbox implements Sandbox {
         }
       }
     }
-    return this.#local.run(this.#forLocal(request), options);
+    return this.#local.run(request, options);
   }
 
   async listSessions(): Promise<SessionInfo[]> {

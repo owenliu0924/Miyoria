@@ -23,7 +23,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Browse, BrowseConfigSchema, browseCapabilities } from "../../src/browse/index.js";
 import { SandboxConfigSchema } from "../../src/config.js";
 import { NODE_CODE_RUN } from "../../src/nodes.js";
-import { DEFAULT_PERSON_LIMITS } from "../../src/people.js";
 import { HttpSandboxClient } from "../../src/remote/client.js";
 import { MemorySandboxJobs } from "../../src/remote/jobs-store.js";
 import { CountedWorkspace } from "../../src/workspace-totals.js";
@@ -124,9 +123,7 @@ describe.skipIf(!enabled)(
       });
       browse = browseCapabilities({
         client,
-        quota: null,
         workspace,
-        people: DEFAULT_PERSON_LIMITS,
         config: BrowseConfigSchema.parse({}),
         resultChars: 3900,
       });

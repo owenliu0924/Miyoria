@@ -426,7 +426,6 @@ describe("the sandbox launcher", { timeout: 30_000 }, () => {
       kind: "plugin",
       image: "default",
       for: "plugin",
-      payer: null,
       label: "made.up",
       lifetime_s: 0,
       network: { mode: "open" },

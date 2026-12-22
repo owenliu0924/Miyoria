@@ -7,7 +7,7 @@
 // puts a made-up `RoomApi` in place of the Core's (`setRoomApiFactory`): the state, a backlog of a
 // few pages, her words about them, uploads that take a moment, and a stream that answers what is
 // said. The scenes: `?room-demo` (she is here and finishes the mock's scene on load), `=singing`,
-// `=paused`, `=quota`, `=offline`, `=novoice` (her voice off, with the Core's reason), `=closed`,
+// `=paused`, `=offline`, `=novoice` (her voice off, with the Core's reason), `=closed`,
 // `=stranger`, `=empty` (no backlog).
 //
 // What she does with a line: two steps of a reply (with a face); a line with 記得 moves the bond up
@@ -29,7 +29,7 @@ import type {
 } from "@miyoria/contracts/api";
 import { type RoomApi, setRoomApiFactory } from "./room-api";
 
-const SCENES = ["here", "singing", "paused", "quota", "offline", "novoice", "closed", "stranger", "empty"] as const;
+const SCENES = ["here", "singing", "paused", "offline", "novoice", "closed", "stranger", "empty"] as const;
 type Scene = (typeof SCENES)[number];
 
 const MB = 1024 * 1024;
@@ -50,7 +50,6 @@ function stateFor(scene: Scene): RoomState {
     watch: false,
     paused: false,
     voice: { available: true, reason: null },
-    quota: { capped: null, until: null },
     limits: { max_text_chars: 2000, max_files: 4, max_image_bytes: 5 * MB, max_file_bytes: 8 * MB },
   };
   switch (scene) {
@@ -58,8 +57,6 @@ function stateFor(scene: Scene): RoomState {
       return { ...base, doing: "singing", detail: "晴天", watch: true, mood: { word: "開心", face: "happy" }, voice: { available: false, reason: "聲音借給唱歌了,唱完就好" } };
     case "paused":
       return { ...base, paused: true };
-    case "quota":
-      return { ...base, quota: { capped: "hour", until: new Date(Date.now() + 40 * 60_000).toISOString() } };
     case "offline":
       return { ...base, doing: "offline", mood: null, voice: { available: false, reason: "她的聲音現在沒有開" } };
     case "novoice":
@@ -203,19 +200,13 @@ class DemoRoom implements RoomApi {
     this.#entries.push({ type: "line", id, at, who: "you", text, files });
     this.#emit({ kind: "you", id, at, text, files, client_id: request.client_id });
     if (text.includes("斷線")) setTimeout(() => this.#drop(), 300);
-    if (heard === "ok" && !this.#state.paused && !this.#state.quota.capped) void this.#answer(text, files);
-    if (heard === "ok" && this.#state.quota.capped) void this.#quotaLine();
+    if (heard === "ok" && !this.#state.paused) void this.#answer(text, files);
     return {
       id,
       at,
       heard,
       notice: heard === "held" ? "你說得有點快,她先聽著" : heard === "ignored" ? "這句她收不到" : null,
     };
-  }
-
-  async #quotaLine(): Promise<void> {
-    await wait(700);
-    this.#line("我今天講太多話了,晚點再回你。", null, false);
   }
 
   #line(text: string, turn: string | null, voice: boolean, files: RoomFile[] = []): void {

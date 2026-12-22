@@ -2,12 +2,7 @@ import { WORK_BOND } from "@miyoria/commands";
 import { type JsonValue, type Principal, Principals } from "@miyoria/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import {
-  type ActionRequest,
-  type Capability,
-  defineCapability,
-  WORK_BELOW_BOND,
-} from "../src/index.js";
+import { type ActionRequest, type Capability, defineCapability } from "../src/index.js";
 import { AMY, CTX, gate, OWEN, OWNER } from "./helpers.js";
 
 const request = (
@@ -37,67 +32,41 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("work by bond", () => {
-  it("a member whose bond reaches work_min_bond may ask for a work node", async () => {
+describe("who may ask for work", () => {
+  it("a member may, however well she knows them", async () => {
     const g = await gate();
     g.registry.register(workCapability("t.write", "sandbox.workspace"));
     g.authorizer.grant(OWEN, WORK_BOND);
-    g.social.set(OWEN, { affinity: 15 });
-    expect((await g.registry.invoke(request("t.write", user()))).status).toBe("done");
-    expect(g.registry.permit(OWEN, "sandbox.code.run")).toBe("bond");
-    expect(g.registry.permit(OWEN, "work.delegate")).toBe("bond");
-    expect(g.registry.permit(OWEN, "skills.use")).toBe("bond");
-  });
-
-  it("below the threshold she is told a reason she can pass on, not a bare refusal", async () => {
-    const g = await gate();
-    g.registry.register(workCapability("t.write", "sandbox.workspace"));
-    g.authorizer.grant(OWEN, WORK_BOND);
-    g.social.set(OWEN, { affinity: 14 });
-    const out = await g.registry.invoke(request("t.write", user()));
-    expect(out.status).toBe("denied");
-    expect(out.decision).toMatchObject({ stage: "permission", reason: WORK_BELOW_BOND });
-    expect(WORK_BELOW_BOND).toContain("還沒那麼熟");
-    // Nobody the heart knows has no bond.
-    expect(g.registry.permit(AMY, "sandbox.workspace")).toBe("no");
+    for (const affinity of [-100, 0, 900]) {
+      g.social.set(OWEN, { affinity });
+      expect((await g.registry.invoke(request("t.write", user()))).status).toBe("done");
+    }
+    expect(g.registry.permit(OWEN, "sandbox.code.run")).toBe("member");
+    expect(g.registry.permit(OWEN, "work.delegate")).toBe("member");
+    expect(g.registry.permit(OWEN, "skills.use")).toBe("member");
+    // Someone her heart has no row for yet.
     g.authorizer.grant(AMY, WORK_BOND);
-    expect(g.registry.permit(AMY, "sandbox.workspace")).toBe("below_bond");
+    expect(g.registry.permit(AMY, "sandbox.workspace")).toBe("member");
   });
 
-  it("the threshold is the setting", async () => {
+  it("only the work nodes, only with work.bond, and nobody who is blocked", async () => {
     const g = await gate();
-    g.registry.register(workCapability("t.write", "sandbox.workspace"));
-    g.authorizer.grant(OWEN, WORK_BOND);
-    g.social.set(OWEN, { affinity: 40 });
-    g.registry.configure({ ...g.registry.config, work_min_bond: 45 });
-    expect((await g.registry.invoke(request("t.write", user()))).decision.reason).toBe(
-      WORK_BELOW_BOND,
-    );
-    g.registry.configure({ ...g.registry.config, work_min_bond: 40 });
-    expect((await g.registry.invoke(request("t.write", user()))).status).toBe("done");
-  });
-
-  it("the bond stands for work nodes only, and only with work.bond", async () => {
-    const g = await gate();
-    g.social.set(OWEN, { affinity: 900 });
     g.authorizer.grant(OWEN, WORK_BOND);
     expect(g.registry.permit(OWEN, "test.low")).toBe("no");
     expect(g.registry.permit(OWEN, "sandbox.tool.propose")).toBe("no");
     expect(g.registry.permit(OWEN, "sandbox.workspace.all")).toBe("no");
-    // Someone the owner took `work.bond` from (or a restricted role) gets nothing by bond.
+    // Someone the owner took `work.bond` from (or a restricted role).
     g.social.set(AMY, { affinity: 900 });
     expect(g.registry.permit(AMY, "sandbox.workspace")).toBe("no");
-    // Blocked people get no invitation to come back either.
     g.authorizer.grant(AMY, WORK_BOND);
     g.social.set(AMY, { affinity: 900, blocked: true });
     expect(g.registry.permit(AMY, "sandbox.workspace")).toBe("no");
   });
 
-  it("whoever holds the node needs no bond", async () => {
+  it("whoever holds the node may", async () => {
     const g = await gate();
     g.registry.register(workCapability("t.write", "sandbox.workspace"));
     g.authorizer.grant(OWNER, "sandbox.workspace");
-    g.social.set(OWNER, { affinity: -100 });
     expect((await g.registry.invoke(request("t.write", user(OWNER)))).status).toBe("done");
     expect(g.registry.permit(OWNER, "sandbox.workspace")).toBe("node");
   });
@@ -153,22 +122,16 @@ describe("work limits", () => {
 describe("work on_own", () => {
   const onOwn = (who: typeof OWEN | null) => Principals.self(CTX, who);
 
-  it("asked for by someone, on_own still needs their bond for a work node", async () => {
+  it("asked for by someone, on_own still needs someone who may ask", async () => {
     const g = await gate();
     g.registry.register(workCapability("t.write", "sandbox.workspace"));
     g.authorizer.grant(OWEN, WORK_BOND);
-    g.social.set(OWEN, { affinity: 14 });
-    const below = await g.registry.invoke(request("t.write", onOwn(OWEN)));
-    expect(below.status).toBe("denied");
-    expect(below.decision).toMatchObject({ stage: "permission", reason: WORK_BELOW_BOND });
-    // Without work.bond at all: refused too.
     const stranger = await g.registry.invoke(request("t.write", onOwn(AMY)));
     expect(stranger.decision).toMatchObject({ stage: "permission" });
-    g.social.set(OWEN, { affinity: 15 });
     expect((await g.registry.invoke(request("t.write", onOwn(OWEN)))).status).toBe("done");
   });
 
-  it("her own work with nobody behind it needs nobody's bond", async () => {
+  it("her own work with nobody behind it needs nobody", async () => {
     const g = await gate();
     g.registry.register(workCapability("t.write", "sandbox.workspace"));
     expect((await g.registry.invoke(request("t.write", onOwn(null)))).status).toBe("done");

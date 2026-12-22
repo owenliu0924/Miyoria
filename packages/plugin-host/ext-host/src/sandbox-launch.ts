@@ -479,7 +479,6 @@ class SandboxLauncherImpl implements SandboxLauncher {
           kind: "plugin",
           image: "default",
           for: "plugin",
-          payer: null,
           label: spec.extension,
           network: plan.network,
           // Lives as long as the extension: the module's stop closes it.

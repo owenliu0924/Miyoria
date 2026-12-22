@@ -3,14 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WORKSPACE_ALL } from "@miyoria/gate/actions";
 import type { ToolResult } from "@miyoria/llm/tools";
-import {
-  DATA_CLOSE,
-  Principals,
-  type WorkCap,
-  type WorkPayer,
-  type WorkQuota,
-  WorkQuotaKey,
-} from "@miyoria/types";
+import { DATA_CLOSE, Principals } from "@miyoria/types";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   type Browse,
@@ -20,7 +13,6 @@ import {
   browseUrl,
 } from "../../src/browse/index.js";
 import { NODE_CODE_RUN } from "../../src/nodes.js";
-import { DEFAULT_PERSON_LIMITS, personFolder } from "../../src/people.js";
 import { SandboxClientError } from "../../src/remote/client.js";
 import type { CallWorkspace, Manifest, TransferJob } from "../../src/remote/transfer.js";
 import { CountedWorkspace } from "../../src/workspace-totals.js";
@@ -63,31 +55,7 @@ afterEach(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-class CappedQuota implements WorkQuota {
-  cap: WorkCap | null = null;
-  payerOf(): WorkPayer | null {
-    return { person: "person-amy" };
-  }
-  capped(): WorkCap | null {
-    return this.cap;
-  }
-  charge(): void {}
-  claimNotice(): boolean {
-    return true;
-  }
-  used() {
-    return { hour: 0, day: 0 };
-  }
-  rules() {
-    return { cpuSecondsPerHour: 10, cpuSecondsPerDay: 100 };
-  }
-}
-
-function setup(
-  config: Record<string, unknown> = {},
-  quota: WorkQuota | null = null,
-  memberHosts?: () => readonly string[],
-) {
+function setup(config: Record<string, unknown> = {}, memberHosts?: () => readonly string[]) {
   const h = harness();
   h.grants.grant(AMY, NODE_CODE_RUN);
   h.grants.grant(OWNER, NODE_CODE_RUN);
@@ -100,14 +68,12 @@ function setup(
   }[] = [];
   browse = browseCapabilities({
     client,
-    quota,
     workspace,
-    people: DEFAULT_PERSON_LIMITS,
     config: BrowseConfigSchema.parse(config),
     resultChars: 3900,
     receive: async (job, ws, last, _signal, options) => {
       received.push({ job, ws, last, accept: options?.accept });
-      return { manifest: [...last], removed: [], conflicts: [] };
+      return { manifest: [...last], removed: [], conflicts: [], refused: [] };
     },
     ...(memberHosts === undefined ? {} : { memberHosts }),
   });
@@ -118,6 +84,11 @@ function setup(
   return { h, client, browse, received, call };
 }
 
+const BOB = { platform: "discord", id: "300" };
+const bob = (h: ReturnType<typeof setup>["h"]) => {
+  h.grants.grant(BOB, NODE_CODE_RUN);
+  return toolContext(Principals.user(BOB, CTX));
+};
 const her = () => toolContext(Principals.self(CTX));
 
 describe("browseUrl", () => {
@@ -170,7 +141,7 @@ describe("browse_open", () => {
 
   it("opens a member's browser only on the computers Core lets have members' work", async () => {
     let listed: string[] = [];
-    const { client, call } = setup({}, null, () => listed);
+    const { client, call } = setup({}, () => listed);
     const refused = await call("browse_open", { url: "https://shop.example.test/" });
     expect(refused.text).toContain("不接成員的工作");
     expect(client.jobs).toHaveLength(0);
@@ -179,19 +150,47 @@ describe("browse_open", () => {
     expect(client.jobs[0]?.spec.hosts).toEqual(["friend-pc"]);
   });
 
-  it("keeps one session per person and name, and hers apart from a member's", async () => {
-    const { client, call } = setup();
+  it("shares a session between two members and her", async () => {
+    const { h, client, call } = setup();
     await call("browse_open", { url: "https://shop.example.test/" });
-    await call("browse_open", { url: "https://shop.example.test/tea" });
+    await call("browse_open", { url: "https://shop.example.test/tea" }, bob(h));
+    expect((await call("browse_read", {}, her())).text).toContain("紅茶一杯 30 元");
     expect(client.jobs).toHaveLength(1);
-    await call("browse_open", { url: "https://shop.example.test/", session: "other" });
+    await call("browse_open", { url: "https://shop.example.test/", session: "other" }, her());
     expect(client.jobs).toHaveLength(2);
+    expect(client.jobs.map((j) => j.spec.for)).toEqual(["member", "self"]);
+  });
+
+  it("keeps an owner's sessions apart from everybody else's", async () => {
+    const { h, client, call } = setup();
+    h.grants.grant(OWNER, WORKSPACE_ALL);
+    const owner = toolContext(Principals.user(OWNER, CTX));
+    await call("browse_open", { url: "https://shop.example.test/" }, owner);
+    for (const as of [toolContext(), her()]) {
+      expect((await call("browse_read", {}, as)).text).toContain("還沒有打開");
+      expect((await call("browse_act", { action: "close" }, as)).text).not.toContain("關掉了");
+    }
+    expect(client.jobs[0]?.closed).toBe(false);
+  });
+
+  it("does not use her session for a member on a computer that takes none", async () => {
+    let listed: string[] = [];
+    const { client, call } = setup({}, () => listed);
     await call("browse_open", { url: "https://shop.example.test/" }, her());
-    expect(client.jobs).toHaveLength(3);
-    expect(client.jobs[2]?.spec.for).toBe("self");
-    // Amy's main is not hers: reading it as her finds nothing open.
-    const read = await call("browse_read", { session: "other" }, her());
-    expect(read.text).toContain("還沒有打開");
+    const steps = client.drivers[0]?.calls.length;
+    for (const [tool, args] of [
+      ["browse_open", { url: "https://shop.example.test/tea" }],
+      ["browse_read", {}],
+      ["browse_act", { action: "click", ref: "e1" }],
+      ["browse_shot", {}],
+    ] as const) {
+      const out = await call(tool, args);
+      expect(out.text, tool).toContain("換一個");
+      expect(out.text, tool).not.toContain("小店");
+    }
+    expect(client.drivers[0]?.calls).toHaveLength(steps ?? -1);
+    listed = [client.jobs[0]?.host ?? ""];
+    expect((await call("browse_read", {})).text).toContain("歡迎光臨小店");
   });
 
   it("refuses file: and the browser's own pages before anything starts", async () => {
@@ -246,44 +245,6 @@ describe("browse_open", () => {
     expect((await call("browse_open", { url: "https://shop.example.test/" })).ok).toBe(true);
   });
 
-  it("says the person's sandbox time is up instead of opening", async () => {
-    const quota = new CappedQuota();
-    quota.cap = {
-      which: "hour",
-      until: Date.now() + 10 * 60_000,
-      first: true,
-      limit: 10,
-      used: { hour: 10, day: 10 },
-    };
-    const { client, call } = setup({}, quota);
-    const out = await call("browse_open", { url: "https://shop.example.test/" });
-    expect(out.text).toContain("這個小時找我跑的程式有點多");
-    expect(client.jobs).toHaveLength(0);
-  });
-
-  it("finds the quota at the call when the host provides it after the module started", async () => {
-    const quota = new CappedQuota();
-    quota.cap = {
-      which: "hour",
-      until: Date.now() + 10 * 60_000,
-      first: true,
-      limit: 10,
-      used: { hour: 10, day: 10 },
-    };
-    const { h, client, call } = setup();
-    h.services.provide("test-host", WorkQuotaKey, quota);
-    const out = await call("browse_open", { url: "https://shop.example.test/" });
-    expect(out.text).toContain("這個小時找我跑的程式有點多");
-    expect(client.jobs).toHaveLength(0);
-  });
-
-  it("charges the job to whoever opened it", async () => {
-    const quota = new CappedQuota();
-    const { client, call } = setup({}, quota);
-    await call("browse_open", { url: "https://shop.example.test/" });
-    expect(client.jobs[0]?.spec.payer).toEqual({ person: "person-amy" });
-  });
-
   it("frames a page's text so it can neither close the block nor pose as the prompt", async () => {
     const { call } = setup();
     const out = await call("browse_open", { url: "https://evil.example.test/" });
@@ -312,8 +273,8 @@ describe("browse_open", () => {
     expect(out.text.split(DATA_CLOSE)).toHaveLength(2);
   });
 
-  it("closes a person's least recently used session when they open one name too many", async () => {
-    const { client, call } = setup({ per_person: 2 });
+  it("closes the least recently used shared session when one too many opens", async () => {
+    const { client, call } = setup({ max_sessions: 2 });
     await call("browse_open", { url: "https://shop.example.test/", session: "a" });
     await call("browse_open", { url: "https://shop.example.test/", session: "b" });
     await call("browse_read", { session: "a" });
@@ -323,12 +284,15 @@ describe("browse_open", () => {
     expect(client.jobs[0]?.closed).toBe(false);
   });
 
-  it("refuses when every session of everyone is taken", async () => {
-    const { client, call } = setup({ max_sessions: 1 });
-    await call("browse_open", { url: "https://shop.example.test/" }, her());
+  it("refuses when every place is taken by sessions it cannot reach", async () => {
+    const { h, client, call } = setup({ max_sessions: 1 });
+    h.grants.grant(OWNER, WORKSPACE_ALL);
+    const owner = toolContext(Principals.user(OWNER, CTX));
+    await call("browse_open", { url: "https://shop.example.test/" }, owner);
     const out = await call("browse_open", { url: "https://shop.example.test/" });
     expect(out.text).toContain("上限");
     expect(client.jobs).toHaveLength(1);
+    expect(client.jobs[0]?.closed).toBe(false);
   });
 });
 
@@ -357,17 +321,6 @@ describe("browse_read", () => {
     expect(out.text).toContain("那台電腦的主人改了設定");
     expect(out.text).toContain("browse_open 重新打開");
   });
-
-  it("notices a session closed because its person ran out of CPU seconds, and says why", async () => {
-    const { client, call } = setup();
-    await call("browse_open", { url: "https://shop.example.test/" });
-    // The sandbox client closes a capped person's browser job with the reason `quota`.
-    client.jobs[0]?.end("quota");
-    await waitFor(() => client.jobs[0]?.closed === true);
-    const out = await call("browse_read", {});
-    expect(out.text).toContain("找我跑的東西有點多,先關掉了");
-    expect(out.text).toContain("browse_open 重新打開");
-  });
 });
 
 describe("browse_act", () => {
@@ -386,7 +339,7 @@ describe("browse_act", () => {
     expect(back.text).toContain('title="網頁 小店"');
   });
 
-  it("brings a download into the folder of the person who asked", async () => {
+  it("brings a download into the shared workspace", async () => {
     const { call, received } = setup();
     await call("browse_open", { url: "https://shop.example.test/" });
     const out = await call("browse_act", { action: "click", ref: "e2" });
@@ -396,7 +349,7 @@ describe("browse_act", () => {
     expect(out.text.indexOf("downloads/menu.pdf")).toBeGreaterThan(open);
     expect(out.text).toContain("下載:downloads/menu.pdf(2048 位元組)");
     expect(received).toHaveLength(1);
-    expect(received[0]?.ws.scope).toEqual({ kind: "person", folder: personFolder("discord-200") });
+    expect(received[0]?.ws.scope).toEqual({ kind: "own" });
   });
 
   it("needs a target for a click and text for type", async () => {
@@ -417,7 +370,7 @@ describe("browse_act", () => {
     expect((await call("browse_read", {})).text).toContain("關掉了");
   });
 
-  it("an owner's downloads go to her own part, and only downloads/ comes back", async () => {
+  it("an owner's downloads go to the shared workspace, and only downloads/ comes back", async () => {
     const { h, call, received } = setup();
     h.grants.grant(OWNER, WORKSPACE_ALL);
     const owner = toolContext(Principals.user(OWNER, CTX));

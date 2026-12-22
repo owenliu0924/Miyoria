@@ -56,7 +56,7 @@ export class CpuMeter {
    * The total at the end of an exec whose processes could not be cleared (a fork bomb that used
    * every pid, so not even `cat` of the cgroup can start in the container). Without a fresh
    * reading, the time since the last one is counted at the job's full `cpus`: such a container
-   * spins at its ceiling, and the payer must not get those seconds free.
+   * spins at its ceiling, and those seconds must not go missing.
    */
   async final(cpus: number): Promise<number> {
     const before = this.#readAt;

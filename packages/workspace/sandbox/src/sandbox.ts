@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdir, rm } from "node:fs/promises";
+import { chmod, lstat, mkdir, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { errorMessage, getLogger, sleep } from "@miyoria/runtime/kernel";
 import { type Clock, Events, isUlid, newId, type Publish, systemClock } from "@miyoria/types";
@@ -43,9 +43,9 @@ import {
   proxyEnv,
 } from "./egress.js";
 import { checkProfileId } from "./paths.js";
-import { PEOPLE_DIR } from "./people.js";
 import { type PoolStats, type Standby, WarmPool } from "./pool.js";
 import type { DockerRunner, ExecOptions, ExecResult } from "./runner.js";
+import { inPeople, inSkills, PEOPLE_DIR, SKILLS_DIR } from "./scope.js";
 import { Semaphore } from "./semaphore.js";
 import {
   FRESH,
@@ -77,12 +77,7 @@ import {
   writeInputs,
   writeProgram,
 } from "./workspace.js";
-import type {
-  PersistentWorkspace,
-  Removed,
-  WorkspaceLimits,
-  WorkspaceUsage,
-} from "./workspace-store.js";
+import type { Removed } from "./workspace-store.js";
 import { CountedWorkspace } from "./workspace-totals.js";
 
 const log = getLogger("sandbox");
@@ -194,14 +189,47 @@ interface Launch {
   standby?: boolean;
 }
 
-type Validated = Required<
-  Omit<RunRequest, "network" | "workspace_folder" | "language" | "for" | "payer">
-> & {
+type Validated = Required<Omit<RunRequest, "network" | "language" | "for">> & {
   /** This backend has an image per program language and no shell. */
   language: Language;
   network: "none" | "allow";
-  workspace_folder: string | null;
+  /** An owner's run: the workspace is mounted with `people/`, and `skills/` can be written. */
+  owner: boolean;
 };
+/** What a letter may also be written as on a disk that ignores case, besides its upper case. */
+const FOLDS: Readonly<Record<string, string>> = { s: "\u017f", k: "\u212a" };
+
+/**
+ * Every name a program could open the directory `name` of the workspace at `dir` with. On a disk
+ * that ignores case (Core on Windows or macOS) the container opens the same directory as
+ * `/workspace/People`, past a mount on `people` alone, so there every spelling is named. The
+ * directory is made when it is missing: Docker would make it for the mount anyway, and without it
+ * the disk cannot be asked.
+ */
+export async function workspaceNames(dir: string, name: string): Promise<readonly string[]> {
+  const base = join(dir, name);
+  await mkdir(base).then(
+    () => chmod(base, 0o777),
+    () => undefined,
+  );
+  const real = await lstat(base, { bigint: true }).catch(() => null);
+  const same = async (other: string): Promise<boolean> => {
+    const stat = await lstat(join(dir, other), { bigint: true }).catch(() => null);
+    // Not to be asked about the directory itself: taken for the same.
+    return stat !== null && (real === null || (stat.ino === real.ino && stat.dev === real.dev));
+  };
+  if (!(await same(name.toUpperCase()))) return [name];
+  let spellings = [""];
+  for (const c of name) {
+    const letters = [c, c.toUpperCase(), ...(FOLDS[c] === undefined ? [] : [FOLDS[c]])];
+    spellings = spellings.flatMap((s) => letters.map((l) => s + l));
+  }
+  // Upper and lower case alone are the same everywhere such a disk is; the rest is asked for.
+  const names: string[] = [];
+  for (const s of spellings) if (/^[a-z]+$/i.test(s) || (await same(s))) names.push(s);
+  return names;
+}
+
 type Executed = Omit<RunResult, "files_out" | "files_out_truncated" | "session">;
 
 /** One of her named sessions. */
@@ -225,24 +253,6 @@ interface Session {
   /** The run in progress. */
   current: Promise<unknown> | null;
   disposed: Promise<void> | null;
-}
-
-/**
- * The caps a person's run is held to afterwards: their folder's own, and no more than what the
- * whole workspace has left. What is over is taken from what this run changed in their folder;
- * nobody else's files are touched, and a whole workspace past its total refuses new writes.
- */
-export function roomLeft(
-  own: WorkspaceLimits,
-  folder: WorkspaceUsage,
-  whole: WorkspaceLimits,
-  total: WorkspaceUsage,
-): WorkspaceLimits {
-  return {
-    maxFiles: Math.min(own.maxFiles, folder.files + Math.max(0, whole.maxFiles - total.files)),
-    maxBytes: Math.min(own.maxBytes, folder.bytes + Math.max(0, whole.maxBytes - total.bytes)),
-    maxFileBytes: own.maxFileBytes,
-  };
 }
 
 /**
@@ -330,16 +340,6 @@ export class DockerSandbox implements Sandbox {
 
   get root(): string {
     return this.#root;
-  }
-
-  /** The caps of one person's folder (`[modules.sandbox.workspace] person_*`). */
-  #personLimits(root: PersistentWorkspace): WorkspaceLimits {
-    const ws = this.#config.workspace;
-    return {
-      maxBytes: Math.min(ws.person_max_mb * MIB, root.limits.maxBytes),
-      maxFiles: Math.min(ws.person_max_files, root.limits.maxFiles),
-      maxFileBytes: root.limits.maxFileBytes,
-    };
   }
 
   get networkAllow(): readonly string[] {
@@ -660,13 +660,11 @@ export class DockerSandbox implements Sandbox {
     if (session !== FRESH && wantsNetwork) {
       throw new SandboxError("invalid_request", "sessions have no network; use a fresh run");
     }
-    if (r.workspace_folder !== undefined && r.mount_workspace !== true) {
-      throw new SandboxError("invalid_request", "workspace_folder needs mount_workspace");
-    }
+
     return {
       network: wantsNetwork ? "allow" : "none",
       mount_workspace: r.mount_workspace ?? false,
-      workspace_folder: r.workspace_folder ?? null,
+      owner: r.for === "owner",
       language,
       code: r.code,
       files: r.files ?? [],
@@ -788,20 +786,32 @@ export class DockerSandbox implements Sandbox {
       await writeProgram(dirs.codeDir, r.language, r.code);
       const inputs = await writeInputs(dirs.workDir, r.files, this.#config.caps);
       const toolsDir = r.mount_tools ? await this.tools.ensure() : null;
-      const root = r.mount_workspace ? this.workspace : null;
-      // A run for someone mounts their folder only, under its own caps.
-      const folder =
-        root !== null && r.workspace_folder !== null ? `${PEOPLE_DIR}/${r.workspace_folder}` : null;
-      const workspace =
-        root !== null && folder !== null
-          ? await root.subdir(folder, this.#personLimits(root))
-          : root;
+      const workspace = r.mount_workspace ? this.workspace : null;
       let workspaceDir: string | null = null;
       let before: Map<string, string> = new Map();
-      // What is checked after the run: the run's own folder, never anyone else's files.
-      let checked: PersistentWorkspace | null = workspace;
+      let hidden: readonly string[] = [];
+      let fixed: { source: string; name: string } | null = null;
       if (workspace) {
         workspaceDir = await workspace.ensure();
+        // Without the folders people once had, and her skills only to read: an owner's run alone
+        // reaches the one and changes the other.
+        if (!r.owner) {
+          const source = join(workspaceDir, SKILLS_DIR);
+          const skills = await workspaceNames(workspaceDir, SKILLS_DIR);
+          // Only `skills` itself can be read; its other spellings are empty (a mount of the disk
+          // for each would add seconds to a run).
+          hidden = [
+            ...(await workspaceNames(workspaceDir, PEOPLE_DIR)),
+            ...skills.filter((n) => n !== SKILLS_DIR),
+          ];
+          fixed = { source, name: SKILLS_DIR };
+          if ((await lstat(source).catch(() => null))?.isDirectory() !== true) {
+            throw new SandboxError(
+              "invalid_path",
+              "工作區的 skills 不是資料夾,這次沒有執行;要主人先把它刪掉。",
+            );
+          }
+        }
         const usage = await workspace.usage();
         if (usage.overflow) {
           throw new SandboxError(
@@ -810,12 +820,6 @@ export class DockerSandbox implements Sandbox {
           );
         }
         before = await workspace.snapshot();
-        if (root !== null && folder !== null) {
-          checked = await root.subdir(
-            folder,
-            roomLeft(workspace.limits, usage, root.limits, await root.usage()),
-          );
-        }
       }
       const network = r.network === "allow" ? await this.#ensureEgress(signal) : null;
       const name = containerName(runId);
@@ -827,9 +831,8 @@ export class DockerSandbox implements Sandbox {
         codeDir: dirs.codeDir,
         toolsDir,
         workspaceDir,
-        // The whole workspace is mounted without anyone's folder: a program reaches a person's
-        // files only in a run for that person.
-        ...(workspace !== null && workspace === root ? { hiddenInWorkspace: [PEOPLE_DIR] } : {}),
+        hiddenInWorkspace: hidden,
+        ...(fixed === null ? {} : { readOnlyInWorkspace: fixed }),
         ...(network === null ? {} : { network }),
         user: this.#user,
         limits: this.#config.limits,
@@ -842,17 +845,14 @@ export class DockerSandbox implements Sandbox {
       const state: { removed?: Removed[] } = {};
       const enforce = async (): Promise<void> => {
         // Whatever happened to the run, the container may have written in the workspace.
-        if (!checked) return;
-        const removed = await checked.enforce(before).catch((error: unknown) => {
-          log.warn({ err: errorMessage(error) }, "could not check the workspace after a run");
-          return undefined;
-        });
-        // The whole workspace's counts learn what the run left in its folder.
-        if (root !== null && folder !== null) {
-          const after = await checked.list().catch(() => null);
-          if (after === null) root.invalidate();
-          else root.replaceFolder(folder, after.entries, after.truncated);
-        } else root?.invalidate();
+        if (!workspace) return;
+        // What the run could not change is not its to answer for: it stays as it is.
+        const removed = await workspace
+          .enforce(before, (path) => !r.owner && (inPeople(path) || inSkills(path)))
+          .catch((error: unknown) => {
+            log.warn({ err: errorMessage(error) }, "could not check the workspace after a run");
+            return undefined;
+          });
         if (removed === undefined) return;
         state.removed = removed;
         if (removed.length > 0) {

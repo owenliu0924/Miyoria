@@ -30,7 +30,6 @@ import {
   type SandboxExecStart,
   type SandboxJobKind,
   type SandboxProc,
-  type WorkPayer,
 } from "@miyoria/types";
 import { Semaphore } from "../semaphore.js";
 import { packTree } from "../tar-io.js";
@@ -105,8 +104,8 @@ export interface JobLink {
   maxTransferBytes: number;
   output: { keep_bytes: number; kill_bytes: number; stream_bytes: number };
   collect: { max_files: number; max_bytes: number };
-  /** The job's CPU went up by `deltaMs` (charged to its payer). */
-  charge(job: RemoteJob, deltaMs: number): void;
+  /** The job's CPU (`cpuMs`) went up. */
+  counted(job: RemoteJob): void;
   /** The job ended (the client forgets it). */
   ended(job: RemoteJob, reason: string): void;
 }
@@ -148,7 +147,7 @@ function lostResult(started: number, now: number): ExecResult {
 
 interface Pending {
   started: number;
-  /** CPU charged when it started. */
+  /** CPU counted when it started. */
   base: number;
   resolve: (result: ExecResult) => void;
   onOutput: ((stream: "stdout" | "stderr", text: string) => void) | undefined;
@@ -167,7 +166,6 @@ export class RemoteJob implements TransferJob {
   readonly host: string;
   readonly service: string;
   readonly kind: SandboxJobKind;
-  readonly payer: WorkPayer | null;
   readonly ended: Promise<{ reason: string }>;
   readonly #link: JobLink;
   readonly #queue = new Semaphore(1, 64);
@@ -175,17 +173,16 @@ export class RemoteJob implements TransferJob {
   readonly #procs = new Map<string, ProcChannel>();
   #view: JobView;
   #endedReason: string | null = null;
-  /** Why Core is closing it; it wins over the computer's own `closed` that answers the close. */
-  #closeReason: string | null = null;
+
   #closing: Promise<void> | null = null;
   #resolveEnded: (value: { reason: string }) => void = () => {};
   /**
-   * CPU charged to the payer so far, ms: the job's cgroup total as last seen, or less while a
-   * report past what its CPUs could have used is still being carried over.
+   * CPU counted so far, ms: the job's cgroup total as last seen, or less while a report past what
+   * its CPUs could have used is still being carried over.
    */
-  #charged: number;
-  /** When CPU was last charged (or Core took up the job). */
-  #chargedAt: number;
+  #cpuMs: number;
+  /** When CPU was last counted (or Core took up the job). */
+  #countedAt: number;
   /** The most CPU one ms of wall time can add: the job's CPUs. */
   readonly #cpus: number;
   /** Time its execs ran, for the cluster's estimates. */
@@ -200,9 +197,8 @@ export class RemoteJob implements TransferJob {
       id: string;
       host: string;
       service: string;
-      payer: WorkPayer | null;
       link: JobLink;
-      charged?: number;
+      counted?: number;
       /** The CPUs Core asked for; the computer's own view may only lower them. */
       cpus?: number;
     },
@@ -214,12 +210,12 @@ export class RemoteJob implements TransferJob {
     this.kind = view.kind;
     this.host = o.host;
     this.service = o.service;
-    this.payer = o.payer;
+
     this.#link = o.link;
     this.#view = view;
-    this.#charged = o.charged ?? 0;
-    this.#chargedAt = o.link.clock.now();
-    this.#cpus = chargeCpus(view.limits.cpus, o.cpus);
+    this.#cpuMs = o.counted ?? 0;
+    this.#countedAt = o.link.clock.now();
+    this.#cpus = countCpus(view.limits.cpus, o.cpus);
     this.ended = new Promise((resolve) => {
       this.#resolveEnded = resolve;
     });
@@ -238,8 +234,9 @@ export class RemoteJob implements TransferJob {
     return this.#endedReason;
   }
 
-  get charged(): number {
-    return this.#charged;
+  /** CPU the job used so far, ms, as far as its computer's reports can be true. */
+  get cpuMs(): number {
+    return this.#cpuMs;
   }
 
   /** Whether an exec runs or waits. */
@@ -270,24 +267,23 @@ export class RemoteJob implements TransferJob {
 
   /**
    * Counts the job's CPU up to `total` ms (its cgroup's running total), as the computer reports
-   * it. That computer is someone else's: one report of `1e12` would lock the payer out of their
-   * CPU seconds for days. So a total must be a finite non-negative number, and one charge is at
-   * most the job's CPUs times the wall time since the last one; the rest of an honest report
-   * that came late is carried over to the next charges.
+   * it. That computer is someone else's: one report of `1e12` would spoil the figures. So a total
+   * must be a finite non-negative number, and one rise is at most the job's CPUs times the wall
+   * time since the last one; the rest of an honest report that came late is carried over.
    */
-  #chargeTo(total: number): void {
+  #countTo(total: number): void {
     if (!Number.isFinite(total) || total < 0) {
       log.warn({ job: this.id, host: this.host }, "a sandbox computer reported no valid CPU total");
       return;
     }
-    const delta = total - this.#charged;
+    const delta = total - this.#cpuMs;
     if (!(delta > 0)) return;
     const now = this.#link.clock.now();
-    const charge = Math.min(delta, this.#cpus * Math.max(0, now - this.#chargedAt));
-    if (!(charge > 0)) return;
-    this.#charged += charge;
-    this.#chargedAt = now;
-    this.#link.charge(this, charge);
+    const rise = Math.min(delta, this.#cpus * Math.max(0, now - this.#countedAt));
+    if (!(rise > 0)) return;
+    this.#cpuMs += rise;
+    this.#countedAt = now;
+    this.#link.counted(this);
   }
 
   /** One event of the computer's long-poll for this job. */
@@ -297,7 +293,7 @@ export class RemoteJob implements TransferJob {
         this.#view = { ...this.#view, state: event.state };
         return;
       case "cpu":
-        this.#chargeTo(event.cpu_ms);
+        this.#countTo(event.cpu_ms);
         return;
       case "stdout":
       case "stderr":
@@ -315,7 +311,7 @@ export class RemoteJob implements TransferJob {
         this.#procs.get(event.proc)?.exit(event.code, event.signal);
         return;
       case "ended":
-        this.#chargeTo(event.usage.cpu_ms);
+        this.#countTo(event.usage.cpu_ms);
         this.end(event.reason);
         return;
     }
@@ -325,7 +321,7 @@ export class RemoteJob implements TransferJob {
     const pending = this.#execs.get(exec);
     if (!pending) return;
     this.#execs.delete(exec);
-    this.#chargeTo(pending.base + result.cpu_ms);
+    this.#countTo(pending.base + result.cpu_ms);
     this.runMs += result.duration_ms;
     pending.resolve(result);
   }
@@ -333,7 +329,7 @@ export class RemoteJob implements TransferJob {
   /** The job is over: waiting execs get a `lost` result, procs end. Once. */
   end(reason: string): void {
     if (this.#endedReason !== null) return;
-    this.#endedReason = this.#closeReason ?? reason;
+    this.#endedReason = reason;
     const now = this.#link.clock.now();
     for (const [id, pending] of [...this.#execs]) {
       this.#execs.delete(id);
@@ -371,7 +367,7 @@ export class RemoteJob implements TransferJob {
       return;
     }
     this.#view = view;
-    this.#chargeTo(view.usage.cpu_ms);
+    this.#countTo(view.usage.cpu_ms);
     if (view.ended !== null) {
       this.end(view.ended.reason);
       return;
@@ -560,19 +556,14 @@ export class RemoteJob implements TransferJob {
     }
   }
 
-  /** Stops a running exec (`aborted`, or `quota` when its payer ran out). */
-  async stopExec(exec: string, reason: "aborted" | "quota"): Promise<void> {
-    await this.#call(this.#path(`/execs/${exec}?reason=${reason}`), {
+  /** Stops a running exec (`aborted`). */
+  async stopExec(exec: string): Promise<void> {
+    await this.#call(this.#path(`/execs/${exec}?reason=aborted`), {
       method: "DELETE",
       timeoutMs: TIMEOUTS.execStop,
     }).catch((error: unknown) => {
       log.debug({ job: this.id, exec, err: errorMessage(error) }, "cannot stop an exec");
     });
-  }
-
-  /** Stops every running exec (its payer ran out of CPU seconds). */
-  stopAll(reason: "aborted" | "quota"): void {
-    for (const exec of this.#execs.keys()) void this.stopExec(exec, reason);
   }
 
   /** Asks the computer about an exec directly. */
@@ -633,7 +624,7 @@ export class RemoteJob implements TransferJob {
     const done = new Promise<ExecResult>((r) => {
       resolve = r;
     });
-    this.#execs.set(id, { started, base: this.#charged, resolve, onOutput: options.onOutput });
+    this.#execs.set(id, { started, base: this.#cpuMs, resolve, onOutput: options.onOutput });
     const body: ExecStartIn = {
       ...(start.program === undefined ? {} : { program: start.program }),
       ...(start.argv === undefined ? {} : { argv: start.argv }),
@@ -663,7 +654,7 @@ export class RemoteJob implements TransferJob {
       throw error;
     }
     const signal = options.signal;
-    const onAbort = () => void this.stopExec(id, "aborted");
+    const onAbort = () => void this.stopExec(id);
     if (signal?.aborted) onAbort();
     else signal?.addEventListener("abort", onAbort, { once: true });
     // The events should bring the end; asking now and then covers lost events, and past its own
@@ -672,7 +663,7 @@ export class RemoteJob implements TransferJob {
     poll.unref?.();
     const deadline = setTimeout(() => {
       void (async () => {
-        await this.stopExec(id, "aborted");
+        await this.stopExec(id);
         await this.#askExec(id);
         const pending = this.#execs.get(id);
         if (pending) this.#finish(id, lostResult(pending.started, this.#link.clock.now()));
@@ -758,20 +749,18 @@ export class RemoteJob implements TransferJob {
   }
 
   /**
-   * `DELETE` the job; it is over whether the computer answered or not. `reason`: why Core closed
-   * it (`quota`: its payer ran out of CPU seconds), what its users are told. Asked twice, one
-   * `DELETE` is sent.
+   * `DELETE` the job; it is over whether the computer answered or not. Asked twice, one `DELETE`
+   * is sent.
    */
-  close(reason = "closed"): Promise<void> {
+  close(): Promise<void> {
     if (this.#endedReason !== null) return Promise.resolve();
-    this.#closeReason ??= reason;
     this.#closing ??= (async () => {
       try {
         const view = await this.#json<JobView>(this.#path(), JobViewSchema, {
           method: "DELETE",
           timeoutMs: TIMEOUTS.close,
         });
-        if (view.id === this.id) this.#chargeTo(view.usage.cpu_ms);
+        if (view.id === this.id) this.#countTo(view.usage.cpu_ms);
       } catch (error) {
         log.debug({ job: this.id, err: errorMessage(error) }, "closing a job did not answer");
       }
@@ -782,10 +771,10 @@ export class RemoteJob implements TransferJob {
 }
 
 /**
- * The CPUs a charge is bounded by: what the computer says it applied when that is a positive
+ * The CPUs a count is bounded by: what the computer says it applied when that is a positive
  * number, never more than Core asked for (the computer may lower the limits, not raise them).
  */
-function chargeCpus(told: number, asked: number | undefined): number {
+function countCpus(told: number, asked: number | undefined): number {
   const valid = (n: number | undefined): n is number =>
     n !== undefined && Number.isFinite(n) && n > 0;
   if (valid(told) && valid(asked)) return Math.min(told, asked);

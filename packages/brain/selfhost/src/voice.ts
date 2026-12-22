@@ -93,7 +93,6 @@ import { answeredLine, applyFeel, feelDeps } from "./feel.js";
 import type { FeelRepairs } from "./feel-repair.js";
 import type { AdmittedInput } from "./lane.js";
 import type { HostPrompt, SlowReads } from "./prompt.js";
-import { payerOfAuthor } from "./quota.js";
 import { knownPeople } from "./repeat.js";
 import type { PromptKeeper } from "./saved.js";
 import { VoiceLane, type VoiceLaneHost, type VoiceRun } from "./voice-lane.js";
@@ -915,7 +914,6 @@ export class VoiceHost implements VoiceRunner {
           profile: PROFILES.voice,
           signal: run.controller.signal,
           turn,
-          payerOf: (from) => payerOfAuthor(agent, from),
           ...(this.#d.repairs?.wanted() === true && { feelRepair: true }),
         }),
       );
@@ -1083,7 +1081,6 @@ export class VoiceHost implements VoiceRunner {
       return { type: "cancelled", cause: cancel?.cause ?? "shutdown", by: cancel?.by ?? null };
     }
     // The hourly cap stays visible as such, even when someone waiting was told when she is back.
-    if (result.outcome === "over_budget") return { type: "error", error: result.outcome };
     if (state.lines > 0 || result.outcome === "said") {
       return { type: "sent", parts: Math.max(state.lines, result.lines.length) };
     }

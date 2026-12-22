@@ -13,7 +13,6 @@ import { z } from "zod";
 import { EXHAUSTED_LINE, FALLBACK_LINES } from "../../agent/src/index.js";
 import { PROFILES, withLimits } from "../src/profiles.js";
 import { serialiseMessages, serialiseTools, toolSpecs } from "../src/prompt.js";
-import { PersonQuota, QUOTA_DEFAULTS } from "../src/quota.js";
 import {
   BLOCKED_LABEL,
   HANDED_OFF_NOTE,
@@ -529,20 +528,8 @@ describe("limits", () => {
     expect(result.calls[0]).toMatchObject({ ok: false, text: REFUSALS.timedOut });
   });
 
-  it("a person at their quota: no model call at all", async () => {
-    const quota = new PersonQuota({ rules: () => ({ ...QUOTA_DEFAULTS, usdPerHour: 1 }) });
-    quota.add("p1", Date.UTC(2026, 10, 16, 3, 30), 1.5);
-    const r = await rig([say("嗨")], { runner: { compaction: null, quota } });
-    r.line("Owen", "@她 在嗎");
-    const result = await r.run(addressed(), { payer: { person: "p1" } });
-    expect(result.outcome).toBe("over_budget");
-    expect(r.model.requests).toEqual([]);
-    expect(result.limits).toEqual(["spend"]);
-  });
-
-  it("a quota reached within a run ends it like the other limits", async () => {
-    const quota = new PersonQuota({ rules: () => ({ ...QUOTA_DEFAULTS, usdPerHour: 1 }) });
-    const r = await rig(looping(), { runner: { compaction: null, quota } });
+  it("a run's own budget ends it like the other limits", async () => {
+    const r = await rig(looping());
     r.tools.register(fakeTool("look"));
     r.model.prices_[MODEL] = {
       input_per_mtok: 600,
@@ -550,7 +537,7 @@ describe("limits", () => {
       output_per_mtok: 0,
     };
     r.line("Owen", "@她 查");
-    const result = await r.run(addressed(), { payer: { person: "p1" } });
+    const result = await r.run(addressed(), { profile: withLimits(PROFILES.text, { usd: 1 }) });
     // 1,000 prompt tokens at 600 USD a million: 0.6 a step.
     expect(result.limits).toEqual(["spend"]);
     expect(r.model.requests).toHaveLength(3);
@@ -635,9 +622,8 @@ describe("limits", () => {
       expect(result.outcome).toBe("said");
     });
 
-    it("not at the person's quota: a helper would spend past it", async () => {
-      const quota = new PersonQuota({ rules: () => ({ ...QUOTA_DEFAULTS, usdPerHour: 1 }) });
-      const r = await rig([...looping(2), calls([hand])], { runner: { compaction: null, quota } });
+    it("not at the run's budget: a helper would spend past it", async () => {
+      const r = await rig([...looping(2), calls([hand])]);
       r.tools.register(fakeTool("look"));
       delegate(r);
       r.model.prices_[MODEL] = {
@@ -646,7 +632,7 @@ describe("limits", () => {
         output_per_mtok: 0,
       };
       r.line("Owen", "@她 查");
-      const result = await r.run(addressed(), { payer: { person: "p1" } });
+      const result = await r.run(addressed(), { profile: withLimits(PROFILES.text, { usd: 1 }) });
       // 0.6 USD a step: over the limit of 1 after the second.
       expect(result.limits).toEqual(["spend"]);
       expect(r.model.requests).toHaveLength(3);
@@ -671,15 +657,18 @@ describe("limits", () => {
     });
   });
 
-  it("a model without a price is charged at the quota's fallback rate", async () => {
-    const quota = new PersonQuota({ rules: () => ({ ...QUOTA_DEFAULTS, unpricedUsdPerMtok: 2 }) });
-    const r = await rig([say("嗨")], { runner: { compaction: null, quota } });
+  it("a model without a price counts against the run's budget at the fallback rate", async () => {
+    const r = await rig(looping());
+    r.tools.register(fakeTool("look"));
     delete r.model.prices_[MODEL];
-    r.line("Owen", "@她 在嗎");
-    await r.run(addressed(), { payer: { person: "p1" } });
+    r.line("Owen", "@她 查");
+    // 1,020 tokens a step at 1 USD a million.
+    const result = await r.run(addressed(), {
+      profile: withLimits(PROFILES.text, { usd: 0.0015 }),
+    });
+    expect(result.limits).toEqual(["spend"]);
+    expect(r.model.requests).toHaveLength(3);
     expect(r.events.at(-1)).toMatchObject({ type: "finished", spend_basis: "tokens", cost_usd: 0 });
-    // 1,100 tokens at 2 USD a million.
-    expect(quota.used("p1", r.clock.now()).hour).toBeCloseTo(0.0022, 9);
   });
 });
 

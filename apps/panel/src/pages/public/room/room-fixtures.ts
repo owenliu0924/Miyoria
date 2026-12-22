@@ -14,7 +14,6 @@ export function roomState(patch: Partial<RoomState> = {}): RoomState {
     watch: false,
     paused: false,
     voice: { available: false, reason: "她的聲音現在沒有開" },
-    quota: { capped: null, until: null },
     limits: { max_text_chars: 2000, max_files: 4, max_image_bytes: 5 * MB, max_file_bytes: 8 * MB },
     ...patch,
   };

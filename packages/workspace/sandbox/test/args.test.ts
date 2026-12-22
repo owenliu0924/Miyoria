@@ -77,11 +77,24 @@ describe("buildRunArgs", () => {
     expect(values(buildRunArgs(spec({ hiddenInWorkspace: ["people"] })), "--mount")).toHaveLength(
       2,
     );
-    for (const name of ["../x", "a/b", "People", ""]) {
+    for (const name of ["../x", "a/b", "a\\b", "..", ".people", "people,x", "People ", ""]) {
       expect(
         () => buildRunArgs(spec({ workspaceDir: "C:\\w", hiddenInWorkspace: [name] })),
         name,
       ).toThrow("bad hidden directory");
+    }
+  });
+
+  it("mounts_her_skills_read_only_over_the_workspace", () => {
+    const source = "C:\\w\\skills";
+    const of = (name: string) =>
+      buildRunArgs(spec({ workspaceDir: "C:\\w", readOnlyInWorkspace: { source, name } }));
+    expect(values(of("skills"), "--mount").slice(2)).toEqual([
+      "type=bind,source=C:\\w,target=/workspace",
+      "type=bind,source=C:\\w\\skills,target=/workspace/skills,readonly",
+    ]);
+    for (const name of ["../x", "a/b", ""]) {
+      expect(() => of(name)).toThrow("bad read-only directory");
     }
   });
 

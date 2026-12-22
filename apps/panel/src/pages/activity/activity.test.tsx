@@ -285,8 +285,7 @@ describe("Activity: the reasons in words", () => {
     for (const reason of ArbiterReasonSchema.options) expect(REASON_LABEL[reason]).toMatch(/\S/);
   });
 
-  it("names a conversation held to its hourly cap, and shows other errors as they are", () => {
-    expect(outcomeText({ type: "error", error: "over_budget" })).toBe("對方的 AI 額度到上限了");
+  it("shows errors as they are", () => {
     expect(outcomeText({ type: "error", error: "failed" })).toBe("出錯:failed");
   });
 });
