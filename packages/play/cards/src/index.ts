@@ -118,10 +118,10 @@ export {
 } from "./odds.js";
 export {
   type CardPictureKind,
-  type DrawnPicture,
   PICTURE_KINDS,
   type PictureArtist,
   PictureArtistKey,
+  type PictureIdea,
 } from "./picture-artist.js";
 export {
   formProblems,
