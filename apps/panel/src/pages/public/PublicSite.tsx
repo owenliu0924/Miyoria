@@ -1,12 +1,10 @@
-import { ArrowLeft, CircleAlert, LogOut } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { MemberSession, PublicDay, PublicSong } from "@miyoria/contracts/api";
 import { ChartBlock, ChartEmpty, ColumnChart } from "@/components/charts/charts";
-import { Logo } from "@/components/logo";
 import { Page } from "@/components/page";
 import { EmptyLine, QueryView, SkeletonRows } from "@/components/query-state";
 import { Dot, type Tone } from "@/components/status";
-import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,11 +15,10 @@ import { CardSection } from "./CardSection";
 import { CardsArea } from "./cards/CardsArea";
 import { Transfer } from "./Extras";
 import { GiftsCard, GiftsReceived } from "./Gifts";
-import { GitHubLinkCard } from "./GitHubLink";
-import { RoomLink } from "./room/link";
 import { LiveStage } from "./live/LiveStage";
 import { MadeForMe } from "./MadeForMe";
 import { Market } from "./Market";
+import { MemberHeader } from "./MemberHeader";
 import {
   DAY_MS,
   localMidnight,
@@ -30,7 +27,6 @@ import {
   MemberProfile,
   MemberSongs,
   RequestSongCard,
-  YourData,
 } from "./Member";
 import { MemberSpaceBar, MemberSpaceProvider } from "./member-space";
 import {
@@ -40,6 +36,7 @@ import {
   memberTabIn,
   memberTabPath,
   OWN_PATH,
+  plainClick,
   type Row,
   colSections,
   type SectionKey,
@@ -47,13 +44,15 @@ import {
 import { QuestsCard } from "./Play";
 import { STATE, stateLabel, usePublicSongs, usePublicStatus } from "./status";
 import {
+  BalanceSection,
   BoardSection,
   BountiesSection,
+  CheckinCard,
   EarnSection,
-  FortuneSection,
+  FeedSection,
+  FramesSection,
   RecentSection,
-  ShopSection,
-  WalletCard,
+  ScreenSection,
 } from "./Wallet";
 
 export { STATE, stateLabel, usePublicSongs, usePublicStatus };
@@ -215,37 +214,6 @@ function Songs() {
   );
 }
 
-function Header({ member, onLogout, onBack }: { member: MemberSession; onLogout: () => void; onBack?: () => void }) {
-  const status = usePublicStatus();
-  const now = status.data;
-  return (
-    <header className="glass-dock z-30 flex min-h-13 items-center gap-2.5 border-b px-4 py-2 sm:px-7 md:sticky md:top-0 md:h-13">
-      <Logo className="size-5 shrink-0 text-primary" />
-      <h1 className="text-[15px] font-semibold">{SITE_NAME}</h1>
-      {now && (
-        <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-          <Dot tone={STATE[now.state].tone} pulse={STATE[now.state].pulse} />
-          <span className="truncate">{stateLabel(now)}</span>
-        </p>
-      )}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        <RoomLink />
-        {onBack && (
-          <Button variant="outline" size="sm" onClick={onBack}>
-            <ArrowLeft aria-hidden />
-            回到管理面板
-          </Button>
-        )}
-        {member.avatar_url && <img src={member.avatar_url} alt="" className="size-6 rounded-full" />}
-        <span className="hidden max-w-40 truncate text-[13px] sm:inline">{member.name}</span>
-        <Button variant="ghost" size="icon-sm" aria-label="登出" onClick={onLogout}>
-          <LogOut />
-        </Button>
-      </div>
-    </header>
-  );
-}
-
 /**
  * Every block of the member area, by its key in `member-tabs.ts`: its region name (what a test
  * and a screen reader find it by) and what draws it. A key without a block, or a block without a
@@ -253,31 +221,31 @@ function Header({ member, onLogout, onBack }: { member: MemberSession; onLogout:
  */
 export const SECTIONS: Record<SectionKey, { label: string; render: (member: MemberSession) => ReactNode }> = {
   profile: { label: "她眼中的你", render: (m) => <MemberProfile member={m} /> },
-  wallet: { label: "錢包", render: () => <WalletCard /> },
+  checkin: { label: "簽到", render: () => <CheckinCard /> },
+  feed: { label: "餵她", render: () => <FeedSection /> },
   quests: { label: "今天的任務", render: () => <QuestsCard /> },
+  bounties: { label: "她的懸賞", render: () => <BountiesSection /> },
   now: { label: "現在", render: () => <Now /> },
   activity: { label: "你和她說的話", render: () => <MemberActivity /> },
   herDays: { label: "她這兩週", render: () => <HerDays /> },
   memories: { label: "一起的回憶", render: () => <MemberMemories /> },
-  github: { label: "GitHub", render: () => <GitHubLinkCard /> },
-  yourData: { label: "你的資料", render: () => <YourData /> },
   live: { label: "現場", render: (m) => <LiveStage member={m} /> },
+  screen: { label: "直播醒目留言", render: () => <ScreenSection /> },
   giftForm: { label: "送她禮物", render: () => <GiftsCard /> },
   requestSong: { label: "點歌", render: () => <RequestSongCard /> },
   yourSongs: { label: "你點的歌", render: () => <MemberSongs /> },
   songs: { label: "歌單", render: () => <Songs /> },
-  shop: { label: "商店", render: () => <ShopSection /> },
   giftsReceived: { label: "她收到的東西", render: () => <GiftsReceived /> },
   madeForMe: { label: "她做給我的", render: () => <MadeForMe /> },
+  balance: { label: "餘額", render: () => <BalanceSection /> },
   earn: { label: "怎麼賺", render: () => <EarnSection /> },
   recent: { label: "最近", render: () => <RecentSection /> },
   transfer: { label: "轉給朋友", render: () => <Transfer /> },
+  lottery: { label: "樂透", render: () => <Market /> },
   board: { label: "贊助排行榜", render: () => <BoardSection /> },
   card: { label: "她給你的卡", render: () => <CardSection /> },
-  fortune: { label: "今日籤詩", render: () => <FortuneSection /> },
+  frames: { label: "卡框", render: () => <FramesSection /> },
   album: { label: "卡冊", render: () => <CardsArea /> },
-  bounties: { label: "她的懸賞", render: () => <BountiesSection /> },
-  market: { label: "市集", render: () => <Market /> },
 };
 
 function Section({ id, member }: { id: SectionKey; member: MemberSession }) {
@@ -316,9 +284,6 @@ function TabBody({ tab, member }: { tab: MemberTabDef; member: MemberSession }) 
   );
 }
 
-/** A plain left click follows the tab in the page; any other (a new tab, a copied link) is the browser's. */
-const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-
 /**
  * The tab row under the header: the admin panel's underlined frame row, with each tab a link to
  * its own address. Arrow keys move between tabs (Radix); the open tab is kept in view when the
@@ -334,7 +299,7 @@ function MemberTabs({ tab, onPick }: { tab: MemberTab; onPick: (t: MemberTab) =>
     row.scrollTo?.({ left: Math.max(0, left) });
   }, [tab]);
   return (
-    <TabsList ref={list} aria-label="我的頁面" className="z-20 md:top-13">
+    <TabsList ref={list} aria-label="我的頁面" className="top-13 z-20 md:top-13">
       {MEMBER_TABS.map((t) => (
         <TabsTrigger key={t.id} value={t.id} asChild>
           <a
@@ -353,9 +318,15 @@ function MemberTabs({ tab, onPick }: { tab: MemberTab; onPick: (t: MemberTab) =>
   );
 }
 
+/** The address alone, as `memberTabPath` writes it; `/` is the overview's. */
+function bareOf(path: string): string {
+  const bare = (path.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
+  return bare === "" ? OWN_PATH : bare;
+}
+
 /**
- * The page of someone logged in without panel access, in tabs (`member-tabs.ts`): the overview of
- * her and them, then giving and doing things with her, the coins, the cards and the games.
+ * The page of someone logged in without panel access, in tabs (`member-tabs.ts`): today, the
+ * cards, doing things with her, and the coins.
  * Each tab is its own address under `/me`; only the open one is mounted. Nothing here
  * talks to an admin route, and the admin shell, its navigation and its event stream are not
  * mounted.
@@ -393,12 +364,14 @@ export function PublicSite({
     document.title = `${tab.label} · ${SITE_NAME}`;
   }, [tab.label]);
 
-  // Radix picks a tab on the press and the link is clicked after it: one address for both.
-  const shown = useRef(tab.id);
-  shown.current = tab.id;
+  // Radix picks a tab on the press and the link is clicked after it: one address for both. A deeper
+  // address of the open tab is another one, so its tab leads back up.
+  const at = navigate ? bareOf(path) : memberTabPath(tab.id);
+  const shown = useRef(at);
+  shown.current = at;
   const pick = (t: MemberTab) => {
-    if (t === shown.current) return;
-    shown.current = t;
+    if (memberTabPath(t) === shown.current) return;
+    shown.current = memberTabPath(t);
     // A new tab starts at its top; the row itself stays under the header. With an address, `App`
     // scrolls once the tab is drawn, so a page transition captures the old tab where it was.
     if (navigate) {
@@ -412,7 +385,7 @@ export function PublicSite({
   return (
     <MemberSpaceProvider>
       <div className="flex min-h-svh flex-col">
-        <Header member={member} onLogout={onLogout} onBack={onBack} />
+        <MemberHeader member={member} onLogout={onLogout} onBack={onBack} onTab={pick} />
         <Tabs value={tab.id} onValueChange={(v) => pick(v as MemberTab)}>
           <MemberTabs tab={tab.id} onPick={pick} />
           <main className="flex min-w-0 flex-1 flex-col">

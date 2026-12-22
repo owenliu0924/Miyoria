@@ -11,6 +11,7 @@ import type {
   PublicSongs,
   PublicStatus,
   WalletView,
+  RoomState,
 } from "@miyoria/contracts/api";
 import { WORLD } from "@/lib/world";
 
@@ -438,6 +439,8 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
         return { body: GIFTS_MINE };
       case "/api/member/files":
         return { body: FILES };
+      case "/api/member/room":
+        return { body: ROOM };
       case "/api/member/github":
         return { body: { available: true, linked: null } };
       case "/api/member/market/lottery":
@@ -449,6 +452,19 @@ export function memberDemoAnswer(o: DemoOptions = {}) {
     }
   };
 }
+
+/** Her room, open to them: what the header asks before it links there. */
+const ROOM: RoomState = {
+  open: true,
+  closed: null,
+  mood: null,
+  doing: "singing",
+  detail: null,
+  watch: true,
+  paused: false,
+  voice: { available: false, reason: null },
+  limits: { max_text_chars: 2000, max_files: 4, max_image_bytes: 5_242_880, max_file_bytes: 8_388_608 },
+};
 
 /** The live feed's first word: she is in voice, singing, nothing on video. */
 export const DEMO_LIVE_HELLO = {
