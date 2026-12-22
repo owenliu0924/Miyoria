@@ -799,7 +799,6 @@ export {
 export { CORE_CHARS, CORE_SENTENCES, characterCore } from "./persona-core.js";
 export {
   type AdminProfilePicture,
-  type AuctionPictureData,
   type DexPictureData,
   type GiftPictureData,
   type LotteryPictureData,

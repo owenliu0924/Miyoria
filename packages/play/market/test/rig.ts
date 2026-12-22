@@ -1,6 +1,5 @@
 // A real store (SQLite in memory) with the market's tables and an in-memory wallet that keeps the
-// economy's rules (keyed rows, refunds once, a cap over the charges that stand, holds and
-// releases), so the market's service is tested on its own. The economy's real wallet is tested in
+// economy's rules (keyed rows, refunds once, a cap over the charges that stand), so the market's service is tested on its own. The economy's real wallet is tested in
 // `packages/economy/test/market-wallet.test.ts`.
 
 import type { CommandReply } from "@miyoria/commands";
@@ -23,14 +22,14 @@ import {
 } from "@miyoria/types";
 import { afterEach } from "vitest";
 import { type MarketConfig, marketConfig } from "../src/config.js";
-import type { LotPicker } from "../src/lots.js";
 import { marketSchema } from "../src/migrations.js";
-import { type CallNames, MarketService } from "../src/service.js";
+import { MarketService } from "../src/service.js";
 import { MarketStore } from "../src/store.js";
 
-/** Tuesday 2026-11-17 12:00 local (UTC+8). The lot opens Saturday 11-21 20:00, the draw is Sunday 11-22 20:00. */
+/** Tuesday 2026-11-17 12:00 local (UTC+8). The draw is Sunday 11-22 20:00. */
 export const T0 = Date.UTC(2026, 10, 17, 4, 0, 0);
-export const OPENS = Date.UTC(2026, 10, 21, 12, 0, 0);
+/** The Saturday before the draw, 20:00 local. */
+export const SATURDAY = Date.UTC(2026, 10, 21, 12, 0, 0);
 export const DRAW = Date.UTC(2026, 10, 22, 12, 0, 0);
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -173,43 +172,6 @@ export class FakeWallet implements MarketWallet {
     return -charge.delta;
   }
 
-  async hold(
-    account: AccountRef,
-    amount: number,
-    key: string,
-    ref: string | null,
-  ): Promise<MarketCharge> {
-    const who = this.#who(account);
-    if (who === null) return { ok: false, reason: "refused", message: NOT_KNOWN };
-    const first = this.#byKey(who.person, `auction_hold:${key}`);
-    if (first) return { ok: true, receipt: first.id, balance: this.balanceOf(who.person) };
-    const balance = this.balanceOf(who.person);
-    if (balance < amount) return { ok: false, reason: "insufficient", balance };
-    const row = this.#post(who.person, -amount, "auction_hold", `auction_hold:${key}`, ref);
-    return { ok: true, receipt: row.id, balance: this.balanceOf(who.person) };
-  }
-
-  async release(account: AccountRef, key: string): Promise<number> {
-    const who = this.#who(account);
-    if (who === null) return 0;
-    const held = this.#byKey(who.person, `auction_hold:${key}`);
-    if (!held || this.#byKey(who.person, `release:${held.id}`)) return 0;
-    this.#post(who.person, -held.delta, "auction_release", `release:${held.id}`, held.id);
-    return -held.delta;
-  }
-
-  async burn(
-    account: AccountRef,
-    amount: number,
-    key: string,
-    ref: string | null,
-  ): Promise<boolean> {
-    const who = this.#who(account);
-    if (who === null) return false;
-    this.#post(who.person, -amount, "auction_won", `auction_won:${key}`, ref);
-    return true;
-  }
-
   async pay(
     account: AccountRef,
     amount: number,
@@ -231,7 +193,6 @@ export interface Rig {
   clock: { at: number };
   posted: { channel: string; reply: CommandReply }[];
   told: { summary: string; key: string; person: PersonId | null }[];
-  calls: Map<PersonId, string | null>;
   /** What the CSPRNG gives next. */
   dice: number[];
   /** While set, the economy's wallet is not there (`MarketWalletKey` absent). */
@@ -262,18 +223,10 @@ afterEach(() => {
 });
 
 export interface RigOptions {
-  picker?: LotPicker | null;
-  /** Names refused by the screen. */
-  unfit?: RegExp;
-  /** People she cannot stand. */
-  refuses?: PersonId[];
-  names?: boolean;
   /** The picture renderer (`PicturesKey`); none by default. */
   pictures?: Pictures | null;
   /** Posts that carry files fail (the channel takes no uploads). */
   noUploads?: boolean;
-  /** Setting what she calls someone throws this many times first (the Core stopped there). */
-  nameSetFails?: number;
 }
 
 /** A renderer that records what it was asked to draw and answers a tiny PNG with an alt line. */
@@ -319,32 +272,15 @@ export async function rig(
   const wallet = new FakeWallet(clock);
   const posted: Rig["posted"] = [];
   const told: Rig["told"] = [];
-  const calls = new Map<PersonId, string | null>();
   const dice: number[] = [];
-  let setFails = options.nameSetFails ?? 0;
-  const names: CallNames = {
-    get: (p) => calls.get(p) ?? null,
-    set: (p, n) => {
-      if (setFails > 0) {
-        setFails -= 1;
-        throw new Error("stopped before the name was set");
-      }
-      calls.set(p, n);
-    },
-    refuses: (p) => options.refuses?.includes(p) ?? false,
-  };
   let n = 0;
   const make = (overrides: Partial<MarketConfig>) =>
     new MarketService({
-      config: marketConfig({ auction_channel: "100", ...config, ...overrides }),
+      config: marketConfig({ lottery_channel: "100", ...config, ...overrides }),
       store,
       wallet: () => (r.walletGone ? null : wallet),
       now: () => clock.at,
       isSelf: (a) => a.id === HER.id,
-      names: options.names === false ? null : names,
-      screenName: async (name) =>
-        options.unfit?.test(name) ? "這個稱呼不適合，請換一個。" : name.length > 20 ? "太長" : null,
-      picker: options.picker ?? null,
       post: async (channel, reply) => {
         if (options.noUploads && (reply.files?.length ?? 0) > 0) return null;
         posted.push({ channel, reply });
@@ -368,7 +304,6 @@ export async function rig(
     clock,
     posted,
     told,
-    calls,
     dice,
     walletGone: false,
     songs: new FakeSongs(),

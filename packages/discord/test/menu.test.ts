@@ -255,8 +255,8 @@ describe("handleContextMenuInteraction", () => {
 
 describe("a crowded /me", () => {
   const ME = [
-    "profile call link privacy wallet checkin feed give board screen bounties",
-    "quests predictions bet titles room",
+    "profile call link privacy wallet checkin feed give board screen danmaku card bounties",
+    "quests titles room",
     "memory show",
     "memory export",
     "memory forget",

@@ -13,8 +13,8 @@
 // - `economy_fortunes`: the fortune slips she wrote on the member page (§13), at most one per
 //   person per local day, by the session account it was written for.
 // - `economy_bounties`: tasks she pays for out of her purse, and the account it was paid to.
-// - `economy_docs`: economy 2.0's documents (predictions and bets, her room, and the collectibles
-//   and commissions of before they were retired), one table, `kind` says which; by the account that owns one.
+// - `economy_docs`: economy 2.0's documents (her room, the quest picks, and the collectibles,
+//   commissions, predictions and bets of before they were retired), one table, `kind` says which; by the account that owns one.
 //
 // Rows that name an account (identity's `accounts.id`) go with it; "a person's" are the rows of
 // the person's accounts. Coins are never kept outside the ledger: these tables say what the coins
@@ -131,7 +131,7 @@ export const economyBounties = sqliteTable(
 export const economyDocs = sqliteTable(
   "economy_docs",
   {
-    /** `item`, `prediction`, `bet`, `commission` (retired, still kept), `room`. */
+    /** `room`, `quest_pick`; retired, still kept: `item`, `commission`, `prediction`, `bet`. */
     kind: text().notNull(),
     /** ULID, or a deterministic id that makes a create idempotent. */
     id: text().notNull(),
@@ -145,9 +145,8 @@ export const economyDocs = sqliteTable(
     created_at: micros().notNull(),
     updated_at: micros().notNull(),
     /**
-     * The Space (identity's `spaces.id`) a prediction and its bets belong to: who sees it and may
-     * bet. `null` for what belongs to no Space (her room, the retired kinds), and for a prediction
-     * opened while she knew of no Space at all (open to everyone she knows).
+     * The Space (identity's `spaces.id`) a prediction and its bets belonged to (removed 2026-12).
+     * `null` for everything else.
      */
     space_id: text().references(() => spaces.id),
   },

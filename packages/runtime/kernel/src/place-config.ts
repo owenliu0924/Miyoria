@@ -4,7 +4,7 @@
 // store) every place gets the cluster value, so a module written against it runs anywhere.
 //
 //     const cfg = placeConfig(ctx, MarketConfigSchema);
-//     const channel = cfg.for({ space_id }).auction_channel;   // read where it is used
+//     const channel = cfg.for({ space_id }).lottery_channel;   // read where it is used
 //     ctx.spawn("watch", async () => { cfg.onChange(() => reschedule()); ... });
 
 import {

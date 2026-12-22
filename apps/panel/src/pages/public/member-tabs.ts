@@ -35,7 +35,6 @@ export type SectionKey =
   | "card"
   | "fortune"
   | "album"
-  | "predictions"
   | "bounties"
   | "market";
 
@@ -117,7 +116,7 @@ export const MEMBER_TABS: readonly MemberTabDef[] = [
     label: "遊戲",
     perServer: true,
     empty: "現在沒有可以玩的",
-    rows: [{ cols: [["predictions"], ["bounties"]] }, { full: "market" }],
+    rows: [{ full: "bounties" }, { full: "market" }],
   },
 ];
 

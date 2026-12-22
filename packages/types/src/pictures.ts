@@ -165,30 +165,6 @@ export interface LotteryPictureData {
   winners: { name: string; prize: number }[];
 }
 
-/** One auction (docs/archive/design/v5-play.md §11.4), filled by the market (`@miyoria/play/market`). */
-export interface AuctionPictureData {
-  state: "upcoming" | "open" | "closed" | "cancelled";
-  /** What is sold: 「這一週她怎麼叫你」, 「只此一件的卡框」. */
-  item: { name: string; detail: string | null };
-  currency: string;
-  start_bid: number;
-  /** The smallest step over the top bid. */
-  step: number;
-  opens_at: string;
-  ends_at: string;
-  /** The end moved because someone bid in the last minutes. */
-  extended: boolean;
-  utc_offset_minutes: number;
-  /** The highest bid so far and who made it (a display name); `null`: none yet. */
-  top: { amount: number; name: string } | null;
-  bids: number;
-  bidders: number;
-  /** The viewer's own highest bid; `null` when none or for no one in particular. */
-  mine: { amount: number; leading: boolean } | null;
-  /** The newest bids, newest first (at most a few are drawn). */
-  history: { amount: number; name: string; at: string }[];
-}
-
 /**
  * A gift she kept (docs/archive/design/economy.md §16), for its giver to show: what it was, her line and
  * the day. No price and no bond: only what the member page shows them.
@@ -215,7 +191,6 @@ export interface PictureDataMap {
   dex: DexPictureData;
   odds: OddsPictureData;
   lottery: LotteryPictureData;
-  auction: AuctionPictureData;
   gift: GiftPictureData;
 }
 

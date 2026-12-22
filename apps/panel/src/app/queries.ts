@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { isApiError } from "@/api/http";
 import type { DecisionsQuery, E2eRecord, FactEventsQuery, LlmCallsQuery, LlmThinkingQuery, MemoryQuery, ModuleAction, PeopleQuery } from "@/api/types";
-import type { AddDirectiveRequest, AdjustPersonRequest, UpdatePersonRequest,ClusterInviteRequest, ArbiterVerdict, AssignRoleRequest, ChannelLevelsView, DataCategoryId, LotPlanRequest, ModuleInfo, QueueState, RemoveMappingRequest, RoleMapping, SaveSettingsRequest, SayRequest, SceneRolesState, SettleRequest, SongsState, StageState, StreamAction, TurnOutcomeKind, UpdateMemoryRequest, UpsertRoleRequest, WalletAdjustRequest } from "@miyoria/contracts/api";
+import type { AddDirectiveRequest, AdjustPersonRequest, UpdatePersonRequest,ClusterInviteRequest, ArbiterVerdict, AssignRoleRequest, ChannelLevelsView, DataCategoryId, ModuleInfo, QueueState, RemoveMappingRequest, RoleMapping, SaveSettingsRequest, SayRequest, SceneRolesState, SongsState, StageState, StreamAction, TurnOutcomeKind, UpdateMemoryRequest, UpsertRoleRequest, WalletAdjustRequest } from "@miyoria/contracts/api";
 import type { ApiInputs } from "@miyoria/contracts/api";
 import type { ContextKey, Timestamp } from "@miyoria/contracts/wire";
 import { type EvalData, loadEvalData } from "@/lib/eval-data";
@@ -88,7 +88,6 @@ export const queryKeys = {
   reminders: ["life", "reminders"] as const,
   activities: ["life", "activities"] as const,
   economyHealth: ["economy", "health"] as const,
-  predictions: ["economy", "predictions"] as const,
   room: ["economy", "room"] as const,
   marketHistory: ["economy", "market"] as const,
   personQuests: (id: string) => ["people", "quests", id] as const,
@@ -1288,38 +1287,23 @@ export function useEconomyHealth() {
   return useQuery({ queryKey: queryKeys.economyHealth, queryFn: ({ signal }) => api.rpc.economy.health(undefined, { signal }), refetchInterval: pollModule(60_000), retry: false });
 }
 
-export function usePredictions(space?: string | null) {
-  const api = useApi();
-  return useQuery({ queryKey: [...queryKeys.predictions, space ?? ""], queryFn: ({ signal }) => api.rpc.economy.predictions({ query: spaceQuery(space) }, { signal }), refetchInterval: pollModule(30_000), retry: false });
-}
-
 export function useRoom() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.room, queryFn: ({ signal }) => api.rpc.economy.room(undefined, { signal }), refetchInterval: pollModule(60_000), retry: false });
 }
 
-/** The weekly market's lots and lottery weeks, newest first (`GET /api/market/history`). */
+/** The weekly market's lottery weeks, newest first (`GET /api/market/history`). */
 export function useMarketHistory(space?: string | null) {
   const api = useApi();
   return useQuery({ queryKey: [...queryKeys.marketHistory, space ?? ""], queryFn: ({ signal }) => api.rpc.marketAdmin.history({ query: spaceQuery(space) }, { signal }), refetchInterval: pollModule(60_000), retry: false });
 }
 
-/** Sets or skips the coming week's lot (`admin.economy.adjust`). */
-export function usePlanLot(space?: string | null) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (req: LotPlanRequest) => api.rpc.marketAdmin.plan({ query: spaceQuery(space), body: req }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.marketHistory }),
-  });
-}
-
-/** Ends the open lot or draws this week's lottery now (`admin.economy.adjust`). */
+/** Draws this week's lottery now (`admin.economy.adjust`). */
 export function useSettleMarket(space?: string | null) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (what: SettleRequest["what"]) => api.rpc.marketAdmin.settle({ query: spaceQuery(space), body: { what } }),
+    mutationFn: () => api.rpc.marketAdmin.settle({ query: spaceQuery(space) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.marketHistory }),
   });
 }

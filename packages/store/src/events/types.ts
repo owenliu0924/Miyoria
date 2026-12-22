@@ -47,8 +47,8 @@
 // Every card she gives is one `cards.drawn`, appended with its `cards_card` row, and a series of the
 // dex completed one `cards.titled` (`CARDS_EVENTS`): in the person's DM scope, kept a year.
 //
-// An auction lot that closed is one `market.lot_closed`, a lottery week drawn or refunded one
-// `market.lottery_drawn` (`MARKET_EVENTS`): money records, for the owner, kept.
+// A lottery week drawn or refunded is one `market.lottery_drawn` (`MARKET_EVENTS`): a money record,
+// for the owner, kept.
 //
 // A karaoke singing that Core scored was one `karaoke.scored` (`KARAOKE_EVENTS`): in the singer's DM
 // scope, kept a year like the cards. Online karaoke is gone; the definition stays for the old ones.

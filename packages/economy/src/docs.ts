@@ -1,9 +1,9 @@
-// What economy 2.0 keeps besides the ledger: predictions and their bets, what the audience has
-// funded of her room, and what retired features left (collectibles, commissions)
-// (docs/archive/design/v4-plan.md §10). The
-// types and the service key are in `records.ts`; the economy plugin's `economy_docs` table
-// implements them (`tables.ts`). The in-memory `MemoryDocs` here is what the tests run against and
-// what the module falls back to (with a warning) when no store provides `EconomyDocsKey`.
+// What economy 2.0 keeps besides the ledger: what the audience has funded of her room, today's
+// quest picks, and what retired features left (collectibles, commissions, predictions and their
+// bets) (docs/archive/design/v4-plan.md §10). The types and the service key are in `records.ts`;
+// the economy plugin's `economy_docs` table implements them (`tables.ts`). The in-memory
+// `MemoryDocs` here is what the tests run against and what the module falls back to (with a
+// warning) when no store provides `EconomyDocsKey`.
 //
 // Coins never live here: every balance change is a ledger row. A document says what the coins were
 // for and where the thing stands; if one is lost, the ledger still shows who paid what.
@@ -74,8 +74,6 @@ export class MemoryDocs implements EconomyDocStore {
     for (const doc of this.#docs.values()) {
       if (doc.kind !== kind) continue;
       if (filter.statuses && !filter.statuses.includes(doc.status)) continue;
-      const space = doc.space ?? null;
-      if (filter.spaces && space !== null && !filter.spaces.includes(space)) continue;
       if (filter.owners) {
         const owner = doc.owner;
         if (owner === null || !filter.owners.some((a) => sameAccount(a, owner))) continue;

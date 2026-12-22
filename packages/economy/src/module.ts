@@ -56,7 +56,7 @@ const CLEAR_DANMAKU_ACTION: ModuleCardAction = {
  * `economy.accept_food` / `economy.checkin` / `economy.look` and her own money's tools
  * (`economy.treat`, `buy_self`, `post_bounty`, `award_bounty`,
  * `cancel_bounty`; agency-tools.ts, purse.ts, bounties.ts). Also provides `Participation`
- * (the web page's head-pats). Uses `EconomyDocs` (bets,
+ * (the web page's head-pats). Uses `EconomyDocs` (the quest picks,
  * her room) and `LedgerStats` (the health table) when the app provides them, and `CoinLedgerStore`,
  * `RelationshipEffects` (a hair of affinity per gift), `PersonNoteWriter`, `Directives`,
  * `PeopleStore`, `SocialSignals` / `AffectState` (who is blocked), `SelfState` (her hunger),
@@ -130,7 +130,7 @@ export class EconomyModule implements Module {
     ctx.provide(ParticipationKey, economy.v2.play);
     ctx.provide(Economy2Key, economy.v2);
     if (!economy.docsAreDurable) {
-      ctx.log.warn("no store provides EconomyDocs: bets and the room are kept in memory only");
+      ctx.log.warn("no store provides EconomyDocs: the room is kept in memory only");
     }
     const mount = () => {
       const registry = ctx.services.get(CommandRegistryKey);

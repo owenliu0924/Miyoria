@@ -1,6 +1,6 @@
-// The wallet the weekly market is paid through: charges keyed and capped, refunds once, a bid's
-// hold and its release, a won lot burned, a prize paid, the labels, the health table, and the
-// one-of-a-kind frame a won lot gives.
+// The wallet the weekly market is paid through: charges keyed and capped, refunds once, a prize
+// paid, the labels, the health table; and the rows of the auction there was: their labels and the
+// one-of-a-kind frame a won lot gave.
 
 import { MARKET_REASONS } from "@miyoria/types";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,12 @@ import { EconomyMarketWallet } from "../src/market-wallet.js";
 import { ALICE, ALICE_TWO, BOB, balance, CAROL, DAVE, fund, rig } from "./rig.js";
 
 const R = MARKET_REASONS;
+
+/** A row the auction there was wrote for Alice. */
+async function old(r: Awaited<ReturnType<typeof rig>>, delta: number, reason: string, ref: string) {
+  const who = await r.economy.holder(ALICE);
+  await r.economy.ledger().post(r.economy.entryFor(who, delta, reason, ref, `${reason}:${ref}`));
+}
 
 describe("the market wallet", () => {
   it("charges once per key, refuses strangers, the blocked and too few coins", async () => {
@@ -70,39 +76,25 @@ describe("the market wallet", () => {
     });
   });
 
-  it("holds a bid, releases it once, and burns a won lot before its holds go back", async () => {
+  it("still names the rows of the auction there was", async () => {
     const r = await rig();
-    await fund(r, ALICE, 300);
-    const w = new EconomyMarketWallet(r.economy);
-    expect(await w.hold(ALICE, 120, "bid1", "lot")).toMatchObject({ ok: true, balance: 180 });
-    expect(await w.hold(ALICE, 120, "bid1", "lot")).toMatchObject({ ok: true, balance: 180 });
-    expect(await w.hold(ALICE, 500, "bid2", "lot")).toMatchObject({ reason: "insufficient" });
-    expect(await w.release(ALICE_TWO, "bid1")).toBe(120);
-    expect(await w.release(ALICE, "bid1")).toBe(0);
-    // A released hold is not taken again under its key.
-    expect(await w.hold(ALICE, 120, "bid1", "lot")).toMatchObject({ reason: "refused" });
-    expect(await balance(r, ALICE)).toBe(300);
-    // The winner: held, burned whatever the balance, then released.
-    expect((await w.hold(ALICE, 250, "bid3", "lot")).ok).toBe(true);
-    expect(await w.burn(ALICE, 250, "LOT1", "frame:LOT1")).toBe(true);
-    expect(await w.burn(ALICE, 250, "LOT1", "frame:LOT1")).toBe(true);
-    expect(await balance(r, ALICE)).toBe(-200);
-    expect(await w.release(ALICE, "bid3")).toBe(250);
-    expect(await balance(r, ALICE)).toBe(50);
+    await old(r, 250, R.auctionRelease, "HOLD1");
+    await old(r, -250, R.auctionWon, "frame:LOT1");
+    await old(r, -250, R.auctionHold, "lot:LOT1");
     const lines = (await r.economy.statement(ALICE)).ledger;
-    expect(lines.slice(0, 3).map((l) => [l.delta, l.label])).toEqual([
-      [250, "拍賣出價退回"],
-      [-250, "拍賣得標:只此一件的卡框"],
-      [-250, "拍賣出價(押著)"],
-    ]);
+    expect(lines.map((l) => [l.delta, l.label])).toEqual(
+      expect.arrayContaining([
+        [250, "拍賣出價退回"],
+        [-250, "拍賣得標:只此一件的卡框"],
+        [-250, "拍賣出價(押著)"],
+      ]),
+    );
   });
 
-  it("gives the winner of a frame lot that one frame, theirs alone to choose", async () => {
+  it("keeps the frame a won lot gave, theirs alone to choose", async () => {
     const r = await rig();
-    await fund(r, ALICE, 300);
-    const w = new EconomyMarketWallet(r.economy);
-    await w.burn(ALICE, 100, "LOT9", "frame:LOT9");
-    await w.burn(ALICE, 100, "LOTC", "call_name:LOTC");
+    await old(r, -100, R.auctionWon, "frame:LOT9");
+    await old(r, -100, R.auctionWon, "call_name:LOTC");
     const view = await r.economy.wallet(ALICE);
     expect(view.frames.owned).toEqual(["one-LOT9"]);
     expect((await r.economy.frame(ALICE, { select: "one-LOT9" }, "s")).selected).toBe("one-LOT9");

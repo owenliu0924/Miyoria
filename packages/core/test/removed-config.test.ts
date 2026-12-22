@@ -219,16 +219,44 @@ clips = false
 clip_wait_ms = 100
 [modules.economy]
 prediction_auto_close_minutes = 5
-prediction_auto_wait_minutes = 60
 `);
     expect(() => assertStartConfig(party)).not.toThrow();
-    // The wait is still read: it ends the predictions stored from before.
     expect(removedConfigKeys(party)).toEqual([
       "modules.party",
       "modules.sing.clips",
       "modules.sing.clip_wait_ms",
       "modules.economy.prediction_auto_close_minutes",
       "llm.purposes.party",
+    ]);
+  });
+
+  it("of the auction and the predictions (removed 2026-12) load, are ignored and are named", () => {
+    const old = toml(`
+[llm.purposes]
+chat = ["x:y"]
+market = ["x:y"]
+[modules.market]
+auction = true
+auction_channel = "100000000000000001"
+auction_lots = ["frame", "call_name"]
+lottery_price = 10
+[modules.economy]
+bet_max = 50
+prediction_rake = 0.05
+[modules.economy.play_rewards]
+headpat = 1
+prediction_join = 3
+`);
+    expect(() => assertStartConfig(old)).not.toThrow();
+    // What the lottery and the other play rewards read is not named.
+    expect(removedConfigKeys(old)).toEqual([
+      "modules.market.auction",
+      "modules.market.auction_channel",
+      "modules.market.auction_lots",
+      "llm.purposes.market",
+      "modules.economy.bet_max",
+      "modules.economy.prediction_rake",
+      "modules.economy.play_rewards.prediction_join",
     ]);
   });
 

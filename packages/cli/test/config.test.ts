@@ -140,35 +140,40 @@ describe("config", () => {
     // The database the example config names, with a panel edit and a module switch in it.
     writeFileSync(
       path,
-      `[core]\ndatabase_url = "sqlite:data/test.db"\n\n[modules.market]\nauction_hours = 12\n`,
+      `[core]\ndatabase_url = "sqlite:data/test.db"\n\n[modules.market]\nlottery_min_buyers = 12\n`,
     );
     const store = await SqliteStore.open(join(dir, "data", "test.db"));
     store.config.revisions.write(
-      { modules: { market: { auction_hours: 48, auction_step: 7 }, cards: { enabled: false } } },
+      {
+        modules: {
+          market: { lottery_min_buyers: 48, lottery_price: 7 },
+          cards: { enabled: false },
+        },
+      },
       "panel:discord:1",
     );
     await store.close();
 
-    await config.get(path, "modules.market.auction_hours", undefined, false);
+    await config.get(path, "modules.market.lottery_min_buyers", undefined, false);
     expect(text()).toContain("48\n");
     expect(text()).toContain("changed in the admin panel: 48 (revision 1, panel:discord:1");
     expect(text()).toContain("miyoria.toml: 12");
     out.length = 0;
 
     await config.overrides(path);
-    expect(text()).toContain("modules.market.auction_hours = 48");
+    expect(text()).toContain("modules.market.lottery_min_buyers = 48");
     expect(text()).toContain("file: 12");
-    expect(text()).toContain("modules.market.auction_step = 7");
+    expect(text()).toContain("modules.market.lottery_price = 7");
     expect(text()).not.toContain("enabled");
     out.length = 0;
 
-    await config.set(path, ["modules.market.auction_hours", "24"], undefined, false);
+    await config.set(path, ["modules.market.lottery_min_buyers", "24"], undefined, false);
     expect(text()).toContain("the value in the file is not used");
     out.length = 0;
 
     await config.bake(path, true, null);
-    expect(read("miyoria.toml")).toContain("auction_hours = 48\n");
-    expect(read("miyoria.toml")).toContain("auction_step = 7\n");
+    expect(read("miyoria.toml")).toContain("lottery_min_buyers = 48\n");
+    expect(read("miyoria.toml")).toContain("lottery_price = 7\n");
     const after = await SqliteStore.open(join(dir, "data", "test.db"));
     expect(after.config.revisions.current()?.doc).toEqual({
       modules: { cards: { enabled: false } },
@@ -185,8 +190,8 @@ describe("config", () => {
         'database_url = "sqlite:data/test.db"',
         "",
         "[modules.market]",
-        "auction_hours = 12",
-        'auction_channel = "5001"',
+        "lottery_min_buyers = 12",
+        'lottery_channel = "5001"',
         "",
         "[modules.api]",
         'token = "${MIYORIA_API_TOKEN:-}"',
@@ -196,14 +201,14 @@ describe("config", () => {
     const store = await SqliteStore.open(join(dir, "data", "test.db"));
     store.places.seen("discord", "111", "一號");
     store.persons.ensureRoom("discord", "111", "5001", "text");
-    store.config.revisions.write({ modules: { market: { auction_step: 7 } } }, "panel:discord:1");
+    store.config.revisions.write({ modules: { market: { lottery_price: 7 } } }, "panel:discord:1");
     await store.close();
 
     await config.importConfig(path, { replace: false, dryRun: true, yes: false }, null);
     expect(text()).toContain("dry run");
     expect(text()).toContain("Settings: revision 2");
-    expect(text()).toContain("modules.market.auction_step");
-    expect(text()).toContain('server discord:111  market.auction_channel = "5001"');
+    expect(text()).toContain("modules.market.lottery_price");
+    expect(text()).toContain('server discord:111  market.lottery_channel = "5001"');
     const before = await SqliteStore.open(join(dir, "data", "test.db"));
     expect(before.config.revisions.current()?.version).toBe(1);
     await before.close();
@@ -219,7 +224,7 @@ describe("config", () => {
     expect(after.config.revisions.current()).toMatchObject({ version: 2, created_by: "import" });
     expect(after.config.revisions.current()?.doc).toMatchObject({
       modules: {
-        market: { auction_hours: 12, auction_step: 7, auction_channel: "5001" },
+        market: { lottery_min_buyers: 12, lottery_price: 7, lottery_channel: "5001" },
         api: { token: "${MIYORIA_API_TOKEN:-}" },
       },
     });
@@ -227,12 +232,12 @@ describe("config", () => {
     out.length = 0;
 
     // `get` says where a value comes from, and each server's own value.
-    await config.get(path, "modules.market.auction_hours", undefined, false);
+    await config.get(path, "modules.market.lottery_min_buyers", undefined, false);
     expect(text()).toContain("12\n");
     expect(text()).toContain("source: database revision 2 (import");
     expect(text()).toContain("same as miyoria.toml");
     out.length = 0;
-    await config.get(path, "modules.market.auction_channel", undefined, false);
+    await config.get(path, "modules.market.lottery_channel", undefined, false);
     expect(text()).toContain('server 一號: "5001"');
     out.length = 0;
 

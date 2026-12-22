@@ -389,9 +389,6 @@ export {
   LlmCallUsageSchema,
 } from "./llm.js";
 export {
-  LotClosed,
-  type LotClosedData,
-  LotClosedSchema,
   LotteryDrawn,
   type LotteryDrawnData,
   LotteryDrawnSchema,

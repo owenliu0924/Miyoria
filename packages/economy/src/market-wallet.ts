@@ -6,11 +6,6 @@
 //   charges of that reason since the cap's start that were not given back are counted first. A
 //   refund is one `<reason>_refund` row keyed on the charge (`refund:<id>`), once. A charge that was
 //   given back is refused, never answered as paid.
-// * A bid's hold is `auction_hold:<key>`; it goes back as one `auction_release` row keyed on it
-//   (`release:<id>`). Every hold is released in the end, the winner's too: a won lot is one
-//   `auction_won` row that burns its price, written before the winner's holds are released, so
-//   the coins are never free in between. A hold with no release is still held; that is what a
-//   retire of the auction gives back.
 // * A prize is one `lottery_prize` row, paid out of what the tickets took.
 //
 // A stranger or someone she blocked cannot pay; what was taken from someone blocked since still
@@ -136,74 +131,19 @@ export class EconomyMarketWallet implements MarketWallet {
     });
   }
 
-  async hold(
-    account: AccountRef,
-    amount: number,
-    key: string,
-    ref: string | null,
-  ): Promise<MarketCharge> {
-    const who = await this.#member(account);
-    if (who === null) return { ok: false, reason: "refused", message: STRANGER };
-    try {
-      return await this.e.serial(async (): Promise<MarketCharge> => {
-        const idem = `${MARKET_REASONS.auctionHold}:${key}`;
-        const first = await this.e.byKey(who, idem);
-        if (first !== null) {
-          if ((await this.e.byKey(who, `release:${first.id}`)) !== null) {
-            return { ok: false, reason: "refused", message: GIVEN_BACK };
-          }
-          const balance = await this.e.ledger().balance(this.e.profile, who.wallet);
-          return { ok: true, receipt: first.id, balance };
-        }
-        const spent = await this.e.spend(who, amount, MARKET_REASONS.auctionHold, ref, idem);
-        return { ok: true, receipt: spent.entry.id, balance: spent.balance };
-      });
-    } catch (error) {
-      return this.#refusal(who, error);
-    }
-  }
-
-  async release(account: AccountRef, key: string): Promise<number> {
-    const who = await this.e.holder(account);
-    return this.e.serial(async () => {
-      const held = await this.e.byKey(who, `${MARKET_REASONS.auctionHold}:${key}`);
-      if (held === null || held.delta >= 0) return 0;
-      return this.#giveBack(who, held, MARKET_REASONS.auctionRelease, `release:${held.id}`);
-    });
-  }
-
-  async burn(
-    account: AccountRef,
-    amount: number,
-    key: string,
-    ref: string | null,
-  ): Promise<boolean> {
-    return this.#write(account, -amount, MARKET_REASONS.auctionWon, key, ref);
-  }
-
   async pay(
     account: AccountRef,
     amount: number,
     key: string,
     ref: string | null,
   ): Promise<boolean> {
-    return this.#write(account, amount, MARKET_REASONS.lotteryPrize, key, ref);
-  }
-
-  /** One row of `delta` under `<reason>:<key>`, once, whatever the balance. */
-  async #write(
-    account: AccountRef,
-    delta: number,
-    reason: string,
-    key: string,
-    ref: string | null,
-  ): Promise<boolean> {
-    if (!Number.isSafeInteger(delta) || delta === 0) return false;
+    if (!Number.isSafeInteger(amount) || amount === 0) return false;
     const who = await this.e.holder(account);
+    const reason = MARKET_REASONS.lotteryPrize;
     return this.e.serial(async () => {
       const post = await this.e
         .ledger()
-        .post(this.e.entryFor(who, delta, reason, ref, `${reason}:${key}`));
+        .post(this.e.entryFor(who, amount, reason, ref, `${reason}:${key}`));
       return post.status === "posted" || post.status === "duplicate";
     });
   }

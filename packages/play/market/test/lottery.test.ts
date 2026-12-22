@@ -16,8 +16,8 @@ import {
   HER,
   HOUR,
   MIN,
-  OPENS,
   rig,
+  SATURDAY,
   STRANGER,
   T0,
 } from "./rig.js";
@@ -28,10 +28,10 @@ describe("her weeks", () => {
   it("finds the latest and the next weekly moment in her time zone", () => {
     expect(weekdayOf(localDay(T0, OFFSET))).toBe(2);
     const sat = { weekday: 6, time: "20:00" };
-    expect(nextSlot(sat, T0, OFFSET)).toBe(OPENS);
-    expect(lastSlot(sat, OPENS, OFFSET)).toBe(OPENS);
-    expect(lastSlot(sat, OPENS - 1, OFFSET)).toBe(OPENS - 7 * DAY);
-    expect(nextSlot({ weekday: 0, time: "20:00" }, OPENS, OFFSET)).toBe(DRAW);
+    expect(nextSlot(sat, T0, OFFSET)).toBe(SATURDAY);
+    expect(lastSlot(sat, SATURDAY, OFFSET)).toBe(SATURDAY);
+    expect(lastSlot(sat, SATURDAY - 1, OFFSET)).toBe(SATURDAY - 7 * DAY);
+    expect(nextSlot({ weekday: 0, time: "20:00" }, SATURDAY, OFFSET)).toBe(DRAW);
     // A moment exactly at the draw belongs to the next week.
     expect(nextSlot({ weekday: 0, time: "20:00" }, DRAW, OFFSET)).toBe(DRAW + 7 * DAY);
   });
@@ -128,7 +128,7 @@ describe("the weekly lottery", () => {
   });
 
   it("draws one ticket at the draw, weighted by tickets, pays 70% and burns the rest", async () => {
-    const r = await rig({ auction: false });
+    const r = await rig();
     for (const a of [ALICE, BOB, CAROL]) r.wallet.fund(a, 500);
     await r.service.buyTickets(ALICE, 2, "a");
     await r.service.buyTickets(BOB, 5, "b");
@@ -266,7 +266,7 @@ describe("the weekly lottery", () => {
   });
 
   it("gives back a purchase that stopped half way when its week was settled without it", async () => {
-    const r = await rig({ auction: false });
+    const r = await rig();
     r.wallet.fund(ALICE, 100);
     // Charged, then the Core stopped before the purchase was marked paid.
     r.wallet.throwAfterCharge = true;
@@ -302,6 +302,25 @@ describe("the weekly lottery", () => {
     for (const p of ["p-alice", "p-bob", "p-carol"]) expect(r.wallet.balanceOf(p)).toBe(50);
   });
 
+  it("sells and draws without a channel, and announces nothing", async () => {
+    const r = await rig({ lottery_channel: "" });
+    for (const [a, k] of [
+      [ALICE, "a"],
+      [BOB, "b"],
+      [CAROL, "c"],
+    ] as const) {
+      r.wallet.fund(a, 100);
+      await r.service.buyTickets(a, 1, k);
+    }
+    r.dice.push(0);
+    await r.service.tick();
+    r.clock.at = DRAW;
+    await r.service.tick();
+    expect(r.store.week(localDay(DRAW, OFFSET))?.status).toBe("drawn");
+    expect(r.posted).toEqual([]);
+    expect(r.told).toHaveLength(1);
+  });
+
   it("draws now when the owner settles it", async () => {
     const r = await rig();
     for (const a of [ALICE, BOB, CAROL]) r.wallet.fund(a, 100);
@@ -312,12 +331,12 @@ describe("the weekly lottery", () => {
     ] as const)
       await r.service.buyTickets(a, 1, k);
     r.dice.push(0);
-    expect(await r.service.settleNow("lottery")).toEqual({ ok: true });
+    expect(await r.service.drawNow()).toEqual({ ok: true });
     expect(r.store.week(localDay(DRAW, OFFSET))).toMatchObject({
       status: "drawn",
       winner: { name: "Alice" },
     });
-    expect(await r.service.settleNow("lottery")).toMatchObject({ ok: false, status: 409 });
+    expect(await r.service.drawNow()).toMatchObject({ ok: false, status: 409 });
     expect(r.service.history().weeks).toHaveLength(1);
   });
 });

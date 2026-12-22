@@ -24,6 +24,7 @@ export const SPEND_REASON_LABEL: Record<string, string> = {
   screen_message: "留言上大螢幕",
   dedication: "歌曲獻詞",
   transfer_fee: "轉帳手續費",
+  // the predictions there were (removed): old rows only
   bet: "押預測",
   bet_win: "預測猜中了",
   draw: "抽收藏",
@@ -40,6 +41,7 @@ export const SPEND_REASON_LABEL: Record<string, string> = {
   lottery_ticket: "樂透彩券",
   lottery_refund: "彩券退回",
   lottery_prize: "樂透中獎",
+  // the weekly auction there was (removed): old rows only
   auction_hold: "拍賣出價押住",
   auction_release: "拍賣押款還回",
   auction_won: "拍賣得標",
@@ -55,18 +57,3 @@ export const reasonLabel = (reason: string): string => (EARN_REASON_LABEL as Rec
 /** What the health table counts as issued (nothing was spent for it) and as recovered. */
 export const ISSUED_REASONS = ["checkin", "talked", "voice", "song", "her_gift", "quest", "play", "achievement"] as const;
 export const RECOVERED_REASONS = ["feed", "screen_message", "dedication", "draw", "shop", "room", "commission", "transfer_fee", "card_daily", "danmaku"] as const;
-
-export const PREDICTION_STATUS_LABEL = {
-  open: "可以下注",
-  closed: "截止,等結果",
-  resolved: "已結算",
-  cancelled: "取消,已退還",
-} as const;
-
-/** Who settled a prediction. */
-export const SETTLED_BY_LABEL: Record<string, string> = {
-  auto: "自動結算",
-  her: "她結算",
-  admin: "管理員結算",
-  expired: "到期退回",
-};

@@ -1,5 +1,5 @@
 // Which Space (server) the economy's per-Space things belong to (docs/archive/design/v5-places.md §2): a
-// prediction and its bets, a bounty, and the per-server form of the sponsor board. The wallet and
+// bounty and the per-server form of the sponsor board. The wallet and
 // everything else of a person stays global: one person, one wallet.
 //
 // * Opening: the Space of the context she is in; with none (a DM, her own timer), the primary

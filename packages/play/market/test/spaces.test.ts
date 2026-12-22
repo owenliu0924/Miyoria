@@ -1,7 +1,7 @@
 // The market per Space (phase 6): migration 3 gives the rows of the one server they all came from
 // to it (a lot by its channel's room) and copies the lottery's weeks into the draws per Space,
-// leaving the old table as it was; two Spaces then run their own auctions and lotteries at their
-// own times, a lot and a draw of the same week in each; a server nobody set up runs nothing; rows
+// leaving the old table as it was; two Spaces then run their own lotteries at their
+// own times, a draw of the same week in each; a server nobody set up runs nothing; rows
 // of before there was any Space go to the primary once there is one.
 
 import { DatabaseSync } from "node:sqlite";
@@ -13,7 +13,7 @@ import { type MarketConfig, marketConfig } from "../src/config.js";
 import { MarketRegistry } from "../src/markets.js";
 import { marketSchema } from "../src/migrations.js";
 import { MarketStore } from "../src/store.js";
-import { ALICE, BOB, CAROL, type FakeWallet, HER, HOUR, rig, T0 } from "./rig.js";
+import { ALICE, BOB, type FakeWallet, HER, rig, T0 } from "./rig.js";
 
 const ctx = (scope: string, channel: string): ContextKey => ({
   platform: "discord",
@@ -101,19 +101,11 @@ describe("migration 3", () => {
       const draws = db.all("SELECT * FROM market_lottery_draws ORDER BY week");
       expect(draws).toEqual(oldWeeks.map((w) => ({ space_id: A, ...w })));
 
-      // The original server's views find what it had; the second server finds only its lot.
+      // The original server's views find what it had; the second server finds none of it.
       const store = new MarketStore(db, new EventStore(db, { identity }));
       const mine = store.forSpace(A);
-      expect(mine.history(10).map((l) => l.id)).toEqual(["l1"]);
-      expect(mine.lotOfWeek(20414)?.id).toBe("l3");
       expect(mine.week(20401)).toMatchObject({ status: "drawn", prize: 42 });
       expect(mine.tickets(20408).map((t) => t.id)).toEqual(["t2"]);
-      expect(
-        store
-          .forSpace(B)
-          .lotsIn(["open"])
-          .map((l) => l.id),
-      ).toEqual(["l2"]);
       expect(store.forSpace(B).week(20401)).toBeNull();
       // A week is a week per Space now.
       const other = store.forSpace(B).ensureWeek(20401, 99);
@@ -128,24 +120,14 @@ describe("migration 3", () => {
   it("keeps the rows of a database with no Space for the first one", async () => {
     const r = await rig();
     const store = r.store;
-    store.putLot({
-      id: "early",
-      week: 1,
-      kind: "frame",
-      status: "planned",
-      picked_by: "owner",
-      opens_at: T0,
-      ends_at: T0 + HOUR,
-      channel: null,
-      note: null,
-      now: T0,
-    });
+    r.raw.db.run(`INSERT INTO market_lots (id, week, kind, status, picked_by, opens_at, ends_at,
+      created_at) VALUES ('early', 1, 'frame', 'done', 'owner', 1, 2, 1)`);
     store.ensureWeek(2, T0);
     const identity = r.raw.identity as Identity;
     const places = new SpacePlaces(r.raw.db, identity);
     const A = places.seen("discord", "gA", "A");
     expect(store.adopt(A)).toBe(2);
-    expect(store.forSpace(A).lotOfWeek(1)?.id).toBe("early");
+    expect(r.raw.db.get("SELECT space_id FROM market_lots")?.space_id).toBe(A);
     expect(store.forSpace(A).week(2)).not.toBeNull();
     expect(store.adopt(A)).toBe(0);
   });
@@ -159,20 +141,19 @@ async function twoSpaces() {
   const A = identity.resolve(ctx("gA", A_CHANNEL), author("1")).space_id as string;
   const B = identity.resolve(ctx("gB", B_CHANNEL), author("2")).space_id as string;
   const C = identity.resolve(ctx("gC", "300000000000000003"), author("3")).space_id as string;
-  // A: Saturday 20:00 and Sunday 20:00 at UTC+8 (12:00 UTC). B: the same days at 21:00 UTC.
+  // A: Sunday 20:00 at UTC+8 (12:00 UTC). B: Sunday 21:00 UTC.
   const configs = new Map<string, MarketConfig>([
-    [A, marketConfig({ auction_channel: A_CHANNEL, lottery_min_buyers: 1 })],
+    [A, marketConfig({ lottery_channel: A_CHANNEL, lottery_min_buyers: 1 })],
     [
       B,
       marketConfig({
-        auction_channel: B_CHANNEL,
-        auction_time: "21:00",
+        lottery_channel: B_CHANNEL,
         lottery_time: "21:00",
         utc_offset_minutes: 0,
         lottery_min_buyers: 1,
       }),
     ],
-    // C: the cluster's values with its channels dropped (they are in A).
+    // C: the cluster's values with its channel dropped (it is in A).
     [C, marketConfig({ lottery_min_buyers: 1 })],
   ]);
   const base = configs.get(A) as MarketConfig;
@@ -192,9 +173,6 @@ async function twoSpaces() {
       wallet: () => r.wallet,
       now: () => r.clock.at,
       isSelf: (a) => a.id === HER.id,
-      names: null,
-      screenName: async () => null,
-      picker: null,
       tell: () => undefined,
       log: { info: () => undefined, warn: () => undefined },
       randomInt: () => 0,
@@ -211,10 +189,10 @@ async function twoSpaces() {
 }
 
 describe("two Spaces", () => {
-  it("run their own auctions and lotteries at their own times, and a third runs nothing", async () => {
+  it("run their own lotteries at their own times, and a third runs nothing", async () => {
     const { r, markets, posted, A, B, C } = await twoSpaces();
     const wallet: FakeWallet = r.wallet;
-    for (const who of [ALICE, BOB, CAROL]) wallet.fund(who, 1000);
+    wallet.fund(ALICE, 1000);
 
     // Tuesday: each set-up server gets its week's lottery notice in its own channel.
     await markets.tick();
@@ -238,59 +216,37 @@ describe("two Spaces", () => {
     expect((await b.lotteryView(ALICE)).pot).toBe(30);
     expect((await c.lotteryView(null)).running).toBe(false);
 
-    // Saturday 12:00 UTC: A's lot opens; B's (21:00 UTC) has not.
-    r.clock.at = Date.UTC(2026, 10, 21, 12, 0, 0);
-    await markets.tick();
-    expect((await a.auctionView(null)).lot?.state).toBe("open");
-    expect(await b.bid(BOB, 50)).toMatchObject({ ok: false, status: 409 });
-    expect(await a.bid(BOB, 50)).toMatchObject({ ok: true, amount: 50 });
-
-    // 21:00 UTC: B's lot opens, the same local day number as A's.
-    r.clock.at = Date.UTC(2026, 10, 21, 21, 0, 0);
-    await markets.tick();
-    const lots = r.raw.db.all("SELECT space_id, week, status FROM market_lots ORDER BY space_id");
-    expect(lots).toHaveLength(2);
-    expect(new Set(lots.map((l) => l.week)).size).toBe(1);
-    expect(new Set(lots.map((l) => l.space_id))).toEqual(new Set([A, B]));
-    expect(await b.bid(CAROL, 60)).toMatchObject({ ok: true });
-    expect((await a.auctionView(null)).lot?.top).toEqual({ amount: 50, name: "Bob" });
-    expect((await b.auctionView(null)).lot?.top).toEqual({ amount: 60, name: "Carol" });
-
-    // Sunday 12:00 UTC: A's lot has ended and A's lottery is drawn; B's lottery is not yet.
+    // Sunday 12:00 UTC: A's lottery is drawn; B's lottery is not yet.
     r.clock.at = Date.UTC(2026, 10, 22, 12, 0, 0);
     await markets.tick();
     expect((await a.lotteryView(null)).last).toMatchObject({ state: "drawn", tickets: 2 });
     expect((await b.lotteryView(null)).last).toBeNull();
-    expect((await a.auctionView(null)).lot?.winner).toEqual({ name: "Bob", price: 50 });
-    expect((await b.auctionView(null)).lot?.state).toBe("open");
     r.clock.at = Date.UTC(2026, 10, 22, 21, 0, 0);
     await markets.tick();
     expect((await b.lotteryView(null)).last).toMatchObject({ state: "drawn", tickets: 3, pot: 30 });
-    expect((await b.auctionView(null)).lot?.winner).toEqual({ name: "Carol", price: 60 });
     // Every notice went to its own server; nothing was written for the third.
     expect(posted.every((p) => (p.space?.id === A) === (p.channel === A_CHANNEL))).toBe(true);
-    expect(r.raw.db.all("SELECT * FROM market_lots WHERE space_id = $c", { c: C })).toEqual([]);
     expect(
       r.raw.db.all("SELECT * FROM market_lottery_draws WHERE space_id = $c", { c: C }),
     ).toEqual([]);
   });
 
-  it("settles what was open in a server she left, with every hold given back", async () => {
+  it("settles what was open in a server she left, with every ticket given back", async () => {
     const { r, places, markets, A, B } = await twoSpaces();
     r.wallet.fund(BOB, 500);
-    r.clock.at = Date.UTC(2026, 10, 21, 21, 0, 0);
     await markets.tick();
     const b = markets.of(B);
-    expect(await b?.bid(BOB, 70)).toMatchObject({ ok: true });
     expect(await b?.buyTickets(BOB, 2, "kb")).toMatchObject({ ok: true });
-    expect(r.wallet.balanceOf("p-bob")).toBe(500 - 70 - 20);
+    expect(r.wallet.balanceOf("p-bob")).toBe(500 - 20);
     places.left("discord", "gB");
     await markets.tick();
     expect(markets.of(B)).toBeNull();
     expect(r.wallet.balanceOf("p-bob")).toBe(500);
-    const lot = r.raw.db.get("SELECT status FROM market_lots WHERE space_id = $b", { b: B });
-    expect(lot?.status).toBe("cancelled");
+    const week = r.raw.db.get("SELECT status FROM market_lottery_draws WHERE space_id = $b", {
+      b: B,
+    });
+    expect(week?.status).toBe("refunded");
     // A goes on as before.
-    expect(markets.of(A)?.auctionRunning()).toBe(true);
+    expect(markets.of(A)?.lotteryRunning()).toBe(true);
   });
 });

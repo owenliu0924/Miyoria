@@ -227,7 +227,7 @@ async function coreModules({
     new EconomyModule(profileId),
     // Her cards for each person: the daily card, the odds, the pity, the dex and wishlists.
     new CardsModule(),
-    // The weekly market: the song priority ticket, the weekly auction and the weekly lottery.
+    // The weekly market: the song priority ticket and the weekly lottery.
     new MarketModule(),
     new WebModule(),
     // One TOML file per outside API (tools/http/*.toml and extensions' http-tools/), behind the gate.

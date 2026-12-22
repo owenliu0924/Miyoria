@@ -80,7 +80,7 @@ describe("no platform default", () => {
       'function f(platform: string = "discord", x) {}',
       'const ref = { platform: "discord", id };',
       ["const key = `discord:$", "{newId()}`;"].join(""),
-      'typedCommand("me bet", "discord")',
+      'typedCommand("me room", "discord")',
     ].map((line) => defaults("x.ts", line).length);
     expect(found).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     const not = [

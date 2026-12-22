@@ -405,8 +405,8 @@ export class GatewayBridge {
   /**
    * Someone acted in `guild` without writing there (a message records itself): a command, a
    * control or a modal, or being in one of its voice channels. Identity makes them a member of the
-   * server (`Places.memberSeen`), the way a message would, so the server's boards, predictions and
-   * bounties count them. Bots and her own accounts never become members this way. Never throws: a
+   * server (`Places.memberSeen`), the way a message would, so the server's boards and bounties
+   * count them. Bots and her own accounts never become members this way. Never throws: a
    * failed write must not cost the command.
    */
   memberActed(guild: string | null, user: UserLike | null | undefined, nick: string | null): void {

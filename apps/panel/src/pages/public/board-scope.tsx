@@ -3,7 +3,7 @@
 // a member somewhere) or everyone (`全部`, as on the public site). The coins and prices behind
 // either list are the same global ones; only who is listed differs.
 //
-//     const s = useOwnSpace();                     // predictions, bounties: one server of theirs
+//     const s = useOwnSpace();                     // bounties: one server of theirs
 //     const b = useBoardScope();                   // a board: a server of theirs, or everyone
 //     <BoardScopePicker scope={b} />
 //     useQuery({ queryKey: [...BOARD, ...b.key], queryFn: () => api.rpc.wallet.boardView({ query: b.query }) });

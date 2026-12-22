@@ -1,12 +1,11 @@
-// The market's picture messages (docs/archive/design/v5-play.md §11.5): the auction and the lottery as the
-// `auction` / `lottery` templates of `PicturesKey`, over the same views the cards are written from.
+// The market's picture messages (docs/archive/design/v5-play.md §11.5): the lottery as the `lottery`
+// template of `PicturesKey`, over the same views the cards are written from.
 // A picture goes above a notice's text, with its one-line summary as the alt text; the text card
 // stays as it is under it, and is all there is when the renderer is absent, slow or answers `null`.
-// Drawing never decides anything: a bid or a purchase is done before its picture is asked for.
+// Drawing never decides anything: a purchase is done before its picture is asked for.
 
 import { type CommandReply, pictureParts } from "@miyoria/commands";
 import type {
-  AuctionPictureData,
   LotteryPictureData,
   PictureDataMap,
   PictureFile,
@@ -14,41 +13,11 @@ import type {
   Pictures,
 } from "@miyoria/types";
 import type { MarketConfig } from "./config.js";
-import type { AuctionView, LotteryView, LotView } from "./service.js";
+import type { LotteryView } from "./service.js";
 import type { LotteryWeek } from "./store.js";
 
 /** Longest wait for a picture before the notice goes out with its text alone. */
 export const PICTURE_TIMEOUT_MS = 8_000;
-
-/** How a lot reads on its picture (a lot only exists once it opened, so never `upcoming`). */
-function auctionState(lot: LotView): AuctionPictureData["state"] {
-  if (lot.state === "cancelled") return "cancelled";
-  return lot.min_bid !== null ? "open" : "closed";
-}
-
-/** The auction's picture data for `lot`; `mine` is the viewer's own bid, `null` for everyone. */
-export function auctionPictureData(
-  lot: LotView,
-  view: Pick<AuctionView, "currency" | "mine" | "history">,
-  config: Pick<MarketConfig, "utc_offset_minutes">,
-): AuctionPictureData {
-  return {
-    state: auctionState(lot),
-    item: { name: lot.name, detail: lot.detail },
-    currency: view.currency,
-    start_bid: lot.opening_bid,
-    step: lot.step,
-    opens_at: lot.opens_at,
-    ends_at: lot.ends_at,
-    extended: lot.extended,
-    utc_offset_minutes: config.utc_offset_minutes,
-    top: lot.top,
-    bids: lot.bids,
-    bidders: lot.bidders,
-    mine: view.mine === null ? null : { amount: view.mine.amount, leading: view.mine.leading },
-    history: view.history.map((h) => ({ amount: h.amount, name: h.name, at: h.at })),
-  };
-}
 
 /** The week being sold; `mine` is in `view` when it was asked for someone. */
 export function lotteryPictureData(

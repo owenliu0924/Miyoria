@@ -2,11 +2,8 @@
 // `migrations.ts` holds the SQL drizzle-kit generates from them, `STRICT` added, and the store's
 // drift test (`packages/store/test/drizzle-schemas.test.ts`) keeps the two together.
 //
-// - `market_lots`: one row per auction week (the local day it opens): what is sold, who picked it,
-//   when it opens and ends, the winning bid and what became of the lot. A week the owner set or
-//   skipped ahead is a `planned` or `skipped` row.
-// - `market_bids`: every bid, with the coins its row holds (a raise holds only the difference) and
-//   when they went back.
+// - `market_lots`, `market_bids`: the weekly auction there was (removed 2026-12): its lots and every
+//   bid with the coins it held. Nothing writes a new row; the tables stay so an old database opens.
 // - `market_lottery_draws` (version 3): one row per Space and draw (the local day it is drawn): the
 //   totals, the winner and the draw itself, and the week's notice.
 // - `market_lottery_weeks`: the draws of before version 3, one per week for the one server there

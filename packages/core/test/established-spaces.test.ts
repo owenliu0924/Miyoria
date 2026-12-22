@@ -1,6 +1,6 @@
 // Two servers she was already in before the upgrade (both established by identity v4) and one
-// cluster-level market: the job the one market of before ran (the auction and the lottery in the
-// configured channel) runs exactly once, in the Space that owns the channel, through Core's real
+// cluster-level market: the job the one market of before ran (the lottery in the configured
+// channel) runs exactly once, in the Space that owns the channel, through Core's real
 // `PlaceConfig` channel rule. A server first seen after the upgrade runs nothing.
 
 import { DatabaseSync } from "node:sqlite";
@@ -100,9 +100,6 @@ function upgraded(cluster: Record<string, unknown>) {
       wallet: () => null,
       now: () => clock.at,
       isSelf: () => false,
-      names: null,
-      screenName: async () => null,
-      picker: null,
       tell: () => undefined,
       log: { info: () => undefined, warn: () => undefined },
       randomInt: () => 0,
@@ -119,53 +116,52 @@ function upgraded(cluster: Record<string, unknown>) {
   return { places, markets, posted, config, space };
 }
 
-/** Whether the market of `guild` runs the auction and the lottery. */
+/** Whether the market of `guild` runs its lottery. */
 function running(r: ReturnType<typeof upgraded>, guild: string) {
-  const market = r.markets.of(r.space(guild).id);
-  return { auction: market?.auctionRunning(), lottery: market?.lotteryRunning() };
+  return r.markets.of(r.space(guild).id)?.lotteryRunning();
 }
 
 describe("two established servers and one cluster-level market", () => {
   it("are both established; a server seen after the upgrade is not", () => {
-    const r = upgraded({ auction_channel: B_CHANNEL });
+    const r = upgraded({ lottery_channel: B_CHANNEL });
     expect(r.space("gA")).toMatchObject({ primary: true, established: true });
     expect(r.space("gB")).toMatchObject({ primary: false, established: true });
     expect(r.space("gN")).toMatchObject({ primary: false, established: false });
   });
 
-  it("run the cluster's auction and lottery only in the server that owns the channel", async () => {
+  it("run the cluster's lottery only in the server that owns the channel", async () => {
     // The channel is the second server's: before the upgrade the one market posted there.
-    const r = upgraded({ auction: true, lottery: true, auction_channel: B_CHANNEL });
+    const r = upgraded({ lottery: true, lottery_channel: B_CHANNEL });
     const at = (guild: string) => r.config.for({ space_id: r.space(guild).id }) as MarketConfig;
-    expect(at("gB").auction_channel).toBe(B_CHANNEL);
-    expect(at("gA").auction_channel).toBe("");
-    expect(running(r, "gB")).toEqual({ auction: true, lottery: true });
+    expect(at("gB").lottery_channel).toBe(B_CHANNEL);
+    expect(at("gA").lottery_channel).toBe("");
+    expect(running(r, "gB")).toBe(true);
     // The primary does not also run a lottery without a channel: that would be a second one.
-    expect(running(r, "gA")).toEqual({ auction: false, lottery: false });
-    expect(running(r, "gN")).toEqual({ auction: false, lottery: false });
+    expect(running(r, "gA")).toBe(false);
+    expect(running(r, "gN")).toBe(false);
     await r.markets.tick();
     expect(r.posted).toEqual([{ space: "gB", channel: B_CHANNEL }]);
   });
 
   it("with the channel in the primary, run it there only, as before", async () => {
-    const r = upgraded({ auction: true, lottery: true, auction_channel: A_CHANNEL });
-    expect(running(r, "gA")).toEqual({ auction: true, lottery: true });
-    expect(running(r, "gB")).toEqual({ auction: false, lottery: false });
+    const r = upgraded({ lottery: true, lottery_channel: A_CHANNEL });
+    expect(running(r, "gA")).toBe(true);
+    expect(running(r, "gB")).toBe(false);
     await r.markets.tick();
     expect(r.posted).toEqual([{ space: "gA", channel: A_CHANNEL }]);
   });
 
   it("with no channel set at all, keep the one lottery of before in the primary only", () => {
-    const r = upgraded({ auction: true, lottery: true });
-    expect(running(r, "gA")).toEqual({ auction: false, lottery: true });
-    expect(running(r, "gB")).toEqual({ auction: false, lottery: false });
+    const r = upgraded({ lottery: true });
+    expect(running(r, "gA")).toBe(true);
+    expect(running(r, "gB")).toBe(false);
   });
 
   it("give a cluster channel nobody can place to the primary only, not to every established one", () => {
-    const r = upgraded({ auction: true, auction_channel: "900000000000000009" });
+    const r = upgraded({ lottery_channel: "900000000000000009" });
     const at = (guild: string) => r.config.for({ space_id: r.space(guild).id }) as MarketConfig;
-    expect(at("gA").auction_channel).toBe("900000000000000009");
-    expect(at("gB").auction_channel).toBe("");
-    expect(at("gN").auction_channel).toBe("");
+    expect(at("gA").lottery_channel).toBe("900000000000000009");
+    expect(at("gB").lottery_channel).toBe("");
+    expect(at("gN").lottery_channel).toBe("");
   });
 });

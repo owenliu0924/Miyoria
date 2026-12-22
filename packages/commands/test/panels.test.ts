@@ -1006,13 +1006,8 @@ describe("public panels", () => {
 });
 
 describe("the economy hub on /me i", () => {
-  const V2 = ["me quests", "me titles", "me predictions", "me bet", "me room"];
+  const V2 = ["me quests", "me titles", "me room"];
   const ARGS: Record<string, ArgSpec[]> = {
-    "me bet": [
-      argSpec("prediction", "p", ArgKind.string),
-      argSpec("option", "o", ArgKind.string),
-      argSpec("amount", "a", ArgKind.integer),
-    ],
     "me room": [
       argSpec("item", "i", ArgKind.string, { required: false }),
       argSpec("amount", "a", ArgKind.integer, { required: false }),
@@ -1041,22 +1036,24 @@ describe("the economy hub on /me i", () => {
     const page = updated(
       await registry.dispatchComponent(click(nav?.id ?? "", MEMBER, { values: ["play"] })),
     );
-    for (const label of ["稱號", "看預測", "她的房間"]) {
+    for (const label of ["稱號", "她的房間"]) {
       expect(button(page, label)).toBeDefined();
     }
     const labels = buttons(page).map((b) => b.label);
-    for (const gone of ["抽收藏", "收藏冊", "送重複的收藏"]) expect(labels).not.toContain(gone);
+    for (const gone of ["抽收藏", "收藏冊", "看預測", "押預測"]) expect(labels).not.toContain(gone);
     await registry.dispatchComponent(click(button(page, "稱號").id, MEMBER));
     // (The status line of the page runs again after a press, so the titles are not the last call.)
     expect(calls.some((c) => c.path === "me titles")).toBe(true);
     // Commands with arguments ask for them in a modal.
-    const bet = modalOf(await registry.dispatchComponent(click(button(page, "押預測").id, MEMBER)));
-    expect(bet.fields.map((f) => f.id)).toEqual(["prediction", "option", "amount"]);
-    await registry.dispatchComponent(
-      click(bet.id, MEMBER, { fields: { prediction: "p1", option: "2", amount: "10" } }),
+    const fund = modalOf(
+      await registry.dispatchComponent(click(button(page, "出錢佈置房間").id, MEMBER)),
     );
-    expect(calls.find((c) => c.path === "me bet")).toMatchObject({
-      args: { prediction: "p1", option: "2", amount: 10 },
+    expect(fund.fields.map((f) => f.id)).toEqual(["item", "amount"]);
+    await registry.dispatchComponent(
+      click(fund.id, MEMBER, { fields: { item: "pillow", amount: "10" } }),
+    );
+    expect(calls.find((c) => c.path === "me room")).toMatchObject({
+      args: { item: "pillow", amount: 10 },
     });
   });
 });

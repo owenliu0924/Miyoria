@@ -1866,48 +1866,6 @@
           }
         }
       },
-      "predictions": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": null
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "GET",
-            "path": "/api/economy/predictions"
-          }
-        }
-      },
-      "resolvePrediction": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": "admin.economy.adjust"
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/economy/predictions/{id}/resolve"
-          }
-        }
-      },
-      "cancelPrediction": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": "admin.economy.adjust"
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/economy/predictions/{id}/cancel"
-          }
-        }
-      },
       "room": {
         "~orpc": {
           "errorMap": {},
@@ -2785,36 +2743,6 @@
             "path": "/api/member/quests"
           }
         }
-      },
-      "predictions": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "member",
-            "permission": null,
-            "limited": true
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "GET",
-            "path": "/api/member/predictions"
-          }
-        }
-      },
-      "bet": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "member",
-            "permission": null,
-            "limited": true
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/member/bet"
-          }
-        }
       }
     },
     "agency": {
@@ -2852,36 +2780,6 @@
       }
     },
     "market": {
-      "auction": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "member",
-            "permission": null,
-            "limited": true
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "GET",
-            "path": "/api/member/market/auction"
-          }
-        }
-      },
-      "bids": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "member",
-            "permission": null,
-            "limited": true
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "GET",
-            "path": "/api/member/market/bids"
-          }
-        }
-      },
       "lottery": {
         "~orpc": {
           "errorMap": {},
@@ -2909,36 +2807,6 @@
             "inputStructure": "detailed",
             "method": "GET",
             "path": "/api/member/market/tickets"
-          }
-        }
-      },
-      "bid": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "member",
-            "permission": null,
-            "limited": true
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/member/market/bid"
-          }
-        }
-      },
-      "name": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "member",
-            "permission": null,
-            "limited": true
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/member/market/name"
           }
         }
       },
@@ -2970,20 +2838,6 @@
             "inputStructure": "detailed",
             "method": "GET",
             "path": "/api/market/history"
-          }
-        }
-      },
-      "plan": {
-        "~orpc": {
-          "errorMap": {},
-          "meta": {
-            "audience": "admin",
-            "permission": "admin.economy.adjust"
-          },
-          "route": {
-            "inputStructure": "detailed",
-            "method": "POST",
-            "path": "/api/market/plan"
           }
         }
       },

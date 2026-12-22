@@ -234,17 +234,12 @@ describe("placeConfig (kernel) over Core's service", () => {
     const { configs, set, A, B, a1, b1 } = await setup();
     expect(
       placeFields(MarketConfigSchema).map((f) => [f.keys.join("."), f.scope, f.channel?.ref]),
-    ).toEqual(
-      expect.arrayContaining([
-        ["auction_channel", "space", "id"],
-        ["lottery_channel", "space", "id"],
-      ]),
-    );
+    ).toEqual(expect.arrayContaining([["lottery_channel", "space", "id"]]));
     const services = new Map<unknown, unknown>([[PlaceConfigKey, configs]]);
     const module = (withService: boolean) =>
       ({
         id: "test",
-        rawConfig: { auction_channel: "100000000000000001" },
+        rawConfig: { lottery_channel: "100000000000000001" },
         signal: new AbortController().signal,
         services: { get: (key: unknown) => (withService ? services.get(key) : undefined) },
       }) as unknown as ModuleContext;
@@ -253,13 +248,13 @@ describe("placeConfig (kernel) over Core's service", () => {
     store.persons.ensureRoom("discord", "gA", "100000000000000001", "text");
     store.persons.ensureRoom("discord", "gB", "200000000000000002", "text");
     const cfg = placeConfig(module(true), MarketConfigSchema);
-    expect(cfg.for({ space_id: A }).auction_channel).toBe("100000000000000001");
-    expect(cfg.for({ space_id: B }).auction_channel).toBe("");
-    set("space", B, "auction_channel", "200000000000000002");
-    expect(cfg.for(ctx("gB", "b1")).auction_channel).toBe("200000000000000002");
-    expect(cfg.for(ctx("gA", "a1")).auction_channel).toBe("100000000000000001");
+    expect(cfg.for({ space_id: A }).lottery_channel).toBe("100000000000000001");
+    expect(cfg.for({ space_id: B }).lottery_channel).toBe("");
+    set("space", B, "lottery_channel", "200000000000000002");
+    expect(cfg.for(ctx("gB", "b1")).lottery_channel).toBe("200000000000000002");
+    expect(cfg.for(ctx("gA", "a1")).lottery_channel).toBe("100000000000000001");
     const fixed = placeConfig(module(false), MarketConfigSchema);
-    expect(fixed.for({ space_id: B }).auction_channel).toBe("100000000000000001");
+    expect(fixed.for({ space_id: B }).lottery_channel).toBe("100000000000000001");
     expect([a1.room_id, b1.room_id]).toHaveLength(2);
   });
 });

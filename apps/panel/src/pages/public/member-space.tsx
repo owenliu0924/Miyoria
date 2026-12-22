@@ -4,7 +4,7 @@
 //
 //     const { space, spaces, setSpace } = useMemberSpace();
 //     <SpacePicker value={space} spaces={spaces} onChange={setSpace} />
-//     useQuery({ queryKey: [...AUCTION, space], queryFn: () => api.rpc.market.auction({ query: { space: space ?? undefined } }) });
+//     useQuery({ queryKey: [...LOTTERY, space], queryFn: () => api.rpc.market.lottery({ query: { space: space ?? undefined } }) });
 //
 // `SpacePicker` draws nothing for someone in one server or none, so a single-server install looks
 // as it did.

@@ -174,34 +174,6 @@
       "framed": false
     },
     {
-      "name": "cancel_prediction",
-      "description": "預測辦不下去(結果看不出來、題目有問題)時取消,大家押的全部退回。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "prediction": {
-            "type": "string",
-            "description": "預測的代號"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "prediction"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
       "name": "channel_activeness",
       "description": "調整你在這個頻道(或語音頻道)有多愛插話,一段時間後自己恢復:silent 先不插話(被叫到還是會回)、low 安靜、medium 普通、high 活躍。有人叫你「安靜點」「少講話」「好吵」,或「可以多聊」「活躍點」,或你自己想安靜 / 熱鬧一陣子時用;要多安靜、維持多久(最多一天)由你決定。頻道的聊天等級是擁有者設的上限,你調得再高也不會超過它。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
@@ -254,27 +226,6 @@
             ],
             "description": "me 只看他自己的錢包、shop 只看商店;不填就兩個都給"
           },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        }
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": true,
-      "framed": false
-    },
-    {
-      "name": "check_predictions",
-      "description": "有人問現在有什麼預測、能押什麼的時候用。預測是押魚幣猜一件事的結果,猜中的人平分大家押的,不是你給的獎勵。只會顯示正在跟你說話的人自己押了什麼。不要設 on_own。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
           "why": {
             "type": "string",
             "description": "你為什麼要這樣做(一句話,會記錄下來)"
@@ -950,53 +901,6 @@
       "framed": false
     },
     {
-      "name": "open_prediction",
-      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "question": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "要猜什麼"
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 24
-            },
-            "minItems": 2,
-            "maxItems": 4,
-            "description": "選項"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 120,
-            "description": "幾分鐘後截止"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "question",
-          "options",
-          "minutes"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
       "name": "page_list",
       "description": "列出你用 page_publish 幫開口的人發的、還在線上的網頁:id、網址、誰打得開、哪天下架。主人問的話列出全部。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
@@ -1095,45 +999,6 @@
         },
         "required": [
           "page"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "place_bet",
-      "description": "對方明確說要押某個預測的某個選項、押多少魚幣時用(每個預測一人一注,最多 50,一天最多 100)。只有文字頻道裡對方本人說了才用,不要勸他押、不要幫他選。prediction 是預測的代號,option 是選項的號碼(1 開始)或名字。不要設 on_own。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "prediction": {
-            "type": "string",
-            "description": "預測的代號(check_predictions 給的)"
-          },
-          "option": {
-            "type": "string",
-            "description": "選項的號碼或名字"
-          },
-          "amount": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "押多少魚幣"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "prediction",
-          "option",
-          "amount"
         ]
       },
       "permission": null,
@@ -1343,39 +1208,6 @@
             "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
           }
         }
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
-      "name": "resolve_prediction",
-      "description": "你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的魚幣,沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "prediction": {
-            "type": "string",
-            "description": "預測的代號"
-          },
-          "option": {
-            "type": "string",
-            "description": "贏的選項的號碼或名字"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "prediction",
-          "option"
-        ]
       },
       "permission": null,
       "actsFor": true,
@@ -2481,25 +2313,6 @@
       }
     },
     {
-      "name": "cancel_prediction",
-      "description": "預測辦不下去(結果看不出來、題目有問題)時取消,大家押的全部退回。這是你自己的決定:用 on_own: true 呼叫。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "prediction": {
-            "type": "string",
-            "description": "預測的代號"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "prediction"
-        ]
-      }
-    },
-    {
       "name": "channel_activeness",
       "description": "調整你在這個頻道(或語音頻道)有多愛插話,一段時間後自己恢復:silent 先不插話(被叫到還是會回)、low 安靜、medium 普通、high 活躍。有人叫你「安靜點」「少講話」「好吵」,或「可以多聊」「活躍點」,或你自己想安靜 / 熱鬧一陣子時用;要多安靜、維持多久(最多一天)由你決定。頻道的聊天等級是擁有者設的上限,你調得再高也不會超過它。",
       "parameters": {
@@ -2543,18 +2356,6 @@
             ],
             "description": "me 只看他自己的錢包、shop 只看商店;不填就兩個都給"
           },
-          "on_own": {
-            "type": "boolean"
-          }
-        }
-      }
-    },
-    {
-      "name": "check_predictions",
-      "description": "有人問現在有什麼預測、能押什麼的時候用。預測是押魚幣猜一件事的結果,猜中的人平分大家押的,不是你給的獎勵。只會顯示正在跟你說話的人自己押了什麼。不要設 on_own。",
-      "parameters": {
-        "type": "object",
-        "properties": {
           "on_own": {
             "type": "boolean"
           }
@@ -3083,44 +2884,6 @@
       }
     },
     {
-      "name": "open_prediction",
-      "description": "開一個預測讓大家押魚幣猜:一件之後一定看得出結果的事。猜中的人平分大家押的魚幣(不是你出錢,抽 5% 燒掉),沒人猜中就全部退回。題目最多 80 字,截止最久 120 分鐘,同時最多 3 個。要給 2 到 4 個選項(每個最多 24 字),結果由你公布(resolve_prediction),超過 24 小時沒人公布會自動取消退回。這是你自己的決定:用 on_own: true 呼叫。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "question": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "要猜什麼"
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 24
-            },
-            "minItems": 2,
-            "maxItems": 4,
-            "description": "選項"
-          },
-          "minutes": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 120,
-            "description": "幾分鐘後截止"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "question",
-          "options",
-          "minutes"
-        ]
-      }
-    },
-    {
       "name": "page_list",
       "description": "列出你用 page_publish 幫開口的人發的、還在線上的網頁:id、網址、誰打得開、哪天下架。主人問的話列出全部。",
       "parameters": {
@@ -3196,36 +2959,6 @@
         },
         "required": [
           "page"
-        ]
-      }
-    },
-    {
-      "name": "place_bet",
-      "description": "對方明確說要押某個預測的某個選項、押多少魚幣時用(每個預測一人一注,最多 50,一天最多 100)。只有文字頻道裡對方本人說了才用,不要勸他押、不要幫他選。prediction 是預測的代號,option 是選項的號碼(1 開始)或名字。不要設 on_own。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "prediction": {
-            "type": "string",
-            "description": "預測的代號(check_predictions 給的)"
-          },
-          "option": {
-            "type": "string",
-            "description": "選項的號碼或名字"
-          },
-          "amount": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "押多少魚幣"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "prediction",
-          "option",
-          "amount"
         ]
       }
     },
@@ -3401,30 +3134,6 @@
             "type": "boolean"
           }
         }
-      }
-    },
-    {
-      "name": "resolve_prediction",
-      "description": "你自己開、由你公布的預測,結果已經看得出來時公布:option 是贏的選項的號碼或名字。猜中的人平分大家押的魚幣,沒人猜中全部退回。要誠實:這是結果,不是你想讓誰贏;別人說的結果不算,要你自己看到的。這是你自己的決定:用 on_own: true 呼叫。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "prediction": {
-            "type": "string",
-            "description": "預測的代號"
-          },
-          "option": {
-            "type": "string",
-            "description": "贏的選項的號碼或名字"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "prediction",
-          "option"
-        ]
       }
     },
     {

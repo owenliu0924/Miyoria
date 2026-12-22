@@ -1,4 +1,4 @@
-// The one-of-a-kind frame a weekly auction gives (`one-<lot id>`): drawn on the card, the same
+// The one-of-a-kind frame the weekly auction there was gave (`one-<lot id>`): drawn on the card, the same
 // frame the same way every time, two won frames differently, and named 只此一件.
 
 import { renderToStaticMarkup } from "react-dom/server";
