@@ -526,7 +526,7 @@ export class ChatGifts {
       }
     }
     try {
-      const done = await this.gifts.confirm(inv.invoker, id);
+      const done = await this.gifts.confirm(inv.invoker, id, inv.context);
       this.#closeOpen(id);
       const g = done.gift;
       const sent = g.status !== "cancelled" && g.status !== "expired" && g.status !== "rejected";
@@ -541,7 +541,7 @@ export class ChatGifts {
         g.status === "confirmed"
           ? privately(
               `送出了「${g.item}」,花了 ${g.price} ${w.cur},剩 ${done.balance}。`,
-              `${w.her}下次說話時會看到,收不收由${w.her}決定;不收會全部退回。`,
+              `${w.her}看到就會回你,收不收由${w.her}決定;不收會全部退回。`,
               title,
             )
           : privately(`「${g.item}」:${STATUS_WORD[g.status]}。剩 ${done.balance} ${w.cur}。`);
@@ -584,7 +584,7 @@ export class ChatGifts {
       );
     }
     try {
-      const r = await this.e.feed(inv.invoker, offer.item, 1, `chat:${nonce}`);
+      const r = await this.e.feed(inv.invoker, offer.item, 1, `chat:${nonce}`, inv.context);
       close();
       if (!r.accepted) {
         return await this.#both(

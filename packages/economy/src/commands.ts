@@ -93,8 +93,7 @@ const BOARD_PLACES = 10;
  */
 const pressKey = (inv: Invocation): string => `${inv.context.platform}:${newId()}`;
 
-const HUNGER_WORD: Readonly<Record<Hunger, string>> = {
-  full: "吃飽了",
+const HUNGER_WORD: Readonly<Record<Exclude<Hunger, "full">, string>> = {
   ok: "還不餓",
   hungry: "有點餓",
   starving: "餓壞了",
@@ -135,7 +134,9 @@ export function walletText(view: WalletView): string {
         ? `簽到：今天還沒簽到，連續 ${view.streak} 天`
         : "簽到：今天還沒簽到",
   ];
-  if (view.hungry !== null) lines.push(`她現在：${HUNGER_WORD[view.hungry]}`);
+  // "full" is this person's share of the day, not her: she may still be hungry.
+  if (view.hungry === "full") lines.push("今天餵她的份用完了，明天再餵");
+  else if (view.hungry !== null) lines.push(`她現在：${HUNGER_WORD[view.hungry]}`);
   const left = view.earn
     .filter((e) => e.reason !== "her_gift" && e.cap - e.earned_today > 0)
     .filter((e) => e.reason !== "checkin" || !view.checked_in_today)
@@ -284,7 +285,7 @@ class Handler {
 
   feed(inv: Invocation, item: FeedItem): Promise<CommandReply> {
     return this.#guard(async (economy) => {
-      const r = await economy.feed(inv.invoker, item, 1, pressKey(inv));
+      const r = await economy.feed(inv.invoker, item, 1, pressKey(inv), inv.context);
       if (!r.accepted) return result(r.message);
       const view = await economy.wallet(inv.invoker);
       return result(

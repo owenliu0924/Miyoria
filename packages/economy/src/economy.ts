@@ -569,7 +569,10 @@ export class EconomyService implements Economy {
     return this.bountyDesk.view(spaces);
   }
 
-  /** Something she knows from now on, silently; `writer` is the working-context bucket. */
+  /**
+   * Something she knows from now on, silently; `writer` is the working-context bucket. With
+   * `answer` she is asked to speak up about it, `here` when it happened in a place.
+   */
   tell(
     who: Member,
     source: string,
@@ -577,8 +580,10 @@ export class EconomyService implements Economy {
     summary: string,
     writer = "economy",
     max = MAX_CONTEXT_ENTRIES,
+    answer = false,
+    here: ContextKey | null = null,
   ): boolean {
-    return this.#tell(who, source, key, summary, writer, max);
+    return this.#tell(who, source, key, summary, writer, max, answer, here);
   }
 
   handleOf(person: PersonId): string | null {
@@ -1124,7 +1129,13 @@ export class EconomyService implements Economy {
     return { accepted: false, charged: 0, balance: await this.#balance(who), message };
   }
 
-  async feed(account: AccountRef, item: FeedItem, count: number, key: string): Promise<FeedResult> {
+  async feed(
+    account: AccountRef,
+    item: FeedItem,
+    count: number,
+    key: string,
+    here: ContextKey | null = null,
+  ): Promise<FeedResult> {
     if (!FEED_ITEMS.includes(item)) throw new EconomyError(400, "沒有這種食物");
     if (!Number.isInteger(count) || count < 1 || count > MAX_FEED_COUNT) {
       throw new EconomyError(400, `一次最多餵 ${MAX_FEED_COUNT} 份`);
@@ -1156,7 +1167,7 @@ export class EconomyService implements Economy {
     const label = ate === null ? "東西" : feedLabel(ate, eaten);
     let unlocked: AchievementUnlocked[] = [];
     if (spent.fresh && ate !== null) {
-      await this.#gift(who, spent.entry, ate, eaten, label);
+      await this.#gift(who, spent.entry, ate, eaten, label, here);
       if (ate === "big_bowl") this.#bigBowl();
       this.#audit(who, "economy.feed", { item: ate, eaten, charged: -spent.entry.delta });
       unlocked = await this.v2.afterEarn(who);
@@ -1430,6 +1441,7 @@ export class EconomyService implements Economy {
     item: FeedItem,
     count: number,
     label: string,
+    here: ContextKey | null,
   ): Promise<void> {
     let n = 1;
     try {
@@ -1461,7 +1473,8 @@ export class EconomyService implements Economy {
       weight: Math.abs(entry.delta),
       at: this.#d.clock.now(),
     });
-    this.#perceive(who, entry, `${safeName(who.name)}送了你${label}`);
+    // They watch for what she says to it, so it asks for the mic where they are.
+    this.#perceive(who, entry, `${safeName(who.name)}剛餵了你${label},你吃掉了`, true, here);
     this.#announce(who, item, count, label);
   }
 
@@ -1500,7 +1513,13 @@ export class EconomyService implements Economy {
    * Something she knows from now on (her working context, as data): silently, or with `answer` as
    * something she is asked to speak up about.
    */
-  #perceive(who: Member, entry: CoinEntry, summary: string, answer = false): boolean {
+  #perceive(
+    who: Member,
+    entry: CoinEntry,
+    summary: string,
+    answer = false,
+    here: ContextKey | null = null,
+  ): boolean {
     return this.#tell(
       who,
       `economy.${entry.reason}`,
@@ -1509,6 +1528,7 @@ export class EconomyService implements Economy {
       "economy",
       MAX_CONTEXT_ENTRIES,
       answer,
+      here,
     );
   }
 
@@ -1520,6 +1540,7 @@ export class EconomyService implements Economy {
     writer: string,
     max: number,
     answer = false,
+    here: ContextKey | null = null,
   ): boolean {
     const log = this.#d.services.get(EventLogKey);
     if (!log) return false;
@@ -1536,7 +1557,7 @@ export class EconomyService implements Economy {
           // One that asks for the mic goes through the Arbiter, which leaves addressed ones alone.
           addressed_to_her: !answer,
           from: handle,
-          context: null,
+          context: here,
         },
         {
           buckets: [

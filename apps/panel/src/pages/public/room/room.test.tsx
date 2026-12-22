@@ -321,9 +321,12 @@ describe("the backlog", () => {
     const f = fake({ backlog: (older) => (older === null ? { entries: page(10, 20), older: "c10" } : { entries: page(0, 10), older: null }) });
     show(f);
     await screen.findByRole("textbox", { name: "跟她說的話" });
-    fireEvent.keyDown(document, { key: "PageUp" });
-    const dialog = await screen.findByRole("dialog", { name: "紀錄" });
-    expect(within(dialog).getByRole("button", { name: "關閉" })).toHaveFocus();
+    // The page listens for the key an effect after it is drawn: a press before that is lost.
+    const dialog = await waitFor(() => {
+      fireEvent.keyDown(document, { key: "PageUp" });
+      return screen.getByRole("dialog", { name: "紀錄" });
+    });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "關閉" })).toHaveFocus());
     expect(within(dialog).getByText("第 19 句")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "更早的" }));
     expect(await within(dialog).findByText("第 0 句")).toBeInTheDocument();

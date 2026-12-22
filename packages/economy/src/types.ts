@@ -185,7 +185,14 @@ export interface GiftEvent {
 export interface Economy {
   wallet(account: AccountRef): Promise<WalletView>;
   checkin(account: AccountRef): Promise<CheckinResult>;
-  feed(account: AccountRef, item: FeedItem, count: number, key: string): Promise<FeedResult>;
+  /** `here`: where the button was pressed, so she can answer there; `null`: a web page. */
+  feed(
+    account: AccountRef,
+    item: FeedItem,
+    count: number,
+    key: string,
+    here?: ContextKey | null,
+  ): Promise<FeedResult>;
   /**
    * A message (1 to 60 characters) on the stream's screen while she is live: charged as
    * `screen_message`, once per person per cooldown. Refused without charging when the stage is

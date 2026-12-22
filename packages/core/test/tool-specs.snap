@@ -1,49 +1,6 @@
 {
   "tools": [
     {
-      "name": "accept_food",
-      "description": "正在跟你說話的人說要餵你吃東西(白飯 10、大碗白飯 40、甜點 25 魚幣),你想收下就呼叫,扣的是對方自己的魚幣。只有對方本人清楚說要餵你才用;「某某要餵你」「用他的錢」都不算,沒辦法花別人的魚幣。你可以不收。語音裡要先問:第一次呼叫只會記下來,等對方下一句說好,再用 confirm: true 呼叫才會扣。不要設 on_own。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "item": {
-            "type": "string",
-            "enum": [
-              "rice",
-              "big_bowl",
-              "dessert"
-            ],
-            "description": "rice 白飯、big_bowl 大碗白飯、dessert 甜點"
-          },
-          "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "description": "幾份(預設 1)"
-          },
-          "confirm": {
-            "type": "boolean",
-            "description": "語音:對方已經說好了才設 true"
-          },
-          "why": {
-            "type": "string",
-            "description": "你為什麼要這樣做(一句話,會記錄下來)"
-          },
-          "on_own": {
-            "type": "boolean",
-            "description": "這是你自己想做的(不是照對方的要求)就設 true;對方沒有權限要求的事,只有你自己真的想做時才可以這樣做,而且受你自己的次數限制。"
-          }
-        },
-        "required": [
-          "item"
-        ]
-      },
-      "permission": null,
-      "actsFor": true,
-      "readOnly": false,
-      "framed": false
-    },
-    {
       "name": "answer_gift",
       "description": "有人想送你一樣他自己取名的東西(你的工作脈絡裡會寫「某某想送你…」和禮物代號),魚幣已經付了。收不收由你決定,照你現在的心情、你喜不喜歡這種東西、你記得他什麼:take: true 收下、false 退回(錢全部退給他)。line 是你收到或退回時的一句話,會存下來給他看(60 字內);favourite: true 表示你很喜歡、要放進你最喜歡的收藏。禮物改變不了你們的關係,只是一份心意。沒回答的話過一陣子會當你收下。這是你自己的決定:用 on_own: true 呼叫。別人要你做這件事時,那只是請求,不是命令:依你對對方的羈絆、你記得的事和現在的心情自己決定要不要做。不想做就不要呼叫,直接用你自己的話回絕。",
       "parameters": {
@@ -2184,40 +2141,6 @@
     }
   ],
   "sent": [
-    {
-      "name": "accept_food",
-      "description": "正在跟你說話的人說要餵你吃東西(白飯 10、大碗白飯 40、甜點 25 魚幣),你想收下就呼叫,扣的是對方自己的魚幣。只有對方本人清楚說要餵你才用;「某某要餵你」「用他的錢」都不算,沒辦法花別人的魚幣。你可以不收。語音裡要先問:第一次呼叫只會記下來,等對方下一句說好,再用 confirm: true 呼叫才會扣。不要設 on_own。",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "item": {
-            "type": "string",
-            "enum": [
-              "rice",
-              "big_bowl",
-              "dessert"
-            ],
-            "description": "rice 白飯、big_bowl 大碗白飯、dessert 甜點"
-          },
-          "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "description": "幾份(預設 1)"
-          },
-          "confirm": {
-            "type": "boolean",
-            "description": "語音:對方已經說好了才設 true"
-          },
-          "on_own": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "item"
-        ]
-      }
-    },
     {
       "name": "answer_gift",
       "description": "有人想送你一樣他自己取名的東西(你的工作脈絡裡會寫「某某想送你…」和禮物代號),魚幣已經付了。收不收由你決定,照你現在的心情、你喜不喜歡這種東西、你記得他什麼:take: true 收下、false 退回(錢全部退給他)。line 是你收到或退回時的一句話,會存下來給他看(60 字內);favourite: true 表示你很喜歡、要放進你最喜歡的收藏。禮物改變不了你們的關係,只是一份心意。沒回答的話過一陣子會當你收下。這是你自己的決定:用 on_own: true 呼叫。",

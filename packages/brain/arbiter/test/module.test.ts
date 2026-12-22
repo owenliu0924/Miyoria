@@ -232,6 +232,40 @@ describe("the Floor's module", () => {
     await r.sup.stopAll();
   });
 
+  it("being fed is answered where it was, or aloud when she is in voice on that server", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+    const r = await floorRig();
+    let presence: object = { type: "none" };
+    r.sup.services.provide("app", ActivityManagerKey, {
+      snapshot: () => ({ activity: { type: "idle" }, presence }),
+    } as unknown as ActivityManager);
+    const given = (source: string, key: string) =>
+      r.log.observe({
+        source,
+        silent: false,
+        salience: "notable",
+        attention_key: key,
+        revision: 1,
+        summary: key,
+        addressed_to_her: false,
+        from: null,
+        context: textCtx("c1"),
+      });
+    given("economy.feed", "economy:1");
+    await vi.advanceTimersByTimeAsync(5_000);
+    presence = { type: "in", channel: voiceCtx("v1") };
+    given("economy.gift", "gift:1");
+    given("economy.feed", "economy:2");
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(r.host.opened.map((i) => [i.attention?.key, i.target.context?.channel])).toEqual([
+      ["economy:1", "c1"],
+      ["gift:1", "v1"],
+      ["economy:2", "v1"],
+    ]);
+    await r.sup.stopAll();
+  });
+
   it("the moments of her game always ask for the mic, and only while they are fresh", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(T0);

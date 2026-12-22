@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import {
   connect,
-  createServer as createTcp,
+  createServer as createTcpServer,
   isIP,
   isIPv6,
   type Server as NetServer,
@@ -43,6 +43,17 @@ afterEach(() => {
   for (const child of children.splice(0)) child.kill();
   for (const server of servers.splice(0)) server.close();
 });
+
+/**
+ * A TCP server whose connections may break: a proxy killed after its test resets the ones still
+ * open, and a socket nobody listens to errors on would fail whichever test runs by then.
+ */
+function createTcp(onSocket: (socket: Socket) => void): NetServer {
+  return createTcpServer((socket) => {
+    socket.on("error", () => {});
+    onSocket(socket);
+  });
+}
 
 async function startProxy(env: Record<string, string>): Promise<number> {
   const child = spawn(process.execPath, ["-e", EGRESS_PROGRAM], {

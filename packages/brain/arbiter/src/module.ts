@@ -71,8 +71,10 @@ const USUAL_TALK = 0.5;
  * and never gets here. A paid message on the stream always does: someone paid for the answer. Neither do
  * the moments of a game she plays (`play.osu`): the game's module picks them and keeps them apart.
  */
-const CLAIMING = /^(?:live\.pat|economy\.screen_message|play\.osu)$/;
+const CLAIMING = /^(?:live\.pat|economy\.(?:screen_message|feed|gift)|play\.osu)$/;
 const PAID_MESSAGE = "economy.screen_message";
+/** Someone fed her or paid for a gift: they are watching for what she says to it. */
+const GIVEN = /^economy\.(?:feed|gift)$/;
 /** How long a paid message waits for her: longer than a song. */
 const PAID_TTL_MS = 10 * MINUTE_MS;
 const GAME_MOMENT = "play.osu";
@@ -296,7 +298,16 @@ class Runner {
   }
 
   #claimOf(o: Observation): Impulse | null {
-    const context = o.context ?? this.#placeOfObservation();
+    const given = GIVEN.test(o.source);
+    const voice = given || o.context === null ? this.#placeOfObservation() : null;
+    // Fed from a text channel of the server she is in voice on: she says it aloud.
+    const aloud =
+      given &&
+      voice !== null &&
+      voice.scope !== null &&
+      o.context?.platform === voice.platform &&
+      o.context.scope === voice.scope;
+    const context = aloud ? voice : (o.context ?? voice);
     if (context === null) return null;
     const now = this.clock.now();
     const urgent = o.salience === "urgent";
@@ -309,20 +320,27 @@ class Runner {
         source: "world",
         priority: "request",
         context,
-        ttlMs: paid ? PAID_TTL_MS : game ? GAME_TTL_MS : this.core.config.impulse_ttl_secs * 1000,
+        ttlMs:
+          paid || given
+            ? PAID_TTL_MS
+            : game
+              ? GAME_TTL_MS
+              : this.core.config.impulse_ttl_secs * 1000,
         why: o.source,
         hint: o.summary,
         reason: OBSERVATION_REASON,
         attention: { key: o.attention_key, repeat_after_ms: 0, revision: o.revision },
         // A paid message is owed an answer, each its own: outside her budget, like a reply. So is
         // talking over her own game; the newest moment replaces one still waiting.
-        claim: paid || game ? "reply" : urgent ? "urgent" : "notable",
+        claim: paid || given || game ? "reply" : urgent ? "urgent" : "notable",
         coalesce_key:
-          urgent || paid
+          urgent || paid || o.source === "economy.gift"
             ? null
             : game
               ? `game:${contextKeyString(context)}`
-              : `floor:${contextKeyString(context)}`,
+              : o.source === "economy.feed"
+                ? `fed:${contextKeyString(context)}`
+                : `floor:${contextKeyString(context)}`,
       },
       now,
     );
