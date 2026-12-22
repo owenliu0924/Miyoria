@@ -1,11 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { AdminSpaces } from "@miyoria/contracts/api";
 import { ConnectionProvider } from "@/app/connection";
-import { mockFetch, testQueryClient } from "@/test/render";
+import { mockFetch, renderRoute, testQueryClient } from "@/test/render";
 import { useAdminSpace } from "./space";
 
 const SPACES: AdminSpaces = {
@@ -76,5 +76,25 @@ describe("useAdminSpace", () => {
     renderAt("/economy");
     await waitFor(() => expect(screen.getByLabelText("multiple")).toHaveTextContent("false"));
     expect(screen.getByLabelText("now")).toHaveTextContent("none");
+  });
+});
+
+describe("?space= in the panel's addresses", () => {
+  it("stays through a link, a tab and a redirect, and goes when the server choice drops it", async () => {
+    answer(SPACES);
+    const { router } = renderRoute("/economy?space=b");
+    const menu = await screen.findByRole("navigation", { name: "頁面" });
+    expect(within(menu).getByRole("link", { name: "生活" })).toHaveAttribute("href", "/life?space=b");
+    await userEvent.click(within(menu).getByRole("link", { name: "生活" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/life"));
+    expect(router.state.location.search).toMatchObject({ space: "b" });
+    await userEvent.click(await screen.findByRole("tab", { name: "提醒" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ space: "b", tab: "reminders" }));
+    await router.navigate({ to: "/people" as never });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/character"));
+    expect(router.state.location.search).toEqual({ space: "b", tab: "people" });
+    await userEvent.click(await screen.findByRole("combobox", { name: "伺服器" }));
+    await userEvent.click(await screen.findByRole("option", { name: "A" }));
+    await waitFor(() => expect(router.state.location.href).toBe("/character?tab=people"));
   });
 });
