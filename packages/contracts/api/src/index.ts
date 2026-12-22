@@ -506,6 +506,8 @@ export {
   type JourneyGiftRequest,
   JourneyGiftRequestSchema,
   JourneyGiftSchema,
+  type JourneyHomeThing,
+  JourneyHomeThingSchema,
   JourneySchema,
   type MemberJourney,
   MemberJourneySchema,

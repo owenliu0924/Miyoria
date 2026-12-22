@@ -6879,6 +6879,12 @@
               "yours"
             ]
           }
+        },
+        "home": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiJourneyHomeThing"
+          }
         }
       },
       "required": [
@@ -6896,7 +6902,8 @@
         "finds",
         "unknown",
         "diary",
-        "carrying"
+        "carrying",
+        "home"
       ]
     },
     "ApiJourneyFind": {
@@ -6986,6 +6993,36 @@
         "id"
       ],
       "additionalProperties": false
+    },
+    "ApiJourneyHomeThing": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "yours": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "at",
+        "by",
+        "yours"
+      ]
     },
     "ApiJustNowEntry": {
       "type": "object",
@@ -9847,6 +9884,12 @@
             ]
           }
         },
+        "home": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiJourneyHomeThing"
+          }
+        },
         "gift": {
           "$ref": "#/$defs/ApiJourneyGift"
         }
@@ -9867,6 +9910,7 @@
         "unknown",
         "diary",
         "carrying",
+        "home",
         "gift"
       ]
     },
