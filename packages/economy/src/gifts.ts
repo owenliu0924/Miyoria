@@ -31,6 +31,8 @@ import {
   type ContextKey,
   type EventPayload,
   Events,
+  type House,
+  type HouseThing,
   type JsonValue,
   ModerationKey,
   newId,
@@ -85,6 +87,8 @@ const MAX_TODAY = 200;
 const PAST_TOLD = 3;
 /** Gifts the sweep settles per pass at most. */
 const SWEEP_BATCH = 50;
+/** Objects she took that count as in her house, the last taken. */
+const HOUSE_THINGS = 200;
 /** Longest line of hers kept. */
 export const MAX_GIFT_LINE = 60;
 /** How important a kept gift is as a memory of the giver. */
@@ -169,6 +173,9 @@ export interface PublicGift {
   from: string | null;
 }
 
+/** An object in her house, with its giver's person for the member page to tell whose it is. */
+export type HouseGift = PublicGift & { person: PersonId | null };
+
 /** A gift on the owner's page. */
 export interface AdminGift extends GiftView {
   /** The giver's display name (`""` once forgotten). */
@@ -189,7 +196,7 @@ export const TAKEN_FOR_HER = "她收下了";
 /** What a gift's ledger key is. */
 export const giftKeyOf = (id: string) => `gift:${id}`;
 
-export class GiftDesk {
+export class GiftDesk implements House {
   constructor(
     private readonly e: EconomyService,
     private readonly tablesOf: () => GiftTables | null,
@@ -950,21 +957,39 @@ export class GiftDesk {
     const n = clamp(limit, 1, 50);
     const recent = tables.recent(n, ["accepted"]);
     const favourites = tables.favourites(n);
-    let off: ReadonlySet<string>;
-    try {
-      off = await this.e.offBoard();
-    } catch (error) {
-      this.e.log.warn({ err: errorMessage(error) }, "cannot read who left the boards");
-      return {
-        recent: recent.map((g) => publicGift(g, false)),
-        favourites: favourites.map((g) => publicGift(g, false)),
-      };
-    }
-    const shown = (g: GiftRecord) => g.person !== null && g.name !== "" && !off.has(g.person);
+    const shown = await this.#named();
     return {
       recent: recent.map((g) => publicGift(g, shown(g))),
       favourites: favourites.map((g) => publicGift(g, shown(g))),
     };
+  }
+
+  /** Which gifts say who gave them in public. */
+  async #named(): Promise<(g: GiftRecord) => boolean> {
+    try {
+      const off = await this.e.offBoard();
+      return (g) => g.person !== null && g.name !== "" && !off.has(g.person);
+    } catch (error) {
+      this.e.log.warn({ err: errorMessage(error) }, "cannot read who left the boards");
+      return () => false;
+    }
+  }
+
+  /** What is in her house, as her journey takes it along (`House`). */
+  things(): HouseThing[] {
+    return (this.tablesOf()?.objects(HOUSE_THINGS) ?? []).map((g) => ({
+      id: g.id,
+      name: g.item,
+      at: g.answered_at ?? g.created_at,
+      person: g.person,
+    }));
+  }
+
+  /** The same for everyone to see, a giver named as in her collection. */
+  async house(): Promise<HouseGift[]> {
+    const objects = this.tablesOf()?.objects(HOUSE_THINGS) ?? [];
+    const shown = await this.#named();
+    return objects.map((g) => ({ ...publicGift(g, shown(g)), person: g.person }));
   }
 
   /** The owner's list: the newest gifts of everyone, every status. */

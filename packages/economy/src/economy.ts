@@ -618,6 +618,7 @@ export class EconomyService implements Economy {
     return toTimestamp(day * DAY_MS - this.#d.config.utc_offset_minutes * 60_000);
   }
 
+  /** Who left the public boards: no public list names them. */
   async offBoard(): Promise<ReadonlySet<PersonId>> {
     return new Set(await this.ledger().offBoard(this.profile, MAX_LEFT));
   }

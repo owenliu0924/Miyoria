@@ -71,6 +71,7 @@ export {
   type GiftNo,
   type GiftQuote,
   type GiftView,
+  type HouseGift,
   MAX_GIFT_LINE,
   type PublicGift,
   TAKEN_FOR_HER,

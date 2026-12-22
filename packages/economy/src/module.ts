@@ -14,6 +14,7 @@ import { StoreKey } from "@miyoria/store";
 import {
   CardWalletKey,
   Events,
+  HouseKey,
   MarketWalletKey,
   ParticipationKey,
   type Principal,
@@ -118,6 +119,8 @@ export class EconomyModule implements Module {
     const store = ctx.services.get(StoreKey);
     const gifts = new GiftDesk(economy, () => store?.plugin(giftTables) ?? null);
     ctx.provide(FreeGiftsKey, gifts);
+    // The objects among them are in her house, and go along on her journey (`@miyoria/play/journey`).
+    ctx.provide(HouseKey, gifts);
     off.push(actuators.register(answerGiftCapability(economy, gifts)));
     // Gifts offered in conversation (gift-chat.ts): her `gift_quote` posts the card to press.
     const chatGifts = new ChatGifts(economy, gifts);

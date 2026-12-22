@@ -99,6 +99,40 @@ function quoted(a: GiftAsk): GiftQuote {
 const purse = (g: Gifts) => ledgerOf(g.r.store).balance("p", PURSE);
 const tables = (g: Gifts) => g.r.store.plugin(giftTables);
 
+describe("her house", () => {
+  it("has the objects she took and still has, the last first, and nothing eaten", async () => {
+    const g = await gifts({ free_gifts: { objects_per_day: 9, per_day: 9 } });
+    await fund(g.r, ALICE, 1_000);
+    await fund(g.r, BOB, 1_000);
+    g.answers.set("珍奶", { kind: "drink", twd: 20 });
+    g.answers.set("溫泉", { kind: "experience", twd: 20 });
+    const give = async (who: typeof ALICE, name: string, take = true) => {
+      const q = quoted(await g.desk.ask(who, name, name, "web"));
+      await g.desk.confirm(who, q.id);
+      g.r.clock.at += 1000;
+      await g.desk.answer(q.id, take, null, false, "her");
+      return q.id;
+    };
+    await give(ALICE, "桌燈");
+    await give(ALICE, "珍奶");
+    await give(ALICE, "溫泉");
+    await give(ALICE, "石頭", false);
+    const duck = await give(BOB, "橡皮鴨");
+    expect(g.desk.things().map((t) => t.name)).toEqual(["橡皮鴨", "桌燈"]);
+    expect(await g.desk.house()).toMatchObject([
+      { item: "橡皮鴨", from: "Bob" },
+      { item: "桌燈", from: "Alice" },
+    ]);
+    await g.desk.refund(duck, "owner");
+    expect(g.desk.things().map((t) => t.name)).toEqual(["桌燈"]);
+    // Asked to be forgotten: the thing stays, its giver goes.
+    const [lamp] = g.desk.things();
+    if (!lamp?.person) throw new Error("no giver");
+    tables(g).forgetPerson([lamp.person]);
+    expect(await g.desk.house()).toMatchObject([{ item: "桌燈", from: null, person: null }]);
+  });
+});
+
 describe("asking", () => {
   it("prices a real-world estimate in NT$ at the shared rate, charges nothing and tells her nothing", async () => {
     const g = await gifts();

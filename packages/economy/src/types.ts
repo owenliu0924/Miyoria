@@ -215,8 +215,6 @@ export interface Economy {
   ): Promise<FramesResult>;
   /** Their whole ledger, for the export. */
   exportWallet(account: AccountRef): Promise<WalletExport>;
-  /** Who left the public boards: no public list names them. */
-  offBoard(): Promise<ReadonlySet<PersonId>>;
   /** The frame on their cards, `null` for none (and for strangers). */
   selectedFrame(account: AccountRef): Promise<string | null>;
   /**

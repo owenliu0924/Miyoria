@@ -676,6 +676,7 @@ export {
   repairHandleJson,
   repairHandleText,
 } from "./handle-text.js";
+export { type House, HouseKey, type HouseThing } from "./house.js";
 export {
   type ConversationFacts,
   claimOf,
