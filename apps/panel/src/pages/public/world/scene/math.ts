@@ -57,5 +57,8 @@ export const path = (m: number) => -(9 * Math.sin(m * 0.0031) + 2.6 * Math.sin(m
 export const WAY_GLSL =
   "uniform float from;float way(float z){float m=from-z;return -(9.*sin(m*.0031)+2.6*sin(m*.021)+1.1*sin(m*.057-1.3));}";
 
+/** Her house, in metres: outside and inside are the same one. */
+export const HOUSE = { long: 7.2, broad: 4.8, wall: 2.35, ridge: 4.5 } as const;
+
 /** The length of one of her steps. */
 export const STEP = 0.44;

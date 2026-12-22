@@ -27,7 +27,7 @@ function trees(width: number, edgeY: number): { x: number; y: number; s: number 
   return out.sort((p, q) => p.y - q.y);
 }
 
-export function MapView({ journey, now }: { journey: Journey; now: number }) {
+export function MapView({ journey, now, onEnter }: { journey: Journey; now: number; onEnter: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -78,7 +78,7 @@ export function MapView({ journey, now }: { journey: Journey; now: number }) {
           );
         })}
       </svg>
-      <HouseMark things={journey.home} named style={{ left: at(0).x, top: at(0).y }} />
+      <HouseMark onEnter={onEnter} named style={{ left: at(0).x, top: at(0).y }} />
       {journey.finds.map((f, i) => (
         <FindMark key={f.id} find={f} named side={i % 2 ? "left" : "right"} style={{ left: at(f.km).x, top: h - (heights[i] ?? 0) }} />
       ))}

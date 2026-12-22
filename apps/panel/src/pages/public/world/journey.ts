@@ -37,6 +37,12 @@ export function doingLine(j: Journey): string {
   return "站在雪地裡";
 }
 
+/** The one line inside her house, where nothing is drawn or before she does anything. */
+export function insideLine(j: Journey): string {
+  if (isOut(j)) return `${HER}出門了`;
+  return j.sleeping ? "睡著了" : `${HER}在家`;
+}
+
 /** The two as one line, for a link to the page. */
 export function journeyLine(j: Journey, now: number): string {
   return [whereLine(j, now), doingLine(j)].filter(Boolean).join(",");

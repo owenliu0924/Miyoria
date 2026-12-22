@@ -28,6 +28,9 @@ export function makeEye(canvas: HTMLElement, air: Air, drifts: Drifts, from: num
   const want = { ...look };
   let beside = start;
   let map = false;
+  /** 0 where one stands, 1 at the window of her house. */
+  let visit = 0;
+  let visiting = 0;
   let width = 1;
   let height = 1;
 
@@ -119,6 +122,23 @@ export function makeEye(canvas: HTMLElement, air: Air, drifts: Drifts, from: num
       const k = 1 - Math.exp(-dt * 5);
       for (const key of ["turn", "tip", "far"] as const) look[key] += (want[key] - look[key]) * k;
       air.u.paper.value = smooth(0.62, 0.92, look.far);
+      visit += clamp(visiting - visit, -dt / 0.8, dt / 0.8);
+    },
+    closer(on: boolean) {
+      visiting = on ? 1 : 0;
+    },
+    /** Turns to her window and looks closer; `big` is how much larger than life the house is drawn. */
+    visit(window: Vector3, big: number) {
+      if (visit === 0) return;
+      const k = visit * visit * (3 - 2 * visit);
+      const from = camera.quaternion.clone();
+      camera.lookAt(window);
+      camera.quaternion.copy(from.slerp(camera.quaternion.clone(), smooth(0, 0.7, k)));
+      const near = MathUtils.radToDeg(2 * Math.atan((0.75 * big) / camera.position.distanceTo(window)));
+      camera.fov = Math.exp(lerp(Math.log(camera.fov), Math.log(Math.min(near, camera.fov)), k));
+      const view = camera.view;
+      camera.setViewOffset(width, height, (view?.offsetX ?? 0) * (1 - k), (view?.offsetY ?? 0) * (1 - k), width, height);
+      camera.updateMatrixWorld();
     },
     stand({ at, m, home }: Subject) {
       const hi = smooth(0.45, 1, look.far);

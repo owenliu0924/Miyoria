@@ -23,6 +23,7 @@ import { OWN_PATH } from "@/pages/public/member-tabs";
 import { PublicSite } from "@/pages/public/PublicSite";
 import { LivePage } from "@/pages/public/live/LivePage";
 import { type RoomState, roomBack } from "@/pages/public/room/path";
+import { insidePath, isInsidePath } from "@/pages/public/world/path";
 import { Backdrop } from "./Backdrop";
 import { ConnectionProvider, useConnection } from "./connection";
 import { PushProvider } from "./push";
@@ -285,6 +286,19 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
     if (wantsTokenLogin(path)) setTokenLogin(true);
   }, [path]);
 
+  // Into her house and out again (`/world?in`). Out goes back to where one came in from, so that the
+  // back button does not lead in and out over and over.
+  const goInside = useCallback(
+    (inside: boolean) => {
+      const here = pathOf(history);
+      const cameIn = (history.location.state as { cameIn?: boolean }).cameIn === true;
+      if (inside) history.push(insidePath(here, true), { cameIn: true } as object);
+      else if (cameIn) history.back();
+      else history.replace(insidePath(here, false));
+    },
+    [history],
+  );
+
   const logout = useCallback(() => {
     const current = authRef.current;
     const method = current.status === "signed_in" ? current.session.method : current.status === "public" ? "discord" : "token";
@@ -342,7 +356,13 @@ function Authenticated({ router, history, initial }: { router?: AppRouter; histo
     return (
       <QueryClientProvider client={queryClient}>
         <Suspense fallback={<div className="min-h-svh" aria-busy="true" aria-label="讀取中" />}>
-          <world.Page key={recheck} onLogout={logout} onBack={discordAdmin ? () => history.push("/") : undefined} />
+          <world.Page
+            key={recheck}
+            onLogout={logout}
+            onBack={discordAdmin ? () => history.push("/") : undefined}
+            inside={isInsidePath(path)}
+            onInside={goInside}
+          />
         </Suspense>
       </QueryClientProvider>
     );

@@ -2,7 +2,7 @@
 // nothing about her. The only module of the page that needs `three`; the page loads it on demand.
 
 import {
-  ColorManagement, DirectionalLight, LinearSRGBColorSpace, type Material, type Mesh, type Object3D, PCFShadowMap, Raycaster, Scene, type Texture, Vector2, Vector3, WebGLRenderer,
+  ColorManagement, DirectionalLight, LinearSRGBColorSpace, type Mesh, type Object3D, PCFShadowMap, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import type { Journey } from "@miyoria/contracts/api";
 import { metresAt } from "../journey";
@@ -16,6 +16,8 @@ import { makeGround } from "./ground";
 import { makeHer } from "./her";
 import { makeHouse } from "./house";
 import { clamp, path, seeded, smooth, STEP } from "./math";
+import { letGo } from "./release";
+import { paint } from "./shapes";
 import { makeSky } from "./sky";
 import { makeBurrow, makeThings } from "./things";
 
@@ -46,6 +48,10 @@ export interface SceneOptions {
 export interface WorldScene {
   update(journey: Journey): void;
   setMap(on: boolean): void;
+  /** A short look closer at her window, or back from there; `false` when there is no house to look at. */
+  visit(on: boolean): boolean;
+  /** Draws nothing while one is inside. */
+  rest(on: boolean): void;
   /** Frames drawn and what the last one cost, for measuring. */
   info(): { frames: number; calls: number; triangles: number; ratio: number };
   dispose(): void;
@@ -80,7 +86,7 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
   const drifts = makeDrifts(from);
   const ground = makeGround(scene, air, drifts, from, edge, o.small);
   const sky = makeSky(scene, air, drifts, rnd);
-  const her = makeHer(scene, air);
+  const her = makeHer(scene, paint(air, 1));
   let saplings: Saplings | null = null;
   const trees = () => (saplings ??= makeSaplings(air, drifts, o.small, rnd));
   const house = from < HOUSE_WITHIN ? makeHouse(scene, air, drifts, ground, from) : null;
@@ -187,9 +193,11 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
   let slow = 0;
   let count = 0;
   let lightAt = -1e9;
+  let resting = false;
+  const sill = new Vector3();
   function draw(now: number) {
     pending = 0;
-    if (document.hidden) return; // `visibilitychange` starts it again
+    if (document.hidden || resting) return; // `visibilitychange` or `rest` starts it again
     const real = Math.min(0.3, (now - last) / 1000 || 0.016);
     const dt = Math.min(0.06, real);
     last = now;
@@ -209,6 +217,7 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
     subject.at.copy(subject.home && door ? door : her.group.position);
     if (!subject.home) subject.at.y += journey.sleeping ? 0.5 : 1;
     eye.stand(subject);
+    if (house) eye.visit(sill.set(-0.9, 1.3, -3.6).multiplyScalar(house.group.scale.y).add(house.group.position), house.group.scale.y);
 
     woods?.plant(her.group.position, things.gaps);
     lumps?.frame(her.group.position, things.placed.has("loud-snow") && Math.abs((things.placed.get("loud-snow")?.at.z ?? 1e9) - her.group.position.z) < 40);
@@ -240,7 +249,7 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
     wake();
   }
   const wake = () => {
-    if (pending === 0 && !document.hidden) pending = requestAnimationFrame(draw);
+    if (pending === 0 && !document.hidden && !resting) pending = requestAnimationFrame(draw);
   };
   const lost = (e: Event) => {
     e.preventDefault();
@@ -262,6 +271,15 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
       show();
     },
     setMap: eye.map,
+    visit(on) {
+      const seen = house?.group.visible === true && air.u.paper.value < 0.05;
+      eye.closer(on && seen);
+      return seen;
+    },
+    rest(on) {
+      resting = on;
+      wake();
+    },
     info: () => ({ frames: frame, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio }),
     dispose() {
       cancelAnimationFrame(pending);
@@ -270,17 +288,7 @@ export function mountScene(canvas: HTMLCanvasElement, first: Journey, o: SceneOp
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("webglcontextlost", lost);
       eye.dispose();
-      scene.traverse((x) => {
-        const mesh = x as Partial<Mesh>;
-        mesh.geometry?.dispose();
-        for (const m of [mesh.material ?? []].flat() as Material[]) {
-          for (const u of Object.values((m as { uniforms?: Record<string, { value: unknown }> }).uniforms ?? {})) {
-            const t = u.value as Partial<Texture> | null;
-            if (t?.isTexture) t.dispose?.();
-          }
-          m.dispose();
-        }
-      });
+      letGo(scene);
       renderer.dispose();
       renderer.forceContextLoss();
     },
