@@ -167,6 +167,23 @@ describe("her idea for a picture of her day", () => {
     expect(asked[2]).toContain("form: 不要寫任何人的名字");
   });
 
+  it("takes a short name for a name only as a word of its own, written as one", async () => {
+    const form = { ...GOOD.form, action: "tapping mouse and keyboard with both hands" };
+    const names = ["ke", "Bo", "a b", "mouse"];
+    const { state, asked } = stateWith([{ from: 1, ...GOOD, form }]);
+    expect(await dayIdea(state, things, names, signal)).not.toBeNull();
+    expect(asked).toHaveLength(1);
+
+    for (const place of ["next to Bo, by the window", "at A B's house", "小美的房間"]) {
+      const named = stateWith([
+        { from: 1, ...GOOD, form: { ...form, place } },
+        { from: 1, ...GOOD, form },
+      ]);
+      await dayIdea(named.state, things, [...names, "小美"], signal);
+      expect(named.asked[1], place).toContain("form: 不要寫任何人的名字");
+    }
+  });
+
   const NOW = Date.parse("2026-12-22T04:00:00Z");
   /** A state with her life log and the conversations' recaps. */
   function dayState(names: { name: string }[] | null, found: { drawn: string[] } | null = null) {

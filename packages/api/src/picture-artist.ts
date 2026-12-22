@@ -231,6 +231,31 @@ export async function pictureIdea(
 }
 
 /**
+ * Whether the English of a form names one of `names`. A name in Latin letters counts as whole words
+ * with a capital in them, as a name is written: nicknames are short, and one is inside most
+ * sentences ("keyboard" holds "key", "bo" and "ar"). Any other is looked for anywhere.
+ */
+function formNames(texts: readonly string[], names: readonly string[]): boolean {
+  const latin = names.filter((n) => /^[\x20-\x7e]+$/.test(n));
+  const others = names.filter((n) => !latin.includes(n));
+  const words = new Set(
+    latin.map((n) => ` ${(n.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(" ")} `),
+  );
+  words.delete("  ");
+  return texts.some((text) => {
+    if (mentionsAnother(text, { own: [], others })) return true;
+    const said = text.match(/[A-Za-z0-9]+/g) ?? [];
+    for (let from = 0; from < said.length; from++) {
+      for (let to = from + 1; to <= said.length; to++) {
+        const some = said.slice(from, to).join(" ");
+        if (/[A-Z]/.test(some) && words.has(` ${some.toLowerCase()} `)) return true;
+      }
+    }
+    return false;
+  });
+}
+
+/**
  * Her idea for a picture of her own last days, out of `things`; `null` when nothing is worth one.
  * `names`: every name she knows people by, none of which may come up.
  */
@@ -263,7 +288,7 @@ export async function dayIdea(
           wrong.push(`from: 1 到 ${things.length} 的編號`);
         }
         const drawn = [form.action, form.place, form.others_do, ...form.props];
-        if (drawn.some((text) => mentionsAnother(text, nobody))) {
+        if (formNames(drawn, names)) {
           wrong.push("form: 不要寫任何人的名字");
         }
         return wrong;
