@@ -3545,6 +3545,8 @@ describe("link previews", () => {
     const watch = (await r.get("/watch", undefined, { ...BOT, ...SHOWN })).text;
     expect(meta(watch, "og:title")).toBe("現場 · Miyoria");
     expect(watch).not.toContain('content="noindex, nofollow"');
+    const world = (await r.get("/world", undefined, { ...BOT, ...SHOWN })).text;
+    expect(world).toContain("她在哪裡 · ");
     const live = (await r.get("/live", undefined, { ...BOT, ...SHOWN })).text;
     expect(meta(live, "og:title")).toBe("管理面板 · Miyoria");
   });

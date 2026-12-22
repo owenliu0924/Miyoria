@@ -122,6 +122,7 @@ const ADMIN = new Set([
   "/data",
   "/settings",
   "/people",
+  "/pictures",
 ]);
 
 /** The origin a request came to, behind a tunnel or not. Only plain host characters get through. */
@@ -158,6 +159,9 @@ export function pageMeta(
   } else if (first === "/watch") {
     title = `現場 · ${site}`;
     description = `${site} 現在的直播畫面和${her.pronoun}說的話,登入後可以在畫面上摸摸${her.pronoun}。`;
+  } else if (first === "/world") {
+    title = `${her.pronoun}在哪裡 · ${site}`;
+    description = `${her.pronoun}一個人住在一大片雪地裡,有空就出去走走。看看${her.pronoun}現在走到哪了。`;
   } else if (first === "/login") {
     title = `登入 · ${site}`;
     index = false;
